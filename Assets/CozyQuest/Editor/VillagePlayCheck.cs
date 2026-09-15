@@ -1,0 +1,161 @@
+using System;
+using System.Collections;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using Object = UnityEngine.Object;
+
+namespace CozyQuest.Editor
+{
+    [InitializeOnLoad]
+    public static class VillagePlayCheck
+    {
+        static VillagePlayCheck()
+        {
+            EditorApplication.playModeStateChanged += state =>
+            {
+                if(state == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool("CozyQuest.Check", false))
+                {
+                    SessionState.SetBool("CozyQuest.Check", false);
+                    new GameObject("Temporary play validation").AddComponent<VillageCheckRunner>();
+                }
+            };
+            EditorApplication.delayCall += Requested;
+        }
+        static void Requested()
+        {
+            if(!File.Exists("Library/CozyQuestCheck.request")) return;
+            if(EditorApplication.isCompiling || EditorApplication.isUpdating) {EditorApplication.delayCall += Requested;return;}
+            File.Delete("Library/CozyQuestCheck.request"); Run();
+        }
+        [MenuItem("CozyQuest/Validate playable village")]
+        public static void Run()
+        {
+            if(EditorApplication.isPlayingOrWillChangePlaymode) return;
+            SessionState.SetBool("CozyQuest.Check", true);
+            EditorApplication.isPlaying = true;
+        }
+    }
+    // An editor-only, temporary component drives the real input and real collision motor.
+    public sealed class VillageCheckRunner : MonoBehaviour
+    {
+        const string Report = "Library/CozyQuestValidation.txt";
+        VillagePlayer player;
+        Keyboard keyboard;
+        bool failed;
+        IEnumerator Start()
+        {
+            File.WriteAllText(Report, "CozyQuest Unity play-mode validation\nUnity " + Application.unityVersion + "\n");
+            Application.logMessageReceived += Log;
+            IEnumerator tests = Tests();
+            while(true)
+            {
+                object next;
+                try { if(!tests.MoveNext()) break; next=tests.Current; }
+                catch(Exception ex) {failed=true;File.AppendAllText(Report,"FAIL: "+ex+"\n");break;}
+                yield return next;
+            }
+            if(keyboard != null) InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+            if(player) {player.enabled=true;player.ReturnHome();}
+            Application.logMessageReceived -= Log;
+            File.AppendAllText(Report,failed?"RESULT: FAIL\n":"RESULT: PASS\n");
+            if(failed) Debug.LogError("CozyQuest validation failed. See " + Report);
+            else Debug.Log("CozyQuest: All play-mode checks passed. See " + Report);
+            EditorApplication.isPlaying=false;
+        }
+        void Log(string message,string stack,LogType type)
+        {
+            if(type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
+            {failed=true;File.AppendAllText(Report,"Runtime error: "+message+"\n"+stack+"\n");}
+        }
+        void Check(bool condition,string name)
+        {
+            if(!condition) throw new Exception(name);
+            File.AppendAllText(Report,"PASS: "+name+"\n");
+        }
+        void Teleport(Vector3 pos)
+        {
+            var cc=player.GetComponent<CharacterController>();cc.enabled=false;player.transform.position=pos;cc.enabled=true;Physics.SyncTransforms();
+        }
+        static float FlatDistance(Vector3 a,Vector3 b) => Vector3.ProjectOnPlane(a-b,Vector3.up).magnitude;
+        IEnumerator Tests()
+        {
+            yield return new WaitForSeconds(.5f);
+            player=Object.FindFirstObjectByType<VillagePlayer>();
+            Check(player && player.model && player.view,"Player, model and view references exist");
+            Check(Object.FindObjectsByType<VillagePlayer>(FindObjectsSortMode.None).Length==1,"Exactly one playable character");
+            Check(Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Length==1,"Exactly one audio listener");
+            foreach(var go in Object.FindObjectsByType<GameObject>(FindObjectsSortMode.None))
+                if(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(go)>0) throw new Exception("Missing script on "+go.name);
+            Check(true,"No missing script components in scene");
+            foreach(var renderer in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                foreach(var material in renderer.sharedMaterials) if(!material || !material.shader || !material.shader.isSupported) throw new Exception("Unsupported material on "+renderer.name);
+            Check(true,"All scene mesh materials have supported shaders");
+            keyboard=Keyboard.current;
+            Check(keyboard!=null,"Input System keyboard detected");
+            Vector3 forward=Vector3.ProjectOnPlane(player.view.forward,Vector3.up).normalized;
+            Vector3 right=Vector3.Cross(Vector3.up,forward);
+            Key[] keys={Key.W,Key.S,Key.A,Key.D,Key.UpArrow,Key.DownArrow,Key.LeftArrow,Key.RightArrow};
+            Vector3[] expected={forward,-forward,-right,right,forward,-forward,-right,right};
+            for(int i=0;i<keys.Length;i++)
+            {
+                Teleport(new Vector3(3,.06f,-16));
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+                yield return null;
+                Vector3 start=player.transform.position;
+                float elapsed=0;
+                while(elapsed<.3f)
+                {
+                    InputSystem.QueueStateEvent(keyboard,new KeyboardState(keys[i]));
+                    yield return null;
+                    elapsed+=Time.deltaTime;
+                }
+                Vector3 delta=Vector3.ProjectOnPlane(player.transform.position-start,Vector3.up);
+                Check(Vector3.Dot(delta.normalized,expected[i])>.99f && Mathf.Abs(delta.magnitude-player.speed*elapsed)<.15f,keys[i]+" moves correctly at walking speed");
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
+            }
+            Teleport(new Vector3(3,.06f,-16));
+            Vector3 diagonalStart=player.transform.position;
+            float diagonalTime=0;
+            while(diagonalTime<.3f) {InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W,Key.D));yield return null;diagonalTime+=Time.deltaTime;}
+            Check(Mathf.Abs(FlatDistance(player.transform.position,diagonalStart)-player.speed*diagonalTime)<.15f,"Diagonal input is normalized (no speed boost)");
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
+            Vector3 idle=player.transform.position;yield return new WaitForSeconds(.3f);
+            Check(FlatDistance(idle,player.transform.position)<.02f,"Releasing movement keys stops the player");
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.R));yield return null;
+            Check(FlatDistance(player.transform.position,new Vector3(0,0,-6))<.05f,"R returns the character to spawn");
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
+            player.enabled=false;
+            // Test physical obstacles with the actual CharacterController and camera-relative motor.
+            Vector2 north=new Vector2(Vector3.Dot(Vector3.forward,right),Vector3.Dot(Vector3.forward,forward));
+            Vector2 east=new Vector2(Vector3.Dot(Vector3.right,right),Vector3.Dot(Vector3.right,forward));
+            Teleport(new Vector3(-8,.06f,.5f));
+            for(int n=0;n<180;n++) player.Move(north,1f/60);
+            Check(player.transform.position.z<2.5f && player.transform.position.z>.7f,"Cottage walls block walking through the house");
+            Teleport(new Vector3(-12,.06f,-12));
+            for(int n=0;n<120;n++) player.Move(north,1f/60);
+            Check(player.transform.position.z< -10.15f,"Garden fence blocks walking through rails");
+            Teleport(new Vector3(7,.06f,1));
+            for(int n=0;n<120;n++) player.Move(north,1f/60);
+            Check(player.transform.position.z<3.7f,"Tree trunk blocks movement");
+            Teleport(new Vector3(22,.06f,0));
+            for(int n=0;n<120;n++) player.Move(east,1f/60);
+            Check(player.transform.position.x<23.4f,"Meadow boundary keeps the player on the map");
+            Teleport(new Vector3(8,.06f,13));
+            for(int n=0;n<45;n++) player.Move(north,1f/60);
+            Check(player.transform.position.z>16 && player.transform.position.y>-.2f,"Cave entrance is reachable and has a walkable floor");
+            var hud=Object.FindFirstObjectByType<VillageHud>();
+            foreach(var landmark in hud.landmarks) {Teleport(landmark.position+Vector3.up*.06f);yield return null;}
+            Check(hud.places.text.Contains("Welcome home"),"Visiting all three landmarks completes the exploration checklist");
+            Teleport(new Vector3(3,.06f,-16));
+            yield return new WaitForSeconds(.8f);
+            var follow=Object.FindFirstObjectByType<VillageCamera>();
+            Check(Vector3.Distance(follow.transform.position,player.transform.position+follow.offset)<.1f,"Elevated camera smoothly settles on its target");
+            player.enabled=true;player.ReturnHome();
+            yield return new WaitForSeconds(.5f);
+            Check(player.transform.position.y>-.1f && player.transform.position.y<.2f,"Player stays grounded at spawn");
+        }
+    }
+}
