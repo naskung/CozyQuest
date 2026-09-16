@@ -1,0 +1,54 @@
+CozyQuest Unity play-mode validation
+Unity 6000.4.10f1
+PASS: Player, model and view references exist
+PASS: Exactly one playable character
+PASS: Exactly one audio listener
+PASS: No missing script components in scene
+PASS: All scene mesh materials have supported shaders
+PASS: Input System keyboard detected
+PASS: W moves correctly at walking speed
+PASS: S moves correctly at walking speed
+PASS: A moves correctly at walking speed
+PASS: D moves correctly at walking speed
+PASS: UpArrow moves correctly at walking speed
+PASS: DownArrow moves correctly at walking speed
+PASS: LeftArrow moves correctly at walking speed
+PASS: RightArrow moves correctly at walking speed
+PASS: Diagonal input is normalized (no speed boost)
+PASS: Releasing movement keys eases to a complete stop
+PASS: R returns the character to spawn
+PASS: LeftShift runs visibly faster than walking
+PASS: Releasing LeftShift returns to walking without releasing movement
+PASS: RightShift runs visibly faster than walking
+PASS: Releasing RightShift returns to walking without releasing movement
+PASS: Releasing one Shift keeps running while the other remains held
+PASS: Running diagonally has no speed boost
+PASS: Shift alone does not move the character
+PASS: Procedural leg and arm rig exists
+PASS: Walking accelerates smoothly to full speed
+PASS: Legs alternate with opposite arm swings over 20 degrees
+PASS: Footfalls follow the walking gait
+PASS: Braking and walk pose settle fully at idle
+PASS: Boots return to their neutral idle pose
+PASS: Idle breathing remains subtly animated
+PASS: Running increases footfall cadence
+PASS: Run-to-walk transition eases down instead of snapping
+PASS: Hitting a wall triggers a visible recoil
+PASS: Holding against a wall recovers without endless stepping or recoil
+PASS: Blocked movement does not emit footfalls
+PASS: Cottage walls block walking through the house
+PASS: Running into the cottage recoils and recovers without clipping
+PASS: Garden fence blocks walking through rails
+PASS: Tree trunk blocks movement
+PASS: Meadow boundary keeps the player on the map
+PASS: Cave entrance is reachable and has a walkable floor
+PASS: Visiting all three landmarks completes the exploration checklist
+PASS: Elevated camera smoothly settles on its target
+PASS: Player stays grounded at spawn
+RESULT: PASS
+
+Live Game-view check (2026-09-16):
+Shift+W and Shift+Right were exercised through the native Unity Game view, followed by unmodified movement and R.
+The separate live play session recorded 4.50 units/s walking and 7.50 units/s running (run blend 1.00), then settled to zero.
+The running/idle character and the updated Shift controls hint were inspected in the Game view.
+Temporary live-input logging was removed after verification.

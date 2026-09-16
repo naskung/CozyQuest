@@ -235,7 +235,7 @@ namespace CozyQuest.Editor
             Text places=Label("Places",card,"Take a little walk",new Vector2(18,-14),new Vector2(322,120),17,FontStyle.Normal);
             RectTransform footer=Panel("Controls",go.transform,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,20),new Vector2(670,74));
             var location=Label("Location",footer,"VILLAGE GREEN",new Vector2(18,-10),new Vector2(634,24),14,FontStyle.Bold); location.alignment=TextAnchor.MiddleCenter;
-            var controls=Label("Keys",footer,"WASD / Arrow keys   Walk     •     R   Return home",new Vector2(18,-37),new Vector2(634,26),17,FontStyle.Normal); controls.alignment=TextAnchor.MiddleCenter;
+            var controls=Label("Keys",footer,"WASD / Arrows   Move    •    Hold Shift   Run    •    R   Home",new Vector2(18,-37),new Vector2(634,26),17,FontStyle.Normal); controls.alignment=TextAnchor.MiddleCenter;
             var hud=go.AddComponent<VillageHud>(); hud.player=player.transform; hud.places=places; hud.location=location;
             hud.landmarks=new[]{Landmark("Cottage arrival",new Vector3(-8,0,1)),Landmark("Garden arrival",new Vector3(-6,0,-6)),Landmark("Mine arrival",new Vector3(8,0,15))};
         }
