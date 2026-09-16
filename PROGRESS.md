@@ -7,7 +7,15 @@
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M1 — Playable exploration slice**
-- Status: **Done and validated.** Not yet merged to `main`.
+- Status: **Feature-complete.** The living-meadow pass has been built into the scene but its play-mode
+  validation has not been re-run yet — see In progress. Not yet merged to `main`.
+
+## Shared documentation
+
+- `START_HERE.md` — beginner play and scene-editing instructions.
+- `Documentation/PlaytestReport.txt` — latest automated and live validation evidence.
+- `Documentation/ART_DIRECTION.md` — approved visual target, implementation rules, and next art-pass priorities.
+- `AGENTS.md` — mandatory handoff procedure for any AI or developer.
 
 ---
 
@@ -34,9 +42,76 @@ Goal: open `Assets/Scenes/SampleScene.unity`, press Play, and walk around Willow
 - [x] Validation run: 45/45 PASS, plus a live Game-view check — `Documentation/PlaytestReport.txt`
 - [x] All art is original and local. No downloaded or paid assets.
 
+**Living meadow pass (2026-09-16)**
+
+- [x] Shared wind field — `Assets/CozyQuest/Scripts/VillageWind.cs`
+      Gust fronts travel downwind across the map; one `LateUpdate` drives every plant.
+- [x] Per-plant bend — `Assets/CozyQuest/Scripts/VillageSway.cs`
+      278 sway points in the scene: 87 grass patches, 30 bushes, 45 tree crowns, 68 wildflowers, 48 crops.
+      Stiffness is graded — grass leans 3–24 degrees, a tree crown barely 2.
+- [x] Drifting leaves — `Assets/CozyQuest/Scripts/VillageLeafDrift.cs`
+      34 pooled leaves recycled upwind around the wanderer, riding the same gusts as the grass.
+- [x] Generated grass tuft and leaf meshes, double-sided, origin at the base so they bend from the root.
+- [x] Broadleaf tree canopies replace the cone crowns on every third tree.
+- [x] Fallen leaf litter, densest near the treeline.
+- [x] New materials: Grass, Grass light, Grass dry, Bush, Leaf drift.
+- [x] Nothing new carries a collider — scene collider counts are unchanged (97 box, 46 capsule).
+
+**Ground cover (2026-09-16, same day)**
+
+The meadow floor was one flat 48x48 box in a single green, which read as felt. Added, all baked into
+ten map-wide meshes so the whole pass costs ten draw calls:
+
+- [x] ~1,000 irregular colour shards a centimetre above the meadow, in moss, light green and dry gold.
+      This is what stops the ground reading as a flat plane; the geometry on top is the garnish.
+- [x] ~170 worn-earth shards that follow the stepping stones, so the lane has a trodden verge.
+- [x] ~3,400 ankle-high grass tufts, about 2.2 per square metre, in three shades.
+- [x] ~350 pebbles and loose stones, gathering along the lanes and out toward the mine workings.
+- [x] `Shard()`, `Pebble()` and `GroundBlades()` build these; `MeshFrom` now switches to a 32-bit index
+      buffer when a mesh passes 65,000 vertices, which the map-wide grass carpet does.
+- [x] None of it sways, casts a shadow, or carries a collider. Ground cover is scenery only.
+
+Cost: +10 renderers (816 -> 826, budget 900) and about 4.5 MB of generated mesh assets.
+
+**Draw-call fix (2026-09-16, same day)**
+
+The first version of the meadow shipped one GameObject per blade-cluster and ran at roughly
+5,200 draw calls a frame. Manas reported lag. What changed:
+
+- [x] Undergrowth is baked into shared cluster meshes at build time, not assembled from primitives.
+      A grass patch is ~6 tufts in one mesh (6 variants), a bush is ~6 lumps in one mesh (4 variants),
+      a broadleaf canopy is one mesh (4 variants), and all fallen leaves of one colour are a single
+      map-wide mesh. 668 renderers became 104.
+- [x] `Blob()` replaces Unity's 768-triangle sphere primitive for foliage — 48 faceted triangles,
+      which also suits the village's hand-built look better.
+- [x] Shadow casting off for grass, litter, wildflowers and crops. They are too small to read as
+      shadows from the elevated camera and were 40% of the shadow map.
+- [x] `PC_RPAsset`: shadow cascades 4 → 2, shadow distance 50 → 35, soft shadow quality High →
+      Medium. The camera is orthographic and sees about 38x22 units, so four 50-metre cascades were
+      re-drawing every caster four times for detail the screen cannot resolve.
+- [x] `VillageSway` uses one `SetLocalPositionAndRotation` instead of two transform writes.
+- [x] Two new play checks cap renderers at 900 and shadow casters at 550, so this cannot regress quietly.
+
+| | before the meadow | first version | now |
+|---|---|---|---|
+| Renderers | 724 | 1,368 | **816** |
+| Shadow casters | 724 | 956 | **414** |
+| Shadow cascades | 4 | 4 | **2** |
+| Approx. draw calls | ~3,600 | ~5,200 | **~1,650** |
+
+The village now draws in roughly half the calls it did before any of this was added.
+
 ### In progress
 
-- (nothing)
+- [ ] **Re-run `CozyQuest → Validate playable village`.** The scene was rebuilt in batch mode and the C#
+      compiles clean, but the play-mode suite needs the editor (it drives a real Input System keyboard),
+      so it could not be run headlessly. Ten new checks were added for the wind, grass, leaves and the
+      renderer/shadow budgets.
+- [ ] Confirm with Manas that the meadow now runs smoothly. If it still does not, the next levers are
+      the grass patch count (`BuildUndergrowth`, currently 87) and turning the bushes' shadows off.
+- [ ] **Run `CozyQuest -> Build starter village`.** The ground cover pass is written and compiles, but
+      Manas had the editor open so it could not be baked into the scene from batch mode. Until that menu
+      item is clicked, `SampleScene` still has the old bare meadow floor.
 
 ### Next up
 
@@ -51,13 +126,15 @@ Goal: open `Assets/Scenes/SampleScene.unity`, press Play, and walk around Willow
 - Crop beds and the cottage are scenery only. No interaction.
 - Single player. `VillagePlayer` is per-character with its own camera and model, so a second input source can drive a second instance later, but no co-op wiring exists.
 - No farming, crafting, construction, combat, NPCs, dialogue, day/night cycle, or inventory.
+- The wind is decorative. It bends plants and carries leaves but does not affect the player or gameplay.
+- There is no wind ambience sound yet. Footsteps are still the only audio.
 - Character is built from primitives with a procedural rig. No imported skinned mesh or Animator.
 
 ---
 
 ## Backlog (not started, not scheduled)
 
-Farming · Crafting · Construction · Combat · Local or online co-op · Save/load · NPCs and dialogue · Day/night and seasons · Inventory and UI beyond the HUD
+Farming · Crafting · Construction · Combat · Local or online co-op · Save/load · NPCs and dialogue · Day/night and seasons · Inventory and UI beyond the HUD · Wind ambience audio · Grass that parts as the player walks through it
 
 ---
 
@@ -67,6 +144,10 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-16 | Codex | Added `Documentation/ART_DIRECTION.md`: original warm fantasy-village visual target, reference boundaries, and next art-pass priorities |
+| 2026-09-16 | Claude | Ground cover: colour shards, worn earth along the lane, ankle-high grass, pebbles. 10 draw calls |
+| 2026-09-16 | Claude | Draw-call fix: undergrowth baked into shared cluster meshes, foliage shadows trimmed, 2 shadow cascades. 5,200 → ~1,650 draws |
+| 2026-09-16 | Claude | Living meadow: wind field, swaying grass and foliage, broadleaf canopies, leaf litter, drifting leaves; new play checks |
 | 2026-09-16 | Astra | Running, procedural walk animation, footstep audio, wall recoil, camera look-ahead, `START_HERE.md`, validation report (commit `4f5ce5c`) |
 | 2026-09-15 | Astra | Village builder, materials, meshes, player motor, camera, HUD, first play check (commit `b7053a5`) |
 | 2026-09-15 | Manas | Unity project initialized (commit `5d2dea0`) |

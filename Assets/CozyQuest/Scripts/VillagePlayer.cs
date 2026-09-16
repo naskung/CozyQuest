@@ -29,10 +29,12 @@ namespace CozyQuest
         bool wasBlocked;
         VillageWalkAnimation walkAnimation;
         VillageCamera follow;
+        public PlayerInteractor Interactor { get; private set; }
 
         void Awake()
         {
             controller = GetComponent<CharacterController>();
+            Interactor = GetComponent<PlayerInteractor>();
             spawn = transform.position;
             follow = view ? view.GetComponent<VillageCamera>() : null;
             walkAnimation = new VillageWalkAnimation(model, transform, footstepSound, () => { if (follow) follow.Footfall(RunAmount); });
@@ -87,8 +89,12 @@ namespace CozyQuest
         }
         public void ReturnHome()
         {
+            TeleportTo(spawn);
+        }
+        public void TeleportTo(Vector3 position)
+        {
             controller.enabled = false;
-            transform.position = spawn;
+            transform.position = position;
             controller.enabled = true;
             fallSpeed = 0f;
             velocity = PlanarVelocity = Vector3.zero;

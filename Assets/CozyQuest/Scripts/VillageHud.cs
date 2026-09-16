@@ -8,6 +8,7 @@ namespace CozyQuest
         public Transform player;
         public Text places;
         public Text location;
+        public Text interaction;
         public Transform[] landmarks;
         readonly string[] names = { "Timber cottage", "Kitchen garden", "Old forest mine" };
         bool[] visited;
@@ -30,6 +31,12 @@ namespace CozyQuest
             location.text = nearby;
             places.text = count == landmarks.Length ? "A lovely first walk. Welcome home!" : "Take a little walk  ·  " + count + " / 3 places found";
             for (int i = 0; i < landmarks.Length; i++) places.text += "\n" + (visited[i] ? "•  " : "–  ") + names[i];
+        }
+        public void SetInteraction(string prompt)
+        {
+            if (!interaction) return;
+            interaction.text = prompt;
+            interaction.gameObject.SetActive(!string.IsNullOrEmpty(prompt));
         }
     }
 }

@@ -5,6 +5,7 @@ Instructions for any AI agent on this project (Claude Code, Astra, Cursor, Copil
 ## The one rule
 
 1. **Start every session by reading `PROGRESS.md`.** It says what is done, what is in flight, and what is next.
+   If the work changes visuals, read `Documentation/ART_DIRECTION.md` immediately afterwards.
 2. **End every session by updating `PROGRESS.md`.** Move finished items to Done, add a Changelog row with today's date and your name, and set `Last updated` / `Last updated by`.
 
 If you skip step 2, the next agent starts blind.
@@ -19,6 +20,7 @@ CozyQuest ("Willowmere") is a cozy exploration/farming game in Unity 6000.4.10f1
 - `Assets/CozyQuest/Materials/`, `Meshes/` — original local art.
 - `START_HERE.md` — how a human plays and edits the village.
 - `Documentation/PlaytestReport.txt` — the last validation result.
+- `Documentation/ART_DIRECTION.md` — approved visual target and rules for visual changes. Read it before changing scene art.
 
 ## Conventions
 
@@ -27,6 +29,14 @@ CozyQuest ("Willowmere") is a cozy exploration/farming game in Unity 6000.4.10f1
 - **All art must be original and generated locally.** No downloaded, paid, or AI-image assets. Meshes and materials are built in `VillageBuilder.cs`; footstep audio is synthesized at runtime.
 - Nothing is generated at game start. The scene is real, editable objects.
 - Docs in this repo are written in English.
+
+## Performance
+
+This is a stylised village drawn with hundreds of small objects, so **draw calls are the budget that
+bites first**, not triangles. Before adding scenery, bake repeated detail into shared cluster meshes at
+build time rather than making one GameObject per blade, leaf or lump, and leave shadow casting off for
+anything too small to read as a shadow from the elevated camera. The play check caps the scene at 900
+renderers and 550 shadow casters.
 
 ## Before you say a change works
 

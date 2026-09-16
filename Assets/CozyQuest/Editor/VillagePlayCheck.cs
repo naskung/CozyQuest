@@ -5,6 +5,8 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 
 namespace CozyQuest.Editor
@@ -155,6 +157,25 @@ namespace CozyQuest.Editor
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.R));yield return null;
             Check(FlatDistance(player.transform.position,new Vector3(0,0,-6))<.05f,"R returns the character to spawn");
             InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
+            var interactor=player.GetComponent<PlayerInteractor>();
+            var doors=Object.FindObjectsByType<CottageDoorInteraction>();
+            Check(interactor && doors.Length==2,"Reusable player interaction and both cottage doors exist");
+            Check(player.GetComponent<CottageCutaway>() != null,"Cottage roof and walls use an in-world cutaway transition");
+            CottageDoorInteraction entrance=null, exitDoor=null;
+            foreach(var door in doors) if(door.prompt.Contains("enter")) entrance=door; else exitDoor=door;
+            Check(entrance && exitDoor && entrance.returnDoor==exitDoor && exitDoor.returnDoor==entrance,"Cottage doors are linked as reusable interactables");
+            Teleport(new Vector3(-8,.03f,1.45f));
+            yield return null;
+            var interactionHud=Object.FindAnyObjectByType<VillageHud>();
+            Check(interactionHud.interaction && interactionHud.interaction.gameObject.activeSelf && interactionHud.interaction.text.Contains("enter"),"Nearby cottage door shows one clear E prompt");
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E)); yield return new WaitForSeconds(.4f);
+            Check(Vector3.Distance(player.transform.position,entrance.destination)<.1f,"E enters the cottage through the interaction system");
+            yield return null;
+            Check(interactionHud.interaction.gameObject.activeSelf && interactionHud.interaction.text.Contains("leave"),"Interior exit replaces the exterior prompt");
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E)); yield return new WaitForSeconds(.4f);
+            Check(Vector3.Distance(player.transform.position,exitDoor.destination)<.1f,"E at the exit returns the character outdoors");
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
             // Exercise both real Input System Shift bindings before checking the motor directly.
             foreach(Key shift in new[]{Key.LeftShift, Key.RightShift})
             {
@@ -265,6 +286,43 @@ namespace CozyQuest.Editor
             var hud=Object.FindAnyObjectByType<VillageHud>();
             foreach(var landmark in hud.landmarks) {Teleport(landmark.position+Vector3.up*.06f);yield return null;}
             Check(hud.places.text.Contains("Welcome home"),"Visiting all three landmarks completes the exploration checklist");
+            // The meadow has to be moving: grass bends, foliage follows, leaves cross on the wind.
+            var wind=Object.FindAnyObjectByType<VillageWind>();
+            Check(wind,"A meadow breeze drives the village");
+            var sways=Object.FindObjectsByType<VillageSway>();
+            Check(sways.Length>150,"Grass, foliage and blossoms bend with the breeze ("+sways.Length+" sway points)");
+            int rootedSolid=0; VillageSway tuft=null;
+            foreach(var sway in sways)
+            {
+                if(sway.GetComponentInChildren<Collider>()) rootedSolid++;
+                if(!tuft && sway.name=="Grass patch") tuft=sway;
+            }
+            Check(rootedSolid==0,"Grass and foliage never block the walk");
+            Check(tuft,"Meadow grass patches are present");
+            // Undergrowth is cheap to add and expensive to draw. These budgets caught a 5,200 draw-call meadow once.
+            var renderers=Object.FindObjectsByType<MeshRenderer>();
+            int casters=0;
+            foreach(var renderer in renderers) if(renderer.shadowCastingMode!=ShadowCastingMode.Off) casters++;
+            Check(renderers.Length<900,"The village stays inside its draw-call budget ("+renderers.Length+" renderers)");
+            Check(casters<550,"Shadow casters stay affordable ("+casters+" casting into "+UniversalRenderPipeline.asset.shadowCascadeCount+" cascades)");
+            Quaternion settled=tuft.RestRotation;
+            float bent=0;
+            for(int n=0;n<90;n++) {yield return null;bent=Mathf.Max(bent,Quaternion.Angle(settled,tuft.transform.localRotation));}
+            Check(bent>1.5f,"Grass bends in the breeze (peak "+bent.ToString("F1")+" degrees)");
+            float breeze=wind.strength;
+            wind.strength=0;
+            yield return null; yield return null;
+            Check(Quaternion.Angle(tuft.transform.localRotation,settled)<.05f,"Stilling the wind settles every blade back to rest");
+            wind.strength=breeze;
+            var drift=Object.FindAnyObjectByType<VillageLeafDrift>();
+            Check(drift && drift.LeafCount>0,"Leaves drift across the meadow");
+            var flying=drift.GetComponentsInChildren<MeshRenderer>();
+            Check(flying.Length==drift.LeafCount,"Every drifting leaf is rendered");
+            Vector3 leafStart=flying[0].transform.position;
+            float lowest=99f;
+            for(int n=0;n<90;n++) {yield return null;foreach(var flyer in flying) lowest=Mathf.Min(lowest,flyer.transform.position.y);}
+            Check(Vector3.Distance(leafStart,flying[0].transform.position)>.3f,"Drifting leaves travel on the wind");
+            Check(lowest>-.25f,"Drifting leaves recycle before sinking through the meadow");
             Teleport(new Vector3(3,.06f,-16));
             yield return new WaitForSeconds(.8f);
             var follow=Object.FindAnyObjectByType<VillageCamera>();

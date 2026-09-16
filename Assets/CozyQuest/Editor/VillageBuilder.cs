@@ -18,6 +18,10 @@ namespace CozyQuest.Editor
         static Transform parent;
         static Mesh cone;
         static Mesh roof;
+        static Mesh leaf;
+        static Mesh[] grass;
+        static Mesh[] shrub;
+        static Mesh[] canopy;
         static VillageBuilder() { EditorApplication.delayCall += BuildIfRequested; }
         static void BuildIfRequested()
         {
@@ -46,8 +50,15 @@ namespace CozyQuest.Editor
             Mat("Leaves", "427F59"); Mat("Leaves light", "73A653"); Mat("Pine", "386A59"); Mat("Window", "FCD28A");
             Mat("Carrot", "F29843"); Mat("Lavender", "B9A3D6"); Mat("Flower", "F1C66D"); Mat("Cream", "FFF0CE");
             Mat("Coat", "3F9997"); Mat("Skin", "E8B78B"); Mat("Boots", "453934"); Mat("Hat", "DBAC64"); Mat("Dark", "293E43");
+            Mat("Grass", "76B05C"); Mat("Grass light", "97C76A"); Mat("Grass dry", "C2B173");
+            Mat("Bush", "4E8A52"); Mat("Leaf drift", "D89A55");
             cone = SaveMesh("Pine crown", ConeMesh());
             roof = SaveMesh("Gable roof", RoofMesh());
+            leaf = SaveMesh("Leaf", LeafMesh());
+            // Undergrowth is baked into shared cluster meshes. One renderer per patch or bush, not one per blade.
+            grass = Variants("Grass patch", 6, GrassPatchMesh);
+            shrub = Variants("Leafy bush", 4, BushMesh);
+            canopy = Variants("Broadleaf canopy", 4, CanopyMesh);
             Transform world = Group("Landscape");
             Box("Village meadow", new Vector3(0,-.45f,0), new Vector3(48,.9f,48), "Meadow", world);
             Box("Soil foundation", new Vector3(0,-1.05f,0), new Vector3(48, .45f,48), "Earth", world);
@@ -57,8 +68,9 @@ namespace CozyQuest.Editor
                 InvisibleWall(new Vector3(side*23.7f,2,0), new Vector3(.4f,4,48), world);
                 InvisibleWall(new Vector3(0,2,side*23.7f), new Vector3(48,4,.4f), world);
             }
-            BuildPaths(); BuildHouse(); BuildGarden(); BuildForest(); BuildCave(); BuildDetails();
+            BuildGroundCover(); BuildPaths(); BuildHouse(); BuildGarden(); BuildForest(); BuildCave(); BuildDetails(); BuildUndergrowth();
             var player = BuildPlayer();
+            BuildWeather(player);
             Camera camera = Camera.main;
             if (!camera) { camera = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)).GetComponent<Camera>(); camera.tag = "MainCamera"; }
             camera.orthographic = true; camera.orthographicSize = 10.8f; camera.nearClipPlane = .1f; camera.farClipPlane = 110f;
@@ -72,12 +84,99 @@ namespace CozyQuest.Editor
             RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = ColorHex("B7C6BD");
             RenderSettings.fog = false;
             BuildHud(player);
+            InstallCottageInteraction(player, Object.FindAnyObjectByType<VillageHud>());
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
             if (SceneView.lastActiveSceneView) SceneView.lastActiveSceneView.LookAt(new Vector3(0,0,2), Quaternion.Euler(45,-30,0), 27f);
             File.WriteAllText("Library/CozyQuestBuild.result", "PASS: Starter village saved to SampleScene.\n");
             Debug.Log("CozyQuest: Starter village is ready. Open Game and press Play. WASD / arrows to walk; R to return home.");
+        }
+        [MenuItem("CozyQuest/Install cottage interaction")]
+        public static void InstallCottageInteraction()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            Scene scene = SceneManager.GetActiveScene();
+            if (scene.path != "Assets/Scenes/SampleScene.unity") scene = EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");
+            parent = GameObject.Find("Willowmere Village")?.transform;
+            if (!parent) { Build(); return; }
+            LoadInteractionPalette();
+            var existing = parent.Find("Cottage interior");
+            if (existing) Object.DestroyImmediate(existing.gameObject);
+            var player = Object.FindAnyObjectByType<VillagePlayer>();
+            if (!player) return;
+            InstallCottageInteraction(player, Object.FindAnyObjectByType<VillageHud>());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("CozyQuest: Cottage interaction installed. Stand at the door and press E.");
+        }
+        static void InstallCottageInteraction(VillagePlayer player, VillageHud hud)
+        {
+            var existing = parent.Find("Cottage interior");
+            if (existing) Object.DestroyImmediate(existing.gameObject);
+            var existingDoor = parent.Find("Cottage door interaction");
+            if (existingDoor) Object.DestroyImmediate(existingDoor.gameObject);
+            if (!player.GetComponent<PlayerInteractor>()) player.gameObject.AddComponent<PlayerInteractor>();
+            BuildCottageInterior();
+            BuildInteractionPrompt(hud);
+            ConfigureCottageCutaway(player);
+        }
+        static void LoadInteractionPalette()
+        {
+            palette.Clear();
+            Mat("Wood", "97633F"); Mat("Dark timber", "503B34"); Mat("Plaster", "F1D8A5"); Mat("Stone", "ADB6AD");
+            Mat("Earth", "6D503E"); Mat("Window", "FCD28A"); Mat("Roof", "BE624E"); Mat("Cream", "FFF0CE");
+        }
+        static void BuildCottageInterior()
+        {
+            Transform room = Node("Cottage interior", new Vector3(-8,0,5), parent);
+            Box("Wooden floor", Vector3.down*.12f, new Vector3(8,.24f,8), "Wood", room);
+            Box("Back plaster wall", new Vector3(0,1.75f,3.9f), new Vector3(8,3.5f,.22f), "Plaster", room, false);
+            Box("Left plaster wall", new Vector3(-3.9f,1.75f,0), new Vector3(.22f,3.5f,8), "Plaster", room, false);
+            Box("Right plaster wall", new Vector3(3.9f,1.75f,0), new Vector3(.22f,3.5f,8), "Plaster", room, false);
+            Box("Door wall left", new Vector3(-2.55f,1.75f,-3.9f), new Vector3(2.7f,3.5f,.22f), "Plaster", room, false);
+            Box("Door wall right", new Vector3(2.55f,1.75f,-3.9f), new Vector3(2.7f,3.5f,.22f), "Plaster", room, false);
+            Box("Door lintel", new Vector3(0,3.05f,-3.9f), new Vector3(2.1f,.42f,.28f), "Dark timber", room, false);
+            foreach(float x in new[]{-3.75f,3.75f}) Box("Interior beam", new Vector3(x,1.75f,0), new Vector3(.2f,3.5f,.25f), "Dark timber", room, false);
+            Box("Ceiling beam", new Vector3(0,3.38f,0), new Vector3(7.8f,.18f,.22f), "Dark timber", room, false);
+            Box("Hearth", new Vector3(-2.7f,.32f,2.9f), new Vector3(1.55f,.65f,.75f), "Stone", room);
+            Box("Hearth opening", new Vector3(-2.7f,.53f,2.49f), new Vector3(.8f,.42f,.08f), "Earth", room, false);
+            Box("Hearth mantle", new Vector3(-2.7f,.83f,2.8f), new Vector3(1.8f,.16f,.95f), "Dark timber", room, false);
+            Box("Dining table", new Vector3(.9f,.78f,.65f), new Vector3(2.2f,.16f,1.35f), "Wood", room);
+            foreach(float x in new[]{.08f,1.72f}) foreach(float z in new[]{.17f,1.13f}) Box("Table leg", new Vector3(x,.37f,z), new Vector3(.14f,.72f,.14f), "Dark timber", room);
+            Box("Bench", new Vector3(.9f,.48f,1.75f), new Vector3(2.45f,.18f,.42f), "Wood", room);
+            Box("Kitchen shelf", new Vector3(2.85f,1.5f,2.9f), new Vector3(1.35f,2.2f,.42f), "Dark timber", room);
+            for(int i=0;i<3;i++) Box("Shelf", new Vector3(2.85f,.78f+i*.63f,2.62f), new Vector3(1.5f,.1f,.35f), "Wood", room, false);
+            Cylinder("Amber lamp", new Vector3(0,2.83f,.45f), new Vector3(.42f,.25f,.42f), "Window", room, false);
+            var lamp = new GameObject("Warm cottage light", typeof(Light)); lamp.transform.SetParent(room,false); lamp.transform.localPosition=new Vector3(0,2.55f,.45f);
+            var light=lamp.GetComponent<Light>(); light.type=LightType.Point; light.color=ColorHex("FFD18A"); light.range=8f; light.intensity=2.1f; light.shadows=LightShadows.None;
+            var exterior = new GameObject("Cottage door interaction", typeof(SphereCollider), typeof(CottageDoorInteraction)); exterior.transform.SetParent(parent,false); exterior.transform.position=new Vector3(-8,1,1.85f);
+            var exteriorTrigger=exterior.GetComponent<SphereCollider>(); exteriorTrigger.radius=1.25f; exteriorTrigger.isTrigger=true;
+            var enter=exterior.GetComponent<CottageDoorInteraction>(); enter.prompt="Press E to enter the cottage"; enter.destination=new Vector3(-8,.03f,4.15f); enter.entersCottage=true;
+            var exitObject=new GameObject("Cottage exit interaction", typeof(SphereCollider), typeof(CottageDoorInteraction)); exitObject.transform.SetParent(room,false); exitObject.transform.localPosition=new Vector3(0,1,-3.25f);
+            var exitTrigger=exitObject.GetComponent<SphereCollider>(); exitTrigger.radius=1.15f; exitTrigger.isTrigger=true;
+            var exit=exitObject.GetComponent<CottageDoorInteraction>(); exit.prompt="Press E to leave the cottage"; exit.destination=new Vector3(-8,.03f,1.8f); exit.entersCottage=false;
+            enter.returnDoor=exit; exit.returnDoor=enter;
+        }
+        static void BuildInteractionPrompt(VillageHud hud)
+        {
+            if (!hud || hud.interaction) return;
+            RectTransform panel=Panel("Interaction prompt",hud.transform,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,108),new Vector2(360,44));
+            panel.GetComponent<Image>().color=new Color(.12f,.22f,.20f,.92f);
+            var prompt=Label("Prompt",panel,"",Vector2.zero,new Vector2(360,44),17,FontStyle.Bold);
+            var rect=prompt.rectTransform; rect.anchorMin=Vector2.zero; rect.anchorMax=Vector2.one; rect.pivot=.5f*Vector2.one; rect.anchoredPosition=Vector2.zero; rect.sizeDelta=Vector2.zero;
+            prompt.alignment=TextAnchor.MiddleCenter; prompt.gameObject.SetActive(false); hud.interaction=prompt;
+        }
+        static void ConfigureCottageCutaway(VillagePlayer player)
+        {
+            Transform cottage = parent.Find("Timber cottage");
+            if (!cottage) return;
+            var cutaway = player.GetComponent<CottageCutaway>();
+            if (!cutaway) cutaway = player.gameObject.AddComponent<CottageCutaway>();
+            cutaway.exterior = cottage.GetComponentsInChildren<Renderer>();
+            cutaway.exteriorColliders = cottage.GetComponentsInChildren<Collider>();
+            foreach (CottageDoorInteraction door in Object.FindObjectsByType<CottageDoorInteraction>()) door.cutaway=cutaway;
         }
         static void BuildPaths()
         {
@@ -132,14 +231,15 @@ namespace CozyQuest.Editor
                 foreach(float side in new[]{-1f,1f}) Box("Bed edging",new Vector3(x,.16f,z+side*1.4f),new Vector3(2.15f,.32f,.12f),"Wood",p,false);
                 for(int a=0;a<2;a++) for(int b=0;b<4;b++)
                 {
-                    Vector3 pos=new Vector3(x-.48f+a*.94f,.3f,z-.99f+b*.66f);
-                    if(col==0) { Sphere("Golden turnip",pos,new Vector3(.3f,.32f,.3f),"Carrot",p); }
-                    for(int leaf=0;leaf<3;leaf++)
+                    Transform crop=Node("Crop plant",new Vector3(x-.48f+a*.94f,.3f,z-.99f+b*.66f),p);
+                    if(col==0) NoShadow(Sphere("Golden turnip",Vector3.zero,new Vector3(.3f,.32f,.3f),"Carrot",crop));
+                    for(int blade=0;blade<3;blade++)
                     {
-                        var l=Box("Crop leaf",pos+Vector3.up*.23f,new Vector3(.11f,.52f,.22f),col==2?"Leaves light":"Leaves",p,false);
-                        l.transform.rotation=Quaternion.Euler(leaf*24-24,leaf*60,20);
+                        var l=NoShadow(Box("Crop leaf",Vector3.up*.23f,new Vector3(.11f,.52f,.22f),col==2?"Leaves light":"Leaves",crop,false));
+                        l.transform.localRotation=Quaternion.Euler(blade*24-24,blade*60,20);
                     }
-                    if(col==2) Sphere("Lavender bloom",pos+Vector3.up*.52f,new Vector3(.19f,.3f,.19f),"Lavender",p);
+                    if(col==2) NoShadow(Sphere("Lavender bloom",Vector3.up*.52f,new Vector3(.19f,.3f,.19f),"Lavender",crop));
+                    Sway(crop,6.5f,x*1.3f+z*2.1f+a*3.7f+b*1.9f,2.4f,.34f);
                 }
             }
             Fence(new Vector3(-12,0,-10),new Vector3(-3,0,-10),p);
@@ -221,7 +321,7 @@ namespace CozyQuest.Editor
                 Sphere("Eye",new Vector3(side*.105f,1.55f,.203f),Vector3.one*.055f,"Dark",m);
             }
             Box("Satchel",new Vector3(0,1,-.28f),new Vector3(.42f,.44f,.22f),"Wood",m,false);
-            var player=go.AddComponent<VillagePlayer>(); player.model=m; return player;
+            var player=go.AddComponent<VillagePlayer>(); go.AddComponent<PlayerInteractor>(); player.model=m; return player;
         }
         static void BuildHud(VillagePlayer player)
         {
@@ -238,6 +338,7 @@ namespace CozyQuest.Editor
             var controls=Label("Keys",footer,"WASD / Arrows   Move    •    Hold Shift   Run    •    R   Home",new Vector2(18,-37),new Vector2(634,26),17,FontStyle.Normal); controls.alignment=TextAnchor.MiddleCenter;
             var hud=go.AddComponent<VillageHud>(); hud.player=player.transform; hud.places=places; hud.location=location;
             hud.landmarks=new[]{Landmark("Cottage arrival",new Vector3(-8,0,1)),Landmark("Garden arrival",new Vector3(-6,0,-6)),Landmark("Mine arrival",new Vector3(8,0,15))};
+            BuildInteractionPrompt(hud);
         }
         static RectTransform Panel(string name,Transform p,Vector2 anchor,Vector2 pivot,Vector2 pos,Vector2 size)
         {
@@ -255,12 +356,23 @@ namespace CozyQuest.Editor
         static void Tree(Vector3 pos,float scale,Transform p,bool broad)
         {
             Cylinder("Tree trunk",pos+Vector3.up*scale,new Vector3(.45f,scale,.45f),"Wood",p,true);
-            for(int i=0;i<3;i++) MeshObject("Faceted evergreen crown",cone,pos+Vector3.up*(1.25f+i*.83f)*scale,new Vector3((2.9f-i*.65f)*scale,(2.35f-i*.35f)*scale,(2.9f-i*.65f)*scale),broad?"Leaves light":i%2==0?"Pine":"Leaves",p);
+            // The whole crown hangs off one node, so the breeze bends it from the foot of the trunk.
+            Transform crown=Node("Tree crown",pos,p);
+            if(broad)
+            {
+                int pick=Mathf.Abs(Mathf.RoundToInt(pos.x*3f+pos.z*7f));
+                MeshObject("Broadleaf canopy",canopy[pick%canopy.Length],Vector3.zero,Vector3.one*scale,pick%2==0?"Leaves":"Leaves light",crown);
+            }
+            else
+                for(int i=0;i<3;i++) MeshObject("Faceted evergreen crown",cone,Vector3.up*(1.25f+i*.83f)*scale,new Vector3((2.9f-i*.65f)*scale,(2.35f-i*.35f)*scale,(2.9f-i*.65f)*scale),i%2==0?"Pine":"Leaves",crown);
+            Sway(crown,2.6f,pos.x*.37f+pos.z*.61f,1.15f,.5f);
         }
         static void Flower(Vector3 pos,Transform p,string color)
         {
-            Box("Flower stem",pos+Vector3.up*.17f,new Vector3(.045f,.34f,.045f),"Leaves",p,false);
-            Sphere("Wildflower",pos+Vector3.up*.36f,new Vector3(.19f,.15f,.19f),color,p);
+            Transform stalk=Node("Wildflower",pos,p);
+            NoShadow(Box("Flower stem",Vector3.up*.17f,new Vector3(.045f,.34f,.045f),"Leaves",stalk,false));
+            NoShadow(Sphere("Wildflower bloom",Vector3.up*.36f,new Vector3(.19f,.15f,.19f),color,stalk));
+            Sway(stalk,12.5f,pos.x*1.7f+pos.z*2.3f,2.9f,.45f);
         }
         static void Sign(Vector3 pos,string title,Transform p)
         {
@@ -283,16 +395,159 @@ namespace CozyQuest.Editor
         static Transform Group(string name) {var go=new GameObject(name);go.transform.SetParent(parent);return go.transform;}
         static void InvisibleWall(Vector3 pos,Vector3 size,Transform p) {var go=new GameObject("Meadow boundary");go.transform.SetParent(p);go.transform.position=pos;go.AddComponent<BoxCollider>().size=size;}
         static GameObject Box(string n,Vector3 pos,Vector3 size,string mat,Transform p,bool solid=true) => Primitive(n,PrimitiveType.Cube,pos,size,mat,p,solid);
-        static void Sphere(string n,Vector3 pos,Vector3 size,string mat,Transform p) => Primitive(n,PrimitiveType.Sphere,pos,size,mat,p,false);
+        static GameObject Sphere(string n,Vector3 pos,Vector3 size,string mat,Transform p) => Primitive(n,PrimitiveType.Sphere,pos,size,mat,p,false);
         static void Cylinder(string n,Vector3 pos,Vector3 size,string mat,Transform p,bool solid) => Primitive(n,PrimitiveType.Cylinder,pos,size,mat,p,solid);
         static GameObject Primitive(string n,PrimitiveType type,Vector3 pos,Vector3 size,string mat,Transform p,bool solid)
         {
             var go=GameObject.CreatePrimitive(type);go.name=n;go.transform.SetParent(p,false);go.transform.localPosition=pos;go.transform.localScale=size;go.GetComponent<Renderer>().sharedMaterial=palette[mat];
             if(!solid) Object.DestroyImmediate(go.GetComponent<Collider>());return go;
         }
-        static void MeshObject(string n,Mesh mesh,Vector3 pos,Vector3 scale,string mat,Transform p)
+        static GameObject MeshObject(string n,Mesh mesh,Vector3 pos,Vector3 scale,string mat,Transform p)
         {
             var go=new GameObject(n,typeof(MeshFilter),typeof(MeshRenderer));go.transform.SetParent(p,false);go.transform.localPosition=pos;go.transform.localScale=scale;go.GetComponent<MeshFilter>().sharedMesh=mesh;go.GetComponent<MeshRenderer>().sharedMaterial=palette[mat];
+            return go;
+        }
+        static void BuildGroundCover()
+        {
+            var rng=new System.Random(4021);
+            Transform p=Group("Ground cover");
+            // Irregular colour shards break the flat 48-metre meadow plane before a single blade is drawn.
+            foreach(string shade in new[]{"Moss","Grass light","Grass dry","Earth"})
+            {
+                var v=new List<Vector3>();var t=new List<int>();
+                if(shade=="Earth")
+                    // Bare earth only shows where feet wear it, so the verge follows the stepping stones.
+                    for(int i=0;i<170;i++)
+                    {
+                        float z=Range(rng,-18.5f,16.5f);
+                        float x=(z>8f?(z-8f)*.68f:0f)+(rng.NextDouble()>.5?1f:-1f)*Range(rng,.8f,2.5f);
+                        if(!MeadowClear(x,z,0f,0f)) continue;
+                        Shard(v,t,new Vector3(x,.012f,z),Range(rng,.4f,1.25f),rng);
+                    }
+                else
+                    for(int i=0;i<300;i++)
+                    {
+                        Vector3 at=new Vector3(Range(rng,-21.4f,21.4f),.012f,Range(rng,-21.4f,21.4f));
+                        if(!MeadowClear(at.x,at.z,0f,0f)) continue;
+                        Shard(v,t,at,Range(rng,.9f,3f),rng);
+                    }
+                NoShadow(MeshObject("Ground shading",SaveMesh("Ground shading "+shade,MeshFrom(v,t)),Vector3.zero,Vector3.one,shade,p));
+            }
+            // A short carpet of blades. One mesh per shade covers the whole map in three draw calls.
+            string[] carpet={"Grass","Grass light","Moss"};
+            var blades=new List<Vector3>[3];var bladeTris=new List<int>[3];
+            for(int i=0;i<3;i++) {blades[i]=new List<Vector3>();bladeTris[i]=new List<int>();}
+            for(int i=0;i<4200;i++)
+            {
+                Vector3 at=new Vector3(Range(rng,-21.4f,21.4f),0,Range(rng,-21.4f,21.4f));
+                if(!MeadowClear(at.x,at.z,0f,.8f)) continue;
+                int shade=rng.Next(3);
+                GroundBlades(blades[shade],bladeTris[shade],at,Range(rng,0,360f),.14f+Range(rng,0,.18f),rng);
+            }
+            for(int i=0;i<3;i++)
+                NoShadow(MeshObject("Ground grass",SaveMesh("Ground grass "+carpet[i],MeshFrom(blades[i],bladeTris[i])),Vector3.zero,Vector3.one,carpet[i],p));
+            // Pebbles and loose stones give the meadow grit and a sense of scale.
+            foreach(string shade in new[]{"Rock light","Rock","Stone"})
+            {
+                var v=new List<Vector3>();var t=new List<int>();
+                for(int i=0;i<420;i++)
+                {
+                    Vector3 at=new Vector3(Range(rng,-21.4f,21.4f),0,Range(rng,-21.4f,21.4f));
+                    if(!MeadowClear(at.x,at.z,0f,.55f)) continue;
+                    // Stones gather along the lanes and out toward the mine workings.
+                    float near=Mathf.Clamp01(1f-Mathf.Abs(LaneOffset(at.x,at.z))*.12f)+Mathf.Clamp01((at.z-8f)*.06f);
+                    if(rng.NextDouble()>.22f+near*.34f) continue;
+                    float size=.06f+Range(rng,0,.11f)+(rng.NextDouble()>.9?Range(rng,.1f,.28f):0f);
+                    Pebble(v,t,at,new Vector3(size,size*Range(rng,.5f,.85f),size*Range(rng,.75f,1.3f)),Range(rng,0,6.3f),rng);
+                }
+                NoShadow(MeshObject("Pebbles",SaveMesh("Pebbles "+shade,MeshFrom(v,t)),Vector3.zero,Vector3.one,shade,p));
+            }
+        }
+        static void BuildUndergrowth()
+        {
+            var rng=new System.Random(907);
+            Transform patches=Group("Meadow grass");
+            string[] shades={"Grass","Grass light","Grass","Grass light","Grass dry"};
+            for(int gx=0;gx<13;gx++) for(int gz=0;gz<13;gz++)
+            {
+                Vector3 pos=new Vector3(gx*3.4f-20.4f+Range(rng,-1f,1f),0,gz*3.4f-20.4f+Range(rng,-1f,1f));
+                if(!MeadowClear(pos.x,pos.z,.9f) || rng.NextDouble()>.68) continue;
+                var patch=MeshObject("Grass patch",grass[rng.Next(grass.Length)],pos,Vector3.one*(.85f+Range(rng,0,.4f)),shades[rng.Next(shades.Length)],patches);
+                patch.transform.localRotation=Quaternion.Euler(0,Range(rng,0,360f),0);
+                NoShadow(patch);
+                Sway(patch.transform,11f+Range(rng,0,6f),Range(rng,0,20f),2.2f+Range(rng,0,1.5f),.34f);
+            }
+            Transform bushes=Group("Leafy bushes");
+            for(int i=0;i<150;i++)
+            {
+                Vector3 pos=new Vector3(Range(rng,-20f,20f),0,Range(rng,-20f,20f));
+                // The village green stays open; bushes gather toward the treeline.
+                if(!MeadowClear(pos.x,pos.z,.6f) || new Vector2(pos.x,pos.z).magnitude<9f || rng.NextDouble()>.28) continue;
+                var bush=MeshObject("Leafy bush",shrub[rng.Next(shrub.Length)],pos,Vector3.one*(.8f+Range(rng,0,.6f)),i%3==0?"Leaves light":"Bush",bushes);
+                bush.transform.localRotation=Quaternion.Euler(0,Range(rng,0,360f),0);
+                Sway(bush.transform,5.5f+Range(rng,0,3.5f),Range(rng,0,20f),1.5f+Range(rng,0,1f),.3f);
+            }
+            Transform litter=Group("Fallen leaves");
+            foreach(string shade in new[]{"Leaf drift","Leaves light","Grass dry"})
+            {
+                var v=new List<Vector3>();var t=new List<int>();
+                for(int i=0;i<90;i++)
+                {
+                    Vector3 pos=new Vector3(Range(rng,-21f,21f),.035f,Range(rng,-21f,21f));
+                    if(!MeadowClear(pos.x,pos.z)) continue;
+                    // Litter gathers where the forest sheds it, thinning out toward the open green.
+                    if(rng.NextDouble()>.08f+Mathf.InverseLerp(6f,19f,Mathf.Max(Mathf.Abs(pos.x),Mathf.Abs(pos.z)))*.82f) continue;
+                    LeafCard(v,t,pos,.17f+Range(rng,0,.13f),Range(rng,0,360f));
+                }
+                // Fallen leaves never move, so every leaf of one colour becomes a single map-wide mesh.
+                NoShadow(MeshObject("Fallen leaves",SaveMesh("Fallen leaves "+shade,MeshFrom(v,t)),Vector3.zero,Vector3.one,shade,litter));
+            }
+        }
+        static void BuildWeather(VillagePlayer player)
+        {
+            var go=new GameObject("Meadow breeze");
+            go.transform.SetParent(Group("Weather"),false);
+            go.AddComponent<VillageWind>();
+            var drift=go.AddComponent<VillageLeafDrift>();
+            drift.follow=player.transform; drift.leafMesh=leaf;
+            drift.leafMaterials=new[]{palette["Leaf drift"],palette["Leaves light"],palette["Grass dry"],palette["Leaves"]};
+        }
+        // Centre x, centre z, half width, half depth. Undergrowth keeps out of the built village and its lanes.
+        static readonly Vector4[] keepOut =
+        {
+            new Vector4(-8f,5f,3.8f,3.4f),       // cottage, footing and chimney
+            new Vector4(-7.65f,-5.4f,3.6f,3.4f), // raised soil beds
+            new Vector4(-3.1f,-2.4f,1f,1f),      // rain barrel
+            new Vector4(8f,18f,7.2f,4.4f),       // mine cliffs and threshold
+            new Vector4(4f,-2.9f,1.7f,1.1f),     // bench
+            new Vector4(12.2f,-7f,3.7f,1.4f),    // meadow boulders
+            new Vector4(-4.5f,1f,3.6f,.9f),      // cottage lane
+            new Vector4(-3f,-6f,2.3f,.9f),       // garden lane
+            new Vector4(2f,-2f,1.3f,1f),         // village signpost
+            new Vector4(4.7f,13.5f,1.3f,1f),     // mine signpost
+            new Vector4(0f,-6f,1.2f,1.2f),       // where the wanderer starts
+        };
+        static bool MeadowClear(float x,float z,float margin=0f,float lane=1.05f)
+        {
+            if(Mathf.Abs(x)>21.6f || Mathf.Abs(z)>21.6f) return false;
+            foreach(Vector4 zone in keepOut) if(Mathf.Abs(x-zone.x)<zone.z+margin && Mathf.Abs(z-zone.y)<zone.w+margin) return false;
+            // Leave the stepping stones bare, but let ground detail crowd right up to their edges.
+            return !(lane>0f && z>-19f && z<17f && Mathf.Abs(LaneOffset(x,z))<lane);
+        }
+        static float LaneOffset(float x,float z) => x-(z>8f ? (z-8f)*.68f : 0f);
+        static float Range(System.Random rng,float from,float to) => from+(float)rng.NextDouble()*(to-from);
+        static Transform Node(string name,Vector3 pos,Transform p) {var go=new GameObject(name);go.transform.SetParent(p,false);go.transform.localPosition=pos;return go.transform;}
+        static void Sway(Transform t,float bend,float phase,float flutter,float wag)
+        {
+            var sway=t.gameObject.AddComponent<VillageSway>();
+            sway.bend=bend;sway.phase=phase;sway.flutter=flutter;sway.wag=wag;
+        }
+        // Hundreds of blades casting soft shadows only muddies the meadow, so the small stuff receives but never casts.
+        static GameObject NoShadow(GameObject go)
+        {
+            var renderer=go.GetComponent<Renderer>();
+            if(renderer) {renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=true;}
+            return go;
         }
         static Color ColorHex(string hex) {ColorUtility.TryParseHtmlString("#"+hex,out var color);return color;}
         static void Mat(string name,string hex)
@@ -325,7 +580,151 @@ namespace CozyQuest.Editor
             var v=new List<Vector3>();var t=new List<int>();
             Triangle(v,t,a,c,b);Triangle(v,t,d,e,f);Triangle(v,t,a,d,f);Triangle(v,t,a,f,c);Triangle(v,t,c,f,e);Triangle(v,t,c,e,b);Triangle(v,t,a,b,e);Triangle(v,t,a,e,d);return MeshFrom(v,t);
         }
+        static Mesh[] Variants(string name,int count,System.Func<int,Mesh> make)
+        {
+            var made=new Mesh[count];
+            for(int i=0;i<count;i++) made[i]=SaveMesh(name+" "+(char)('A'+i),make(i*37+5));
+            return made;
+        }
+        static Mesh GrassPatchMesh(int seed)
+        {
+            var rng=new System.Random(seed);var v=new List<Vector3>();var t=new List<int>();
+            // Tufts are scattered inside the patch, so a single renderer covers a few square metres of meadow.
+            int tufts=5+rng.Next(3);
+            for(int i=0;i<tufts;i++) GrassBlades(v,t,new Vector3(Range(rng,-1.3f,1.3f),0,Range(rng,-1.3f,1.3f)),Range(rng,0,360f),.6f+Range(rng,0,.6f),rng);
+            return MeshFrom(v,t);
+        }
+        static void GrassBlades(List<Vector3> v,List<int> t,Vector3 origin,float yaw,float scale,System.Random rng)
+        {
+            Quaternion turn=Quaternion.Euler(0,yaw,0);
+            int blades=5+rng.Next(3);
+            for(int i=0;i<blades;i++)
+            {
+                float around=(float)rng.NextDouble()*Mathf.PI*2f;
+                Vector3 outward=new Vector3(Mathf.Cos(around),0,Mathf.Sin(around));
+                Vector3 wide=Vector3.Cross(Vector3.up,outward)*(.05f+(float)rng.NextDouble()*.035f);
+                Vector3 root=outward*((float)rng.NextDouble()*.15f);
+                float height=.62f+(float)rng.NextDouble()*.5f,lean=.22f+(float)rng.NextDouble()*.5f;
+                for(int seg=0;seg<3;seg++)
+                {
+                    // The blade curves over as it rises, so a tuft reads as grass rather than a fan of spikes.
+                    float low=seg/3f,high=(seg+1)/3f;
+                    Vector3 a=root+new Vector3(outward.x*lean*low*low,height*low,outward.z*lean*low*low);
+                    Vector3 b=root+new Vector3(outward.x*lean*high*high,height*high,outward.z*lean*high*high);
+                    Vector3 aw=wide*Mathf.Lerp(1f,.08f,low),bw=wide*Mathf.Lerp(1f,.08f,high);
+                    Face(v,t,origin+turn*((a-aw)*scale),origin+turn*((b-bw)*scale),origin+turn*((a+aw)*scale));
+                    Face(v,t,origin+turn*((a+aw)*scale),origin+turn*((b-bw)*scale),origin+turn*((b+bw)*scale));
+                }
+            }
+        }
+        // A flat, irregular patch of colour laid a centimetre over the meadow.
+        static void Shard(List<Vector3> v,List<int> t,Vector3 at,float radius,System.Random rng)
+        {
+            int sides=5+rng.Next(3);
+            var ring=new Vector3[sides];
+            for(int i=0;i<sides;i++)
+            {
+                float around=Mathf.PI*2f*i/sides;
+                float reach=radius*(.55f+(float)rng.NextDouble()*.75f);
+                ring[i]=at+new Vector3(Mathf.Cos(around)*reach,0,Mathf.Sin(around)*reach);
+            }
+            for(int i=1;i<sides-1;i++) Triangle(v,t,ring[0],ring[i+1],ring[i]);
+        }
+        // A six-sided dome. The ground hides its underside, so it needs no base.
+        static void Pebble(List<Vector3> v,List<int> t,Vector3 at,Vector3 radius,float yaw,System.Random rng)
+        {
+            const int sides=6;
+            var ring=new Vector3[sides];
+            for(int i=0;i<sides;i++)
+            {
+                float around=Mathf.PI*2f*i/sides+yaw,dent=.72f+(float)rng.NextDouble()*.5f;
+                ring[i]=at+new Vector3(Mathf.Cos(around)*radius.x*dent,0,Mathf.Sin(around)*radius.z*dent);
+            }
+            Vector3 top=at+new Vector3(Range(rng,-.25f,.25f)*radius.x,radius.y,Range(rng,-.25f,.25f)*radius.z);
+            for(int i=0;i<sides;i++) Triangle(v,t,ring[i],top,ring[(i+1)%sides]);
+        }
+        // Ankle-high fuzz: three tapered blades splayed apart, each visible from either side.
+        static void GroundBlades(List<Vector3> v,List<int> t,Vector3 at,float yaw,float height,System.Random rng)
+        {
+            for(int i=0;i<3;i++)
+            {
+                float around=yaw*Mathf.Deg2Rad+i*Mathf.PI*2f/3f+Range(rng,-.45f,.45f);
+                Vector3 outward=new Vector3(Mathf.Cos(around),0,Mathf.Sin(around));
+                Vector3 wide=Vector3.Cross(Vector3.up,outward)*(.026f+Range(rng,0,.024f));
+                float tall=height*(.65f+Range(rng,0,.7f));
+                Vector3 root=at+outward*Range(rng,0,.1f);
+                Vector3 tip=root+new Vector3(outward.x*tall*.5f,tall,outward.z*tall*.5f);
+                Face(v,t,root-wide,tip,root+wide);
+            }
+        }
+        static Mesh BushMesh(int seed)
+        {
+            var rng=new System.Random(seed);var v=new List<Vector3>();var t=new List<int>();
+            int lobes=5+rng.Next(3);
+            for(int i=0;i<lobes;i++)
+            {
+                float around=i*Mathf.PI*2f/lobes+Range(rng,0,1f);
+                float reach=.26f+Range(rng,0,.28f);
+                Blob(v,t,new Vector3(Mathf.Cos(around)*reach,.32f+Range(rng,0,.3f),Mathf.Sin(around)*reach),
+                    new Vector3(.46f,.38f,.46f)*(.72f+Range(rng,0,.5f)),rng);
+            }
+            return MeshFrom(v,t);
+        }
+        static Mesh CanopyMesh(int seed)
+        {
+            var rng=new System.Random(seed);var v=new List<Vector3>();var t=new List<int>();
+            for(int i=0;i<5;i++)
+            {
+                float around=i*Mathf.PI*2f/5f+Range(rng,0,.7f);
+                Blob(v,t,new Vector3(Mathf.Cos(around)*.92f,2.5f+(i%2)*.62f,Mathf.Sin(around)*.92f),
+                    new Vector3(1.08f,.86f,1.08f)*(i%2==0?1f:.84f),rng);
+            }
+            return MeshFrom(v,t);
+        }
+        // A faceted lump. Far cheaper than Unity's 768-triangle sphere and a better match for the village.
+        static void Blob(List<Vector3> v,List<int> t,Vector3 centre,Vector3 radius,System.Random rng)
+        {
+            const int segments=8,rings=4;
+            var grid=new Vector3[rings+1,segments];
+            for(int r=0;r<=rings;r++)
+            {
+                float polar=Mathf.PI*r/rings,dent=.86f+(float)rng.NextDouble()*.28f;
+                for(int i=0;i<segments;i++)
+                {
+                    float around=Mathf.PI*2f*i/segments;
+                    grid[r,i]=centre+new Vector3(Mathf.Sin(polar)*Mathf.Cos(around)*radius.x,Mathf.Cos(polar)*radius.y,Mathf.Sin(polar)*Mathf.Sin(around)*radius.z)*dent;
+                }
+            }
+            for(int r=0;r<rings;r++) for(int i=0;i<segments;i++)
+            {
+                int n=(i+1)%segments;
+                if(r>0) Triangle(v,t,grid[r,i],grid[r,n],grid[r+1,n]);
+                if(r<rings-1) Triangle(v,t,grid[r,i],grid[r+1,n],grid[r+1,i]);
+            }
+        }
+        static void LeafCard(List<Vector3> v,List<int> t,Vector3 centre,float size,float yaw)
+        {
+            Quaternion turn=Quaternion.Euler(0,yaw,0);
+            Vector3 tip=turn*new Vector3(0,0,.5f)*size,tail=turn*new Vector3(0,0,-.5f)*size;
+            Vector3 left=turn*new Vector3(-.3f,.012f,.05f)*size,right=turn*new Vector3(.3f,.012f,.05f)*size;
+            Face(v,t,centre+tail,centre+left,centre+tip); Face(v,t,centre+tail,centre+tip,centre+right);
+        }
+        static Mesh LeafMesh()
+        {
+            var v=new List<Vector3>();var t=new List<int>();
+            // A shallow fold down the midrib keeps a leaf readable from the elevated camera.
+            Vector3 tip=new Vector3(0,.5f,-.06f),tail=new Vector3(0,-.5f,-.06f),left=new Vector3(-.3f,.05f,0),right=new Vector3(.3f,.05f,0);
+            Face(v,t,tail,left,tip); Face(v,t,tail,tip,right);
+            return MeshFrom(v,t);
+        }
+        // Blades and leaves are paper thin, so every face is built twice and lit from both sides.
+        static void Face(List<Vector3> v,List<int> t,Vector3 a,Vector3 b,Vector3 c) {Triangle(v,t,a,b,c);Triangle(v,t,c,b,a);}
         static void Triangle(List<Vector3> v,List<int> t,Vector3 a,Vector3 b,Vector3 c) {int i=v.Count;v.Add(a);v.Add(b);v.Add(c);t.Add(i);t.Add(i+1);t.Add(i+2);}
-        static Mesh MeshFrom(List<Vector3> v,List<int> t) {var m=new Mesh();m.SetVertices(v);m.SetTriangles(t,0);m.RecalculateNormals();m.RecalculateBounds();return m;}
+        static Mesh MeshFrom(List<Vector3> v,List<int> t)
+        {
+            var m=new Mesh();
+            if(v.Count>65000) m.indexFormat=IndexFormat.UInt32;
+            m.SetVertices(v);m.SetTriangles(t,0);m.RecalculateNormals();m.RecalculateBounds();return m;
+        }
     }
 }

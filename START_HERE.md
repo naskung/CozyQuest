@@ -8,7 +8,8 @@
 4. Click inside the **Game** view so it receives the keyboard.
 5. Walk with **WASD** or the **arrow keys**. Hold **either Shift key** while moving to run; release Shift to ease back to walking. Directions follow the screen/camera.
 6. Visit the cottage, kitchen garden, and old mine. The small checklist tracks your walk.
-7. Press **R** to return to the starting path. Click **Play** again to stop.
+7. Watch the meadow for a moment. Gusts roll across the grass, the bushes and tree crowns follow, and leaves drift past on the wind.
+8. Press **R** to return to the starting path. Click **Play** again to stop.
 
 This milestone is a single-player exploration slice. The crop beds and cottage are scenery; farming, crafting, construction, combat, and co-op are future milestones. Exploration progress resets each Play session.
 
@@ -17,7 +18,8 @@ Running is about 67% faster than walking. The character accelerates and brakes s
 ## What is in the project
 
 - **SampleScene** contains the editable village, player, camera, lighting and HUD. It is ready to play without running a generator.
-- **Assets/CozyQuest/Scripts** contains the character motor/input, smooth follow camera, and exploration HUD.
+- **Assets/CozyQuest/Scripts** contains the character motor/input, smooth follow camera, exploration HUD, and the meadow breeze.
+- **Willowmere Village → Weather → Meadow breeze** carries the wind. Select it to change the wind direction, strength, gust rhythm, or the number of drifting leaves while the game runs.
 - **Assets/CozyQuest/Materials** and **Meshes** contain original local assets. No downloaded or paid assets are used.
 - **CozyQuest → Validate playable village** runs a short automated Play test, then stops. Run it with SampleScene open and keep the Game view focused. Results are written to `Library/CozyQuestValidation.txt`.
 - **Documentation/PlaytestReport.txt** records the completed validation for this milestone.
