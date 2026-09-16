@@ -22,13 +22,22 @@ namespace CozyQuest.Editor
         static Mesh[] grass;
         static Mesh[] shrub;
         static Mesh[] canopy;
-        static VillageBuilder() { EditorApplication.delayCall += BuildIfRequested; }
+        static VillageBuilder() { EditorApplication.delayCall += BuildIfRequested; EditorApplication.delayCall += RebuildCottageIfRequested; }
         static void BuildIfRequested()
         {
             if (!File.Exists("Library/CozyQuestBuild.request")) return;
             if (EditorApplication.isCompiling || EditorApplication.isUpdating) { EditorApplication.delayCall += BuildIfRequested; return; }
             File.Delete("Library/CozyQuestBuild.request");
             Build();
+        }
+        // Lets an agent ask the open editor for the cottage alone, without resetting the whole village.
+        static void RebuildCottageIfRequested()
+        {
+            if (!File.Exists("Library/CozyQuestCottage.request")) return;
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode)
+            { EditorApplication.delayCall += RebuildCottageIfRequested; return; }
+            File.Delete("Library/CozyQuestCottage.request");
+            RebuildCottage();
         }
         [MenuItem("CozyQuest/Build starter village")]
         public static void Build()
@@ -84,7 +93,6 @@ namespace CozyQuest.Editor
             RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = ColorHex("B7C6BD");
             RenderSettings.fog = false;
             BuildHud(player);
-            InstallCottageInteraction(player, Object.FindAnyObjectByType<VillageHud>());
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
@@ -92,72 +100,42 @@ namespace CozyQuest.Editor
             File.WriteAllText("Library/CozyQuestBuild.result", "PASS: Starter village saved to SampleScene.\n");
             Debug.Log("CozyQuest: Starter village is ready. Open Game and press Play. WASD / arrows to walk; R to return home.");
         }
-        [MenuItem("CozyQuest/Install cottage interaction")]
-        public static void InstallCottageInteraction()
+        // Rebuilds the cottage alone, so the walk-in house can be reshaped without resetting the village.
+        [MenuItem("CozyQuest/Rebuild cottage")]
+        public static void RebuildCottage()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             Scene scene = SceneManager.GetActiveScene();
             if (scene.path != "Assets/Scenes/SampleScene.unity") scene = EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");
             parent = GameObject.Find("Willowmere Village")?.transform;
             if (!parent) { Build(); return; }
-            LoadInteractionPalette();
-            var existing = parent.Find("Cottage interior");
-            if (existing) Object.DestroyImmediate(existing.gameObject);
+            LoadCottagePalette();
+            // Clear the cottage and anything left over from the old teleporting interior.
+            foreach (string stale in new[]{"Timber cottage","Cottage interior","Cottage door interaction"})
+            {
+                Transform previous = parent.Find(stale);
+                if (previous) Object.DestroyImmediate(previous.gameObject);
+            }
+            BuildHouse();
             var player = Object.FindAnyObjectByType<VillagePlayer>();
-            if (!player) return;
-            InstallCottageInteraction(player, Object.FindAnyObjectByType<VillageHud>());
+            if (player && !player.GetComponent<PlayerInteractor>()) player.gameObject.AddComponent<PlayerInteractor>();
+            // The old cutaway lived on the character. Clear what it left behind.
+            foreach (Transform node in parent.GetComponentsInChildren<Transform>(true))
+                GameObjectUtility.RemoveMonoBehavioursWithMissingScript(node.gameObject);
+            BuildInteractionPrompt(Object.FindAnyObjectByType<VillageHud>());
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
-            Debug.Log("CozyQuest: Cottage interaction installed. Stand at the door and press E.");
+            Debug.Log("CozyQuest: Cottage rebuilt. Walk up to the door, press E, and step inside.");
         }
-        static void InstallCottageInteraction(VillagePlayer player, VillageHud hud)
-        {
-            var existing = parent.Find("Cottage interior");
-            if (existing) Object.DestroyImmediate(existing.gameObject);
-            var existingDoor = parent.Find("Cottage door interaction");
-            if (existingDoor) Object.DestroyImmediate(existingDoor.gameObject);
-            if (!player.GetComponent<PlayerInteractor>()) player.gameObject.AddComponent<PlayerInteractor>();
-            BuildCottageInterior();
-            BuildInteractionPrompt(hud);
-            ConfigureCottageCutaway(player);
-        }
-        static void LoadInteractionPalette()
+        static void LoadCottagePalette()
         {
             palette.Clear();
             Mat("Wood", "97633F"); Mat("Dark timber", "503B34"); Mat("Plaster", "F1D8A5"); Mat("Stone", "ADB6AD");
-            Mat("Earth", "6D503E"); Mat("Window", "FCD28A"); Mat("Roof", "BE624E"); Mat("Cream", "FFF0CE");
-        }
-        static void BuildCottageInterior()
-        {
-            Transform room = Node("Cottage interior", new Vector3(-8,0,5), parent);
-            Box("Wooden floor", Vector3.down*.12f, new Vector3(8,.24f,8), "Wood", room);
-            Box("Back plaster wall", new Vector3(0,1.75f,3.9f), new Vector3(8,3.5f,.22f), "Plaster", room, false);
-            Box("Left plaster wall", new Vector3(-3.9f,1.75f,0), new Vector3(.22f,3.5f,8), "Plaster", room, false);
-            Box("Right plaster wall", new Vector3(3.9f,1.75f,0), new Vector3(.22f,3.5f,8), "Plaster", room, false);
-            Box("Door wall left", new Vector3(-2.55f,1.75f,-3.9f), new Vector3(2.7f,3.5f,.22f), "Plaster", room, false);
-            Box("Door wall right", new Vector3(2.55f,1.75f,-3.9f), new Vector3(2.7f,3.5f,.22f), "Plaster", room, false);
-            Box("Door lintel", new Vector3(0,3.05f,-3.9f), new Vector3(2.1f,.42f,.28f), "Dark timber", room, false);
-            foreach(float x in new[]{-3.75f,3.75f}) Box("Interior beam", new Vector3(x,1.75f,0), new Vector3(.2f,3.5f,.25f), "Dark timber", room, false);
-            Box("Ceiling beam", new Vector3(0,3.38f,0), new Vector3(7.8f,.18f,.22f), "Dark timber", room, false);
-            Box("Hearth", new Vector3(-2.7f,.32f,2.9f), new Vector3(1.55f,.65f,.75f), "Stone", room);
-            Box("Hearth opening", new Vector3(-2.7f,.53f,2.49f), new Vector3(.8f,.42f,.08f), "Earth", room, false);
-            Box("Hearth mantle", new Vector3(-2.7f,.83f,2.8f), new Vector3(1.8f,.16f,.95f), "Dark timber", room, false);
-            Box("Dining table", new Vector3(.9f,.78f,.65f), new Vector3(2.2f,.16f,1.35f), "Wood", room);
-            foreach(float x in new[]{.08f,1.72f}) foreach(float z in new[]{.17f,1.13f}) Box("Table leg", new Vector3(x,.37f,z), new Vector3(.14f,.72f,.14f), "Dark timber", room);
-            Box("Bench", new Vector3(.9f,.48f,1.75f), new Vector3(2.45f,.18f,.42f), "Wood", room);
-            Box("Kitchen shelf", new Vector3(2.85f,1.5f,2.9f), new Vector3(1.35f,2.2f,.42f), "Dark timber", room);
-            for(int i=0;i<3;i++) Box("Shelf", new Vector3(2.85f,.78f+i*.63f,2.62f), new Vector3(1.5f,.1f,.35f), "Wood", room, false);
-            Cylinder("Amber lamp", new Vector3(0,2.83f,.45f), new Vector3(.42f,.25f,.42f), "Window", room, false);
-            var lamp = new GameObject("Warm cottage light", typeof(Light)); lamp.transform.SetParent(room,false); lamp.transform.localPosition=new Vector3(0,2.55f,.45f);
-            var light=lamp.GetComponent<Light>(); light.type=LightType.Point; light.color=ColorHex("FFD18A"); light.range=8f; light.intensity=2.1f; light.shadows=LightShadows.None;
-            var exterior = new GameObject("Cottage door interaction", typeof(SphereCollider), typeof(CottageDoorInteraction)); exterior.transform.SetParent(parent,false); exterior.transform.position=new Vector3(-8,1,1.85f);
-            var exteriorTrigger=exterior.GetComponent<SphereCollider>(); exteriorTrigger.radius=1.25f; exteriorTrigger.isTrigger=true;
-            var enter=exterior.GetComponent<CottageDoorInteraction>(); enter.prompt="Press E to enter the cottage"; enter.destination=new Vector3(-8,.03f,4.15f); enter.entersCottage=true;
-            var exitObject=new GameObject("Cottage exit interaction", typeof(SphereCollider), typeof(CottageDoorInteraction)); exitObject.transform.SetParent(room,false); exitObject.transform.localPosition=new Vector3(0,1,-3.25f);
-            var exitTrigger=exitObject.GetComponent<SphereCollider>(); exitTrigger.radius=1.15f; exitTrigger.isTrigger=true;
-            var exit=exitObject.GetComponent<CottageDoorInteraction>(); exit.prompt="Press E to leave the cottage"; exit.destination=new Vector3(-8,.03f,1.8f); exit.entersCottage=false;
-            enter.returnDoor=exit; exit.returnDoor=enter;
+            Mat("Earth", "6D503E"); Mat("Window", "FCD28A"); Mat("Roof", "BE624E"); Mat("Roof trim", "834940");
+            Mat("Rock", "7A8B87"); Mat("Cream", "FFF0CE"); Mat("Flower", "F1C66D"); Mat("Lavender", "B9A3D6");
+            Mat("Leaves", "427F59");
+            roof = SaveMesh("Gable roof", RoofMesh());
         }
         static void BuildInteractionPrompt(VillageHud hud)
         {
@@ -167,16 +145,6 @@ namespace CozyQuest.Editor
             var prompt=Label("Prompt",panel,"",Vector2.zero,new Vector2(360,44),17,FontStyle.Bold);
             var rect=prompt.rectTransform; rect.anchorMin=Vector2.zero; rect.anchorMax=Vector2.one; rect.pivot=.5f*Vector2.one; rect.anchoredPosition=Vector2.zero; rect.sizeDelta=Vector2.zero;
             prompt.alignment=TextAnchor.MiddleCenter; prompt.gameObject.SetActive(false); hud.interaction=prompt;
-        }
-        static void ConfigureCottageCutaway(VillagePlayer player)
-        {
-            Transform cottage = parent.Find("Timber cottage");
-            if (!cottage) return;
-            var cutaway = player.GetComponent<CottageCutaway>();
-            if (!cutaway) cutaway = player.gameObject.AddComponent<CottageCutaway>();
-            cutaway.exterior = cottage.GetComponentsInChildren<Renderer>();
-            cutaway.exteriorColliders = cottage.GetComponentsInChildren<Collider>();
-            foreach (CottageDoorInteraction door in Object.FindObjectsByType<CottageDoorInteraction>()) door.cutaway=cutaway;
         }
         static void BuildPaths()
         {
@@ -194,31 +162,79 @@ namespace CozyQuest.Editor
             for(int i=0;i<7;i++) Box("Cottage lane",new Vector3(-1.5f-i,.05f,1),new Vector3(.85f,.1f,1.15f),"Stone",p,false);
             for(int i=0;i<4;i++) Box("Garden lane",new Vector3(-1.5f-i,.05f,-6),new Vector3(.85f,.1f,1.1f),"Stone",p,false);
         }
+        // A real, hollow cottage. The character walks in through the doorway and stays exactly where
+        // they are; only the half of the shell facing the camera fades away behind them.
         static void BuildHouse()
         {
             Transform p=Group("Timber cottage");
+            Transform shell=Node("Cottage shell",Vector3.zero,p);
             Box("Stone footing",new Vector3(-8,.25f,5),new Vector3(6.5f,.5f,5.3f),"Rock",p);
-            Box("Warm plaster walls",new Vector3(-8,1.9f,5),new Vector3(6,3.2f,4.8f),"Plaster",p);
-            MeshObject("Terracotta gable roof",roof,new Vector3(-8,3.45f,5),new Vector3(6.9f,2.2f,5.9f),"Roof",p);
-            Box("Roof ridge",new Vector3(-8,5.68f,5),new Vector3(.22f,.18f,6.1f),"Roof trim",p,false);
-            foreach(float x in new[] {-10.85f,-5.15f}) Box("Corner beam",new Vector3(x,1.9f,2.52f),new Vector3(.25f,3.3f,.25f),"Dark timber",p,false);
-            Box("Crossbeam",new Vector3(-8,3.22f,2.52f),new Vector3(6,.25f,.25f),"Dark timber",p,false);
-            Box("Oak front door",new Vector3(-8,1.2f,2.53f),new Vector3(1.1f,1.95f,.18f),"Wood",p,false);
-            Box("Door lintel",new Vector3(-8,2.24f,2.35f),new Vector3(1.4f,.17f,.32f),"Dark timber",p,false);
-            Sphere("Brass doorknob",new Vector3(-7.65f,1.15f,2.38f),Vector3.one*.12f,"Flower",p);
+            NoShadow(Box("Wooden floor",new Vector3(-8,.53f,5),new Vector3(5.5f,.06f,4.3f),"Wood",p));
+            Box("Back plaster wall",new Vector3(-8,2,7.275f),new Vector3(6,3,.25f),"Plaster",p);
+            Box("Left plaster wall",new Vector3(-10.875f,2,5),new Vector3(.25f,3,4.3f),"Plaster",p);
+            // Everything under the shell node dissolves while somebody is home.
+            Box("Right plaster wall",new Vector3(-5.125f,2,5),new Vector3(.25f,3,4.3f),"Plaster",shell);
+            Box("Front wall left",new Vector3(-9.825f,2,2.725f),new Vector3(2.35f,3,.25f),"Plaster",shell);
+            Box("Front wall right",new Vector3(-6.175f,2,2.725f),new Vector3(2.35f,3,.25f),"Plaster",shell);
+            Box("Door header",new Vector3(-8,3.05f,2.725f),new Vector3(1.3f,.9f,.25f),"Plaster",shell,false);
+            MeshObject("Terracotta gable roof",roof,new Vector3(-8,3.45f,5),new Vector3(6.9f,2.2f,5.9f),"Roof",shell);
+            Box("Roof ridge",new Vector3(-8,5.68f,5),new Vector3(.22f,.18f,6.1f),"Roof trim",shell,false);
+            Box("Chimney",new Vector3(-9.5f,5.2f,6.3f),new Vector3(.85f,2,.9f),"Rock",shell);
+            Box("Chimney cap",new Vector3(-9.5f,6.22f,6.3f),new Vector3(1.08f,.2f,1.1f),"Stone",shell);
+            foreach(float x in new[] {-10.85f,-5.15f}) Box("Corner beam",new Vector3(x,2,2.47f),new Vector3(.25f,3,.25f),"Dark timber",shell,false);
+            Box("Crossbeam",new Vector3(-8,3.38f,2.47f),new Vector3(6,.25f,.25f),"Dark timber",shell,false);
             foreach(float x in new[] {-10f,-6f})
             {
-                Box("Window frame",new Vector3(x,2,2.5f),new Vector3(1.18f,1.22f,.18f),"Dark timber",p,false);
-                Box("Amber window",new Vector3(x,2,2.38f),new Vector3(.96f,1,.08f),"Window",p,false);
-                Box("Window mullion",new Vector3(x,2,2.30f),new Vector3(.07f,1.03f,.07f),"Wood",p,false);
-                Box("Flower box",new Vector3(x,1.3f,2.25f),new Vector3(1.4f,.25f,.48f),"Wood",p,false);
-                for(int j=0;j<4;j++) Flower(new Vector3(x-.45f+j*.3f,1.43f,2.15f),p,j%2==0?"Lavender":"Flower");
+                Box("Window frame",new Vector3(x,2,2.5f),new Vector3(1.18f,1.22f,.18f),"Dark timber",shell,false);
+                NoShadow(Box("Amber window",new Vector3(x,2,2.38f),new Vector3(.96f,1,.08f),"Window",shell,false));
+                NoShadow(Box("Window mullion",new Vector3(x,2,2.30f),new Vector3(.07f,1.03f,.07f),"Wood",shell,false));
+                Box("Flower box",new Vector3(x,1.3f,2.25f),new Vector3(1.4f,.25f,.48f),"Wood",shell,false);
+                for(int j=0;j<4;j++) Flower(new Vector3(x-.45f+j*.3f,1.43f,2.15f),shell,j%2==0?"Lavender":"Flower");
             }
-            Box("Front step",new Vector3(-8,.13f,1.86f),new Vector3(1.8f,.26f,.8f),"Stone",p);
-            Box("Chimney",new Vector3(-9.5f,5.2f,6.3f),new Vector3(.85f,2,.9f),"Rock",p);
-            Box("Chimney cap",new Vector3(-9.5f,6.22f,6.3f),new Vector3(1.08f,.2f,1.1f),"Stone",p);
+            BuildCottageDoor(p);
+            BuildCottageRoom(p);
+            // Two shallow steps up to the threshold, both inside the character controller's step height.
+            Box("Front step",new Vector3(-8,.13f,2f),new Vector3(2,.26f,1),"Stone",p);
             Fence(new Vector3(-12,0,0),new Vector3(-12,0,9),p);
             Fence(new Vector3(-12,0,9),new Vector3(-4,0,9),p);
+            var cutaway=p.gameObject.AddComponent<BuildingCutaway>();
+            cutaway.shell=shell.GetComponentsInChildren<Renderer>();
+            cutaway.room=new Bounds(new Vector3(-8,2f,4.9f),new Vector3(5.4f,3.2f,4.6f));
+            cutaway.fadeTime=.32f;
+        }
+        // The leaf swings on its own hinge and blocks the opening while it is shut. It never moves the player.
+        static void BuildCottageDoor(Transform p)
+        {
+            foreach(float x in new[] {-8.58f,-7.42f}) Box("Door jamb",new Vector3(x,1.55f,2.725f),new Vector3(.16f,2.1f,.28f),"Dark timber",p,false);
+            Box("Door lintel",new Vector3(-8,2.68f,2.725f),new Vector3(1.62f,.16f,.34f),"Dark timber",p,false);
+            Transform door=Node("Cottage door",new Vector3(-8.5f,.5f,2.72f),p);
+            var reach=door.gameObject.AddComponent<SphereCollider>(); reach.isTrigger=true; reach.radius=1.5f; reach.center=new Vector3(.5f,.7f,-.2f);
+            Transform leaf=Node("Door leaf",Vector3.zero,door);
+            Box("Oak front door",new Vector3(.51f,1.05f,0),new Vector3(1.02f,2.1f,.12f),"Wood",leaf);
+            Sphere("Brass doorknob",new Vector3(.88f,1f,-.1f),Vector3.one*.12f,"Flower",leaf);
+            var hinged=door.gameObject.AddComponent<HingedDoor>();
+            hinged.leaf=leaf; hinged.openAngle=-104f; hinged.openPrompt="Press E to open the door"; hinged.shutPrompt="Press E to close the door";
+        }
+        // Furniture sits on the floor of the real room. There is no second copy of the cottage anywhere.
+        static void BuildCottageRoom(Transform p)
+        {
+            NoShadow(Box("Woven rug",new Vector3(-8.1f,.575f,4.8f),new Vector3(2.4f,.03f,2.1f),"Cream",p,false));
+            Box("Hearth",new Vector3(-9.5f,.91f,6.83f),new Vector3(1.6f,.7f,.6f),"Stone",p);
+            NoShadow(Box("Hearth opening",new Vector3(-9.5f,.8f,6.5f),new Vector3(.85f,.42f,.08f),"Earth",p,false));
+            Box("Hearth mantle",new Vector3(-9.5f,1.34f,6.85f),new Vector3(1.85f,.16f,.8f),"Dark timber",p,false);
+            Box("Chimney breast",new Vector3(-9.5f,2.45f,7f),new Vector3(1.2f,2.1f,.4f),"Plaster",p,false);
+            // Table and bench sit off to one side: the line from the doorway to the hearth stays walkable.
+            Box("Dining table",new Vector3(-6.6f,1.3f,5f),new Vector3(1.7f,.14f,1.1f),"Wood",p);
+            foreach(float x in new[]{-7.25f,-5.95f}) foreach(float z in new[]{4.6f,5.4f}) Box("Table leg",new Vector3(x,.89f,z),new Vector3(.13f,.67f,.13f),"Dark timber",p);
+            Box("Bench",new Vector3(-6.6f,1.02f,6.1f),new Vector3(1.9f,.16f,.42f),"Wood",p);
+            foreach(float x in new[]{-7.25f,-5.95f}) NoShadow(Box("Bench leg",new Vector3(x,.75f,6.1f),new Vector3(.12f,.38f,.32f),"Dark timber",p,false));
+            Box("Kitchen shelf",new Vector3(-10.45f,1.66f,4f),new Vector3(.55f,2.2f,1.4f),"Dark timber",p);
+            for(int i=0;i<3;i++) NoShadow(Box("Shelf",new Vector3(-10.4f,.92f+i*.6f,4f),new Vector3(.46f,.1f,1.5f),"Wood",p,false));
+            foreach(float z in new[]{4.1f,6f}) NoShadow(Box("Ceiling beam",new Vector3(-8,3.38f,z),new Vector3(5.6f,.18f,.22f),"Dark timber",p,false));
+            NoShadow(Box("Lamp cord",new Vector3(-6.6f,3.24f,5f),new Vector3(.05f,.42f,.05f),"Dark timber",p,false));
+            NoShadow(Cylinder("Amber lamp",new Vector3(-6.6f,2.94f,5f),new Vector3(.42f,.22f,.42f),"Window",p,false));
+            var lamp=new GameObject("Warm cottage light",typeof(Light)); lamp.transform.SetParent(p,false); lamp.transform.localPosition=new Vector3(-6.9f,2.7f,5f);
+            var light=lamp.GetComponent<Light>(); light.type=LightType.Point; light.color=ColorHex("FFD18A"); light.range=6.5f; light.intensity=1.9f; light.shadows=LightShadows.None;
         }
         static void BuildGarden()
         {
@@ -396,7 +412,7 @@ namespace CozyQuest.Editor
         static void InvisibleWall(Vector3 pos,Vector3 size,Transform p) {var go=new GameObject("Meadow boundary");go.transform.SetParent(p);go.transform.position=pos;go.AddComponent<BoxCollider>().size=size;}
         static GameObject Box(string n,Vector3 pos,Vector3 size,string mat,Transform p,bool solid=true) => Primitive(n,PrimitiveType.Cube,pos,size,mat,p,solid);
         static GameObject Sphere(string n,Vector3 pos,Vector3 size,string mat,Transform p) => Primitive(n,PrimitiveType.Sphere,pos,size,mat,p,false);
-        static void Cylinder(string n,Vector3 pos,Vector3 size,string mat,Transform p,bool solid) => Primitive(n,PrimitiveType.Cylinder,pos,size,mat,p,solid);
+        static GameObject Cylinder(string n,Vector3 pos,Vector3 size,string mat,Transform p,bool solid) => Primitive(n,PrimitiveType.Cylinder,pos,size,mat,p,solid);
         static GameObject Primitive(string n,PrimitiveType type,Vector3 pos,Vector3 size,string mat,Transform p,bool solid)
         {
             var go=GameObject.CreatePrimitive(type);go.name=n;go.transform.SetParent(p,false);go.transform.localPosition=pos;go.transform.localScale=size;go.GetComponent<Renderer>().sharedMaterial=palette[mat];

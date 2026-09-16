@@ -158,24 +158,26 @@ namespace CozyQuest.Editor
             Check(FlatDistance(player.transform.position,new Vector3(0,0,-6))<.05f,"R returns the character to spawn");
             InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
             var interactor=player.GetComponent<PlayerInteractor>();
-            var doors=Object.FindObjectsByType<CottageDoorInteraction>();
-            Check(interactor && doors.Length==2,"Reusable player interaction and both cottage doors exist");
-            Check(player.GetComponent<CottageCutaway>() != null,"Cottage roof and walls use an in-world cutaway transition");
-            CottageDoorInteraction entrance=null, exitDoor=null;
-            foreach(var door in doors) if(door.prompt.Contains("enter")) entrance=door; else exitDoor=door;
-            Check(entrance && exitDoor && entrance.returnDoor==exitDoor && exitDoor.returnDoor==entrance,"Cottage doors are linked as reusable interactables");
-            Teleport(new Vector3(-8,.03f,1.45f));
+            var frontDoor=Object.FindAnyObjectByType<HingedDoor>();
+            var cottage=Object.FindAnyObjectByType<BuildingCutaway>();
+            Check(interactor && frontDoor && cottage,"The cottage has a hinged door and its own cutaway");
+            Check(Object.FindObjectsByType<VillagePlayer>()[0].GetComponentInChildren<BuildingCutaway>()==null,"No cutaway rides on the character; each building owns its own");
+            bool ownShellOnly=cottage.shell.Length>0;
+            foreach(var piece in cottage.shell) ownShellOnly &= piece && piece.transform.IsChildOf(cottage.transform);
+            Check(ownShellOnly,"A cutaway only ever fades its own building ("+cottage.shell.Length+" pieces)");
+            Vector3 doorstep=new Vector3(-8,.03f,1.45f);
+            Teleport(doorstep);
             yield return null;
             var interactionHud=Object.FindAnyObjectByType<VillageHud>();
-            Check(interactionHud.interaction && interactionHud.interaction.gameObject.activeSelf && interactionHud.interaction.text.Contains("enter"),"Nearby cottage door shows one clear E prompt");
+            Check(interactionHud.interaction && interactionHud.interaction.gameObject.activeSelf && interactionHud.interaction.text.Contains("open"),"Nearby cottage door shows one clear E prompt");
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E)); yield return new WaitForSeconds(.4f);
-            Check(Vector3.Distance(player.transform.position,entrance.destination)<.1f,"E enters the cottage through the interaction system");
-            yield return null;
-            Check(interactionHud.interaction.gameObject.activeSelf && interactionHud.interaction.text.Contains("leave"),"Interior exit replaces the exterior prompt");
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
+            Check(frontDoor.IsOpen && FlatDistance(player.transform.position,doorstep)<.05f,"E opens the door and never teleports the character");
+            Check(interactionHud.interaction.gameObject.activeSelf && interactionHud.interaction.text.Contains("close"),"The prompt follows the door from open to closed");
+            Check(cottage.Opacity>.999f,"Standing outside leaves the cottage whole");
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E)); yield return new WaitForSeconds(.4f);
-            Check(Vector3.Distance(player.transform.position,exitDoor.destination)<.1f,"E at the exit returns the character outdoors");
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
+            Check(!frontDoor.IsOpen,"E closes the door again from the same spot");
             // Exercise both real Input System Shift bindings before checking the motor directly.
             foreach(Key shift in new[]{Key.LeftShift, Key.RightShift})
             {
@@ -258,7 +260,7 @@ namespace CozyQuest.Editor
             // Test physical obstacles with the actual CharacterController and camera-relative motor.
             Vector2 north=new Vector2(Vector3.Dot(Vector3.forward,right),Vector3.Dot(Vector3.forward,forward));
             Vector2 east=new Vector2(Vector3.Dot(Vector3.right,right),Vector3.Dot(Vector3.right,forward));
-            Teleport(new Vector3(-8,.06f,.5f));
+            Teleport(new Vector3(-10,.06f,.5f));
             bool sawRecoil=false;
             for(int n=0;n<180;n++) {player.Move(north,1f/60);sawRecoil |= player.RecoilAmount > .1f;}
             Check(sawRecoil, "Hitting a wall triggers a visible recoil");
@@ -267,10 +269,38 @@ namespace CozyQuest.Editor
             for(int n=0;n<60;n++) player.Move(north,1f/60);
             Check(blockedSteps==player.FootstepCount, "Blocked movement does not emit footfalls");
             Check(player.transform.position.z<2.5f && player.transform.position.z>.7f,"Cottage walls block walking through the house");
-            Teleport(new Vector3(-8,.06f,-1));
+            Teleport(new Vector3(-10,.06f,-1));
             bool runRecoil=false;
             for(int n=0;n<150;n++) {player.Move(north,1f/60,true);runRecoil |= player.RecoilAmount>.1f;}
             Check(runRecoil && player.transform.position.z<2.5f && player.RecoilAmount<.01f, "Running into the cottage recoils and recovers without clipping");
+            // Walking in is the only way in: no teleport, no second copy of the room, no other building touched.
+            Teleport(new Vector3(-8,.06f,.6f));
+            for(int n=0;n<200;n++) player.Move(north,1f/60);
+            Check(player.transform.position.z<2.72f,"A shut door keeps the doorway closed");
+            frontDoor.Interact(player);
+            yield return new WaitForSeconds(.6f);
+            Check(frontDoor.IsOpen && cottage.Opacity>.999f,"Opening the door alone does not fade the cottage");
+            Vector3 previous=player.transform.position;
+            float biggestHop=0;
+            for(int n=0;n<260;n++)
+            {
+                player.Move(north,1f/60);
+                biggestHop=Mathf.Max(biggestHop,FlatDistance(player.transform.position,previous));
+                previous=player.transform.position;
+            }
+            Vector3 inside=player.transform.position;
+            Check(inside.z>4f && inside.y>.5f,"Walking through the doorway carries the character onto the cottage floor");
+            Check(biggestHop<player.speed/60f+.02f,"Entering is one continuous walk, never a jump (largest step "+biggestHop.ToString("F3")+" m)");
+            yield return new WaitForSeconds(.6f);
+            Check(cottage.Occupied && cottage.Opacity<.02f,"Standing inside softly dissolves that cottage's roof and camera-side walls");
+            bool stillCasting=false;
+            foreach(var piece in cottage.shell) stillCasting |= piece.shadowCastingMode==ShadowCastingMode.ShadowsOnly;
+            Check(stillCasting,"A dissolved wall still casts, so the village outside is unchanged");
+            for(int n=0;n<320;n++) player.Move(-north,1f/60);
+            yield return new WaitForSeconds(.6f);
+            Check(player.transform.position.z<2.6f && !cottage.Occupied && cottage.Opacity>.999f,"Walking back out restores the cottage behind the character");
+            frontDoor.Interact(player);
+            yield return new WaitForSeconds(.6f);
             Teleport(new Vector3(-12,.06f,-12));
             for(int n=0;n<120;n++) player.Move(north,1f/60);
             Check(player.transform.position.z< -10.15f,"Garden fence blocks walking through rails");

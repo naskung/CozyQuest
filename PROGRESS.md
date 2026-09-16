@@ -7,8 +7,8 @@
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M1 — Playable exploration slice**
-- Status: **Feature-complete.** The living-meadow pass has been built into the scene but its play-mode
-  validation has not been re-run yet — see In progress. Not yet merged to `main`.
+- Status: **Feature-complete.** The cottage is now a real walk-in building; that and the living-meadow
+  pass still need a play-mode validation run — see In progress. Not yet merged to `main`.
 
 ## Shared documentation
 
@@ -101,12 +101,48 @@ The first version of the meadow shipped one GameObject per blade-cluster and ran
 
 The village now draws in roughly half the calls it did before any of this was added.
 
+**Walk-in cottage (2026-09-16, same day)**
+
+Entering the cottage used to press `E`, teleport the character to a second room built alongside the
+house, and switch the exterior off. Manas saw it as warping somewhere else. The house is now one
+real building that you walk into.
+
+- [x] `BuildHouse` builds a hollow shell: footing, wooden floor, back and left plaster walls, two
+      front wall segments either side of a 1.3 m doorway, and a header over it. The second
+      `Cottage interior` room is gone; there is only one cottage in the scene.
+- [x] Furniture, hearth, chimney breast, shelf, table, bench and hanging lamp sit on the real floor.
+      The line from the doorway to the hearth is kept clear so walking in is never blocked.
+- [x] `Assets/CozyQuest/Scripts/BuildingCutaway.cs` — a per-building cutaway. While somebody stands
+      inside its room box, the roof, chimney and the two walls facing the camera fade out over a third
+      of a second and fade back on the way out. It lives on the building, not on the player, so a second
+      house will never dissolve when you enter the first.
+- [x] Hidden walls switch to `ShadowsOnly` instead of turning off, so the cottage's shadow on the
+      meadow never pops while you are indoors.
+- [x] URP transparency is set up properly (`_Surface`, `_SrcBlend`/`_DstBlend`, `_ZWrite`, queue), and
+      the opaque materials are swapped back in the moment the building is whole again. The old cutaway
+      only animated the alpha channel, which a URP opaque material ignores.
+- [x] `Assets/CozyQuest/Scripts/HingedDoor.cs` — `E` swings the oak door on its hinge and nothing else.
+      Shut, its leaf blocks the doorway; open, you walk through under your own feet. Deleted:
+      `CottageCutaway.cs` and `CottageDoorInteraction.cs`, the two scripts that did the teleporting.
+- [x] `PlayerInteractor` re-reads the prompt each frame, so it flips from "open" to "close" as the door swings.
+- [x] `CozyQuest → Rebuild cottage` (was `Install cottage interaction`) regenerates the cottage alone
+      and strips the missing-script leftovers, so the village does not have to be reset for a cottage change.
+- [x] Play checks rewritten: the entry test now measures the largest single-frame step while walking in,
+      which fails if anything ever teleports the character again.
+
+Cost: about +8 renderers. Two steps up to the threshold (0.26 m then 0.24 m) stay inside the character
+controller's 0.3 m step height.
+
 ### In progress
 
-- [ ] **Re-run `CozyQuest → Validate playable village`.** The scene was rebuilt in batch mode and the C#
-      compiles clean, but the play-mode suite needs the editor (it drives a real Input System keyboard),
-      so it could not be run headlessly. Ten new checks were added for the wind, grass, leaves and the
-      renderer/shadow budgets.
+- [ ] **Bake the new cottage into the scene.** `Library/CozyQuestCottage.request` is waiting: the next
+      time Unity has focus and reloads, it runs `CozyQuest → Rebuild cottage` by itself and saves. Until
+      then `SampleScene` still holds the old teleporting cottage and two missing-script objects. The menu
+      item does the same thing by hand.
+- [ ] **Re-run `CozyQuest → Validate playable village`.** Both assemblies compile clean against Unity's
+      own Roslyn, but the play-mode suite needs the editor (it drives a real Input System keyboard), so it
+      could not be run headlessly. Checks were added for the wind, grass, leaves, the renderer/shadow
+      budgets, and now the walk-in cottage.
 - [ ] Confirm with Manas that the meadow now runs smoothly. If it still does not, the next levers are
       the grass patch count (`BuildUndergrowth`, currently 87) and turning the bushes' shadows off.
 - [ ] **Run `CozyQuest -> Build starter village`.** The ground cover pass is written and compiles, but
@@ -123,7 +159,7 @@ The village now draws in roughly half the calls it did before any of this was ad
 ## Known limitations (intentional for M1)
 
 - Exploration progress resets every Play session — no save system yet.
-- Crop beds and the cottage are scenery only. No interaction.
+- Crop beds are scenery only. The cottage can be walked into and its door opens, but there is nothing to do inside yet.
 - Single player. `VillagePlayer` is per-character with its own camera and model, so a second input source can drive a second instance later, but no co-op wiring exists.
 - No farming, crafting, construction, combat, NPCs, dialogue, day/night cycle, or inventory.
 - The wind is decorative. It bends plants and carries leaves but does not affect the player or gameplay.
@@ -144,6 +180,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-16 | Claude | Walk-in cottage: hollow house, per-building soft cutaway, hinged door on `E`, cottage teleport deleted |
 | 2026-09-16 | Codex | Added `Documentation/ART_DIRECTION.md`: original warm fantasy-village visual target, reference boundaries, and next art-pass priorities |
 | 2026-09-16 | Claude | Ground cover: colour shards, worn earth along the lane, ankle-high grass, pebbles. 10 draw calls |
 | 2026-09-16 | Claude | Draw-call fix: undergrowth baked into shared cluster meshes, foliage shadows trimmed, 2 shadow cascades. 5,200 → ~1,650 draws |

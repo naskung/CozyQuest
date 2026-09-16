@@ -44,6 +44,19 @@ interesting to explore. It is not pixel art and it is not a realistic simulation
      the world feel inhabited.
    - Movement effects should be gentle and physical, never rigid or arcade-flashy.
 
+## Buildings you can walk into
+
+Buildings are one real object, inside and out. The character walks in through a real doorway and stays
+where they are: no teleport, no second copy of the room, no separate interior scene.
+
+- Build the shell hollow — floor, four walls with an opening, roof — and furnish the space inside it.
+- While somebody is in the room, the roof and the two walls between the room and the camera fade out
+  over roughly a third of a second, and fade back on the way out. The far walls stay, so the room still
+  reads as a room rather than a floating floor.
+- The cutaway belongs to its own building (`BuildingCutaway`). Entering one house must never change
+  another, or anything outside it: hidden walls keep casting their shadow onto the meadow.
+- Keep a clear walking lane from the doorway into the room. Furniture goes to the sides.
+
 ## Palette and material language
 
 - **Meadow:** layered olive, moss, spring green, and dry-gold grass.
@@ -70,7 +83,8 @@ should improve composition and the most visible props before expanding the map.
 1. Make the village centre a stronger focal point: well, market stall, signposts, small benches,
    baskets, crates, and a readable arrival path.
 2. Improve cottage silhouettes and roof detail with original modular pieces; add a second and
-   third distinct building only after the first reads well from the game camera.
+   third distinct building only after the first reads well from the game camera. Each new building
+   gets its own hollow shell and its own cutaway.
 3. Shape the farm into recognisable plots: crop varieties, irrigation detail, scarecrow, tools,
    and a gate.
 4. Create depth at the forest/mine transition using cliffs, taller trees, overhangs, and a clear

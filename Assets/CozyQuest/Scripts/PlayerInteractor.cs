@@ -12,6 +12,7 @@ namespace CozyQuest
         VillagePlayer player;
         VillageHud hud;
         IInteractable current;
+        string shown = string.Empty;
 
         void Awake()
         {
@@ -44,10 +45,13 @@ namespace CozyQuest
         }
         void SetCurrent(IInteractable next)
         {
-            if (ReferenceEquals(current, next)) return;
+            // The prompt is re-read every frame, so a door that swings open can say so at once.
+            string prompt = next == null ? string.Empty : next.Prompt;
+            if (ReferenceEquals(current, next) && prompt == shown) return;
             current = next;
+            shown = prompt;
             if (!hud) hud = Object.FindAnyObjectByType<VillageHud>();
-            if (hud) hud.SetInteraction(current == null ? string.Empty : current.Prompt);
+            if (hud) hud.SetInteraction(prompt);
         }
     }
 }
