@@ -159,6 +159,46 @@ namespace CozyQuest.Editor
             InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
             Check(!window.IsOpen && !window.panel.gameObject.activeSelf && !player.InputLocked && !window.portraitCamera.enabled, "Esc closes the wardrobe and gives the controls back");
         }
+        // Changing tools puts the old one back where it rides before the new one comes out; the same key again, or X,
+        // empties the hands.
+        IEnumerator SwitchChecks(VillagePlayer player, PlayerToolbelt belt)
+        {
+            belt.Select(ToolKind.Hoe); yield return null; yield return null;
+            int hoeSlot = -1, axeSlot = -1;
+            for (int i = 0; i < PlayerToolbelt.QuickSlotCount; i++)
+            {
+                if (belt.StackAt(i) != null && belt.StackAt(i).kind == ToolKind.Hoe) hoeSlot = i;
+                if (belt.StackAt(i) != null && belt.StackAt(i).kind == ToolKind.Axe) axeSlot = i;
+            }
+            Transform palm = null;
+            foreach (Transform part in player.model.GetComponentsInChildren<Transform>()) if (part.name == "Hand" && part.localPosition.x > 0f) palm = part;
+            IEnumerator Tap(Key key)
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(key)); yield return null;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
+            }
+            IEnumerator Settle() { float waited = 0f; while (player.Switching && waited < 2f) { waited += Time.deltaTime; yield return null; } yield return null; }
+            Key Digit(int slot) => slot == 9 ? Key.Digit0 : Key.Digit1 + slot;
+            yield return Tap(Digit(axeSlot));
+            Check(belt.Selected == ToolKind.Axe && player.Switching && player.InHand == ToolKind.Hoe, "Changing to the axe starts by putting the hoe away, still in hand");
+            float waitedForStow = 0f;
+            while (player.InHand == ToolKind.Hoe && waitedForStow < 1f) { waitedForStow += Time.deltaTime; yield return null; }
+            float reach = Vector3.Distance(palm.position, belt.hoeHolster.transform.TransformPoint(PlayerToolbelt.HoeGrab));
+            yield return null;
+            Check(player.InHand == null && belt.hoeHolster.activeSelf && !belt.tool.gameObject.activeSelf && reach < .12f,
+                "The hoe goes back across the back first; the hand gets there (" + reach.ToString("F2") + " m)");
+            yield return Settle();
+            Check(player.InHand == ToolKind.Axe && belt.tool.gameObject.activeSelf && belt.axeHead.activeSelf && !belt.axeHolster.activeSelf && belt.hoeHolster.activeSelf,
+                "Then the axe comes out of the belt while the hoe stays on the back");
+            yield return Tap(Digit(axeSlot)); yield return Settle();
+            Check(belt.SelectedSlot < 0 && player.InHand == null && !belt.tool.gameObject.activeSelf && belt.axeHolster.activeSelf,
+                "Pressing the axe's key again puts it back in the belt: empty hands");
+            yield return Tap(Digit(hoeSlot)); yield return Settle();
+            Check(player.InHand == ToolKind.Hoe && !belt.hoeHolster.activeSelf, "The hoe is drawn from the back into empty hands");
+            yield return Tap(Key.X); yield return Settle();
+            Check(belt.SelectedSlot < 0 && player.InHand == null && belt.hoeHolster.activeSelf && belt.axeHolster.activeSelf, "X puts the hoe away too");
+            belt.Select(ToolKind.Hoe); yield return null;
+        }
         // Which part of the held tool is inside one of the character's own boxes, or null when it is clear.
         string Pierce(Transform tool,System.Collections.Generic.List<Transform> solids)
         {
@@ -620,6 +660,8 @@ namespace CozyQuest.Editor
             // Stepped here rather than yielded, so a failed check inside it still stops the run with its name.
             IEnumerator wardrobeSteps = WardrobeChecks(player, belt, inventory, hud);
             while (wardrobeSteps.MoveNext()) yield return wardrobeSteps.Current;
+            IEnumerator switchSteps = SwitchChecks(player, belt);
+            while (switchSteps.MoveNext()) yield return switchSteps.Current;
             // A real open meadow point, independent of decorative scatter positions.
             Vector3 fresh = Vector3.zero; bool found = false;
             for(float x=3f;x<15f && !found;x+=1.6f) for(float z=-8f;z<12f && !found;z+=1.6f)

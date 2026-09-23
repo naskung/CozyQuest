@@ -88,6 +88,23 @@ namespace CozyQuest.Editor
                 }
                 yield return null;
             }
+            // Changing from the hoe to the axe: put back across the back, then drawn from the belt. Stepped a frame at
+            // a time so the toolbelt shows and hides the tools on the body as it does in play.
+            player.TeleportTo(spot); player.model.rotation = Quaternion.identity; Physics.SyncTransforms();
+            belt.Select(ToolKind.Hoe);
+            for (int n = 0; n < 20; n++) { player.Move(Vector2.zero, dt); belt.PoseTool(); yield return null; }
+            int axeSlot = 0;
+            for (int i = 0; i < PlayerToolbelt.QuickSlotCount; i++) if (belt.StackAt(i) != null && belt.StackAt(i).kind == ToolKind.Axe) axeSlot = i;
+            belt.PressSlot(axeSlot);
+            float total = VillageWalkAnimation.StowTime + VillageWalkAnimation.DrawTime, clock = 0f;
+            var moments = new[]{ .12f, .26f, .34f, .45f, .52f, .6f };
+            int moment = 0;
+            while (clock < total + .05f)
+            {
+                player.Move(Vector2.zero, dt); belt.PoseTool(); clock += dt;
+                if (moment < moments.Length && clock >= moments[moment]) Render(player, "Switch-" + moment + "-at-" + moments[moment++].ToString("0.00"));
+                yield return null;
+            }
             report.AppendLine("done");
             File.WriteAllText(Folder + "/pose-report.txt", report.ToString());
             EditorApplication.isPlaying = false;

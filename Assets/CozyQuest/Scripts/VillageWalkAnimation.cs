@@ -23,6 +23,12 @@ namespace CozyQuest
         float phase, weight, idleTime, recoil, lean, runBlend, toolClock = 1f, carry, air, landing;
         ToolKind toolKind;
         bool usingTool;
+        // Changing tools: the hand puts the old one back where it rides, then fetches the new one from where it rides.
+        ToolKind? inHand, drawKind;
+        Transform stowAt, drawAt;
+        Vector3 stowGrab, drawGrab;
+        float switchClock;
+        bool switching;
         int nextPuff;
         /// <summary>Empty node in the right palm. Anything parented to it is held, not carried alongside.</summary>
         public const string GripName = "Right hand grip";
@@ -32,6 +38,16 @@ namespace CozyQuest
         public static readonly Vector3 ToolLeftGripPoint = new Vector3(0, -.1f, 0);
         /// <summary>A tool swing, start to finish, and the moment in it when the head strikes.</summary>
         public const float ToolTime = .6f, StrikeAt = .56f;
+        /// <summary>Putting a tool back on the body, and fetching one from it.</summary>
+        public const float StowTime = .3f, DrawTime = .38f;
+        /// <summary>What the hand holds right now. During a change this is what is actually in the fist at that moment.</summary>
+        public ToolKind? InHand => inHand;
+        public bool Switching => switching;
+        /// <summary>The point on the held tool that sits in the fist. It slides while a tool is drawn or put away.</summary>
+        public Vector3 GripOnTool { get; private set; } = ToolGripPoint;
+        /// <summary>How big the tool in the fist is drawn. A tool that rides smaller on the body grows to full size as it
+        /// comes out, and shrinks as it goes back.</summary>
+        public float ToolScale { get; private set; } = 1f;
         /// <summary>Local position that keeps the grip point in the palm for a tool turned by tilt.</summary>
         public static Vector3 ToolHold(Quaternion tilt) => tilt * -ToolGripPoint;
         public int FootstepCount { get; private set; }
@@ -50,6 +66,10 @@ namespace CozyQuest
             public Quaternion restRotation;
             public Vector3 pivot;
             public float side;
+            // The lower leg, hinged at the knee.
+            public Transform shin;
+            public Vector3 shinRest;
+            public Quaternion shinRestRotation;
         }
         // Upper arm, forearm and hand, solved together so the hand can reach a point and the elbow bends.
         sealed class Arm
@@ -122,9 +142,11 @@ namespace CozyQuest
             head.SetParent(chest, false);
             head.localPosition = new Vector3(0, 1.53f, 0);
             var parts = new List<Transform>();
+            var shins = new List<Transform>();
             foreach (Transform part in model) if (part != body) parts.Add(part);
             foreach (Transform part in parts)
             {
+                if (part.name == "Shin") { part.SetParent(body, false); shins.Add(part); continue; }
                 // The head, its eyes, hair, hat and anything worn on the face turn with the head.
                 if (part.name == "Head" || part.name == "Eye" || part.name.StartsWith("Head ") || part.name.StartsWith("Straw hat")) { part.SetParent(head, true); continue; }
                 // The seat of the trousers, the belt and whatever hangs from it stay square to the legs while the chest turns.
@@ -139,6 +161,9 @@ namespace CozyQuest
                 part.SetParent(chest, false);
                 if (part.name == GripName) grip = part;
             }
+            foreach (Transform shin in shins)
+                foreach (Limb leg in legs)
+                    if (Mathf.Sign(shin.localPosition.x) == leg.side) { leg.shin = shin; leg.shinRest = shin.localPosition; leg.shinRestRotation = shin.localRotation; }
             foreach (Transform part in chest)
             {
                 if (part.name != "Sleeve") continue;
@@ -196,6 +221,7 @@ namespace CozyQuest
         // A deliberate, two-handed action: take the handle in both hands, wind up, strike, recover.
         public void UseTool(ToolKind kind)
         {
+            FinishSwitch();
             toolKind = kind;
             CarriedKind = kind;
             toolClock = 0f;
@@ -225,23 +251,37 @@ namespace CozyQuest
             phase += target * deltaTime * Mathf.Lerp(11f, 15.5f, runBlend);
             int beat = Mathf.FloorToInt((phase + Mathf.PI * .5f) / Mathf.PI);
             float swing = Mathf.Sin(phase);
+            float crouch = usingTool ? action.crouch : 0f;
+            // Sinking the hips, for a strike or a landing, bends both knees so the feet stay on the ground.
+            float sink = crouch + landing * .09f;
+            float sit = sink > 0f ? Mathf.Acos(Mathf.Clamp01(1f - sink / .56f)) * Mathf.Rad2Deg : 0f;
             foreach (Limb leg in legs)
             {
-                float angle = swing * leg.side * Mathf.Lerp(36f, 49f, runBlend) * weight + air * (leg.side > 0f ? -26f : 12f);
-                Quaternion rotation = Quaternion.Euler(angle, 0, 0);
+                float stride = swing * leg.side * Mathf.Lerp(36f, 49f, runBlend) * weight + air * (leg.side > 0f ? -26f : 12f);
+                // The leg swinging through folds at the knee and straightens as the heel lands; in the air both tuck.
+                float fold = Mathf.Max(0f, -Mathf.Cos(phase) * leg.side) * weight * Mathf.Lerp(40f, 75f, runBlend) + air * 40f + sit * 2f;
+                Quaternion rotation = Quaternion.Euler(stride - sit, 0, 0);
                 leg.part.localPosition = leg.pivot + rotation * (leg.restPosition - leg.pivot);
                 leg.part.localRotation = rotation * leg.restRotation;
+                if (leg.shin) leg.shin.SetLocalPositionAndRotation(leg.pivot + rotation * (leg.shinRest - leg.pivot), rotation * Quaternion.Euler(fold, 0, 0) * leg.shinRestRotation);
             }
-            float breath = Mathf.Sin(idleTime * 2.1f) * .013f * (1f - weight);
-            float crouch = usingTool ? action.crouch : 0f;
-            body.localPosition = new Vector3(swing * .024f * weight,
-                Mathf.Abs(Mathf.Cos(phase)) * Mathf.Lerp(.06f, .085f, runBlend) * weight + breath - crouch - landing * .09f, -recoil * .045f);
-            body.localRotation = Quaternion.Euler(lean - recoil * 9f + landing * 7f, swing * 2f * weight, -swing * 2.8f * weight);
-            // The torso turns into the swing and bends over the strike, about the hips.
+            float idle = 1f - weight;
+            float breath = Mathf.Sin(idleTime * 2.1f) * .013f * idle;
+            // Standing, the weight drifts slowly from foot to foot.
+            float drift = Mathf.Sin(idleTime * .9f) * idle;
+            body.localPosition = new Vector3(swing * .024f * weight + drift * .008f,
+                Mathf.Abs(Mathf.Cos(phase)) * Mathf.Lerp(.06f, .085f, runBlend) * weight + breath - sink, -recoil * .045f);
+            body.localRotation = Quaternion.Euler(lean - recoil * 9f + landing * 7f, swing * 2f * weight, -swing * 2.8f * weight + drift * 1.3f);
+            // The torso turns into the swing and bends over the strike, about the hips. Walking, the shoulders turn
+            // against the hips; reaching behind for a tool, the right shoulder turns back.
             Vector3 hip = new Vector3(0, .62f, 0);
-            Quaternion torso = usingTool ? Quaternion.Euler(action.lean, action.twist, 0) : Quaternion.identity;
+            Quaternion torso = usingTool ? Quaternion.Euler(action.lean, action.twist, 0)
+                : Quaternion.Euler(0, -swing * Mathf.Lerp(6f, 9f, runBlend) * weight + SwitchTwist(), 0);
             chest.SetLocalPositionAndRotation(hip - torso * hip, torso);
-            head.localRotation = Quaternion.Euler(-lean * .55f + recoil * 5f - (usingTool ? action.lean * .4f : 0f), -swing * 3f * weight - (usingTool ? action.twist * .3f : 0f), swing * 2f * weight);
+            float glance = Mathf.Sin(idleTime * .37f) * 7f * idle;
+            head.localRotation = Quaternion.Euler(-lean * .55f + recoil * 5f - (usingTool ? action.lean * .4f : 0f) + Mathf.Sin(idleTime * .53f) * 2f * idle,
+                -swing * 3f * weight - (usingTool ? action.twist * .3f : 0f) + glance, swing * 2f * weight);
+            AdvanceSwitch(deltaTime);
             Pose(swing, action);
             if (beat != previousBeat && grounded && target > .12f && !blocked) Step(beat % 2 == 1 ? -1f : 1f);
             if (phase > Mathf.PI * 200f) phase -= Mathf.PI * 200f;
@@ -260,21 +300,27 @@ namespace CozyQuest
         void Pose(float swing, Key action)
         {
             Arm left = arms[0], right = arms[1];
+            // Arms hang a little away from the body with soft elbows, which bend more as the arm swings forward.
             Vector3 WalkHand(Arm arm, float scale)
             {
                 float angle = swing * arm.side * -Mathf.Lerp(29f, 42f, runBlend) * weight * scale - air * 30f - recoil * 10f;
-                Vector3 relaxed = Vector3.Lerp(arm.shoulder, arm.restHand, .97f) + new Vector3(0, 0, .04f);
-                return arm.shoulder + Quaternion.Euler(angle, 0, arm.side * recoil * 7f) * (relaxed - arm.shoulder);
+                float forward = Mathf.Clamp01(-angle / 40f);
+                float reach = Mathf.Lerp(.95f, .8f, forward) - runBlend * weight * .1f + Mathf.Sin(idleTime * 2.1f) * .006f * (1f - weight);
+                Vector3 relaxed = arm.shoulder + (arm.restHand - arm.shoulder) * reach + new Vector3(0, 0, .05f + forward * .05f);
+                return arm.shoulder + Quaternion.Euler(angle, 0, arm.side * (4f + recoil * 7f)) * (relaxed - arm.shoulder);
             }
             Quaternion carrySwing = Quaternion.Euler(swing * -Mathf.Lerp(29f, 42f, runBlend) * weight * .34f - air * 20f - recoil * 10f, 0, 0);
             Vector3 carryHand = right != null ? right.shoulder + carrySwing * (CarryHand - right.shoulder) : CarryHand;
             Quaternion carryTool = carrySwing * ToolRotation(CarriedKind, CarryShaft, CarryBlade);
             Vector3 rightTarget; Quaternion tool;
-            if (usingTool) { rightTarget = action.hand; tool = ToolRotation(toolKind, action.shaft, action.blade); }
+            if (usingTool) { rightTarget = action.hand; tool = ToolRotation(toolKind, action.shaft, action.blade); GripOnTool = ToolGripPoint; ToolScale = 1f; }
+            else if (switching && right != null) SwitchPose(WalkHand(right, 1f), carryHand, carryTool, out rightTarget, out tool);
             else if (right != null) { rightTarget = Vector3.Lerp(WalkHand(right, 1f), carryHand, carry); tool = carryTool; }
             else { rightTarget = carryHand; tool = carryTool; }
             Vector3 rightHand = right != null ? Solve(right, rightTarget) : rightTarget;
-            if (grip) grip.SetLocalPositionAndRotation(rightHand, tool);
+            // While a tool goes on or comes off the body the grip follows the target exactly, so the tool in the fist
+            // meets the one on the body in the same place when they swap.
+            if (grip) grip.SetLocalPositionAndRotation(switching ? rightTarget : rightHand, tool);
             if (left == null) return;
             float hands = usingTool ? action.hands : 0f;
             Vector3 onHandle = rightHand + tool * (ToolLeftGripPoint - ToolGripPoint);
@@ -312,6 +358,97 @@ namespace CozyQuest
         /// <summary>How a tool sits in the hand while it is simply carried.</summary>
         public static Quaternion CarryRotation(ToolKind kind) => ToolRotation(kind, CarryShaft, CarryBlade);
         public static Vector3 CarryGrip => CarryHand;
+        /// <summary>Shows a tool in the hand, or none, at once.</summary>
+        public void SetInHand(ToolKind? kind)
+        {
+            switching = false;
+            inHand = kind;
+            GripOnTool = ToolGripPoint;
+            ToolScale = 1f;
+            if (kind.HasValue) CarriedKind = kind.Value;
+        }
+        /// <summary>Puts <paramref name="from"/> back at <paramref name="fromAt"/> and fetches <paramref name="to"/> from
+        /// <paramref name="toAt"/>. Each grab is the point on that tool the hand takes. A reach with no tool to draw
+        /// (the seed pouch) touches toAt and comes back empty.</summary>
+        public void SwitchTool(ToolKind? from, Transform fromAt, Vector3 fromGrab, ToolKind? to, Transform toAt, Vector3 toGrab)
+        {
+            FinishSwitch();
+            stowAt = from.HasValue ? fromAt : null; stowGrab = fromGrab;
+            drawAt = toAt; drawGrab = toGrab; drawKind = to;
+            if (!stowAt && !drawAt) { SetInHand(to); return; }
+            inHand = stowAt ? from : null;
+            usingTool = false; toolClock = 1f;
+            switching = true;
+            switchClock = stowAt ? 0f : StowTime;
+        }
+        /// <summary>Jumps to the end of a change in progress.</summary>
+        public void FinishSwitch()
+        {
+            if (switching) SetInHand(drawAt || !stowAt ? drawKind : null);
+        }
+        void AdvanceSwitch(float deltaTime)
+        {
+            if (!switching) return;
+            float before = switchClock;
+            switchClock += deltaTime;
+            float handover = StowTime + DrawTime * .5f;
+            if (stowAt && before < StowTime && switchClock >= StowTime) inHand = null;
+            if (drawAt && before < handover && switchClock >= handover) { inHand = drawKind; if (drawKind.HasValue) CarriedKind = drawKind.Value; }
+            if (switchClock >= StowTime + DrawTime) SetInHand(drawKind);
+        }
+        // Where a grab point on a tool riding on the body is, and which way that tool faces, in upper-body space.
+        Vector3 StashPoint(Transform at, Vector3 grab) => chest.InverseTransformPoint(at.TransformPoint(grab));
+        Quaternion StashTurn(Transform at) => Quaternion.Inverse(chest.rotation) * at.rotation;
+        void SwitchPose(Vector3 relaxed, Vector3 carryHand, Quaternion carryTool, out Vector3 hand, out Quaternion turn)
+        {
+            hand = relaxed; turn = carryTool;
+            if (switchClock < StowTime)
+            {
+                float u = Mathf.SmoothStep(0f, 1f, switchClock / StowTime);
+                hand = Arc(carryHand, StashPoint(stowAt, stowGrab), u);
+                turn = Quaternion.Slerp(carryTool, StashTurn(stowAt), u);
+                GripOnTool = Vector3.Lerp(ToolGripPoint, stowGrab, u);
+                ToolScale = Mathf.Lerp(1f, stowAt.localScale.y, u);
+                return;
+            }
+            float v = Mathf.Clamp01((switchClock - StowTime) / DrawTime);
+            Vector3 start = stowAt ? StashPoint(stowAt, stowGrab) : relaxed;
+            if (!drawAt) { hand = Arc(start, relaxed, Mathf.SmoothStep(0f, 1f, v)); return; }
+            Vector3 stash = StashPoint(drawAt, drawGrab);
+            Quaternion stashTurn = drawKind.HasValue ? StashTurn(drawAt) : carryTool;
+            if (v < .5f)
+            {
+                hand = Arc(start, stash, Mathf.SmoothStep(0f, 1f, v * 2f));
+                turn = stashTurn; GripOnTool = drawGrab; ToolScale = drawAt.localScale.y;
+                return;
+            }
+            float w = Mathf.SmoothStep(0f, 1f, (v - .5f) * 2f);
+            hand = Arc(stash, drawKind.HasValue ? carryHand : relaxed, w);
+            turn = Quaternion.Slerp(stashTurn, carryTool, w);
+            GripOnTool = Vector3.Lerp(drawGrab, ToolGripPoint, w);
+            ToolScale = Mathf.Lerp(drawAt.localScale.y, 1f, w);
+        }
+        // The hand travels round the outside of the body, not through it.
+        static Vector3 Arc(Vector3 a, Vector3 b, float u)
+        {
+            Vector3 mid = (a + b) * .5f, away = new Vector3(mid.x, 0f, mid.z);
+            away = away.sqrMagnitude > 1e-4f ? away.normalized : Vector3.right;
+            Vector3 bend = mid + away * .16f + Vector3.up * .08f;
+            float w = 1f - u;
+            return w * w * a + 2f * w * u * bend + u * u * b;
+        }
+        // Reaching behind for a tool, the right shoulder turns back to meet it.
+        float SwitchTwist()
+        {
+            if (!switching) return 0f;
+            bool stowing = switchClock < StowTime;
+            Transform at = stowing ? stowAt : drawAt;
+            if (!at) return 0f;
+            float progress = stowing ? switchClock / StowTime : (switchClock - StowTime) / DrawTime;
+            float behind = Mathf.Clamp01(-StashPoint(at, stowing ? stowGrab : drawGrab).z * 4f);
+            return 16f * behind * Mathf.Sin(Mathf.PI * Mathf.Clamp01(progress));
+        }
+
         static Key Sample(Key[] keys, float t)
         {
             int next = 1;
@@ -370,10 +507,15 @@ namespace CozyQuest
             carry = Carrying ? 1f : 0f;
             toolClock = 1f;
             usingTool = false;
+            FinishSwitch();
             body.localPosition = Vector3.zero;
             body.localRotation = chest.localRotation = head.localRotation = Quaternion.identity;
             chest.localPosition = Vector3.zero;
-            foreach (Limb leg in legs) { leg.part.localPosition = leg.restPosition; leg.part.localRotation = leg.restRotation; }
+            foreach (Limb leg in legs)
+            {
+                leg.part.localPosition = leg.restPosition; leg.part.localRotation = leg.restRotation;
+                if (leg.shin) leg.shin.SetLocalPositionAndRotation(leg.shinRest, leg.shinRestRotation);
+            }
             Pose(0f, Sample(HoeKeys, 0f));
             foreach (Puff puff in dust) { puff.age = 1f; puff.part.gameObject.SetActive(false); }
         }

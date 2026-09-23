@@ -71,6 +71,9 @@ interesting to explore. It is not pixel art and it is not a realistic simulation
 - Every body part keeps its old box (`Tunic`, `Sleeve`, `Forearm`, `Hand`, `Boot`, `Satchel`). The rig reads arm
   lengths from those scales and the play check uses them as solids, so a new garment is authored in metres
   inside the same box (`VillageBuilder.Fit`), never by rescaling the part.
+- The leg is a thigh (`Boot`) and a `Shin` hinged at the knee; trousers dress both and shoes hang from the shin.
+- Tools ride where a person would carry them and never cross a swinging limb: long ones slung across the back,
+  short ones in the back of the belt. A tool too long for the belt rides smaller there and grows as it is drawn.
 - A new wardrobe item goes in `BuildWardrobeCatalog`; its icon is rendered from its own meshes.
 - HUD surfaces are drawn, not photographed: parchment for cards and windows, leather for the hotbar, recessed
   sockets for slots, gold only for the slot in hand or the item worn. Text on parchment is dark ink

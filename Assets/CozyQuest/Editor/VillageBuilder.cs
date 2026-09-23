@@ -712,7 +712,7 @@ namespace CozyQuest.Editor
             hud.tools.alignment = TextAnchor.MiddleCenter; Soften(hud.tools);
             BuildInteractionPrompt(hud);
 
-            var keys = Label("Controls", hud.transform, "WASD  move   ·   Shift  run   ·   Space  jump\nE  use   ·   F  tool   ·   1–0  slots   ·   R  home\nTab  bag   ·   C  wardrobe",
+            var keys = Label("Controls", hud.transform, "WASD  move   ·   Shift  run   ·   Space  jump\nE  use   ·   F  tool   ·   1–0  slots   ·   R  home\nTab  bag   ·   C  wardrobe   ·   X  empty hands",
                 Vector2.zero, new Vector2(290, 50), 11, FontStyle.Normal);
             keys.verticalOverflow = VerticalWrapMode.Overflow;
             Anchor(keys.rectTransform, Vector2.zero, new Vector2(16, 12)); keys.color = new Color(1f, .94f, .81f, .85f); keys.lineSpacing = 1.05f; Soften(keys);

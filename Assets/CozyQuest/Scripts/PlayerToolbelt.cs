@@ -31,6 +31,11 @@ namespace CozyQuest
         [Tooltip("A long tool, slung across the back.")] public GameObject hoeHolster;
         [Tooltip("A short tool, tucked in the belt at the hip.")] public GameObject axeHolster;
         [Tooltip("The seed pouch on its shoulder strap.")] public GameObject seedHolster;
+        /// <summary>Where the hand takes each tool when fetching it from the body or putting it back, in the tool's own
+        /// space: the hoe high on the handle behind the right shoulder, the axe just under its head at the belt.</summary>
+        public static readonly Vector3 HoeGrab = new Vector3(0, .55f, 0), AxeGrab = new Vector3(0, .5f, 0);
+        /// <summary>The top of the seed pouch, in body space, where the hand goes for a handful.</summary>
+        public static readonly Vector3 PouchGrab = new Vector3(.2f, .72f, .2f);
         public ToolKind Selected { get; private set; }
         public int SelectedSlot { get; private set; }
         public Vector3 TargetPoint { get; private set; }
@@ -40,6 +45,7 @@ namespace CozyQuest
         VillagePlayer player;
         VillageHud hud;
         InputAction use;
+        InputAction empty;
         InputAction[] select;
         float nextUse;
         float messageUntil;
@@ -61,6 +67,8 @@ namespace CozyQuest
             return slot >= 0 && slot < backpackItems.Length ? backpackItems[slot] : null;
         }
         public bool HasSelectedTool => StackAt(SelectedSlot) != null;
+        /// <summary>The tool that belongs in the hand for the selected slot; seeds and an empty slot leave it empty.</summary>
+        public ToolKind? Held { get { ToolStack stack = StackAt(SelectedSlot); return stack != null && stack.kind != ToolKind.Seeds ? stack.kind : (ToolKind?)null; } }
         /// <summary>Backpack slots the worn bag opens.</summary>
         public int BackpackSlots => wardrobe ? Mathf.Min(MaxBackpack, wardrobe.BagSlots) : Wardrobe.DefaultSlots;
         public int StoredTools { get { int count = 0; foreach (ToolStack item in backpackItems) if (item != null) count++; return count; } }
@@ -95,8 +103,52 @@ namespace CozyQuest
             if (stack == null || (stack.amount <= 0 && stack.kind != ToolKind.Seeds)) return false;
             SelectedSlot = slot;
             Selected = stack.kind;
+            SyncHand();
             Changed?.Invoke();
             return true;
+        }
+        /// <summary>Empties the hands. With <paramref name="animate"/> the tool is put back where it rides on the body.</summary>
+        public void Stow(bool animate = false)
+        {
+            if (SelectedSlot < 0) return;
+            if (player) player.FinishSwitch();
+            ToolKind? from = player ? player.InHand : null;
+            SelectedSlot = -1;
+            if (animate) Animate(from, null); else SyncHand();
+            Changed?.Invoke();
+        }
+        // A number key takes that slot's tool out, putting away the one in hand; the same key again empties the hands.
+        public void PressSlot(int slot)
+        {
+            if (slot == SelectedSlot)
+            {
+                if (Held.HasValue) VillageSounds.Play(Sfx.Equip, .55f, .9f);
+                Stow(true);
+                return;
+            }
+            if (player) player.FinishSwitch();
+            ToolKind? from = player ? player.InHand : null;
+            if (!SelectSlot(slot)) return;
+            Animate(from, Held);
+            VillageSounds.Play(Selected == ToolKind.Seeds ? Sfx.BagRustle : Sfx.Equip, .8f);
+        }
+        void Animate(ToolKind? from, ToolKind? to)
+        {
+            if (!player) return;
+            // Seeds are not held; the hand dips into the pouch at the hip instead.
+            bool pouch = !to.HasValue && SelectedSlot >= 0 && Selected == ToolKind.Seeds && seedHolster;
+            Transform toAt = pouch ? seedHolster.transform : Stash(to);
+            player.SwitchTool(from, Stash(from), Grab(from), to, toAt, pouch ? PouchGrab : Grab(to));
+        }
+        Transform Stash(ToolKind? kind) => kind == ToolKind.Hoe && hoeHolster ? hoeHolster.transform : kind == ToolKind.Axe && axeHolster ? axeHolster.transform : null;
+        static Vector3 Grab(ToolKind? kind) => kind == ToolKind.Axe ? AxeGrab : HoeGrab;
+        // Shows the selected tool in the hand at once, cutting short any change in progress. Only a key press plays
+        // the change; the bag, the wardrobe and the game itself select straight away.
+        void SyncHand()
+        {
+            if (!player) return;
+            player.FinishSwitch();
+            player.SetInHand(Held);
         }
         public bool SwapSlots(int first, int second)
         {
@@ -130,6 +182,7 @@ namespace CozyQuest
             backpackItems[backpackSlot] = swap;
             SelectedSlot = equipmentSlot;
             Selected = items[equipmentSlot].kind;
+            SyncHand();
             Changed?.Invoke();
             return true;
         }
@@ -150,10 +203,12 @@ namespace CozyQuest
                 {
                     SelectedSlot = i;
                     Selected = selected.kind;
+                    SyncHand();
                     return;
                 }
             SelectedSlot = -1;
             Selected = ToolKind.Hoe;
+            SyncHand();
         }
         void EnsureBackpackSlots()
         {
@@ -195,12 +250,14 @@ namespace CozyQuest
                 int slot = i;
                 string key = i == 9 ? "0" : (i + 1).ToString();
                 select[i] = new InputAction("Select tool slot " + (i + 1), InputActionType.Button, "<Keyboard>/" + key);
-                select[i].performed += _ => { if (slot != SelectedSlot && SelectSlot(slot)) VillageSounds.Play(Selected == ToolKind.Seeds ? Sfx.BagRustle : Sfx.Equip, .8f); };
+                select[i].performed += _ => PressSlot(slot);
             }
+            empty = new InputAction("Empty hands", InputActionType.Button, "<Keyboard>/x");
+            empty.performed += _ => { if (Held.HasValue) VillageSounds.Play(Sfx.Equip, .55f, .9f); Stow(true); };
         }
-        void OnEnable() { use.Enable(); foreach (var action in select) action.Enable(); }
-        void OnDisable() { use.Disable(); foreach (var action in select) action.Disable(); if (marker) marker.gameObject.SetActive(false); }
-        void OnDestroy() { use.Dispose(); foreach (var action in select) action.Dispose(); }
+        void OnEnable() { use.Enable(); empty.Enable(); foreach (var action in select) action.Enable(); }
+        void OnDisable() { use.Disable(); empty.Disable(); foreach (var action in select) action.Disable(); if (marker) marker.gameObject.SetActive(false); }
+        void OnDestroy() { use.Dispose(); empty.Dispose(); foreach (var action in select) action.Dispose(); }
         void OnUse(InputAction.CallbackContext _) => UseSelected();
         Vector3 Aim()
         {
@@ -227,6 +284,8 @@ namespace CozyQuest
         {
             ToolStack selected = StackAt(SelectedSlot);
             if (selected == null || Time.time < nextUse || !field || GetComponent<InventoryWindow>()?.IsOpen == true) return false;
+            // Using a tool mid-change finishes the change first.
+            if (player.Switching) { player.FinishSwitch(); SyncHand(); }
             nextUse = Time.time + VillageWalkAnimation.ToolTime; TargetPoint = Aim();
             bool success = false;
             if (selected.kind == ToolKind.Hoe && selected.amount > 0)
@@ -267,30 +326,37 @@ namespace CozyQuest
         // point of a swing. Here the tool only sits in the fist and shows the right head.
         public void PoseTool()
         {
-            ToolStack selected = StackAt(SelectedSlot);
-            if (hoeHead) hoeHead.SetActive(selected != null && selected.kind == ToolKind.Hoe);
-            if (axeHead) axeHead.SetActive(selected != null && selected.kind == ToolKind.Axe);
-            if (!tool || selected == null) return;
-            tool.SetLocalPositionAndRotation(toolAnchor + VillageWalkAnimation.ToolHold(Quaternion.identity), Quaternion.identity);
+            ToolKind? hand = player ? player.InHand : Held;
+            if (hoeHead) hoeHead.SetActive(hand == ToolKind.Hoe);
+            if (axeHead) axeHead.SetActive(hand == ToolKind.Axe);
+            if (!tool || !hand.HasValue) return;
+            // The grip point slides along the handle while a tool is drawn or put away, and a tool that rides smaller on
+            // the body grows back to full size.
+            float scale = player ? player.ToolScale : 1f;
+            tool.localScale = Vector3.one * scale;
+            tool.SetLocalPositionAndRotation(toolAnchor - (player ? player.GripOnTool : VillageWalkAnimation.ToolGripPoint) * scale, Quaternion.identity);
         }
         void LateUpdate()
         {
             TargetPoint = Aim();
             Swing = Mathf.MoveTowards(Swing, 0f, Time.deltaTime / VillageWalkAnimation.ToolTime);
             ToolStack selected = StackAt(SelectedSlot);
-            bool holding = selected != null && selected.kind != ToolKind.Seeds;
+            // What shows in the hand follows the hand, which may be part-way through changing tools.
+            if (!player.Switching && player.InHand != Held) player.SetInHand(Held);
+            ToolKind? hand = player.InHand;
+            bool holding = hand.HasValue;
             player.Carrying = holding;
-            if (holding) player.CarriedTool = selected.kind;
+            if (holding) player.CarriedTool = hand.Value;
             if (tool) tool.gameObject.SetActive(holding);
             // Tools in the quick bar but not in hand ride on the body: long ones across the back, short ones at the belt.
-            if (hoeHolster) hoeHolster.SetActive(InQuickSlots(ToolKind.Hoe) && !(holding && selected.kind == ToolKind.Hoe));
-            if (axeHolster) axeHolster.SetActive(InQuickSlots(ToolKind.Axe) && !(holding && selected.kind == ToolKind.Axe));
+            if (hoeHolster) hoeHolster.SetActive(InQuickSlots(ToolKind.Hoe) && hand != ToolKind.Hoe);
+            if (axeHolster) axeHolster.SetActive(InQuickSlots(ToolKind.Axe) && hand != ToolKind.Axe);
             if (seedHolster) seedHolster.SetActive(InQuickSlots(ToolKind.Seeds));
             PoseTool();
             if (selected == null)
             {
                 if (marker) marker.gameObject.SetActive(false);
-                if (hud && hud.tools) hud.tools.text = "Empty hand  ·  Tab opens your bag";
+                if (hud && hud.tools) hud.tools.text = "Empty hands   ·   1–0 take out a tool";
                 return;
             }
             string hint = ""; bool valid = false;

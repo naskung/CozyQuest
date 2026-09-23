@@ -37,6 +37,11 @@ namespace CozyQuest
         public float ToolActionAmount => walkAnimation == null ? 0f : walkAnimation.ToolActionAmount;
         public bool Carrying { get => walkAnimation != null && walkAnimation.Carrying; set { if (walkAnimation != null) walkAnimation.Carrying = value; } }
         public ToolKind CarriedTool { get => walkAnimation != null ? walkAnimation.CarriedKind : ToolKind.Hoe; set { if (walkAnimation != null) walkAnimation.CarriedKind = value; } }
+        /// <summary>What is in the right hand right now; null for empty hands.</summary>
+        public ToolKind? InHand => walkAnimation?.InHand;
+        public bool Switching => walkAnimation != null && walkAnimation.Switching;
+        public Vector3 GripOnTool => walkAnimation != null ? walkAnimation.GripOnTool : VillageWalkAnimation.ToolGripPoint;
+        public float ToolScale => walkAnimation != null ? walkAnimation.ToolScale : 1f;
         public bool InputLocked { get; private set; }
         public bool Grounded { get; private set; } = true;
         public float VerticalSpeed => fallSpeed;
@@ -149,6 +154,11 @@ namespace CozyQuest
         {
             walkAnimation?.UseTool(kind);
         }
+        public void SetInHand(ToolKind? kind) => walkAnimation?.SetInHand(kind);
+        public void FinishSwitch() => walkAnimation?.FinishSwitch();
+        /// <summary>Puts one tool back where it rides on the body and fetches another; see VillageWalkAnimation.SwitchTool.</summary>
+        public void SwitchTool(ToolKind? from, Transform fromAt, Vector3 fromGrab, ToolKind? to, Transform toAt, Vector3 toGrab)
+            => walkAnimation?.SwitchTool(from, fromAt, fromGrab, to, toAt, toGrab);
         public void SetInputLocked(bool locked)
         {
             InputLocked = locked;

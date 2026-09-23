@@ -19,10 +19,10 @@ namespace CozyQuest.Editor
         // Every part keeps the box it has always had: the rig reads arm lengths from these scales and the play
         // check probes them as solids. The meshes are authored in metres, in model space, and stored in those boxes.
         static readonly Vector3 TunicAt = new Vector3(0, .95f, 0), TunicScale = new Vector3(.6f, .7f, .4f);
-        static readonly Vector3 SleeveAt = new Vector3(.34f, 1.08f, 0), SleeveScale = new Vector3(.17f, .34f, .21f);
-        static readonly Vector3 ForearmAt = new Vector3(.34f, .74f, .01f), ForearmScale = new Vector3(.14f, .32f, .16f);
-        static readonly Vector3 HandAt = new Vector3(.34f, .55f, .02f);
-        const float HandSize = .17f, TorsoDepth = .74f, LegAxis = .14f;
+        static readonly Vector3 SleeveAt = new Vector3(.31f, 1.08f, 0), SleeveScale = new Vector3(.17f, .34f, .21f);
+        static readonly Vector3 ForearmAt = new Vector3(.31f, .74f, .01f), ForearmScale = new Vector3(.14f, .32f, .16f);
+        static readonly Vector3 HandAt = new Vector3(.31f, .55f, .02f);
+        const float HandSize = .17f, TorsoDepth = .74f, LegAxis = .14f, KneeY = .33f;
         static readonly Vector3 BootAt = new Vector3(.18f, .25f, .045f), BootScale = new Vector3(.23f, .5f, .34f);
         static readonly Vector3 HeadAt = new Vector3(0, 1.53f, 0), HipsAt = new Vector3(0, .58f, 0);
         static readonly Vector3 SatchelAt = new Vector3(0, 1f, -.28f), SatchelScale = new Vector3(.42f, .44f, .22f);
@@ -30,7 +30,7 @@ namespace CozyQuest.Editor
         static readonly Vector2[] Torso =
         {
             V(0, .61f), V(.252f, .615f), V(.262f, .64f), V(.25f, .72f), V(.246f, .8f), V(.256f, .92f), V(.272f, 1.04f),
-            V(.273f, 1.14f), V(.268f, 1.2f), V(.235f, 1.25f), V(.17f, 1.29f), V(.1f, 1.312f), V(0, 1.32f),
+            V(.273f, 1.14f), V(.27f, 1.2f), V(.24f, 1.25f), V(.17f, 1.29f), V(.1f, 1.312f), V(0, 1.32f),
         };
         static Vector2 V(float x, float y) => new Vector2(x, y);
         static Matrix4x4 Fit(Vector3 at, Vector3 scale) => Matrix4x4.Scale(new Vector3(1f / scale.x, 1f / scale.y, 1f / scale.z)) * Matrix4x4.Translate(-at);
@@ -75,9 +75,11 @@ namespace CozyQuest.Editor
             Part("Hips", null, HipsAt, Vector3.one);
             foreach (float side in new[]{ -1f, 1f })
             {
-                // The left leg is the right one mirrored, so each is drawn a little in from its box, under the hip.
-                GameObject boot = Part("Boot", null, new Vector3(side * BootAt.x, BootAt.y, BootAt.z), new Vector3(side * BootScale.x, BootScale.y, BootScale.z));
-                Part("Shoe", null, Vector3.zero, Vector3.one, boot.transform);
+                // The thigh keeps the old leg box; the shin hangs from the knee and carries the shoe. The left leg is the
+                // right one mirrored, so each is drawn a little in from its box, under the hip.
+                Part("Boot", null, new Vector3(side * BootAt.x, BootAt.y, BootAt.z), new Vector3(side * BootScale.x, BootScale.y, BootScale.z));
+                GameObject shin = Part("Shin", null, new Vector3(side * LegAxis, KneeY, 0), new Vector3(side, 1f, 1f));
+                Part("Shoe", null, Vector3.zero, Vector3.one, shin.transform);
             }
             Part("Satchel", null, SatchelAt, SatchelScale);
             Part("Bag strap", null, Vector3.zero, Vector3.one);
@@ -95,17 +97,20 @@ namespace CozyQuest.Editor
             if (!belt) belt = player.gameObject.AddComponent<PlayerToolbelt>();
 
             // A long tool rides slung across the back, over the bag, head up behind the right shoulder.
-            Quaternion slung = Quaternion.AngleAxis(-38f, Vector3.forward) * Quaternion.AngleAxis(180f, Vector3.up);
+            Quaternion slung = Quaternion.AngleAxis(-30f, Vector3.forward) * Quaternion.AngleAxis(180f, Vector3.up);
             WardrobeItem bag = catalog.Find(wardrobe.bag);
             float depth = bag != null ? bag.depth : .15f;
             GameObject back = Part("Holster back", CarriedTool("Slung hoe", ToolKind.Hoe),
                 new Vector3(0, .97f, Wardrobe.BackHolsterZ - depth) - slung * new Vector3(0, .28f, 0), Vector3.one);
             back.transform.localRotation = slung;
-            // A short one is tucked through the belt at the small of the back, head at the left hip, blade outwards.
-            Vector3 eye = new Vector3(-.23f, .8f, -.2f), butt = new Vector3(.08f, .37f, -.25f);
-            Vector3 up = (eye - butt).normalized, blade = Vector3.ProjectOnPlane(new Vector3(0, .35f, -1f), up).normalized;
+            // A short one is pushed through the back of the belt, head at the right hip where the right hand finds it,
+            // handle slanting down across the seat and clear of the legs, blade facing out. The axe is as long as the
+            // wanderer's legs, so the one on the belt is drawn hatchet-sized and grows to full size as it comes out.
+            const float hatchet = .72f;
+            Vector3 eye = new Vector3(.22f, .74f, -.2f), slant = new Vector3(-.8f, -.56f, -.05f).normalized;
+            Vector3 up = -slant, blade = Vector3.ProjectOnPlane(new Vector3(0, .35f, -1f), up).normalized;
             Quaternion tucked = Quaternion.LookRotation(Vector3.Cross(blade, up), up);
-            GameObject waist = Part("Hips axe", CarriedTool("Tucked axe", ToolKind.Axe), eye - tucked * new Vector3(0, .63f, 0), Vector3.one);
+            GameObject waist = Part("Hips axe", CarriedTool("Tucked axe", ToolKind.Axe), eye - tucked * new Vector3(0, .63f * hatchet, 0), Vector3.one * hatchet);
             waist.transform.localRotation = tucked;
             GameObject seeds = Part("Seed pouch", SeedPouchHolster(), Vector3.zero, Vector3.one);
             belt.hoeHolster = back; belt.axeHolster = waist; belt.seedHolster = seeds;
@@ -262,6 +267,8 @@ namespace CozyQuest.Editor
             s.At(fit * Matrix4x4.Scale(new Vector3(1, 1, TorsoDepth)));
             s.Lathe(rows, 28, (t, a) => look.cloth(rows[Mathf.RoundToInt(t * (rows.Length - 1))].y, a * Mathf.Rad2Deg));
             s.At(fit);
+            foreach (float side in new[]{ -1f, 1f })
+                s.Blob(new Vector3(side * .25f, 1.2f, 0), new Vector3(.08f, .062f, .095f), 14, 8, rng, d => look.cloth(1.2f, side > 0 ? 0f : 180f), 0f);
             // Neck, then the collar points folded down over the chest.
             s.Lathe(new[]{ V(.07f, 1.24f), V(.068f, 1.36f), V(0, 1.37f) }, 12, (t, a) => look.skin);
             foreach (float side in new[]{ -1f, 1f })
@@ -364,22 +371,33 @@ namespace CozyQuest.Editor
         static Mesh LegMesh(Trousers look)
         {
             var s = new Sculpt(); s.At(Fit(BootAt, BootScale) * Matrix4x4.Translate(new Vector3(LegAxis, 0, 0)));
-            Vector2[] rows = Densify(new[]{ V(0, .13f), V(.087f, .132f), V(.094f, .15f), V(.093f, .19f), V(.088f, .21f), V(.089f, .3f), V(.095f, .42f), V(.104f, .52f), V(.109f, .6f), V(.1f, .66f), V(0, .67f) }, .04f);
+            Vector2[] rows = Densify(new[]{ V(0, .29f), V(.086f, .295f), V(.093f, .33f), V(.095f, .42f), V(.104f, .52f), V(.109f, .6f), V(.1f, .66f), V(0, .67f) }, .04f);
+            s.Lathe(rows, 16, (t, a) => look.seams && Mathf.Abs(Mathf.Cos(a)) > .97f ? look.seam : look.cloth);
+            return s.Build("Wear " + look.id + " leg");
+        }
+        // The lower leg, in the shin's own space: the knee at the origin, the trouser hem at the ankle.
+        static Mesh ShinMesh(Trousers look)
+        {
+            var s = new Sculpt(); s.At(Matrix4x4.Translate(new Vector3(0, -KneeY, 0))); var rng = new System.Random(6);
+            bool Front(Vector3 d) => d.z > .55f && Mathf.Abs(d.x) < .7f;
+            s.Blob(new Vector3(0, KneeY, .004f), new Vector3(.094f, .075f, .098f), 16, 9, rng, d => look.patched && Front(d) ? look.patch : look.cloth, 0f);
+            Vector2[] rows = Densify(new[]{ V(0, .13f), V(.087f, .132f), V(.094f, .15f), V(.093f, .19f), V(.088f, .21f), V(.089f, .3f), V(.092f, .34f), V(0, .35f) }, .04f);
             s.Lathe(rows, 16, (t, a) =>
             {
                 float y = rows[Mathf.RoundToInt(t * (rows.Length - 1))].y;
                 if (y < .2f && y > .13f) return look.dark;
-                if (look.patched && y > .3f && y < .42f && Mathf.Abs(Mathf.DeltaAngle(a * Mathf.Rad2Deg, 90f)) < 40f) return look.patch;
+                if (look.patched && y > .26f && Mathf.Abs(Mathf.DeltaAngle(a * Mathf.Rad2Deg, 90f)) < 40f) return look.patch;
                 if (look.seams && Mathf.Abs(Mathf.Cos(a)) > .97f) return look.seam;
                 return look.cloth;
             });
-            return s.Build("Wear " + look.id + " leg");
+            return s.Build("Wear " + look.id + " shin");
         }
 
         // ---- Footwear, in the leg's box, round the same axis.
         static Mesh ShoeMesh(string id, Color upper, Color sole, Color trim, float shaft, bool clog, bool laces)
         {
-            var s = new Sculpt(); s.At(Fit(BootAt, BootScale) * Matrix4x4.Translate(new Vector3(LegAxis, 0, 0))); var rng = new System.Random(11);
+            Matrix4x4 knee = Matrix4x4.Translate(new Vector3(0, -KneeY, 0));
+            var s = new Sculpt(); s.At(knee); var rng = new System.Random(11);
             if (clog)
             {
                 s.Pillow(new Vector3(0, .03f, .03f), new Vector3(.068f, .03f, .14f), 3.5f, 16, 8, d => Shade(upper, .82f));
@@ -394,7 +412,7 @@ namespace CozyQuest.Editor
             }
             if (shaft > .12f)
             {
-                s.At(Fit(BootAt, BootScale) * Matrix4x4.Translate(new Vector3(LegAxis, 0, 0)));
+                s.At(knee);
                 s.Lathe(new[]{ V(.066f, .06f), V(.079f, .09f), V(.082f, shaft - .025f), V(.09f, shaft - .012f), V(.09f, shaft), V(.08f, shaft), V(0, shaft - .01f) }, 14,
                     (t, a) => t > .5f && t < .9f ? trim : upper);
             }
@@ -699,6 +717,7 @@ namespace CozyQuest.Editor
                 WardrobeItem item = Add(look.id, look.title, Garment.Pants);
                 item.hips = SaveMesh("Wear " + look.id + " hips", HipsMesh(look));
                 item.leg = SaveMesh("Wear " + look.id + " leg", LegMesh(look));
+                item.shin = SaveMesh("Wear " + look.id + " shin", ShinMesh(look));
             }
             Add("work-boots", "Work boots", Garment.Shoes).shoe = SaveMesh("Wear work boots", ShoeMesh("work boots", Hex("6B4428", .2f), Hex("3A2A20", .1f), Hex("573520", .2f), .23f, false, true));
             Add("leather-shoes", "Leather shoes", Garment.Shoes).shoe = SaveMesh("Wear leather shoes", ShoeMesh("leather shoes", Hex("4A2E22", .45f), Hex("2A1E18", .1f), Hex("5C3A2A", .5f), 0f, false, false));
@@ -765,10 +784,14 @@ namespace CozyQuest.Editor
                         break;
                     case Garment.Pants:
                         Piece(item.hips, HipsAt, Vector3.one);
-                        foreach (float side in new[]{ -1f, 1f }) Piece(item.leg, new Vector3(side * BootAt.x, BootAt.y, BootAt.z), new Vector3(side * BootScale.x, BootScale.y, BootScale.z));
+                        foreach (float side in new[]{ -1f, 1f })
+                        {
+                            Piece(item.leg, new Vector3(side * BootAt.x, BootAt.y, BootAt.z), new Vector3(side * BootScale.x, BootScale.y, BootScale.z));
+                            Piece(item.shin, new Vector3(side * LegAxis, KneeY, 0), new Vector3(side, 1f, 1f));
+                        }
                         break;
                     case Garment.Shoes:
-                        foreach (float side in new[]{ -1f, 1f }) Piece(item.shoe, new Vector3(side * BootAt.x, BootAt.y, BootAt.z), new Vector3(side * BootScale.x, BootScale.y, BootScale.z));
+                        foreach (float side in new[]{ -1f, 1f }) Piece(item.shoe, new Vector3(side * LegAxis, KneeY, 0), new Vector3(side, 1f, 1f));
                         break;
                     case Garment.Gloves:
                         foreach (float side in new[]{ -1f, 1f }) Piece(item.hand, new Vector3(side * .1f, 0, 0), new Vector3(side * HandSize, HandSize, HandSize));

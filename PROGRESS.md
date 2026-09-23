@@ -9,7 +9,8 @@
 - Current milestone: **M2 — First farming loop** (M1 is feature-complete, pending one validation run)
 - Status: Cottage, garden, meadow tools, tool action animation, interactive inventory, the
   **golden hour art pass**, recorded sound, and the **new wanderer, wardrobe and HUD** (2026-09-24) are baked
-  into `SampleScene`. Latest full Unity play-mode run: **182 checks, RESULT: PASS** (2026-09-24). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
+  into `SampleScene`, plus knees, a looser walk and shown tool changes. Latest full Unity play-mode run:
+  **188 checks, RESULT: PASS** (2026-09-24). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
 ## Shared documentation
@@ -18,6 +19,37 @@
 - `Documentation/PlaytestReport.txt` — latest automated and live validation evidence.
 - `Documentation/ART_DIRECTION.md` — approved visual target, implementation rules, and next art-pass priorities.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## A looser wanderer, and tools fetched from where they ride — 2026-09-24
+
+Manas: the movement still feels stiff, and the arms float away from the shoulders. Make the tools carried on
+the body look natural rather than dropped anywhere. Changing tools should show the wanderer putting the old
+one away and taking the new one from where it rides (from the back, the belt...). Pressing the same key again,
+or X, should leave the hands empty.
+
+- [x] **Knees.** The leg is now a thigh (`Boot`, same box as before) and a `Shin` hinged at the knee that
+      carries the `Shoe`. The leg swinging through folds at the knee and straightens as the heel lands; both tuck
+      in the air; a strike or a landing sits into both knees so the feet stay on the ground.
+- [x] **Looser body.** Shoulders turn against the hips when walking; arms hang slightly away from the body with
+      soft elbows that bend more on the forward swing; standing, the weight drifts from foot to foot and the head
+      glances about.
+- [x] **Arms joined at the shoulder.** The shoulder joints moved in (x 0.34 → 0.31) and the shirt has shoulder
+      caps, so the sleeves grow out of the body.
+- [x] **Tools on the body, re-placed.** The hoe hangs a little steeper across the back (30°). The axe is pushed
+      through the back of the belt, head at the right hip, handle slanting across the seat and clear of the
+      legs; because the axe is as long as the wanderer's legs, the belt copy is hatchet-sized (72%) and the
+      axe grows to full size as it comes out.
+- [x] **Tool changes are shown** (`VillageWalkAnimation.SwitchTool`, 0.3 s + 0.38 s): the right hand carries
+      the old tool back to where it rides (reaching over the right shoulder for the hoe, turning the shoulder
+      back), lets go, then takes the new one from the back or the belt and brings it round to the carry. The
+      grip slides along the handle, so the tool in the fist and the one on the body meet exactly when they swap.
+      Choosing seeds dips the hand into the pouch at the hip.
+- [x] **Empty hands:** the same number key again, or **X**, puts the tool back where it rides.
+- [x] Full play run: **188 checks, RESULT: PASS**, including 5 new ones: the hoe goes back across the back before
+      the axe comes out (the hand reaches it, 0.00 m), the axe comes from the belt, the same key empties the hands,
+      the hoe is drawn from the back, X empties the hands. Pose review: no clipping in either swing or the change.
+- [ ] Manas to play it and say whether the walk, the reach behind and the change speed feel right (timings are
+      `StowTime` / `DrawTime` in `VillageWalkAnimation`).
 
 ## The wanderer, the wardrobe and a new HUD — 2026-09-24
 
@@ -551,6 +583,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-24 | Claude Code | Knees and a looser walk and idle; arms joined at the shoulder; axe carried hatchet-sized in the back of the belt; tool changes put the old tool back and fetch the new one from where it rides; same key or X for empty hands; 188 Unity checks passed |
 | 2026-09-24 | Claude Code | Hand-modelled wanderer; tools ride on the body (hoe slung, axe in the belt, seed pouch on a strap); wardrobe of 26 items with bag-sized backpacks and face-item rules; C character window with a turning portrait; parchment, leather and brass HUD in Nunito; 182 Unity checks passed |
 | 2026-09-24 | Claude Code | All sounds replaced with CC0 field recordings: surface-aware footsteps, real chops and tree fall, door, satchel, garden, body, meadow and breeze ambience; sound bank and service; 166 Unity checks passed |
 | 2026-09-24 | Claude Code | Elbowed arms and two-handed hoe and axe actions with torso turn; natural one-hand carry; recorded Kenney CC0 chop/soil/creak/crash sounds; pose review tool; 172 Unity checks passed |

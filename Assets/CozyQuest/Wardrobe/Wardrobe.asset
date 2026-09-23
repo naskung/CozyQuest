@@ -24,6 +24,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 0}
     head: {fileID: 4300000, guid: ce419fbf4440d414f8b6e8a6abb03546, type: 2}
     bag: {fileID: 0}
@@ -42,6 +43,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 0}
     head: {fileID: 4300000, guid: f895a135f3a1d4828a19517c50cdc5fa, type: 2}
     bag: {fileID: 0}
@@ -60,6 +62,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 0}
     head: {fileID: 4300000, guid: 33937d275f3b342fe9ddc5d5ce764059, type: 2}
     bag: {fileID: 0}
@@ -78,6 +81,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 0}
     head: {fileID: 4300000, guid: 381d28302d0a6400ea34b9d5d37bd74d, type: 2}
     bag: {fileID: 0}
@@ -96,6 +100,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 0}
     head: {fileID: 4300000, guid: 32047a0ace90c43fbb5a6e7bb29872d4, type: 2}
     bag: {fileID: 0}
@@ -114,6 +119,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 0}
     head: {fileID: 4300000, guid: b75226793088448698d23df0df334d76, type: 2}
     bag: {fileID: 0}
@@ -132,6 +138,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 0}
     head: {fileID: 4300000, guid: e888d49f28f6d47c5b5fcaa9a94511ba, type: 2}
     bag: {fileID: 0}
@@ -150,6 +157,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 0}
     head: {fileID: 4300000, guid: 018e2c1adad6c4dbc84184a00f7c7e73, type: 2}
     bag: {fileID: 0}
@@ -168,6 +176,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 0}
     head: {fileID: 0}
     bag: {fileID: 0}
@@ -186,6 +195,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 0}
     head: {fileID: 0}
     bag: {fileID: 0}
@@ -204,6 +214,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 0}
     head: {fileID: 0}
     bag: {fileID: 0}
@@ -222,6 +233,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 0}
     head: {fileID: 0}
     bag: {fileID: 0}
@@ -240,6 +252,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 4300000, guid: 26a9baaccce7a467097651e4ad567f39, type: 2}
     leg: {fileID: 4300000, guid: 6cc82ba71679f4339890ea56b09b0ce2, type: 2}
+    shin: {fileID: 4300000, guid: 3b34aceeff38d4aef8a3e774c1efc955, type: 2}
     shoe: {fileID: 0}
     head: {fileID: 0}
     bag: {fileID: 0}
@@ -258,6 +271,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 4300000, guid: dd8782c68fbc5499ba47fd39969ba470, type: 2}
     leg: {fileID: 4300000, guid: 1a36457e2c75d45708cccb0f0d2e2288, type: 2}
+    shin: {fileID: 4300000, guid: 0ec95a84546fd44d88016353eecab051, type: 2}
     shoe: {fileID: 0}
     head: {fileID: 0}
     bag: {fileID: 0}
@@ -276,6 +290,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 4300000, guid: 0be98fa649ea145c5a6ef7048a7bd6af, type: 2}
     leg: {fileID: 4300000, guid: 9fb5740384b2c41a792c0255f161e348, type: 2}
+    shin: {fileID: 4300000, guid: 0ac9c9a5843974e989d7b9cd9a2c1195, type: 2}
     shoe: {fileID: 0}
     head: {fileID: 0}
     bag: {fileID: 0}
@@ -294,6 +309,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 4300000, guid: bd6c910e9d2654ef79ab2c2cbab1629c, type: 2}
     head: {fileID: 0}
     bag: {fileID: 0}
@@ -312,6 +328,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 4300000, guid: 8f65bf67c7d504fd1a8abfbf2c84c178, type: 2}
     head: {fileID: 0}
     bag: {fileID: 0}
@@ -330,6 +347,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 4300000, guid: 1788addfa738946fa925cc6facf2647e, type: 2}
     head: {fileID: 0}
     bag: {fileID: 0}
@@ -348,6 +366,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 4300000, guid: 1ace66fd098c740ecb91a0c68c64bc7f, type: 2}
     head: {fileID: 0}
     bag: {fileID: 0}
@@ -366,6 +385,7 @@ MonoBehaviour:
     hand: {fileID: 4300000, guid: 45a164ff1e67e4ca2920ad7fed83196c, type: 2}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 0}
     head: {fileID: 0}
     bag: {fileID: 0}
@@ -384,6 +404,7 @@ MonoBehaviour:
     hand: {fileID: 4300000, guid: 64f232ecc8b0c4f74bf58e8ca05c7dbb, type: 2}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 0}
     head: {fileID: 0}
     bag: {fileID: 0}
@@ -402,6 +423,7 @@ MonoBehaviour:
     hand: {fileID: 4300000, guid: 2d2df8dacfc334b1383b78e4e2d81e45, type: 2}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 0}
     head: {fileID: 0}
     bag: {fileID: 0}
@@ -420,6 +442,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 0}
     head: {fileID: 0}
     bag: {fileID: 4300000, guid: 5f5f02a4364994cc3857505f89ccf790, type: 2}
@@ -438,6 +461,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 0}
     head: {fileID: 0}
     bag: {fileID: 4300000, guid: 52e70fd94282c49b5b0c503dc2382620, type: 2}
@@ -456,6 +480,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 0}
     head: {fileID: 0}
     bag: {fileID: 4300000, guid: 792ac22ede0974e3abaf37bbd4bb36ba, type: 2}
@@ -474,6 +499,7 @@ MonoBehaviour:
     hand: {fileID: 0}
     hips: {fileID: 0}
     leg: {fileID: 0}
+    shin: {fileID: 0}
     shoe: {fileID: 0}
     head: {fileID: 0}
     bag: {fileID: 4300000, guid: 3881a430cef6043a4b4248cb172e4a92, type: 2}

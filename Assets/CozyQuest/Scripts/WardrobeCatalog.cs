@@ -18,7 +18,7 @@ namespace CozyQuest
         public FaceCover face;
         public Sprite icon;
         [Tooltip("One mesh for each body part this item dresses. A part left empty keeps what it has.")]
-        public Mesh torso, sleeve, forearm, hand, hips, leg, shoe, head, bag, strap;
+        public Mesh torso, sleeve, forearm, hand, hips, leg, shin, shoe, head, bag, strap;
         [Header("Bags")]
         [Tooltip("Backpack slots this bag gives.")] public int slots;
         [Tooltip("How many things it holds altogether.")] public int capacity;

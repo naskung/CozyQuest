@@ -209,3 +209,18 @@ Wanderer, wardrobe and HUD (2026-09-24, Claude Code): RESULT: PASS, 182 checks.
   PASS: Hoe in hand: axe in the belt and seed pouch on its strap. Axe in hand: hoe slung across the back.
   PASS: The held tool never passes through the wanderer (new body, same boxes); 760 renderers, 372 casters.
   NOTE: Pose review (Library/CozyQuestPoses) reports no clipping for hoe and axe.
+
+==============================================================================
+Knees, looser walk and shown tool changes (2026-09-24, Claude Code): RESULT: PASS, 188 checks.
+
+  PASS: Legs alternate with opposite arm swings over 20 degrees; boots return to their neutral idle pose (thigh
+        boxes unchanged; the new shin hinges at the knee).
+  PASS: Changing to the axe starts by putting the hoe away, still in hand; the hoe goes back across the back
+        first and the hand gets there (0.00 m); then the axe comes out of the belt while the hoe stays on the back.
+  PASS: Pressing the axe's key again puts it back in the belt: empty hands. The hoe is drawn from the back into
+        empty hands. X puts the hoe away too.
+  PASS: The handle stays closed in the swinging hand (arm 58°, drift 0.000 m); the held tool never passes
+        through the wanderer. 762 renderers, 374 casters.
+  NOTE: A first run failed "With the hoe in hand, the axe rides in the belt": the check selected the hoe while
+        a key-pressed change was still animating. Selecting through code now finishes a change at once.
+  NOTE: Pose review (Library/CozyQuestPoses, incl. Switch-*) reports no clipping.

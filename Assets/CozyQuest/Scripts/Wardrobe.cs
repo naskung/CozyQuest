@@ -104,6 +104,7 @@ namespace CozyQuest
                     case "Hand": Dress(part, hands != null ? hands.hand : catalog.bareHand); break;
                     case "Hips": Dress(part, legs?.hips); break;
                     case "Boot": Dress(part, legs?.leg); break;
+                    case "Shin": Dress(part, legs?.shin); break;
                     case "Shoe": Dress(part, feet?.shoe); break;
                     case "Head hat": Show(part, Item(hat)?.head); break;
                     case "Head glasses": Show(part, Item(eyes)?.head); break;
