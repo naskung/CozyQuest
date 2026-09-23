@@ -16,7 +16,8 @@ CozyQuest ("Willowmere") is a cozy exploration/farming game in Unity 6000.4.10f1
 
 - `Assets/Scenes/SampleScene.unity` — the whole playable scene. Ready to Play, no generator step needed.
 - `Assets/CozyQuest/Scripts/` — runtime: player motor, camera, HUD, procedural animation, footstep audio.
-- `Assets/CozyQuest/Editor/` — `VillageBuilder.cs` (scene generator), `VillagePlayCheck.cs` (automated play test).
+- `Assets/CozyQuest/Editor/` — `VillageBuilder*.cs` (scene generator, split by area), `Sculpt.cs` (vertex-coloured
+  modelling kit for props, crops and tools), `VillageShots.cs` (art review renders), `VillagePlayCheck.cs` (automated play test).
 - `Assets/CozyQuest/Materials/`, `Meshes/` — original local art.
 - `START_HERE.md` — how a human plays and edits the village.
 - `Documentation/PlaytestReport.txt` — the last validation result.
@@ -26,7 +27,11 @@ CozyQuest ("Willowmere") is a cozy exploration/farming game in Unity 6000.4.10f1
 
 - Namespace `CozyQuest` for runtime, `CozyQuest.Editor` for editor code. Classes are `sealed` unless there is a reason not to be.
 - The existing code is compact: short members, expression bodies, few comments. Match it.
-- **All art must be original and generated locally.** No downloaded, paid, or AI-image assets. Meshes and materials are built in `VillageBuilder.cs`; footstep audio is synthesized at runtime.
+- Art is generated locally today: meshes and materials are built by `VillageBuilder`, audio is synthesized at runtime.
+  On 2026-09-24 Manas also approved **legally licensed external models** (CC0, or a purchased licence such as Synty).
+  Follow "Third-party assets" in `Documentation/ART_DIRECTION.md` before importing anything, and keep the licence with it.
+- New props are modelled with `Sculpt` and drawn with the `Storybook craft` / `Storybook foliage` materials:
+  colour in the vertices, one mesh and one draw call per prop. Avoid new primitive-per-part props.
 - Nothing is generated at game start. The scene is real, editable objects.
 - Docs in this repo are written in English.
 
@@ -37,6 +42,16 @@ bites first**, not triangles. Before adding scenery, bake repeated detail into s
 build time rather than making one GameObject per blade, leaf or lump, and leave shadow casting off for
 anything too small to read as a shadow from the elevated camera. The play check caps the scene at 900
 renderers and 550 shadow casters.
+
+The camera is a perspective view about 40 m from the wanderer, so the URP shadow distance is 80 m. Do not
+cut it back below the camera distance or shadows vanish around the player.
+
+## Seeing a change from outside Unity
+
+The open editor watches `Library/` for request files: `CozyQuestLook.request` re-applies the golden hour art,
+`CozyQuestShots.request` renders review views to `Library/CozyQuestShots/*.png` (look at them), and
+`CozyQuestCheck.request` runs the play validation. **The editor only ticks while it has focus**, so a queued
+request waits until Unity is the front window. Do not keep pulling focus if Manas is using the machine.
 
 ## Before you say a change works
 

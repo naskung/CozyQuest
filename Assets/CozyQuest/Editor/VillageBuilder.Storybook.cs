@@ -32,7 +32,7 @@ namespace CozyQuest.Editor
             Mat("Clay sunlit","C17E62"); Mat("Clay rose","B36851"); Mat("Clay aged","9E594B");
             Mat("Old mortar","888C7E"); Mat("Lime plaster","DFD5B9"); Mat("Oak grain","6E4B35");
             Mat("Rose petals","CF8A9F"); Mat("Blue petals","99A9CA"); Mat("Daisy petals","ECE6C9");
-            Mat("Path dust","A49B7B");
+            Mat("Path dust","8E805F");
             Material foliage = VertexMaterial("Orchard foliage");
             Material meadow = VertexMaterial("Meadow weave");
             var floor = parent.Find("Landscape/Village meadow");
@@ -71,10 +71,14 @@ namespace CozyQuest.Editor
         {
             string path=Root+"/Materials/"+name+".mat";
             var material=AssetDatabase.LoadAssetAtPath<Material>(path);
-            if(!material) {material=new Material(Shader.Find("CozyQuest/Meadow and foliage"));AssetDatabase.CreateAsset(material,path);}
-            material.shader=Shader.Find("CozyQuest/Meadow and foliage");
-            material.SetColor("_BaseColor",Color.white);
-            EditorUtility.SetDirty(material);return material;
+            var shader=Shader.Find("CozyQuest/Storybook lit");
+            if(!material) {material=new Material(shader);AssetDatabase.CreateAsset(material,path);}
+            material.shader=shader;
+            // Crowns wrap the light further and glow where the sun comes through them; the ground stays matte.
+            bool leafy=name=="Orchard foliage";
+            material.SetColor("_BaseColor",Color.white);material.SetFloat("_Gloss",0f);
+            material.SetFloat("_Wrap",leafy?.5f:.3f);material.SetFloat("_Rim",leafy?.22f:.03f);material.SetFloat("_Glow",leafy?.4f:0f);
+            EditorUtility.SetDirty(material);palette[name]=material;return material;
         }
         static Mesh MeadowSurface()
         {
@@ -84,11 +88,7 @@ namespace CozyQuest.Editor
             {
                 float wx=x*.5f-24,wz=z*.5f-24;
                 v.Add(new Vector3(wx/48f,.5f,wz/48f));
-                float cloud=Mathf.PerlinNoise(wx*.13f+28,wz*.13f+39);
-                float small=Mathf.PerlinNoise(wx*.69f+10,wz*.69f+18);
-                Color color=Color.Lerp(ColorHex("668451"),ColorHex("91AA69"),Mathf.SmoothStep(0,1,cloud));
-                color=Color.Lerp(color,ColorHex("AEC080"),small*.18f);
-                colors.Add(color.linear);
+                colors.Add(MeadowTone(wx,wz).linear);
                 if(x<steps && z<steps) {int a=z*(steps+1)+x;Quad(t,a,a+steps+1,a+steps+2,a+1);}
             }
             var mesh=MeshFrom(v,t);mesh.SetColors(colors);return mesh;
@@ -97,6 +97,9 @@ namespace CozyQuest.Editor
         {
             var rng=new System.Random(seed);var v=new List<Vector3>();var t=new List<int>();var colors=new List<Color>();
             int lobes=9+variant%3;
+            // Three greens and three autumn crowns: amber-orange, gold and russet, like the woods in late September.
+            string[] tones=new[]{new[]{"3B7A38","79AE45","C0D96A"},new[]{"A5471C","E0812D","F6B84E"},new[]{"4A8A3A","8BB84A","CCDD70"},
+                new[]{"B47E1F","E2B53F","F6DB78"},new[]{"8C2F20","C8542B","ED8C48"},new[]{"356E40","6CA24C","B2D26A"}}[variant];
             float tall=variant%3==0?1.25f:1f;
             for(int i=0;i<lobes;i++)
             {
@@ -105,13 +108,21 @@ namespace CozyQuest.Editor
                 Vector3 centre=new Vector3(Mathf.Cos(angle)*reach, (i<6?2.25f:3.12f)*tall+Range(rng,-.22f,.25f),Mathf.Sin(angle)*reach);
                 Vector3 radius=new Vector3(Range(rng,.66f,.94f),Range(rng,.63f,.9f),Range(rng,.66f,.94f));
                 int first=v.Count;Blob(v,t,centre,radius,rng);
-                Color baseColor=Color.Lerp(ColorHex("35644F"),ColorHex("73965A"),Range(rng,.15f,.85f));
-                if(variant==4) baseColor=Color.Lerp(baseColor,ColorHex("A8AC65"),.25f);
+                Color baseColor=Color.Lerp(ColorHex(tones[0]),ColorHex(tones[1]),Range(rng,.2f,.9f));
                 for(int j=first;j<v.Count;j++)
                 {
                     float height=Mathf.InverseLerp(centre.y-radius.y,centre.y+radius.y,v[j].y);
-                    colors.Add(Color.Lerp(baseColor*.79f,Color.Lerp(baseColor,ColorHex("AFBF7A"),.37f),height).linear);
+                    colors.Add(Color.Lerp(baseColor*.72f,Color.Lerp(baseColor,ColorHex(tones[2]),.45f),height).linear);
                 }
+            }
+            // Small leafy clumps over the lobes break the smooth outline into the crunchy, leafy edge of a painted tree.
+            for(int i=0;i<34;i++)
+            {
+                var dir=new Vector3(Range(rng,-1f,1f),Range(rng,-.2f,1f),Range(rng,-1f,1f)).normalized;
+                Vector3 centre=new Vector3(dir.x*1.45f,(2.75f+dir.y*1.1f)*tall,dir.z*1.45f);
+                int first=v.Count;Blob(v,t,centre,Vector3.one*Range(rng,.22f,.36f),rng);
+                Color tip=Color.Lerp(ColorHex(tones[1]),ColorHex(tones[2]),Range(rng,.3f,.9f));
+                for(int j=first;j<v.Count;j++) colors.Add(Color.Lerp(tip*.8f,tip,Mathf.InverseLerp(centre.y-.3f,centre.y+.3f,v[j].y)).linear);
             }
             // Branch forks share the crown mesh so an axe removes them with the foliage.
             for(int i=0;i<3;i++)

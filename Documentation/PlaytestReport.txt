@@ -134,3 +134,26 @@ Tool action audio re-run (2026-09-23): RESULT: PASS, 155 checks, no failures.
   PASS: Axe strikes produce three whooshes and three wood impact sounds.
   PASS: All meadow crops ripe remain within budget (860 renderers, 430 casters).
   NOTE: The clips are generated locally at runtime. No downloaded audio asset is required.
+
+==============================================================================
+Golden hour art pass (2026-09-24, Claude Code): RESULT: PASS, 169 checks, no failures.
+
+  PASS: Golden hour tonemapping, grading, white balance, split tone, bloom, vignette and focus are
+        persisted as volume subassets (7 effects).
+  PASS: Golden hour dressing, outer woodland and sunbeams are baked into the scene.
+  PASS: The village is seen through a perspective diorama camera.
+  PASS: A fresh sowing shows sprouts or young leaves, not a grown plant.
+  PASS: A ripe bed has its full-grown leaves.
+  PASS: A second press in the air double-jumps higher, and a third does nothing (peak 2.17 m).
+  PASS: The handle stays closed in the swinging hand (arm 41°, drift 0.000 m).
+  PASS: The held tool never passes through the wanderer, walking or swinging (clear) - new modelled
+        hoe and axe, each fitted inside the old primitive's box.
+  PASS: The village stays inside its draw-call budget (755 renderers).
+  PASS: Shadow casters stay affordable (367 casting into 2 cascades).
+  PASS: All meadow crops ripe remain within budget (780 renderers, 366 casters).
+  FIX:  The double-jump check read AirJumpsLeft before the motor had stepped the second press, so it
+        could never pass; it now steps one frame first. The jump checks had not run in Play mode before.
+  MANUAL: Reviewed editor renders (Library/CozyQuestShots) and the Play-mode captures in
+        Documentation/ArtReview: warm western light, autumn and green crowns, hedgerows, tulip bed,
+        garden props, modelled crops in the beds and meadow plots, sunbeams, no visible map edge.
+  NOTE: An earlier run the same session failed "W moves correctly" because Unity lost focus mid-run.

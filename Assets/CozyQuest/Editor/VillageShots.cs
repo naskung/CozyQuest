@@ -1,0 +1,128 @@
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using Object = UnityEngine.Object;
+
+namespace CozyQuest.Editor
+{
+    // Renders fixed art-review views of the saved scene, without entering Play mode, so an agent working
+    // from outside Unity can see what the village looks like. Output: Library/CozyQuestShots/*.png.
+    [InitializeOnLoad]
+    public static class VillageShots
+    {
+        const string Folder = "Library/CozyQuestShots";
+        static double nextWatch;
+        static VillageShots() { EditorApplication.update += Watch; }
+        static void Watch()
+        {
+            if (EditorApplication.timeSinceStartup < nextWatch) return;
+            nextWatch = EditorApplication.timeSinceStartup + 1d;
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (!File.Exists("Library/CozyQuestShots.request")) return;
+            foreach (string pending in new[]{ "Build", "Cottage", "Garden", "Tools", "Inventory", "Art", "Hud", "Look" })
+                if (File.Exists("Library/CozyQuest" + pending + ".request")) return;
+            File.Delete("Library/CozyQuestShots.request");
+            Capture();
+        }
+        [MenuItem("CozyQuest/Capture art review shots")]
+        public static void Capture()
+        {
+            Camera main = Camera.main;
+            var player = Object.FindAnyObjectByType<VillagePlayer>();
+            if (!main || !player) { File.WriteAllText("Library/CozyQuestShots.result", "FAIL: no main camera or player in the open scene.\n"); return; }
+            Directory.CreateDirectory(Folder);
+            var follow = main.GetComponent<VillageCamera>();
+            Vector3 offset = follow ? follow.offset : new Vector3(15.4f, 28.3f, -23.8f), home = player.transform.position;
+            var volume = Object.FindAnyObjectByType<Volume>();
+            if (volume && volume.sharedProfile) volume.sharedProfile.TryGet(out focus);
+            float focusWas = focus ? focus.focusDistance.value : 0f;
+
+            Shot(main, "gameplay", home, offset);
+            Shot(main, "village", new Vector3(2f, 0, 4f), offset);
+            Shot(main, "wide", new Vector3(-2f, 0, 2f), offset * 1.9f);
+            Shot(main, "garden", new Vector3(-7.6f, 0, -5.6f), offset * .42f);
+            Shot(main, "garden-dressing", new Vector3(-4.5f, 0, -9.5f), offset * .45f);
+            Shot(main, "crops-close", new Vector3(-7.65f, .45f, -5.4f), offset.normalized * 4.2f);
+            Shot(main, "wanderer", home + Vector3.up * .9f, offset.normalized * 7f);
+            Lineup(main, offset, player.GetComponent<PlayerToolbelt>());
+            if (focus) focus.focusDistance.value = focusWas;
+
+            int renderers = 0, casters = 0;
+            foreach (var renderer in Object.FindObjectsByType<MeshRenderer>())
+            { renderers++; if (renderer.shadowCastingMode != ShadowCastingMode.Off) casters++; }
+            string crops = "";
+            foreach (var plot in Object.FindObjectsByType<FarmPlot>())
+                if (plot.Ripe && plot.foliage.Length > 0 && plot.foliage[0])
+                {
+                    var leaves = plot.foliage[0]; var renderer = leaves.GetComponent<Renderer>();
+                    crops += "\n  " + plot.cropName + ": " + (leaves.sharedMesh ? leaves.sharedMesh.name + " " + leaves.sharedMesh.vertexCount + " verts " + leaves.sharedMesh.bounds : "no mesh")
+                        + ", renderer " + (renderer && renderer.enabled) + ", active " + leaves.gameObject.activeInHierarchy + ", world " + (renderer ? renderer.bounds.ToString() : "");
+                }
+            File.WriteAllText("Library/CozyQuestShots.result", "PASS: shots saved to " + Folder + " (" + renderers + " renderers, " + casters + " shadow casters while editing)" + crops + "\n");
+            Debug.Log("CozyQuest: art review shots saved to " + Folder);
+        }
+        // The crops at each growth stage and both tools, set out on open meadow away from everything else.
+        static void Lineup(Camera main, Vector3 offset, PlayerToolbelt belt)
+        {
+            var root = new GameObject("Art review lineup") { hideFlags = HideFlags.HideAndDontSave };
+            Vector3 centre = new Vector3(9f, 0, -13.5f), back = new Vector3(offset.x, 0, offset.z).normalized, right = Vector3.Cross(Vector3.up, -back);
+            var foliage = AssetDatabase.LoadAssetAtPath<Material>("Assets/CozyQuest/Materials/Storybook foliage.mat");
+            var craft = AssetDatabase.LoadAssetAtPath<Material>("Assets/CozyQuest/Materials/Storybook craft.mat");
+            string[] crops = { "Golden turnip", "Garden cabbage", "Purple beet" };
+            for (int c = 0; c < crops.Length; c++)
+                for (int stage = 0; stage < 3; stage++)
+                {
+                    Vector3 at = centre + right * ((stage - 1) * .75f) - back * ((c - 1) * .8f) + Vector3.up * .06f;
+                    Spawn(root, "Assets/CozyQuest/Meshes/" + crops[c] + " leaves " + (stage + 1) + ".asset", foliage, at);
+                    if (stage == 2) Spawn(root, "Assets/CozyQuest/Meshes/" + crops[c] + " crop.asset", craft, at);
+                }
+            Shot(main, "lineup-crops", centre + Vector3.up * .2f, offset.normalized * 3.4f, 30f);
+            foreach (Transform child in root.transform) child.gameObject.SetActive(false);
+            if (belt && belt.tool)
+                foreach (bool hoe in new[]{ true, false })
+                {
+                    var tool = Object.Instantiate(belt.tool.gameObject, root.transform);
+                    tool.SetActive(true); tool.transform.localScale = Vector3.one;
+                    tool.transform.SetPositionAndRotation(centre + right * (hoe ? -.3f : .3f) + Vector3.up * .25f,
+                        hoe ? Quaternion.LookRotation(right, Vector3.up) * Quaternion.Euler(-35f, 0, 0) : Quaternion.LookRotation(-back, Vector3.up));
+                    foreach (Transform piece in tool.transform)
+                        if (piece.name == "Hoe head" || piece.name == "Axe head") piece.gameObject.SetActive(piece.name == (hoe ? "Hoe head" : "Axe head"));
+                }
+            Shot(main, "lineup-tools", centre + Vector3.up * .55f, offset.normalized * 2f, 30f);
+            Object.DestroyImmediate(root);
+        }
+        static void Spawn(GameObject root, string meshPath, Material material, Vector3 at)
+        {
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath); if (!mesh) return;
+            var go = new GameObject(mesh.name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(root.transform, false); go.transform.position = at;
+            go.GetComponent<MeshFilter>().sharedMesh = mesh; go.GetComponent<MeshRenderer>().sharedMaterial = material;
+        }
+        static DepthOfField focus;
+        // Every shot is focused on its own subject, so close-ups are as sharp as the game view.
+        static void Shot(Camera template, string name, Vector3 subject, Vector3 offset, float fov = 0f)
+        {
+            if (focus) focus.focusDistance.value = offset.magnitude;
+            var go = new GameObject("Art review camera") { hideFlags = HideFlags.HideAndDontSave };
+            var camera = go.AddComponent<Camera>();
+            camera.CopyFrom(template);
+            if (fov > 0f) camera.fieldOfView = fov;
+            camera.nearClipPlane = Mathf.Min(template.nearClipPlane, offset.magnitude * .2f);
+            var data = go.AddComponent<UniversalAdditionalCameraData>();
+            data.renderPostProcessing = true; data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            go.transform.SetPositionAndRotation(subject + offset, Quaternion.LookRotation(-offset));
+            var target = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32) { antiAliasing = 1 };
+            var request = new RenderPipeline.StandardRequest { destination = target };
+            if (RenderPipeline.SupportsRenderRequest(camera, request)) RenderPipeline.SubmitRenderRequest(camera, request);
+            else { camera.targetTexture = target; camera.Render(); camera.targetTexture = null; }
+            var previous = RenderTexture.active; RenderTexture.active = target;
+            var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+            image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0); image.Apply();
+            RenderTexture.active = previous;
+            File.WriteAllBytes(Folder + "/" + name + ".png", image.EncodeToPNG());
+            Object.DestroyImmediate(image); target.Release(); Object.DestroyImmediate(target); Object.DestroyImmediate(go);
+        }
+    }
+}

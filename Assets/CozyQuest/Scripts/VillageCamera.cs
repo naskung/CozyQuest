@@ -6,7 +6,7 @@ namespace CozyQuest
     public sealed class VillageCamera : MonoBehaviour
     {
         public Transform target;
-        public Vector3 offset = new Vector3(11f, 17f, -17f);
+        public Vector3 offset = new Vector3(15.4f, 28.3f, -23.8f);
         public float smoothTime = .18f;
         Vector3 velocity;
         Vector3 lookAhead;

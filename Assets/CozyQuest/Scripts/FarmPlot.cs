@@ -15,6 +15,10 @@ namespace CozyQuest
         public Transform[] plants = System.Array.Empty<Transform>();
         [Tooltip("The edible part of each plant. It swells only once the crop is nearly ripe.")]
         public Renderer[] vegetables = System.Array.Empty<Renderer>();
+        [Tooltip("Leaf meshes for a sprout, a young plant and a ripe one. Leave empty to only scale one mesh.")]
+        public Mesh[] stages = System.Array.Empty<Mesh>();
+        [Tooltip("The leafy part of each plant, which takes the mesh for the current stage.")]
+        public MeshFilter[] foliage = System.Array.Empty<MeshFilter>();
         [Range(.05f, 1f)] public float seedling = .22f;
         [Range(0f, 1f)] public float swells = .62f;
         [SerializeField] bool sown;
@@ -74,6 +78,12 @@ namespace CozyQuest
                 if (!plant) continue;
                 if (plant.gameObject.activeSelf != sown) plant.gameObject.SetActive(sown);
                 if (sown) plant.localScale = Vector3.one * size;
+            }
+            // Three silhouettes, not just one mesh growing: the plant reads as sprout, young or ripe from the camera.
+            if (sown && stages.Length > 0)
+            {
+                Mesh stage = stages[Mathf.Min(stages.Length - 1, growth < .34f ? 0 : growth < .7f ? 1 : 2)];
+                foreach (MeshFilter leaves in foliage) if (leaves && leaves.sharedMesh != stage) leaves.sharedMesh = stage;
             }
             float swell = Mathf.InverseLerp(swells, 1f, growth);
             for (int i = 0; i < vegetables.Length; i++)

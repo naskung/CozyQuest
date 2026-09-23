@@ -36,7 +36,7 @@ namespace CozyQuest.Editor
             if(EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
             if(!File.Exists("Library/CozyQuestCheck.request")) return;
             // Let a pending rebuild bake into the scene first, or the checks run against the old one.
-            foreach(string pending in new[]{"Build","Cottage","Garden","Tools","Inventory","Art","Hud"})
+            foreach(string pending in new[]{"Build","Cottage","Garden","Tools","Inventory","Art","Hud","Look"})
                 if(File.Exists("Library/CozyQuest"+pending+".request")) return;
             File.Delete("Library/CozyQuestCheck.request"); Run();
         }
@@ -138,7 +138,8 @@ namespace CozyQuest.Editor
             Check(single>.9f && single<1.5f && player.Grounded,"Space jumps about a metre and lands again (peak "+single.ToString("0.00")+" m)");
 
             Drop(0f);Step(5);top=ground;
-            player.Jump();Step(20);player.Jump();
+            // A press is only queued; the motor spends it on its next step, so step once before reading it.
+            player.Jump();Step(20);player.Jump();Step(1);
             bool spent=player.AirJumpsLeft==0;
             player.Jump();player.Move(Vector2.zero,dt);
             bool noThird=player.VerticalSpeed<player.doubleJumpForce;
@@ -192,8 +193,10 @@ namespace CozyQuest.Editor
             {
                 Check(artSurface.colors.Length==artSurface.vertexCount,"Meadow color variation is baked into original geometry");
                 var volume=GameObject.Find("Storybook post processing").GetComponent<Volume>();
-                Check(volume.sharedProfile && volume.sharedProfile.components.Count==3,"Daylight grading, bloom and vignette are persisted as volume subassets");
+                Check(volume.sharedProfile && volume.sharedProfile.components.Count==7,"Golden hour tonemapping, grading, white balance, split tone, bloom, vignette and focus are persisted as volume subassets");
                 Check(volume.sharedProfile.TryGet<ColorAdjustments>(out var grade) && grade.colorFilter.value==Color.white,"Daylight keeps a neutral overall color filter");
+                Check(GameObject.Find("Golden hour") && GameObject.Find("Outer woodland near") && GameObject.Find("Sunbeams"),"Golden hour dressing, outer woodland and sunbeams are baked into the scene");
+                Check(Camera.main && !Camera.main.orthographic,"The village is seen through a perspective diorama camera");
             }
             int footstepClips=0;
             foreach(AudioClip clip in Resources.FindObjectsOfTypeAll<AudioClip>())
@@ -294,6 +297,7 @@ namespace CozyQuest.Editor
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E)); yield return new WaitForSeconds(.25f);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
             Check(ripe.Sown && !ripe.Ripe && ripe.Growth>0f,"E sows the bare bed and the crop starts growing");
+            Check(ripe.stages.Length==3 && ripe.foliage.Length>0 && ripe.foliage[0].sharedMesh==ripe.stages[ripe.Growth<.34f?0:1],"A fresh sowing shows sprouts or young leaves, not a grown plant");
             int sownCarry=satchel.Total;
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E)); yield return new WaitForSeconds(.2f);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
@@ -301,6 +305,7 @@ namespace CozyQuest.Editor
             Check(interactionHud.interaction.text.Contains("growing"),"A growing bed reports how far along it is");
             yield return new WaitForSeconds(1f);
             Check(ripe.Ripe && interactionHud.interaction.text.Contains("pick"),"A sown bed ripens on its own clock");
+            Check(ripe.foliage[0].sharedMesh==ripe.stages[2],"A ripe bed has its full-grown leaves");
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E)); yield return new WaitForSeconds(.3f);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
             Check(satchel.Total==sownCarry+ripe.harvest,"A second harvest stacks on top of the first");

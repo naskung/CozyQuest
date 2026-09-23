@@ -7,9 +7,9 @@
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M2 — First farming loop** (M1 is feature-complete, pending one validation run)
-- Status: Cottage, garden, meadow tools, tool action animation, interactive inventory, and the first
-  reusable visual foundation are baked into `SampleScene`. The latest full Unity play-mode run passes:
-  155 checks, RESULT: PASS (2026-09-23). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
+- Status: Cottage, garden, meadow tools, tool action animation, interactive inventory, and the
+  **golden hour art pass** (2026-09-24) are baked into `SampleScene`. Full Unity play-mode run after it:
+  **169 checks, RESULT: PASS** (2026-09-24). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
 ## Shared documentation
@@ -19,7 +19,52 @@
 - `Documentation/ART_DIRECTION.md` — approved visual target, implementation rules, and next art-pass priorities.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
 
-## Active art pass — 2026-09-24
+## Golden hour art pass — 2026-09-24
+
+Manas: make it look like the supplied *POLYGON Fantasy Village* image; licensed outside models or newly
+generated ones are both fine, and make the vegetables, hoe and tools much nicer. Everything below is
+generated locally (no pack was imported); see `Documentation/ART_DIRECTION.md` → "Golden hour look".
+
+- [x] **Light and grade:** low warm western sun, cool sky fill, ACES, saturation, split tone, bloom, warm
+      vignette, Bokeh tilt-shift, SSAO 0.7, warm fog. The post profile now has 7 effects (was 3).
+- [x] **Camera:** perspective 27° at `VillageCamera.offset` (15.4, 28.3, -23.8), replacing the orthographic
+      view. URP shadow distance 35 → 80 m, cascade split 0.55, shadow map 4096.
+- [x] **New shaders:** `CozyQuest/Storybook lit` (vertex colour, alpha = gloss, soft wrap, backlit leaf
+      glow, rim, lantern lights), `CozyQuest/Sunbeam`, `CozyQuest/Glow mote`. The old
+      `Meadow and foliage` shader is no longer used by any material.
+- [x] **`Editor/Sculpt.cs`:** a vertex-coloured modelling kit (lathe, tube, block, blob, leaf) so a prop is
+      one mesh and one draw call.
+- [x] **Crops:** modelled golden turnip, cabbage and purple beet, each with sprout / young / ripe leaf
+      meshes. `FarmPlot.stages` + `FarmPlot.foliage` swap the silhouette by growth; `seedling` is now 0.5.
+      Raised beds are one planked, mounded mesh each. The 12 meadow plots get the same turnips in place.
+- [x] **Tools:** modelled ash-handled hoe (leather grip, socket, gooseneck, honed blade) and axe (bearded
+      forged head, polished edge). Each piece sits inside the old primitive's exact box, so the
+      no-clipping probe measures the same envelope. They now cast shadows.
+- [x] **Dressing (`Willowmere Village/Golden hour`):** meadow and woodland ring to 80 m past the map,
+      autumn and green hedgerows behind the fences (with colliders), wheelbarrow, crates and baskets of
+      produce, scarecrow, skeps on a stand, tulip bed with a dry-stone wall, 11 sunbeams, pollen on the
+      wanderer. Three of the six crown variants are autumn; crowns gained leafy clumps.
+- [x] `CozyQuest -> Apply golden hour art` (`Library/CozyQuestLook.request`) and
+      `CozyQuest -> Capture art review shots` (`Library/CozyQuestShots.request`, output `Library/CozyQuestShots/`).
+- [x] Play check updated: 7 post effects, golden hour dressing baked, perspective camera, crop stage swap.
+- [x] Budget: 755 renderers / 367 shadow casters in play, 780 / 366 with every meadow plot ripe (was 864 / 430).
+      The garden went from ~222 renderers to ~102.
+- [x] Reviewed through five rounds of editor renders and the Play-mode captures in `Documentation/ArtReview`.
+- [x] **`SaveMesh` now refills an existing mesh through the Mesh API** (`Refill`) instead of `CopySerialized`.
+      `CopySerialized` kept the GUID but never marked the mesh changed, so an open editor went on drawing the
+      old GPU copy: regenerated crowns showed their old colours, and ripe leaves from an earlier broken bake
+      (NaN widths, now fixed with `Sculpt.Arch`) stayed invisible. Any rebuild command benefits.
+- [x] Fixed the double-jump play check (it read `AirJumpsLeft` before the press was stepped). Full run: 169 PASS.
+- [ ] Manas to judge the look in the Game view. If an exact match to the image is wanted, the direct route
+      is buying the Synty pack and swapping whole prop families (see ART_DIRECTION "Third-party assets").
+- [ ] Known: the art-review close-ups come out blurred by depth of field (the per-shot focus override does
+      not reach the edit-mode volume). The game view is unaffected. Pollen reads a little like snow specks;
+      warm it or thin it if Manas agrees.
+
+An earlier attempt the same night (another agent) placed 247 Quaternius models over the procedural village
+and was reverted before reaching git; this pass deliberately kept one consistent, generated style instead.
+
+## Earlier art pass — 2026-09-24 (superseded by the golden hour pass)
 
 - [x] Inspected the baseline Game view and preserved the existing dirty project state. Recovery snapshot:
       `/tmp/CozyQuest-before-art-2026-09-24.tgz` (local convenience backup, not a committed artifact).
@@ -406,6 +451,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-24 | Claude Code | Golden hour art pass: perspective diorama camera, golden light and grading, modelled crops with 3 growth stages, modelled hoe and axe, hedgerows, garden props, tulip bed, outer woodland, sunbeams, pollen; `Sculpt` kit, Storybook lit shader, art review shots, `SaveMesh` refill fix, double-jump check fix; 169 Unity checks passed |
 | 2026-09-24 | Codex (Astra) | In-place storybook art pass: natural meadow color, varied canopies, batched cottage and village detail, flower clusters and neutral daylight; final validation in progress |
 | 2026-09-23 | Codex | Added generated hoe/axe whooshes and separate soil/wood impact sounds, synchronized to the tool strike; 155 Unity checks passed |
 | 2026-09-23 | Codex | Locked the original warm low-poly visual foundation: rebuilt palette and tri-light lighting, plus a procedural well, market stall, lanterns, flowers, crates, and produce; 151 Unity checks passed |

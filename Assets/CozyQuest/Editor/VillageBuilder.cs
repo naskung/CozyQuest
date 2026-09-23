@@ -41,6 +41,7 @@ namespace CozyQuest.Editor
             else if (Requested("Library/CozyQuestInventory.request")) InstallInventory();
             else if (Requested("Library/CozyQuestArt.request")) RefreshStorybookArt();
             else if (Requested("Library/CozyQuestHud.request")) RebuildHud();
+            else if (Requested("Library/CozyQuestLook.request")) ApplyGoldenHourArt();
         }
         static bool Requested(string path)
         {
@@ -83,18 +84,16 @@ namespace CozyQuest.Editor
             BuildWeather(player);
             Camera camera = Camera.main;
             if (!camera) { camera = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)).GetComponent<Camera>(); camera.tag = "MainCamera"; }
-            camera.orthographic = true; camera.orthographicSize = 10.8f; camera.nearClipPlane = .1f; camera.farClipPlane = 110f;
             camera.allowHDR=true;
-            var cameraData=camera.GetComponent<UniversalAdditionalCameraData>() ?? camera.gameObject.AddComponent<UniversalAdditionalCameraData>();
-            cameraData.renderPostProcessing=true;
             var follow = camera.GetComponent<VillageCamera>();
             if (!follow) follow = camera.gameObject.AddComponent<VillageCamera>();
-            follow.target = player.transform; follow.Snap(); player.view = camera.transform;
+            follow.target = player.transform; player.view = camera.transform;
             ConfigureVillageLighting();
             BuildHud(player);
             BuildTools(player);
             BuildInventory(Object.FindAnyObjectByType<VillageHud>(), player);
             ApplyStorybookArt();
+            BuildGoldenHour(player);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
@@ -247,29 +246,12 @@ namespace CozyQuest.Editor
             {
                 field = Group("Meadow farming").gameObject.AddComponent<MeadowFarming>();
                 field.meadow = parent.Find("Landscape/Village meadow").GetComponent<Collider>();
-                var v = new List<Vector3>(); var t = new List<int>();
-                var rng = new System.Random(93);
-                // One shared mesh for the whole tile, with furrows baked into it.
-                Blob(v,t,new Vector3(0,.025f,0),new Vector3(.60f,.06f,.60f),rng);
-                foreach(float x in new[]{-.38f,0f,.38f}) Blob(v,t,new Vector3(x,.07f,0),new Vector3(.12f,.045f,.52f),rng);
-                Mesh soil = SaveMesh("Tilled soil",MeshFrom(v,t));
+                // One mesh for the furrowed tile, one for its leaves and one for its roots. RefreshMeadowCrops fills them in.
                 Transform prototype = Node("Meadow plot 1",Vector3.zero,field.transform);
-                NoShadow(MeshObject("Furrowed soil",soil,Vector3.zero,Vector3.one,"Soil",prototype));
+                NoShadow(MeshObject("Furrowed soil",null,Vector3.zero,Vector3.one,CraftMat,prototype));
                 Transform plant = Node("Turnip cluster",new Vector3(0,.1f,0),prototype);
-                Transform leaves = Node("Leaves",Vector3.zero,plant);
-                Transform roots = Node("Roots",Vector3.zero,plant);
-                for(int x=0;x<2;x++) for(int z=0;z<2;z++)
-                {
-                    Vector3 at = new Vector3(x*.56f-.28f,0,z*.56f-.28f);
-                    for(int blade=0;blade<3;blade++)
-                    {
-                        var part = Box("Leaf",at+Vector3.up*.22f,new Vector3(.08f,.44f,.15f),"Leaves",leaves,false);
-                        part.transform.localRotation = Quaternion.Euler(blade*28-28,blade*65,25);
-                    }
-                    Sphere("Turnip",at+Vector3.up*.03f,new Vector3(.26f,.27f,.26f),"Carrot",roots);
-                }
-                BakeCluster(leaves,"Meadow crop leaves","Leaves");
-                Renderer rootRenderer = BakeCluster(roots,"Meadow turnips","Carrot");
+                NoShadow(MeshObject("Leaves",null,Vector3.zero,Vector3.one,FoliageMat,plant));
+                Renderer rootRenderer = NoShadow(MeshObject("Roots",null,Vector3.zero,Vector3.one,CraftMat,plant)).GetComponent<Renderer>();
                 var reach = prototype.gameObject.AddComponent<BoxCollider>();
                 reach.isTrigger = true; reach.center = new Vector3(0,.6f,0); reach.size = new Vector3(1.2f,1.2f,1.2f);
                 var plot = prototype.gameObject.AddComponent<FarmPlot>();
@@ -283,6 +265,7 @@ namespace CozyQuest.Editor
                 foreach(var tile in field.plots) tile.gameObject.SetActive(false);
             }
             belt.field = field;
+            RefreshMeadowCrops(field);
             var excluded = new List<Bounds>();
             foreach(string name in new[]{"Stone lanes","Timber cottage","Old forest mine"})
             {
@@ -324,10 +307,11 @@ namespace CozyQuest.Editor
             }
             belt.tool = Node("Held tool",VillageWalkAnimation.ToolHold(VillageWalkAnimation.ToolCarryTilt),grip);
             belt.tool.localRotation = VillageWalkAnimation.ToolCarryTilt;
-            NoShadow(Box("Handle",new Vector3(0,.28f,0),new Vector3(.065f,.85f,.065f),"Wood",belt.tool,false));
+            // Each piece keeps the envelope of the box it replaced; the model is fitted inside that box.
+            MeshObject("Handle",SaveMesh("Tool handle",ToolHandleMesh()),new Vector3(0,.28f,0),HandleScale,CraftMat,belt.tool);
             // Blade set a little outboard of the shaft, where it swings past the sleeve instead of through it.
-            belt.hoeHead = NoShadow(Box("Hoe head",new Vector3(.03f,.66f,.12f),new Vector3(.24f,.09f,.34f),"Stone",belt.tool,false));
-            belt.axeHead = NoShadow(Box("Axe head",new Vector3(.09f,.63f,0),new Vector3(.33f,.25f,.08f),"Stone",belt.tool,false));
+            belt.hoeHead = MeshObject("Hoe head",SaveMesh("Hoe head",HoeHeadMesh()),new Vector3(.03f,.66f,.12f),HoeScale,CraftMat,belt.tool);
+            belt.axeHead = MeshObject("Axe head",SaveMesh("Axe head",AxeHeadMesh()),new Vector3(.09f,.63f,0),AxeScale,CraftMat,belt.tool);
             belt.axeHead.SetActive(false);
             if (!belt.marker)
             {
@@ -365,15 +349,16 @@ namespace CozyQuest.Editor
         static void LoadPalette()
         {
             palette.Clear();
-            Mat("Meadow", "7DB96A"); Mat("Moss", "6EA25D"); Mat("Earth", "78513A"); Mat("Soil", "754530");
+            Mat("Meadow", "86B452"); Mat("Moss", "6E9E48"); Mat("Earth", "78513A"); Mat("Soil", "754530");
             Mat("Wood", "9B623B"); Mat("Dark timber", "4B3932"); Mat("Plaster", "F0D6A2"); Mat("Roof", "B95743"); Mat("Roof highlight", "D77A58");
-            Mat("Roof trim", "7D4038"); Mat("Stone", "B7B4A3"); Mat("Rock", "6F837C"); Mat("Rock light", "9DA79C");
-            Mat("Leaves", "3E7854"); Mat("Leaves light", "79AA56"); Mat("Pine", "356557"); Mat("Window", "FFD18A");
+            Mat("Roof trim", "7D4038"); Mat("Stone", "A7A294"); Mat("Rock", "6F837C"); Mat("Rock light", "919A8E");
+            Mat("Leaves", "3F7C45"); Mat("Leaves light", "86B24E"); Mat("Pine", "356557"); Mat("Window", "FFD18A");
             Mat("Carrot", "F29843"); Mat("Lavender", "B9A3D6"); Mat("Flower", "F1C66D"); Mat("Cream", "FFF0CE");
             Mat("Coat", "3F9997"); Mat("Skin", "E8B78B"); Mat("Boots", "453934"); Mat("Hat", "DBAC64"); Mat("Dark", "293E43");
-            Mat("Grass", "72AC5E"); Mat("Grass light", "86B96D"); Mat("Grass dry", "8FAA63");
-            Mat("Bush", "4D8650"); Mat("Leaf drift", "D58A4E"); Mat("Canvas", "E5CF9B"); Mat("Water", "5BA7A2"); Mat("Accent", "D67C4D");
+            Mat("Grass", "7BB04A"); Mat("Grass light", "9CC35A"); Mat("Grass dry", "B0B25C");
+            Mat("Bush", "4F8A42"); Mat("Leaf drift", "D58A4E"); Mat("Canvas", "D9BF8A"); Mat("Water", "5BA7A2"); Mat("Accent", "D67C4D");
             palette["Water"].SetFloat("_Smoothness", .48f);
+            CraftMaterials();
         }
         static void BuildInteractionPrompt(VillageHud hud)
         {
@@ -506,34 +491,34 @@ namespace CozyQuest.Editor
             Transform p=Group("Kitchen garden");
             string[] crops={"Golden turnip","Garden cabbage","Purple beet"};
             string[] plural={"golden turnips","garden cabbages","purple beets"};
-            string[] ripe={"Carrot","Leaves light","Lavender"};
+            var frames=new Mesh[3];
+            for(int i=0;i<frames.Length;i++) frames[i]=SaveMesh("Raised bed "+(char)('A'+i),RaisedBedMesh(i*13+4));
             for(int row=0;row<2;row++) for(int col=0;col<3;col++)
             {
                 float x=-10+col*2.35f,z=-3.5f-row*3.7f;
+                var crop=(Crop)col;
+                Mesh root=SaveMesh(crops[col]+" crop",CropRoot(crop));
+                var stages=new Mesh[3];
+                for(int stage=0;stage<3;stage++) stages[stage]=SaveMesh(crops[col]+" leaves "+(stage+1),CropLeaves(crop,stage));
                 Transform bed=Node("Raised bed",new Vector3(x,0,z),p);
-                Box("Raised soil bed",new Vector3(0,.12f,0),new Vector3(1.95f,.24f,2.75f),"Soil",bed,false);
-                foreach(float side in new[]{-1f,1f}) Box("Bed edging",new Vector3(side*1.02f,.16f,0),new Vector3(.13f,.32f,2.9f),"Wood",bed,false);
-                foreach(float side in new[]{-1f,1f}) Box("Bed edging",new Vector3(0,.16f,side*1.4f),new Vector3(2.15f,.32f,.12f),"Wood",bed,false);
-                var plants=new List<Transform>(); var vegetables=new List<Renderer>();
+                MeshObject("Planked bed and soil",frames[(row*3+col)%frames.Length],Vector3.zero,Vector3.one,CraftMat,bed);
+                var plants=new List<Transform>(); var vegetables=new List<Renderer>(); var foliage=new List<MeshFilter>();
                 for(int a=0;a<2;a++) for(int b=0;b<4;b++)
                 {
                     Transform plant=Node("Crop plant",new Vector3(-.48f+a*.94f,.3f,-.99f+b*.66f),bed);
-                    for(int blade=0;blade<3;blade++)
-                    {
-                        var l=NoShadow(Box("Crop leaf",Vector3.up*.23f,new Vector3(.11f,.52f,.22f),col==1?"Leaves light":"Leaves",plant,false));
-                        l.transform.localRotation=Quaternion.Euler(blade*24-24,blade*60,20);
-                    }
-                    // The root crops sit half in the soil; the cabbage sits in among its own leaves.
-                    var vegetable=NoShadow(Sphere(crops[col],col==1?Vector3.up*.12f:Vector3.zero,
-                        col==1?new Vector3(.36f,.3f,.36f):new Vector3(.3f,.32f,.3f),ripe[col],plant));
+                    plant.localRotation=Quaternion.Euler(0,(a*4+b)*47f+col*20f,0);
+                    foliage.Add(MeshObject("Crop leaves",stages[2],Vector3.zero,Vector3.one,FoliageMat,plant).GetComponent<MeshFilter>());
+                    // Root crops sit in their soil mound; the cabbage head nestles among its wrapper leaves.
+                    var vegetable=NoShadow(MeshObject(crops[col],root,Vector3.zero,Vector3.one,CraftMat,plant));
                     plants.Add(plant); vegetables.Add(vegetable.GetComponent<Renderer>());
                     Sway(plant,6.5f,x*1.3f+z*2.1f+a*3.7f+b*1.9f,2.4f,.34f);
                 }
                 var reach=bed.gameObject.AddComponent<BoxCollider>();
                 reach.isTrigger=true; reach.center=new Vector3(0,.8f,0); reach.size=new Vector3(2.2f,1.6f,3f);
                 var plot=bed.gameObject.AddComponent<FarmPlot>();
-                plot.cropName=crops[col]; plot.cropPlural=plural[col];
+                plot.cropName=crops[col]; plot.cropPlural=plural[col]; plot.seedling=.5f;
                 plot.plants=plants.ToArray(); plot.vegetables=vegetables.ToArray(); plot.harvest=plants.Count;
+                plot.stages=stages; plot.foliage=foliage.ToArray();
                 // Half the garden is standing ready to pick, half is bare and waiting to be sown.
                 plot.Prime((row+col)%2==0);
             }
@@ -1093,29 +1078,37 @@ namespace CozyQuest.Editor
             return go;
         }
         static Color ColorHex(string hex) {ColorUtility.TryParseHtmlString("#"+hex,out var color);return color;}
+        // Golden hour: a low warm sun from the western woods, cool sky fill in the shadows, and a warm haze
+        // that swallows the far edge of the world. The camera is a high perspective view over a miniature.
         static void ConfigureVillageLighting()
         {
             Camera camera=Camera.main;
             if(camera)
             {
                 camera.clearFlags=CameraClearFlags.SolidColor;
-                camera.backgroundColor=ColorHex("BBD5C3");
-                camera.allowMSAA=true;
+                camera.backgroundColor=ColorHex("D9D0AE");
+                camera.allowMSAA=true; camera.allowHDR=true;
+                camera.orthographic=false; camera.fieldOfView=DioramaFov; camera.nearClipPlane=2f; camera.farClipPlane=190f;
+                var cameraData=camera.GetComponent<UniversalAdditionalCameraData>() ?? camera.gameObject.AddComponent<UniversalAdditionalCameraData>();
+                cameraData.renderPostProcessing=true; cameraData.antialiasing=AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+                var follow=camera.GetComponent<VillageCamera>();
+                if(follow) {follow.offset=DioramaOffset; follow.Snap();}
             }
             var sun=GameObject.Find("Directional Light")?.GetComponent<Light>();
             if(sun)
             {
-                sun.transform.rotation=Quaternion.Euler(46,-32,0);
-                sun.color=ColorHex("FFF2DE");
-                sun.intensity=1.22f;
+                sun.transform.rotation=GoldenSun;
+                sun.color=ColorHex("FFE0B2");
+                sun.intensity=2.0f;
                 sun.shadows=LightShadows.Soft;
-                sun.shadowStrength=.72f;
+                sun.shadowStrength=.88f;
             }
             RenderSettings.ambientMode=AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor=ColorHex("C5D9E4");
-            RenderSettings.ambientEquatorColor=ColorHex("ACBBAF");
-            RenderSettings.ambientGroundColor=ColorHex("64746A");
-            RenderSettings.fog=false;
+            RenderSettings.ambientSkyColor=ColorHex("A9C0DE");
+            RenderSettings.ambientEquatorColor=ColorHex("CDB892");
+            RenderSettings.ambientGroundColor=ColorHex("6F6246");
+            RenderSettings.fog=true; RenderSettings.fogMode=FogMode.Linear;
+            RenderSettings.fogColor=ColorHex("D9D0AE"); RenderSettings.fogStartDistance=58f; RenderSettings.fogEndDistance=160f;
             ConfigureStorybookPostProcessing();
         }
         static void ConfigureStorybookPostProcessing()
@@ -1126,13 +1119,23 @@ namespace CozyQuest.Editor
             var node=GameObject.Find("Storybook post processing") ?? new GameObject("Storybook post processing");
             var volume=node.GetComponent<Volume>() ?? node.AddComponent<Volume>();
             volume.isGlobal=true;volume.priority=10f;volume.sharedProfile=profile;
+            if(!profile.TryGet(out Tonemapping tone)) tone=profile.Add<Tonemapping>(true);
+            tone.mode.Override(TonemappingMode.ACES);
             if(!profile.TryGet(out ColorAdjustments grade)) grade=profile.Add<ColorAdjustments>(true);
-            // Keep greens alive. Warmth should come from the sun and cottage lights, not a heavy yellow screen tint.
-            grade.postExposure.Override(0f);grade.contrast.Override(4f);grade.saturation.Override(-3f);grade.colorFilter.Override(Color.white);
+            // Warmth comes from the sun, the white balance and a split tone. The overall colour filter stays neutral.
+            grade.postExposure.Override(.2f);grade.contrast.Override(9f);grade.saturation.Override(20f);grade.colorFilter.Override(Color.white);
+            if(!profile.TryGet(out WhiteBalance balance)) balance=profile.Add<WhiteBalance>(true);
+            balance.temperature.Override(3f);balance.tint.Override(2f);
+            if(!profile.TryGet(out SplitToning split)) split=profile.Add<SplitToning>(true);
+            split.shadows.Override(ColorHex("5C7894"));split.highlights.Override(ColorHex("FFCB8A"));split.balance.Override(0f);
             if(!profile.TryGet(out Bloom bloom)) bloom=profile.Add<Bloom>(true);
-            bloom.threshold.Override(1.15f);bloom.intensity.Override(.055f);bloom.scatter.Override(.48f);bloom.tint.Override(ColorHex("FFF3DC"));bloom.highQualityFiltering.Override(true);
+            bloom.threshold.Override(1f);bloom.intensity.Override(.5f);bloom.scatter.Override(.72f);bloom.tint.Override(ColorHex("FFD39C"));bloom.highQualityFiltering.Override(true);
             if(!profile.TryGet(out Vignette vignette)) vignette=profile.Add<Vignette>(true);
-            vignette.color.Override(ColorHex("32463A"));vignette.intensity.Override(.04f);vignette.smoothness.Override(.46f);vignette.rounded.Override(true);
+            vignette.color.Override(ColorHex("3B2615"));vignette.intensity.Override(.26f);vignette.smoothness.Override(.48f);vignette.rounded.Override(true);
+            // A gentle tilt-shift: the wanderer's ground is sharp, the near and far edges of the frame soften.
+            if(!profile.TryGet(out DepthOfField focus)) focus=profile.Add<DepthOfField>(true);
+            focus.mode.Override(DepthOfFieldMode.Bokeh);focus.focusDistance.Override(DioramaOffset.magnitude);
+            focus.focalLength.Override(220f);focus.aperture.Override(4.2f);focus.bladeCount.Override(6);
             foreach(var component in profile.components)
                 if(!AssetDatabase.Contains(component)) AssetDatabase.AddObjectToAsset(component,profile);
             EditorUtility.SetDirty(profile);
@@ -1152,8 +1155,22 @@ namespace CozyQuest.Editor
         {
             mesh.name=name;
             string path=Root+"/Meshes/"+name+".asset"; var saved=AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if(saved) {EditorUtility.CopySerialized(mesh,saved);Object.DestroyImmediate(mesh);return saved;}
+            if(saved) {Refill(saved,mesh);Object.DestroyImmediate(mesh);EditorUtility.SetDirty(saved);return saved;}
             mesh.name=name;AssetDatabase.CreateAsset(mesh,path);return mesh;
+        }
+        // Rewrites an existing mesh asset through the Mesh API. It keeps the GUID, so scene references survive, and
+        // unlike CopySerialized it marks the mesh changed, so an editor that already drew the old version redraws it.
+        static void Refill(Mesh to,Mesh from)
+        {
+            to.Clear();to.indexFormat=from.indexFormat;to.SetVertices(from.vertices);
+            if(from.normals.Length>0) to.SetNormals(from.normals);
+            if(from.tangents.Length>0) to.SetTangents(from.tangents);
+            if(from.colors.Length>0) to.SetColors(from.colors);
+            var uv=new List<Vector4>();
+            for(int channel=0;channel<4;channel++) {from.GetUVs(channel,uv);if(uv.Count>0) to.SetUVs(channel,uv);}
+            to.subMeshCount=from.subMeshCount;
+            for(int sub=0;sub<from.subMeshCount;sub++) to.SetTriangles(from.GetTriangles(sub),sub,false);
+            to.bounds=from.bounds;
         }
         static Mesh SoftBox()
         {
