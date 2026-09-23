@@ -36,7 +36,7 @@ namespace CozyQuest.Editor
             if(EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
             if(!File.Exists("Library/CozyQuestCheck.request")) return;
             // Let a pending rebuild bake into the scene first, or the checks run against the old one.
-            foreach(string pending in new[]{"Build","Cottage","Garden","Tools","Inventory","Art"})
+            foreach(string pending in new[]{"Build","Cottage","Garden","Tools","Inventory","Art","Hud"})
                 if(File.Exists("Library/CozyQuest"+pending+".request")) return;
             File.Delete("Library/CozyQuestCheck.request"); Run();
         }

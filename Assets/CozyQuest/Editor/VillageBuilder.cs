@@ -40,6 +40,7 @@ namespace CozyQuest.Editor
             else if (Requested("Library/CozyQuestTools.request")) InstallTools();
             else if (Requested("Library/CozyQuestInventory.request")) InstallInventory();
             else if (Requested("Library/CozyQuestArt.request")) RefreshStorybookArt();
+            else if (Requested("Library/CozyQuestHud.request")) RebuildHud();
         }
         static bool Requested(string path)
         {
@@ -202,6 +203,23 @@ namespace CozyQuest.Editor
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
             Debug.Log("CozyQuest: Inventory installed. Press Tab or I to open it.");
         }
+        // Regenerates the HUD canvas alone. Landmarks and every gameplay object are left untouched.
+        [MenuItem("CozyQuest/Rebuild HUD")]
+        public static void RebuildHud()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            Scene scene = SceneManager.GetActiveScene();
+            if (scene.path != "Assets/Scenes/SampleScene.unity") scene = EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");
+            parent = GameObject.Find("Willowmere Village")?.transform;
+            var hud = Object.FindAnyObjectByType<VillageHud>();
+            var player = Object.FindAnyObjectByType<VillagePlayer>();
+            if (!parent || !hud || !player) return;
+            BuildHudLayout(hud, player);
+            BuildInventory(hud, player);
+            EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
+            File.WriteAllText("Library/CozyQuestHud.result", "PASS: HUD rebuilt.\n");
+            Debug.Log("CozyQuest: HUD rebuilt.");
+        }
         [MenuItem("CozyQuest/Rebuild visual foundation")]
         public static void RebuildVisualFoundation()
         {
@@ -323,11 +341,7 @@ namespace CozyQuest.Editor
                 belt.readyMaterial = palette["Cream"]; belt.blockedMaterial = palette["Roof"];
             }
             var hud = Object.FindAnyObjectByType<VillageHud>();
-            if (hud && !hud.tools)
-            {
-                var card = Panel("Toolbelt",hud.transform,new Vector2(0,1),new Vector2(0,1),new Vector2(24,-139),new Vector2(390,119));
-                hud.tools = Label("Tools",card,"1 [Hoe]   2 Axe   3 Seeds ×24\nF Use tool · E Interact / Harvest\nTab / I  Inventory",new Vector2(14,-12),new Vector2(362,99),16,FontStyle.Normal);
-            }
+            if (hud && !hud.tools) BuildHudLayout(hud, player);
         }
         static Renderer BakeCluster(Transform node,string name,string material)
         {
@@ -345,8 +359,8 @@ namespace CozyQuest.Editor
             if (!hud) return;
             hud.bag = bag;
             if (hud.satchel) return;
-            RectTransform card = Panel("Satchel", hud.transform, Vector2.one, Vector2.one, new Vector2(-24, -178), new Vector2(354, 132));
-            hud.satchel = Label("Carrying", card, "Satchel is empty", new Vector2(18, -14), new Vector2(322, 110), 17, FontStyle.Normal);
+            hud.satchel = Card("Satchel", HudColumn(hud), "Satchel is empty");
+            hud.satchel.transform.parent.gameObject.SetActive(bag && bag.Total > 0);
         }
         static void LoadPalette()
         {
@@ -364,11 +378,14 @@ namespace CozyQuest.Editor
         static void BuildInteractionPrompt(VillageHud hud)
         {
             if (!hud || hud.interaction) return;
-            RectTransform panel=Panel("Interaction prompt",hud.transform,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,108),new Vector2(360,44));
-            panel.GetComponent<Image>().color=new Color(.12f,.22f,.20f,.92f);
-            var prompt=Label("Prompt",panel,"",Vector2.zero,new Vector2(360,44),17,FontStyle.Bold);
-            var rect=prompt.rectTransform; rect.anchorMin=Vector2.zero; rect.anchorMax=Vector2.one; rect.pivot=.5f*Vector2.one; rect.anchoredPosition=Vector2.zero; rect.sizeDelta=Vector2.zero;
-            prompt.alignment=TextAnchor.MiddleCenter; prompt.gameObject.SetActive(false); hud.interaction=prompt;
+            RectTransform pill = Panel("Interaction prompt", hud.transform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 104), new Vector2(300, 32));
+            pill.GetComponent<Image>().color = new Color(.30f, .20f, .11f, .92f);
+            var layout = pill.gameObject.AddComponent<HorizontalLayoutGroup>(); layout.padding = new RectOffset(18, 18, 7, 7);
+            layout.childControlWidth = layout.childControlHeight = true; layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+            pill.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var prompt = Label("Prompt", pill, "", Vector2.zero, new Vector2(264, 18), 14, FontStyle.Bold);
+            prompt.alignment = TextAnchor.MiddleCenter; prompt.color = ColorHex("FFE2A6");
+            prompt.gameObject.SetActive(false); pill.gameObject.SetActive(false); hud.interaction = prompt;
         }
         static void BuildPaths()
         {
@@ -661,18 +678,84 @@ namespace CozyQuest.Editor
             var go=new GameObject("Village HUD",typeof(Canvas),typeof(CanvasScaler)); go.transform.SetParent(parent);
             var canvas=go.GetComponent<Canvas>(); canvas.renderMode=RenderMode.ScreenSpaceOverlay;
             var scaler=go.GetComponent<CanvasScaler>(); scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution=new Vector2(1280,720); scaler.matchWidthOrHeight=.5f;
-            RectTransform header=Panel("Welcome",go.transform,new Vector2(0,1),new Vector2(0,1),new Vector2(24,-24),new Vector2(342,103));
-            Label("Title",header,"WILLOWMERE",new Vector2(18,-12),new Vector2(310,35),27,FontStyle.Bold);
-            Label("Subtitle",header,"A CozyQuest place to begin",new Vector2(19,-54),new Vector2(306,28),16,FontStyle.Normal);
-            RectTransform card=Panel("Exploration",go.transform,Vector2.one,Vector2.one,new Vector2(-24,-24),new Vector2(354,142));
-            Text places=Label("Places",card,"Take a little walk",new Vector2(18,-14),new Vector2(322,120),17,FontStyle.Normal);
-            RectTransform footer=Panel("Controls",go.transform,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,20),new Vector2(670,74));
-            var location=Label("Location",footer,"VILLAGE GREEN",new Vector2(18,-10),new Vector2(634,24),14,FontStyle.Bold); location.alignment=TextAnchor.MiddleCenter;
-            var controls=Label("Keys",footer,"WASD / Arrows   Move    •    Shift   Run    •    Tab / I   Bag    •    E   Use    •    R   Home",new Vector2(18,-37),new Vector2(634,26),16,FontStyle.Normal); controls.alignment=TextAnchor.MiddleCenter;
-            var hud=go.AddComponent<VillageHud>(); hud.player=player.transform; hud.places=places; hud.location=location;
+            var hud=go.AddComponent<VillageHud>();
             hud.landmarks=new[]{Landmark("Cottage arrival",new Vector3(-8,0,1)),Landmark("Garden arrival",new Vector3(-6,0,-6)),Landmark("Mine arrival",new Vector3(8,0,15))};
+            BuildHudLayout(hud,player);
+        }
+        // Small rounded cards in the corners, the quick slots as an icon bar along the bottom edge, and
+        // nothing else. Prompts and the satchel card only appear while they have something to say.
+        static void BuildHudLayout(VillageHud hud, VillagePlayer player)
+        {
+            var stale = new List<GameObject>();
+            foreach (Transform child in hud.transform) stale.Add(child.gameObject);
+            foreach (GameObject child in stale) Object.DestroyImmediate(child);
+            hud.places = hud.location = hud.interaction = hud.satchel = hud.tools = null; hud.hotbar = null;
+            hud.player = player.transform;
+
+            RectTransform place = Panel("Place", hud.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(16, -16), new Vector2(188, 48));
+            Label("Title", place, "WILLOWMERE", new Vector2(14, -8), new Vector2(166, 19), 15, FontStyle.Bold);
+            hud.location = Label("Location", place, "Village green", new Vector2(14, -27), new Vector2(166, 16), 12, FontStyle.Normal);
+            hud.location.color = Muted;
+            hud.places = Card("Exploration", HudColumn(hud), "<b>EXPLORE</b>");
+            BuildSatchelPanel(hud, Bag(player));
+
+            RectTransform bar = Panel("Hotbar", hud.transform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 12), new Vector2(488, 56));
+            for (int i = 0; i < PlayerToolbelt.QuickSlotCount; i++)
+                HudSlot("Hotbar slot " + (i + 1), bar, new Vector2(6 + i * 48, -6), 44, .52f, i == 9 ? "0" : (i + 1).ToString());
+            hud.hotbar = bar;
+            hud.tools = Label("Tools", hud.transform, "", Vector2.zero, new Vector2(488, 18), 13, FontStyle.Normal);
+            Anchor(hud.tools.rectTransform, new Vector2(.5f, 0), new Vector2(0, 74));
+            hud.tools.alignment = TextAnchor.MiddleCenter; Soften(hud.tools);
             BuildInteractionPrompt(hud);
-            BuildSatchelPanel(hud,Bag(player));
+
+            var keys = Label("Controls", hud.transform, "WASD  move   ·   Shift  run   ·   R  home\nE  use   ·   F  tool   ·   1–0  slots   ·   Tab  bag",
+                Vector2.zero, new Vector2(300, 32), 11, FontStyle.Normal);
+            Anchor(keys.rectTransform, Vector2.zero, new Vector2(16, 14)); keys.color = new Color(1f, .94f, .81f, .8f); Soften(keys);
+        }
+        static readonly Color Muted = new Color(1f, .94f, .81f, .62f);
+        static Transform HudColumn(VillageHud hud)
+        {
+            Transform found = hud.transform.Find("Right column");
+            if (found) return found;
+            var go = new GameObject("Right column", typeof(RectTransform), typeof(VerticalLayoutGroup)); go.transform.SetParent(hud.transform, false);
+            var rect = (RectTransform)go.transform; rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one; rect.anchoredPosition = new Vector2(-16, -16); rect.sizeDelta = new Vector2(196, 420);
+            var layout = go.GetComponent<VerticalLayoutGroup>(); layout.spacing = 8; layout.childAlignment = TextAnchor.UpperRight;
+            layout.childControlWidth = layout.childControlHeight = true; layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+            return go.transform;
+        }
+        // A card that grows to fit its text, stacked in the right-hand column.
+        static Text Card(string name, Transform column, string value)
+        {
+            RectTransform card = Panel(name, column, Vector2.one, Vector2.one, Vector2.zero, new Vector2(196, 40));
+            var layout = card.gameObject.AddComponent<VerticalLayoutGroup>(); layout.padding = new RectOffset(14, 14, 10, 11);
+            layout.childControlWidth = layout.childControlHeight = true; layout.childForceExpandWidth = true; layout.childForceExpandHeight = false;
+            var text = Label("Text", card, value, Vector2.zero, new Vector2(168, 18), 13, FontStyle.Normal);
+            text.lineSpacing = 1.1f;
+            return text;
+        }
+        static void HudSlot(string name, Transform bar, Vector2 position, float size, float iconScale, string key)
+        {
+            RectTransform slot = Panel(name, bar, new Vector2(0, 1), new Vector2(0, 1), position, new Vector2(size, size));
+            slot.GetComponent<Image>().color = VillageHud.SlotColor; slot.GetComponent<Image>().pixelsPerUnitMultiplier = 1.6f;
+            BuildInventoryIcon(slot, iconScale);
+            SlotCorner("Count", slot, "", 11, TextAnchor.LowerRight).color = ColorHex("FFE2A6");
+            SlotCorner("Key", slot, key, 10, TextAnchor.UpperLeft).color = Muted;
+        }
+        static Text SlotCorner(string name, Transform slot, string value, int fontSize, TextAnchor alignment)
+        {
+            var text = Label(name, slot, value, Vector2.zero, Vector2.zero, fontSize, FontStyle.Bold);
+            var rect = text.rectTransform; rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = new Vector2(4, 2); rect.offsetMax = new Vector2(-4, -2);
+            text.alignment = alignment;
+            return text;
+        }
+        static void Anchor(RectTransform rect, Vector2 anchor, Vector2 position)
+        {
+            rect.anchorMin = rect.anchorMax = rect.pivot = anchor; rect.anchoredPosition = position;
+        }
+        // Text floating over the meadow gets a soft drop shadow so it reads on grass and paths alike.
+        static void Soften(Text text)
+        {
+            var shadow = text.gameObject.AddComponent<Shadow>(); shadow.effectColor = new Color(.05f, .1f, .09f, .75f); shadow.effectDistance = new Vector2(1, -1);
         }
         static void BuildInventory(VillageHud hud, VillagePlayer player)
         {
@@ -686,52 +769,51 @@ namespace CozyQuest.Editor
             }
             var window = hud.GetComponent<InventoryWindow>();
             if (!window) window = hud.gameObject.AddComponent<InventoryWindow>();
-            RectTransform panel = Panel("Inventory panel", hud.transform, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(900, 620));
-            panel.GetComponent<Image>().color = new Color(.055f, .12f, .115f, .975f);
-            Label("Title", panel, "SATCHEL", new Vector2(28, -21), new Vector2(360, 34), 26, FontStyle.Bold);
-            var close = Label("Close hint", panel, "Tab / I / Esc", new Vector2(700, -25), new Vector2(165, 28), 15, FontStyle.Normal);
-            close.alignment = TextAnchor.MiddleRight;
-            var summary = Label("Summary", panel, "SATCHEL", new Vector2(29, -60), new Vector2(400, 30), 16, FontStyle.Normal);
-            Label("Backpack", panel, "BACKPACK", new Vector2(29, -95), new Vector2(520, 25), 16, FontStyle.Bold);
+            RectTransform panel = Panel("Inventory panel", hud.transform, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0, 20), new Vector2(552, 362));
+            panel.GetComponent<Image>().color = new Color(.08f, .15f, .14f, .96f);
+            panel.GetComponent<Image>().raycastTarget = true;
+            Label("Title", panel, "SATCHEL", new Vector2(27, -18), new Vector2(100, 24), 18, FontStyle.Bold);
+            var summary = Label("Summary", panel, "0 / 99", new Vector2(118, -21), new Vector2(120, 20), 13, FontStyle.Normal);
+            summary.color = Muted;
+            var close = Label("Close hint", panel, "Tab  ·  Esc  to close", new Vector2(345, -21), new Vector2(180, 20), 12, FontStyle.Normal);
+            close.alignment = TextAnchor.MiddleRight; close.color = Muted;
+            Label("Backpack", panel, "BACKPACK", new Vector2(28, -56), new Vector2(300, 16), 11, FontStyle.Bold).color = Muted;
             var backpack = new Button[12];
             var backpackLabels = new Text[12];
             for (int i = 0; i < backpack.Length; i++)
-            {
-                int x = i % 6;
-                int row = i / 6;
-                backpack[i] = InventorySlot("Backpack slot " + (i + 1), panel, new Vector2(29 + x * 140, -125 - row * 107), new Vector2(130, 94), out backpackLabels[i]);
-            }
-            Label("Equipment", panel, "IN HAND  ·  1–0 selects a slot", new Vector2(29, -345), new Vector2(520, 25), 16, FontStyle.Bold);
+                backpack[i] = InventorySlot("Backpack slot " + (i + 1), panel, new Vector2(27 + i % 6 * 84, -76 - i / 6 * 84), 78, .78f, null, out backpackLabels[i]);
+            Label("Equipment", panel, "IN HAND   ·   drag tools here to hold them", new Vector2(28, -254), new Vector2(400, 16), 11, FontStyle.Bold).color = Muted;
             var equipment = new Button[PlayerToolbelt.QuickSlotCount];
             var equipmentLabels = new Text[PlayerToolbelt.QuickSlotCount];
             for (int i = 0; i < equipment.Length; i++)
-            {
-                int column = i % 5;
-                int row = i / 5;
-                equipment[i] = InventorySlot("Quick slot " + (i + 1), panel, new Vector2(29 + column * 170, -380 - row * 96), new Vector2(160, 82), out equipmentLabels[i]);
-            }
+                equipment[i] = InventorySlot("Quick slot " + (i + 1), panel, new Vector2(28 + i * 50, -274), 45, .54f, i == 9 ? "0" : (i + 1).ToString(), out equipmentLabels[i]);
+            var detail = Label("Detail", panel, "", new Vector2(28, -330), new Vector2(496, 20), 13, FontStyle.Normal);
             window.panel = panel; window.player = player; window.bag = Bag(player); window.toolbelt = player.GetComponent<PlayerToolbelt>();
-            window.summary = summary; window.equipmentSlots = equipment; window.backpackSlots = backpack;
+            window.summary = summary; window.detail = detail; window.equipmentSlots = equipment; window.backpackSlots = backpack;
             window.equipmentLabels = equipmentLabels; window.backpackLabels = backpackLabels;
             panel.gameObject.SetActive(false);
             window.Refresh();
         }
-        static Button InventorySlot(string name, Transform parent, Vector2 position, Vector2 size, out Text label)
+        static Button InventorySlot(string name, Transform parent, Vector2 position, float size, float iconScale, string key, out Text label)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             go.transform.SetParent(parent, false);
-            var rect = (RectTransform)go.transform; rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1); rect.anchoredPosition = position; rect.sizeDelta = size;
-            var image = go.GetComponent<Image>(); image.color = new Color(.16f, .30f, .28f, .96f); image.raycastTarget = true;
-            var button = go.GetComponent<Button>(); button.targetGraphic = image;
-            BuildInventoryIcon(go.transform);
-            label = Label("Item", go.transform, "", new Vector2(5, -(size.y - 30)), new Vector2(size.x - 10, 25), 13, FontStyle.Bold);
-            label.alignment = TextAnchor.MiddleCenter;
+            var rect = (RectTransform)go.transform; rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1); rect.anchoredPosition = position; rect.sizeDelta = new Vector2(size, size);
+            var image = go.GetComponent<Image>(); image.color = VillageHud.SlotColor; image.raycastTarget = true;
+            image.sprite = RoundSprite; image.type = Image.Type.Sliced; image.pixelsPerUnitMultiplier = 1.6f;
+            var button = go.GetComponent<Button>(); button.targetGraphic = image; button.transition = Selectable.Transition.None;
+            BuildInventoryIcon(go.transform, iconScale);
+            // The first Text under a slot is the one InventoryWindow writes the stack size into.
+            label = SlotCorner("Item", go.transform, "", 12, TextAnchor.LowerRight);
+            label.color = ColorHex("FFE2A6");
+            if (key != null) SlotCorner("Key", go.transform, key, 10, TextAnchor.UpperLeft).color = Muted;
             return button;
         }
-        static void BuildInventoryIcon(Transform parent)
+        static void BuildInventoryIcon(Transform parent, float scale)
         {
             var root = new GameObject("Icon", typeof(RectTransform)); root.transform.SetParent(parent, false);
-            var rect = (RectTransform)root.transform; rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f); rect.anchoredPosition = new Vector2(0, 9); rect.sizeDelta = new Vector2(70, 58);
+            var rect = (RectTransform)root.transform; rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f); rect.anchoredPosition = Vector2.zero; rect.sizeDelta = new Vector2(70, 58);
+            rect.localScale = new Vector3(scale, scale, 1f);
             IconHoe(root.transform); IconAxe(root.transform); IconSeeds(root.transform); IconTurnip(root.transform); IconWood(root.transform); IconItem(root.transform);
             root.SetActive(false);
         }
@@ -790,11 +872,13 @@ namespace CozyQuest.Editor
             var rect = (RectTransform)go.transform; rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f); rect.anchoredPosition = position; rect.sizeDelta = size; rect.localRotation = Quaternion.Euler(0, 0, rotation);
             var image = go.GetComponent<Image>(); image.color = color; image.raycastTarget = false;
         }
+        static Sprite RoundSprite => AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Background.psd");
         static RectTransform Panel(string name,Transform p,Vector2 anchor,Vector2 pivot,Vector2 pos,Vector2 size)
         {
             var go=new GameObject(name,typeof(RectTransform),typeof(Image)); go.transform.SetParent(p,false);
             var rect=(RectTransform)go.transform; rect.anchorMin=rect.anchorMax=anchor; rect.pivot=pivot; rect.anchoredPosition=pos; rect.sizeDelta=size;
-            go.GetComponent<Image>().color=new Color(.12f,.22f,.20f,.9f); go.GetComponent<Image>().raycastTarget=false; return rect;
+            var image=go.GetComponent<Image>(); image.sprite=RoundSprite; image.type=Image.Type.Sliced; image.pixelsPerUnitMultiplier=.8f;
+            image.color=new Color(.10f,.18f,.17f,.84f); image.raycastTarget=false; return rect;
         }
         static Text Label(string name,Transform p,string value,Vector2 pos,Vector2 size,int fontSize,FontStyle style)
         {

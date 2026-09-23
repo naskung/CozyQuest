@@ -265,7 +265,7 @@ namespace CozyQuest
             if (selected == null)
             {
                 if (marker) marker.gameObject.SetActive(false);
-                if (hud && hud.tools) hud.tools.text = HotbarText() + "\nChoose a tool from your bag.";
+                if (hud && hud.tools) hud.tools.text = "Empty hand  ·  Tab opens your bag";
                 return;
             }
             string hint = ""; bool valid = false;
@@ -283,18 +283,8 @@ namespace CozyQuest
                 marker.transform.position = TargetPoint + Vector3.up * .10f;
                 marker.sharedMaterial = valid ? readyMaterial : blockedMaterial;
             }
-            if (hud && hud.tools) hud.tools.text = HotbarText() + "\nF Use tool  ·  E Interact / Harvest  ·  Tab / I Inventory\n" + (Time.time < messageUntil ? Message : hint);
+            if (hud && hud.tools) hud.tools.text = "<b>" + ToolName(selected) + "</b>   " + (Time.time < messageUntil ? Message : hint);
         }
-        string HotbarText()
-        {
-            string text = "";
-            for (int i = 0; i < items.Length; i++)
-            {
-                ToolStack stack = items[i];
-                string name = stack == null ? "Empty" : stack.kind.ToString() + (stack.kind == ToolKind.Seeds ? " ×" + stack.amount : "");
-                text += (i == 0 ? "" : "   ") + (SelectedSlot == i ? "[" + (i + 1) + " " + name + "]" : (i + 1) + " " + name);
-            }
-            return text;
-        }
+        static string ToolName(ToolStack stack) => stack.kind == ToolKind.Seeds ? "Seeds ×" + stack.amount : stack.kind.ToString();
     }
 }

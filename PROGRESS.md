@@ -3,7 +3,7 @@
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
 - Last updated: 2026-09-24
-- Last updated by: Codex (Astra)
+- Last updated by: Claude Code
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M2 — First farming loop** (M1 is feature-complete, pending one validation run)
@@ -32,6 +32,28 @@
 - [x] Corrected post-processing persistence: a native `.asset` profile owns its three effect subassets.
 - [ ] Final Game-view review and full play validation. First art run stopped on the UpArrow movement
       assertion; rerun with Game focus before drawing a gameplay conclusion. No gameplay scripts changed.
+
+---
+
+## HUD redesign — 2026-09-24
+
+Manas: the UI looked cluttered, too big and not pretty. Five large square dark boxes covered the
+corners, the ten quick slots were a wall of text, and the interaction prompt left an empty box on screen.
+
+- [x] `VillageBuilder.BuildHudLayout` rebuilds the whole HUD: rounded cards (built-in `UI/Skin/Background.psd`,
+      sliced), roughly half the old size and type. Top left: a small place card (`WILLOWMERE` + current area).
+      Top right: a self-sizing column with the explore checklist and a satchel card that only shows when
+      something is carried. Bottom centre: a 10-slot icon hotbar with key numbers, the selected slot lit,
+      and seed counts. One short tool hint line above it. Controls are two small lines bottom left.
+- [x] The interaction prompt is an amber pill that fits its text and hides fully when empty.
+- [x] Inventory window 900x620 -> 552x362: square icon slots, stack counts in the corner, and a line that
+      names the item under the pointer. Colours are shared via `VillageHud.SlotColor/SlotSelected/SlotTarget`.
+- [x] `CozyQuest -> Rebuild HUD` (request file `Library/CozyQuestHud.request`) regenerates only the HUD
+      canvas and inventory. A pending HUD request now holds back a queued validation run.
+- [x] Both assemblies compile clean with Unity's bundled Roslyn outside the editor.
+- [ ] **Bake it:** `Library/CozyQuestHud.request` and `Library/CozyQuestCheck.request` are queued. Focus the
+      Unity editor (or click `CozyQuest -> Rebuild HUD`) — until then `SampleScene` still has the old HUD.
+      Then review the Game view and confirm the validation passes.
 
 ---
 
@@ -126,6 +148,7 @@ The first version of the meadow shipped one GameObject per blade-cluster and ran
 
 | | before the meadow | first version | now |
 |---|---|---|---|
+| 2026-09-24 | Claude Code | HUD redesign: compact rounded cards, icon hotbar, auto-hiding prompt/satchel, smaller inventory, `Rebuild HUD` menu; bake + validation queued |
 | Renderers | 724 | 1,368 | **816** |
 | Shadow casters | 724 | 956 | **414** |
 | Shadow cascades | 4 | 4 | **2** |
