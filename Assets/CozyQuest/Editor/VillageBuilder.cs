@@ -241,7 +241,9 @@ namespace CozyQuest.Editor
             if (!player) return;
             var belt = player.GetComponent<PlayerToolbelt>();
             if (!belt) belt = player.gameObject.AddComponent<PlayerToolbelt>();
-            if (!player.GetComponent<VillageToolAudio>()) player.gameObject.AddComponent<VillageToolAudio>();
+            var toolAudio = player.GetComponent<VillageToolAudio>();
+            if (!toolAudio) toolAudio = player.gameObject.AddComponent<VillageToolAudio>();
+            AssignRecordedSounds(toolAudio);
             var field = parent.GetComponentInChildren<MeadowFarming>();
             if (!field)
             {
@@ -300,17 +302,14 @@ namespace CozyQuest.Editor
             field.protectedGround = excluded.ToArray(); field.grassCarpets = carpets.ToArray(); field.tufts = tufts.ToArray();
             // The tool hangs from a grip node in the right palm, which the walk rig swings with that arm.
             // It is rebuilt every time, so a change to its shape or its grip reaches an existing scene.
+            if (!player.model.Find("Forearm")) BuildArms(player.model);
             Transform grip = player.model.Find(VillageWalkAnimation.GripName);
             foreach(Transform stale in player.model.GetComponentsInChildren<Transform>(true))
                 if (stale && stale.name=="Held tool") Object.DestroyImmediate(stale.gameObject);
-            if (!grip)
-            {
-                Vector3 palm = new Vector3(.4f,.78f,.03f);
-                foreach(Transform part in player.model) if (part.name=="Hand" && part.localPosition.x>0f) palm = part.localPosition;
-                grip = Node(VillageWalkAnimation.GripName,palm,player.model);
-            }
-            belt.tool = Node("Held tool",VillageWalkAnimation.ToolHold(VillageWalkAnimation.ToolCarryTilt),grip);
-            belt.tool.localRotation = VillageWalkAnimation.ToolCarryTilt;
+            if (!grip) grip = Node(VillageWalkAnimation.GripName,Vector3.zero,player.model);
+            // Saved in the carry pose, so the editor shows the tool the way it is held in play.
+            grip.SetLocalPositionAndRotation(VillageWalkAnimation.CarryGrip,VillageWalkAnimation.CarryRotation(ToolKind.Hoe));
+            belt.tool = Node("Held tool",VillageWalkAnimation.ToolHold(Quaternion.identity),grip);
             // Each piece keeps the envelope of the box it replaced; the model is fitted inside that box.
             MeshObject("Handle",SaveMesh("Tool handle",ToolHandleMesh()),new Vector3(0,.28f,0),HandleScale,CraftMat,belt.tool);
             // Blade set a little outboard of the shaft, where it swings past the sleeve instead of through it.
@@ -330,6 +329,25 @@ namespace CozyQuest.Editor
             }
             var hud = Object.FindAnyObjectByType<VillageHud>();
             if (hud && !hud.tools) BuildHudLayout(hud, player);
+        }
+        // Real recordings for the chop, the soil and a falling tree (Kenney, CC0; see Imported/Kenney/README.md).
+        static void AssignRecordedSounds(VillageToolAudio audio)
+        {
+            AudioClip[] Clips(params string[] names)
+            {
+                var clips = new List<AudioClip>();
+                foreach (string name in names)
+                {
+                    var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Imported/Kenney/Audio/" + name + ".ogg");
+                    if (clip) clips.Add(clip);
+                }
+                return clips.ToArray();
+            }
+            string[] Numbered(string stem) => new[]{ stem + "_000", stem + "_001", stem + "_002", stem + "_003", stem + "_004" };
+            audio.woodBite = Clips("chop"); audio.woodBody = Clips(Numbered("impactWood_heavy"));
+            audio.soilBody = Clips(Numbered("impactSoft_heavy")); audio.grit = Clips(Numbered("footstep_grass"));
+            audio.creaks = Clips("creak1", "creak2", "creak3");
+            EditorUtility.SetDirty(audio);
         }
         static Renderer BakeCluster(Transform node,string name,string material)
         {
@@ -655,12 +673,25 @@ namespace CozyQuest.Editor
             foreach(float side in new[]{-1f,1f})
             {
                 Box("Boot",new Vector3(side*.18f,.25f,.045f),new Vector3(.23f,.5f,.34f),"Boots",m,false);
-                Box("Sleeve",new Vector3(side*.39f,1.05f,0),new Vector3(.18f,.42f,.26f),"Coat",m,false);
-                Sphere("Hand",new Vector3(side*.4f,.78f,.03f),Vector3.one*.2f,"Skin",m);
                 Sphere("Eye",new Vector3(side*.105f,1.55f,.203f),Vector3.one*.055f,"Dark",m);
             }
             Box("Satchel",new Vector3(0,1,-.28f),new Vector3(.42f,.44f,.22f),"Wood",m,false);
+            BuildArms(m);
             var player=go.AddComponent<VillagePlayer>(); go.AddComponent<PlayerInteractor>(); go.AddComponent<PlayerBag>(); player.model=m; return player;
+        }
+        // Upper arm, forearm and hand, hung from the shoulder, so the rig can bend an elbow and bring both hands
+        // to a handle. The arms reach mid-thigh, like a person's.
+        static void BuildArms(Transform m)
+        {
+            var stale = new List<GameObject>();
+            foreach (Transform part in m) if (part.name == "Sleeve" || part.name == "Forearm" || part.name == "Hand") stale.Add(part.gameObject);
+            foreach (GameObject part in stale) Object.DestroyImmediate(part);
+            foreach (float side in new[]{-1f,1f})
+            {
+                Box("Sleeve",new Vector3(side*.34f,1.08f,0),new Vector3(.17f,.34f,.21f),"Coat",m,false);
+                Box("Forearm",new Vector3(side*.34f,.74f,.01f),new Vector3(.14f,.32f,.16f),"Coat",m,false);
+                Sphere("Hand",new Vector3(side*.34f,.55f,.02f),Vector3.one*.17f,"Skin",m);
+            }
         }
         static void BuildHud(VillagePlayer player)
         {

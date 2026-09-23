@@ -36,6 +36,7 @@ namespace CozyQuest
         public float RecoilAmount => walkAnimation == null ? 0 : walkAnimation.RecoilAmount;
         public float ToolActionAmount => walkAnimation == null ? 0f : walkAnimation.ToolActionAmount;
         public bool Carrying { get => walkAnimation != null && walkAnimation.Carrying; set { if (walkAnimation != null) walkAnimation.Carrying = value; } }
+        public ToolKind CarriedTool { get => walkAnimation != null ? walkAnimation.CarriedKind : ToolKind.Hoe; set { if (walkAnimation != null) walkAnimation.CarriedKind = value; } }
         public bool InputLocked { get; private set; }
         public bool Grounded { get; private set; } = true;
         public float VerticalSpeed => fallSpeed;

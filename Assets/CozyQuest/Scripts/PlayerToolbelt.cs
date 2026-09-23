@@ -206,7 +206,7 @@ namespace CozyQuest
         {
             ToolStack selected = StackAt(SelectedSlot);
             if (selected == null || Time.time < nextUse || !field || GetComponent<InventoryWindow>()?.IsOpen == true) return false;
-            nextUse = Time.time + .55f; TargetPoint = Aim();
+            nextUse = Time.time + VillageWalkAnimation.ToolTime; TargetPoint = Aim();
             bool success = false;
             if (selected.kind == ToolKind.Hoe && selected.amount > 0)
             {
@@ -238,30 +238,30 @@ namespace CozyQuest
         }
         System.Collections.IEnumerator PlayImpactAtContact(ToolKind kind)
         {
-            // The pose peaks on the downward strike at about 62% of its 0.55-second animation.
-            yield return new WaitForSeconds(.34f);
+            // The sound lands on the frame the head meets the soil or the trunk.
+            yield return new WaitForSeconds(VillageWalkAnimation.ToolTime * VillageWalkAnimation.StrikeAt);
             toolAudio?.PlayImpact(kind);
         }
-        public void PoseTool(float progress)
+        // The hand grip carries the tool's whole orientation; the rig turns it for walking and for every
+        // point of a swing. Here the tool only sits in the fist and shows the right head.
+        public void PoseTool()
         {
             ToolStack selected = StackAt(SelectedSlot);
             if (hoeHead) hoeHead.SetActive(selected != null && selected.kind == ToolKind.Hoe);
             if (axeHead) axeHead.SetActive(selected != null && selected.kind == ToolKind.Axe);
             if (!tool || selected == null) return;
-            float pose = VillageWalkAnimation.ToolPoseAt(Mathf.Clamp01(progress));
-            Quaternion tilt = VillageWalkAnimation.ToolCarryTilt
-                * Quaternion.Euler(VillageWalkAnimation.ToolWristAt(pose), 0f, selected.kind == ToolKind.Axe ? -pose * 10f : 0f);
-            tool.SetLocalPositionAndRotation(toolAnchor + VillageWalkAnimation.ToolHold(tilt), tilt);
+            tool.SetLocalPositionAndRotation(toolAnchor + VillageWalkAnimation.ToolHold(Quaternion.identity), Quaternion.identity);
         }
         void LateUpdate()
         {
             TargetPoint = Aim();
-            Swing = Mathf.MoveTowards(Swing, 0f, Time.deltaTime / .5f);
+            Swing = Mathf.MoveTowards(Swing, 0f, Time.deltaTime / VillageWalkAnimation.ToolTime);
             ToolStack selected = StackAt(SelectedSlot);
             bool holding = selected != null && selected.kind != ToolKind.Seeds;
             player.Carrying = holding;
+            if (holding) player.CarriedTool = selected.kind;
             if (tool) tool.gameObject.SetActive(holding);
-            PoseTool(1f - Swing);
+            PoseTool();
             if (selected == null)
             {
                 if (marker) marker.gameObject.SetActive(false);

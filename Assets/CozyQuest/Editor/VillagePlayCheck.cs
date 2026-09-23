@@ -586,14 +586,14 @@ namespace CozyQuest.Editor
                 for(int n=0;n<40 && palm;n++)
                 {
                     player.Move(Vector2.zero,1f/60);
-                    belt.PoseTool(n/33f);                      // the clock the rig runs the arc on
+                    belt.PoseTool();                           // the rig has just posed the swing for this step
                     pierced=pierced ?? Pierce(belt.tool,solids);
                     gripDrift=Mathf.Max(gripDrift,Vector3.Distance(palm.position,belt.tool.TransformPoint(VillageWalkAnimation.ToolGripPoint)));
                     armSwing=Mathf.Max(armSwing,Mathf.Abs(Mathf.DeltaAngle(0,palm.localEulerAngles.x)));
                 }
-                for(int n=0;n<50;n++) { player.Move(Vector2.up,1f/60); belt.PoseTool(1f); pierced=pierced ?? Pierce(belt.tool,solids); }
+                for(int n=0;n<50;n++) { player.Move(Vector2.up,1f/60); belt.PoseTool(); pierced=pierced ?? Pierce(belt.tool,solids); }
             }
-            belt.Select(ToolKind.Hoe); belt.PoseTool(1f); player.enabled=true;
+            belt.Select(ToolKind.Hoe); belt.PoseTool(); player.enabled=true;
             Teleport(fresh-Vector3.forward*1.35f+Vector3.up*.06f); player.model.rotation=Quaternion.identity;
             Check(armSwing>25f && gripDrift<.05f,"The handle stays closed in the swinging hand (arm "+armSwing.ToString("F0")+"\u00b0, drift "+gripDrift.ToString("F3")+" m)");
             Check(pierced==null,"The held tool never passes through the wanderer, walking or swinging ("+(pierced ?? "clear")+")");

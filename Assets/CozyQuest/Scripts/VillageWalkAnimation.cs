@@ -10,9 +10,12 @@ namespace CozyQuest
     public sealed class VillageWalkAnimation : IDisposable
     {
         readonly Transform body;
+        readonly Transform chest;
         readonly Transform head;
         readonly Transform owner;
-        readonly List<Limb> limbs = new List<Limb>();
+        readonly Transform grip;
+        readonly List<Limb> legs = new List<Limb>();
+        readonly Arm[] arms = new Arm[2];
         readonly Puff[] dust = new Puff[12];
         readonly Action onFootstep;
         readonly VillageFootstepAudio footsteps;
@@ -23,13 +26,13 @@ namespace CozyQuest
         int nextPuff;
         /// <summary>Empty node in the right palm. Anything parented to it is held, not carried alongside.</summary>
         public const string GripName = "Right hand grip";
-        /// <summary>Where the closed fist meets the handle, in tool space.</summary>
-        public static readonly Vector3 ToolGripPoint = new Vector3(0, .16f, 0);
-        public static readonly Quaternion ToolCarryTilt = Quaternion.Euler(-16f, 0f, -14f);
-        /// <summary>While a tool is held the hand comes out from under the sleeve, so the shaft rising
-        /// out of the fist passes outside the arm instead of through it. Nothing else moves.</summary>
-        public static readonly Vector3 CarryOffset = new Vector3(.12f, 0f, .04f);
-        /// <summary>Local position that keeps the grip point in the palm, whatever the wrist is doing.</summary>
+        /// <summary>Where the right fist closes on the handle, in tool space: low down, like holding an axe.</summary>
+        public static readonly Vector3 ToolGripPoint = new Vector3(0, .06f, 0);
+        /// <summary>Where the left hand joins it for a two-handed swing, right at the end of the handle.</summary>
+        public static readonly Vector3 ToolLeftGripPoint = new Vector3(0, -.1f, 0);
+        /// <summary>A tool swing, start to finish, and the moment in it when the head strikes.</summary>
+        public const float ToolTime = .6f, StrikeAt = .56f;
+        /// <summary>Local position that keeps the grip point in the palm for a tool turned by tilt.</summary>
         public static Vector3 ToolHold(Quaternion tilt) => tilt * -ToolGripPoint;
         public int FootstepCount { get; private set; }
         public float GaitAmount => weight;
@@ -37,6 +40,8 @@ namespace CozyQuest
         public float ToolActionAmount => usingTool ? 1f - toolClock : 0f;
         /// <summary>A hand closed round a handle barely swings, so the walk pose eases that arm off.</summary>
         public bool Carrying { get; set; }
+        /// <summary>Which tool is in the hand; a hoe and an axe are held turned differently.</summary>
+        public ToolKind CarriedKind { get; set; }
 
         sealed class Limb
         {
@@ -44,11 +49,64 @@ namespace CozyQuest
             public Vector3 restPosition;
             public Quaternion restRotation;
             public Vector3 pivot;
-            public Vector3 carryOffset;
             public float side;
-            public bool leg;
+        }
+        // Upper arm, forearm and hand, solved together so the hand can reach a point and the elbow bends.
+        sealed class Arm
+        {
+            public Transform upper, fore, hand;
+            public Quaternion upperRest, foreRest, handRest;
+            public Vector3 shoulder, restHand;
+            public float side, upperLength, foreLength, upperCentre, foreCentre;
         }
         sealed class Puff { public Transform part; public Vector3 origin, drift; public float age = 1f; public float scale = 1f; }
+
+        // One key of a tool action, in upper-body space: where the right hand is, which way the handle points
+        // from the fist towards the head, which way the blade leads, how the torso turns, and whether the
+        // left hand has joined the handle.
+        readonly struct Key
+        {
+            public readonly float at, twist, lean, crouch, hands;
+            public readonly Vector3 hand, shaft, blade;
+            public readonly bool snap;
+            public Key(float at, Vector3 hand, Vector3 shaft, Vector3 blade, float twist, float lean, float crouch, float hands, bool snap = false)
+            {
+                this.at = at; this.hand = hand; this.shaft = shaft.normalized; this.blade = blade.normalized;
+                this.twist = twist; this.lean = lean; this.crouch = crouch; this.hands = hands; this.snap = snap;
+            }
+        }
+        // Carried in one hand at the side by the end of the handle, head forward and up, blade facing down and ahead.
+        static readonly Vector3 CarryHand = new Vector3(.4f, .62f, .16f), CarryShaft = new Vector3(.1f, .7f, .7f), CarryBlade = new Vector3(0f, -.7f, .7f);
+        // On the way from the side to both hands, the tool is brought forward first so its end clears the body.
+        static readonly Vector3 LiftHand = new Vector3(.4f, .82f, .38f), LiftShaft = new Vector3(.1f, .8f, .6f);
+        // Both hands meet near the middle of the chest, where both arms can reach; turning the torso is what
+        // carries the tool out to the side.
+        static readonly Key[] HoeKeys =
+        {
+            new Key(0f, CarryHand, CarryShaft, CarryBlade, 0, 0, 0, 0),
+            new Key(.06f, LiftHand, LiftShaft, new Vector3(0, -.6f, .8f), 0, 0, 0, .4f),
+            // Taken up in both hands, then brought down so the blade bites the soil ahead.
+            new Key(.14f, new Vector3(.1f, 1.08f, .44f), new Vector3(.05f, .85f, .52f), new Vector3(0, -.52f, .85f), 8, 2, 0, 1),
+            // Up past the right shoulder, over the top in front, and down.
+            new Key(.36f, new Vector3(.12f, 1.45f, .3f), new Vector3(.35f, .8f, -.48f), new Vector3(0, .48f, .8f), 18, -8, 0, 1),
+            new Key(.46f, new Vector3(.1f, 1.38f, .42f), new Vector3(.08f, .72f, .69f), new Vector3(0, -.69f, .72f), 6, 2, .02f, 1),
+            new Key(StrikeAt, new Vector3(.08f, .9f, .52f), new Vector3(-.05f, -.82f, .57f), new Vector3(0, -.57f, -.82f), -4, 20, .1f, 1, true),
+            new Key(.64f, new Vector3(.08f, .95f, .5f), new Vector3(-.04f, -.75f, .66f), new Vector3(0, -.66f, -.75f), -3, 16, .08f, 1),
+            new Key(.82f, LiftHand, LiftShaft, new Vector3(0, -.6f, .8f), 0, 4, .01f, .3f),
+            new Key(1f, CarryHand, CarryShaft, CarryBlade, 0, 0, 0, 0),
+        };
+        static readonly Key[] AxeKeys =
+        {
+            new Key(0f, CarryHand, CarryShaft, CarryBlade, 0, 0, 0, 0),
+            new Key(.06f, LiftHand, LiftShaft, new Vector3(0, -.6f, .8f), 5, 0, 0, .4f),
+            // Taken up in both hands, wound back above the right shoulder, then a fast, flat swing into the trunk ahead.
+            new Key(.12f, new Vector3(.12f, 1.05f, .42f), new Vector3(.3f, .8f, .52f), new Vector3(-.1f, -.5f, .86f), 10, 0, 0, 1),
+            new Key(.36f, new Vector3(.08f, 1.3f, .34f), new Vector3(.55f, .6f, -.58f), new Vector3(.49f, .34f, .81f), 40, -5, 0, 1),
+            new Key(StrikeAt, new Vector3(.06f, 1f, .52f), new Vector3(.05f, -.1f, .99f), new Vector3(-.73f, -.68f, -.03f), -15, 12, .06f, 1, true),
+            new Key(.64f, new Vector3(.08f, 1.02f, .5f), new Vector3(.12f, -.05f, .99f), new Vector3(-.8f, -.6f, .05f), -12, 10, .05f, 1),
+            new Key(.82f, LiftHand, LiftShaft, new Vector3(0, -.6f, .8f), -3, 3, .01f, .3f),
+            new Key(1f, CarryHand, CarryShaft, CarryBlade, 0, 0, 0, 0),
+        };
 
         public VillageWalkAnimation(Transform model, Transform player, FootstepSoundSettings soundSettings, Action onFootstep)
         {
@@ -57,27 +115,32 @@ namespace CozyQuest
             if (!model) return;
             body = new GameObject("Walk animation pivot").transform;
             body.SetParent(model, false);
+            // The upper body turns and bends at the hips for a swing while the boots stay planted.
+            chest = new GameObject("Upper body pivot").transform;
+            chest.SetParent(body, false);
             head = new GameObject("Head counter-motion pivot").transform;
-            head.SetParent(body, false);
+            head.SetParent(chest, false);
             head.localPosition = new Vector3(0, 1.53f, 0);
             var parts = new List<Transform>();
             foreach (Transform part in model) if (part != body) parts.Add(part);
             foreach (Transform part in parts)
             {
-                part.SetParent(body, false);
-                if (part.name == "Head" || part.name == "Eye" || part.name.StartsWith("Straw hat"))
+                if (part.name == "Head" || part.name == "Eye" || part.name.StartsWith("Straw hat")) { part.SetParent(head, true); continue; }
+                if (part.name == "Boot")
                 {
-                    part.SetParent(head, true);
+                    part.SetParent(body, false);
+                    legs.Add(new Limb { part = part, restPosition = part.localPosition, restRotation = part.localRotation,
+                        pivot = new Vector3(part.localPosition.x, .56f, 0), side = part.localPosition.x < 0 ? -1f : 1f });
                     continue;
                 }
-                bool leg = part.name == "Boot";
-                // The grip shares the right hand's shoulder pivot, so a held tool travels with the arm.
-                if (!leg && part.name != "Sleeve" && part.name != "Hand" && part.name != GripName) continue;
-                Vector3 position = part.localPosition;
-                bool holds = position.x > 0f && (part.name == GripName || part.name == "Hand");
-                limbs.Add(new Limb { part = part, restPosition = position, restRotation = part.localRotation,
-                    pivot = new Vector3(position.x, leg ? .56f : 1.25f, 0), side = position.x < 0 ? -1f : 1f, leg = leg,
-                    carryOffset = holds ? CarryOffset : Vector3.zero });
+                part.SetParent(chest, false);
+                if (part.name == GripName) grip = part;
+            }
+            foreach (Transform part in chest)
+            {
+                if (part.name != "Sleeve") continue;
+                int index = part.localPosition.x < 0 ? 0 : 1;
+                arms[index] = BuildArm(part, index == 0 ? -1f : 1f);
             }
             dustMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"));
             dustMaterial.name = "Procedural footstep dust";
@@ -100,25 +163,36 @@ namespace CozyQuest
             }
             footsteps = new VillageFootstepAudio(player, soundSettings);
         }
+        Arm BuildArm(Transform upper, float side)
+        {
+            Transform fore = null, hand = null;
+            foreach (Transform part in chest)
+            {
+                if (Mathf.Sign(part.localPosition.x) != side) continue;
+                if (part.name == "Forearm") fore = part;
+                if (part.name == "Hand") hand = part;
+            }
+            Vector3 shoulder = upper.localPosition + Vector3.up * upper.localScale.y * .5f;
+            Vector3 elbow = upper.localPosition - Vector3.up * upper.localScale.y * .5f;
+            Vector3 palm = hand ? hand.localPosition : elbow;
+            return new Arm
+            {
+                upper = upper, fore = fore, hand = hand, side = side, shoulder = shoulder, restHand = palm,
+                upperRest = upper.localRotation, foreRest = fore ? fore.localRotation : Quaternion.identity, handRest = hand ? hand.localRotation : Quaternion.identity,
+                upperLength = upper.localScale.y, upperCentre = upper.localScale.y * .5f,
+                foreLength = Mathf.Max(.01f, Vector3.Distance(elbow, palm)), foreCentre = fore ? Vector3.Distance(elbow, fore.localPosition) : 0f,
+            };
+        }
 
         public void Bump(float strength) { recoil = Mathf.Max(recoil, Mathf.Lerp(.35f, 1f, strength)); }
 
-        // One deliberate arc is shared by the arms and held tool: lift, strike the ground, recover.
+        // A deliberate, two-handed action: take the handle in both hands, wind up, strike, recover.
         public void UseTool(ToolKind kind)
         {
             toolKind = kind;
+            CarriedKind = kind;
             toolClock = 0f;
             usingTool = kind != ToolKind.Seeds;
-        }
-
-        /// <summary>Degrees the tool turns about the closed fist: blade up behind, then down in front.</summary>
-        public static float ToolWristAt(float pose) => pose > 0f ? -pose * 55f : -pose * 125f;
-
-        public static float ToolPoseAt(float progress)
-        {
-            if (progress < .28f) return Mathf.SmoothStep(0f, 1f, progress / .28f);
-            if (progress < .62f) return Mathf.Lerp(1f, -.72f, Mathf.SmoothStep(0f, 1f, (progress - .28f) / .34f));
-            return Mathf.Lerp(-.72f, 0f, Mathf.SmoothStep(0f, 1f, (progress - .62f) / .38f));
         }
 
         public void Tick(float actualSpeed, float walkingSpeed, float runningSpeed, Vector3 acceleration, bool grounded, bool blocked, float deltaTime)
@@ -131,13 +205,12 @@ namespace CozyQuest
             weight = Mathf.MoveTowards(weight, target, deltaTime * (target > weight ? 8f : 5f));
             idleTime += deltaTime;
             recoil = Mathf.MoveTowards(recoil, 0f, deltaTime * 3f);
-            toolClock = Mathf.Min(1f, toolClock + deltaTime / .55f);
+            toolClock = Mathf.Min(1f, toolClock + deltaTime / ToolTime);
             carry = Mathf.MoveTowards(carry, Carrying ? 1f : 0f, deltaTime * 4f);
             air = Mathf.MoveTowards(air, grounded ? 0f : 1f, deltaTime * (grounded ? 12f : 6f));
             landing = Mathf.MoveTowards(landing, 0f, deltaTime * 3.5f);
             if (toolClock >= 1f) usingTool = false;
-            float toolPose = usingTool ? ToolPoseAt(toolClock) : 0f;
-            float impact = Mathf.Clamp01(-toolPose);
+            Key action = usingTool ? Sample(toolKind == ToolKind.Axe ? AxeKeys : HoeKeys, toolClock) : Sample(HoeKeys, 0f);
             float desiredLean = Mathf.Clamp(acceleration.z * .15f, -4.5f, 4.5f) + weight * Mathf.Lerp(4f, 9f, runBlend);
             if (blocked) desiredLean = -3f;
             lean = Mathf.Lerp(lean, desiredLean, 1f - Mathf.Exp(-10f * deltaTime));
@@ -145,33 +218,24 @@ namespace CozyQuest
             phase += target * deltaTime * Mathf.Lerp(11f, 15.5f, runBlend);
             int beat = Mathf.FloorToInt((phase + Mathf.PI * .5f) / Mathf.PI);
             float swing = Mathf.Sin(phase);
-            foreach (Limb limb in limbs)
+            foreach (Limb leg in legs)
             {
-                float angle = swing * limb.side * (limb.leg ? Mathf.Lerp(36f, 49f, runBlend) : -Mathf.Lerp(29f, 42f, runBlend)) * weight;
-                // In the air one knee comes up, the other trails, and both arms lift for balance.
-                angle += air * (limb.leg ? (limb.side > 0f ? -26f : 12f) : -30f);
-                if (!limb.leg)
-                {
-                    if (limb.side > 0f) angle *= Mathf.Lerp(1f, .34f, carry);
-                    angle -= recoil * 10f;
-                    if (usingTool)
-                    {
-                        // The arm only leads the arc now; the tool itself turns about the fist that holds it.
-                        float handWeight = limb.side > 0f ? 1f : .65f;
-                        float force = toolKind == ToolKind.Axe ? 40f : 36f;
-                        angle -= toolPose * force * handWeight;
-                    }
-                }
-                Quaternion rotation = Quaternion.Euler(angle, 0, !limb.leg ? limb.side * recoil * 7f : 0);
-                Vector3 rest = limb.restPosition + limb.carryOffset * carry;
-                limb.part.localPosition = limb.pivot + rotation * (rest - limb.pivot);
-                limb.part.localRotation = rotation * limb.restRotation;
+                float angle = swing * leg.side * Mathf.Lerp(36f, 49f, runBlend) * weight + air * (leg.side > 0f ? -26f : 12f);
+                Quaternion rotation = Quaternion.Euler(angle, 0, 0);
+                leg.part.localPosition = leg.pivot + rotation * (leg.restPosition - leg.pivot);
+                leg.part.localRotation = rotation * leg.restRotation;
             }
             float breath = Mathf.Sin(idleTime * 2.1f) * .013f * (1f - weight);
+            float crouch = usingTool ? action.crouch : 0f;
             body.localPosition = new Vector3(swing * .024f * weight,
-                Mathf.Abs(Mathf.Cos(phase)) * Mathf.Lerp(.06f, .085f, runBlend) * weight + breath - impact * .035f - landing * .09f, -recoil * .045f);
-            body.localRotation = Quaternion.Euler(lean - recoil * 9f - toolPose * 8f + landing * 7f, swing * 2f * weight, -swing * 2.8f * weight - toolPose * 2f);
-            head.localRotation = Quaternion.Euler(-lean * .55f + recoil * 5f + toolPose * 3f, -swing * 3f * weight, swing * 2f * weight);
+                Mathf.Abs(Mathf.Cos(phase)) * Mathf.Lerp(.06f, .085f, runBlend) * weight + breath - crouch - landing * .09f, -recoil * .045f);
+            body.localRotation = Quaternion.Euler(lean - recoil * 9f + landing * 7f, swing * 2f * weight, -swing * 2.8f * weight);
+            // The torso turns into the swing and bends over the strike, about the hips.
+            Vector3 hip = new Vector3(0, .62f, 0);
+            Quaternion torso = usingTool ? Quaternion.Euler(action.lean, action.twist, 0) : Quaternion.identity;
+            chest.SetLocalPositionAndRotation(hip - torso * hip, torso);
+            head.localRotation = Quaternion.Euler(-lean * .55f + recoil * 5f - (usingTool ? action.lean * .4f : 0f), -swing * 3f * weight - (usingTool ? action.twist * .3f : 0f), swing * 2f * weight);
+            Pose(swing, action);
             if (beat != previousBeat && grounded && target > .12f && !blocked) Step(beat % 2 == 1 ? -1f : 1f);
             if (phase > Mathf.PI * 200f) phase -= Mathf.PI * 200f;
             foreach (Puff puff in dust)
@@ -184,13 +248,81 @@ namespace CozyQuest
                 puff.part.localScale = Vector3.one * (.06f + .06f * Mathf.Sin(t * Mathf.PI)) * (1f - t) * puff.scale;
             }
         }
+        // Arms swing opposite the legs when walking; a held tool rides in the right hand, and during an action
+        // the left hand closes on the handle too. Every hand is placed by solving its arm, so elbows bend.
+        void Pose(float swing, Key action)
+        {
+            Arm left = arms[0], right = arms[1];
+            Vector3 WalkHand(Arm arm, float scale)
+            {
+                float angle = swing * arm.side * -Mathf.Lerp(29f, 42f, runBlend) * weight * scale - air * 30f - recoil * 10f;
+                Vector3 relaxed = Vector3.Lerp(arm.shoulder, arm.restHand, .97f) + new Vector3(0, 0, .04f);
+                return arm.shoulder + Quaternion.Euler(angle, 0, arm.side * recoil * 7f) * (relaxed - arm.shoulder);
+            }
+            Quaternion carrySwing = Quaternion.Euler(swing * -Mathf.Lerp(29f, 42f, runBlend) * weight * .34f - air * 20f - recoil * 10f, 0, 0);
+            Vector3 carryHand = right != null ? right.shoulder + carrySwing * (CarryHand - right.shoulder) : CarryHand;
+            Quaternion carryTool = carrySwing * ToolRotation(CarriedKind, CarryShaft, CarryBlade);
+            Vector3 rightTarget; Quaternion tool;
+            if (usingTool) { rightTarget = action.hand; tool = ToolRotation(toolKind, action.shaft, action.blade); }
+            else if (right != null) { rightTarget = Vector3.Lerp(WalkHand(right, 1f), carryHand, carry); tool = carryTool; }
+            else { rightTarget = carryHand; tool = carryTool; }
+            Vector3 rightHand = right != null ? Solve(right, rightTarget) : rightTarget;
+            if (grip) grip.SetLocalPositionAndRotation(rightHand, tool);
+            if (left == null) return;
+            float hands = usingTool ? action.hands : 0f;
+            Vector3 onHandle = rightHand + tool * (ToolLeftGripPoint - ToolGripPoint);
+            Solve(left, Vector3.Lerp(WalkHand(left, 1f), onHandle, hands));
+        }
+        // Two-bone arm: the elbow bends back and out, the way elbows do.
+        static Vector3 Solve(Arm arm, Vector3 target)
+        {
+            float a = arm.upperLength, b = arm.foreLength;
+            Vector3 toTarget = target - arm.shoulder;
+            float distance = Mathf.Clamp(toTarget.magnitude, Mathf.Abs(a - b) + .001f, a + b - .001f);
+            Vector3 direction = toTarget.sqrMagnitude > 1e-6f ? toTarget.normalized : Vector3.down;
+            Vector3 pole = new Vector3(arm.side * .4f, -.1f, -.35f);
+            Vector3 bend = Vector3.ProjectOnPlane(pole, direction);
+            bend = bend.sqrMagnitude > 1e-6f ? bend.normalized : Vector3.back;
+            float along = (a * a - b * b + distance * distance) / (2f * distance);
+            Vector3 elbow = arm.shoulder + direction * along + bend * Mathf.Sqrt(Mathf.Max(0f, a * a - along * along));
+            Vector3 hand = arm.shoulder + direction * distance;
+            Vector3 upper = (elbow - arm.shoulder).normalized, fore = (hand - elbow).normalized;
+            arm.upper.SetLocalPositionAndRotation(arm.shoulder + upper * arm.upperCentre, Quaternion.FromToRotation(Vector3.down, upper) * arm.upperRest);
+            Quaternion forearm = Quaternion.FromToRotation(Vector3.down, fore);
+            if (arm.fore) arm.fore.SetLocalPositionAndRotation(elbow + fore * arm.foreCentre, forearm * arm.foreRest);
+            if (arm.hand) arm.hand.SetLocalPositionAndRotation(hand, forearm * arm.handRest);
+            return hand;
+        }
+        /// <summary>Turns a tool so its handle runs along shaft and its blade leads along blade.
+        /// A hoe's blade is along the tool's z; an axe's along its x.</summary>
+        public static Quaternion ToolRotation(ToolKind kind, Vector3 shaft, Vector3 blade)
+        {
+            Vector3 up = shaft.normalized;
+            Vector3 lead = Vector3.ProjectOnPlane(blade, up);
+            lead = lead.sqrMagnitude > 1e-6f ? lead.normalized : Vector3.forward;
+            return kind == ToolKind.Axe ? Quaternion.LookRotation(Vector3.Cross(lead, up), up) : Quaternion.LookRotation(lead, up);
+        }
+        /// <summary>How a tool sits in the hand while it is simply carried.</summary>
+        public static Quaternion CarryRotation(ToolKind kind) => ToolRotation(kind, CarryShaft, CarryBlade);
+        public static Vector3 CarryGrip => CarryHand;
+        static Key Sample(Key[] keys, float t)
+        {
+            int next = 1;
+            while (next < keys.Length - 1 && keys[next].at < t) next++;
+            Key a = keys[next - 1], b = keys[next];
+            float u = Mathf.Clamp01((t - a.at) / Mathf.Max(b.at - a.at, 1e-4f));
+            // A strike gathers speed all the way in; everything else eases in and out.
+            u = b.snap ? u * u : Mathf.SmoothStep(0f, 1f, u);
+            return new Key(Mathf.Lerp(a.at, b.at, u), Vector3.Lerp(a.hand, b.hand, u), Vector3.Slerp(a.shaft, b.shaft, u), Vector3.Slerp(a.blade, b.blade, u),
+                Mathf.Lerp(a.twist, b.twist, u), Mathf.Lerp(a.lean, b.lean, u), Mathf.Lerp(a.crouch, b.crouch, u), Mathf.Lerp(a.hands, b.hands, u));
+        }
 
         void Step(float side)
         {
             FootstepCount++;
             onFootstep?.Invoke();
             Vector3 point = owner.position;
-            foreach (Limb limb in limbs) if (limb.leg && limb.side == side) { point = limb.part.position; break; }
+            foreach (Limb leg in legs) if (leg.side == side) { point = leg.part.position; break; }
             // Raycast only below the foot so the character's own capsule cannot become the contact surface.
             Vector3 origin = new Vector3(point.x, owner.position.y + .12f, point.z);
             if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, .65f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) point = hit.point;
@@ -227,8 +359,10 @@ namespace CozyQuest
             toolClock = 1f;
             usingTool = false;
             body.localPosition = Vector3.zero;
-            body.localRotation = head.localRotation = Quaternion.identity;
-            foreach (Limb limb in limbs) { limb.part.localPosition = limb.restPosition; limb.part.localRotation = limb.restRotation; }
+            body.localRotation = chest.localRotation = head.localRotation = Quaternion.identity;
+            chest.localPosition = Vector3.zero;
+            foreach (Limb leg in legs) { leg.part.localPosition = leg.restPosition; leg.part.localRotation = leg.restRotation; }
+            Pose(0f, Sample(HoeKeys, 0f));
             foreach (Puff puff in dust) { puff.age = 1f; puff.part.gameObject.SetActive(false); }
             footsteps.Stop();
         }

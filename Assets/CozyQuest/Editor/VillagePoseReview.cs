@@ -1,0 +1,147 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace CozyQuest.Editor
+{
+    // Steps the real rig through carrying and swinging each tool in Play mode and renders the wanderer from
+    // three sides at the key moments, so a pose can be judged without anyone playing. Output:
+    // Library/CozyQuestPoses/*.png and pose-report.txt (which frames, if any, put the tool through the body).
+    [InitializeOnLoad]
+    public static class VillagePoseReview
+    {
+        static double nextWatch;
+        static VillagePoseReview()
+        {
+            EditorApplication.playModeStateChanged += state =>
+            {
+                if (state != PlayModeStateChange.EnteredPlayMode || !SessionState.GetBool("CozyQuest.Pose", false)) return;
+                SessionState.SetBool("CozyQuest.Pose", false);
+                new GameObject("Temporary pose review").AddComponent<VillagePoseReviewRunner>();
+            };
+            EditorApplication.update += Watch;
+        }
+        static void Watch()
+        {
+            if (EditorApplication.timeSinceStartup < nextWatch) return;
+            nextWatch = EditorApplication.timeSinceStartup + 1d;
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (!File.Exists("Library/CozyQuestPose.request")) return;
+            foreach (string pending in new[]{ "Build", "Cottage", "Garden", "Tools", "Inventory", "Art", "Hud", "Look", "Check" })
+                if (File.Exists("Library/CozyQuest" + pending + ".request")) return;
+            File.Delete("Library/CozyQuestPose.request");
+            Run();
+        }
+        [MenuItem("CozyQuest/Review tool poses")]
+        public static void Run()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            SessionState.SetBool("CozyQuest.Pose", true);
+            EditorApplication.isPlaying = true;
+        }
+    }
+    public sealed class VillagePoseReviewRunner : MonoBehaviour
+    {
+        const string Folder = "Library/CozyQuestPoses";
+        IEnumerator Start()
+        {
+            yield return null;
+            Directory.CreateDirectory(Folder);
+            var report = new StringBuilder("CozyQuest pose review\n");
+            var player = FindAnyObjectByType<VillagePlayer>();
+            var belt = player ? player.GetComponent<PlayerToolbelt>() : null;
+            if (!player || !belt) { File.WriteAllText(Folder + "/pose-report.txt", "FAIL: no player or toolbelt\n"); EditorApplication.isPlaying = false; yield break; }
+            var follow = FindAnyObjectByType<VillageCamera>(); if (follow) follow.enabled = false;
+            player.enabled = false;
+            var solids = new List<Transform>();
+            foreach (Transform part in player.model.GetComponentsInChildren<Transform>())
+                if (part.name == "Sleeve" || part.name == "Tunic" || part.name == "Boot" || part.name == "Satchel") solids.Add(part);
+            Vector3 spot = new Vector3(9f, .06f, -13.5f);
+            const float dt = 1f / 60f;
+            foreach (ToolKind kind in new[]{ ToolKind.Hoe, ToolKind.Axe })
+            {
+                player.TeleportTo(spot); player.model.rotation = Quaternion.identity; Physics.SyncTransforms();
+                belt.Select(kind); player.CarriedTool = kind; player.Carrying = true;
+                for (int n = 0; n < 40; n++) { player.Move(Vector2.zero, dt); belt.PoseTool(); }
+                Render(player, kind + "-0-carry");
+                for (int n = 0; n < 17; n++) { player.Move(Vector2.up, dt); belt.PoseTool(); }
+                player.model.rotation = Quaternion.identity;
+                Render(player, kind + "-1-walk");
+                player.TeleportTo(spot); player.model.rotation = Quaternion.identity; Physics.SyncTransforms();
+                for (int n = 0; n < 30; n++) { player.Move(Vector2.zero, dt); belt.PoseTool(); }
+                player.PlayToolAction(kind);
+                int frames = Mathf.CeilToInt(VillageWalkAnimation.ToolTime / dt) + 2, shot = 2;
+                var marks = new[]{ .12f, .24f, .36f, .46f, VillageWalkAnimation.StrikeAt, .66f, .82f };
+                int nextMark = 0;
+                for (int n = 1; n <= frames; n++)
+                {
+                    player.Move(Vector2.zero, dt); belt.PoseTool();
+                    string hit = Pierce(belt.tool, solids);
+                    if (hit != null) report.AppendLine(kind + " frame " + n + " (" + (n * dt / VillageWalkAnimation.ToolTime).ToString("0.00") + "): " + hit);
+                    if (nextMark < marks.Length && n * dt / VillageWalkAnimation.ToolTime >= marks[nextMark])
+                        Render(player, kind + "-" + shot++ + "-at-" + marks[nextMark++].ToString("0.00"));
+                }
+                yield return null;
+            }
+            report.AppendLine("done");
+            File.WriteAllText(Folder + "/pose-report.txt", report.ToString());
+            EditorApplication.isPlaying = false;
+        }
+        // Front three-quarter, right side, and the view from the game camera's direction, close up.
+        static void Render(VillagePlayer player, string name)
+        {
+            Vector3 focus = player.transform.position + Vector3.up * 1f;
+            Transform model = player.model;
+            var views = new[]
+            {
+                model.TransformDirection(new Vector3(1.4f, .55f, 2.4f)),
+                model.TransformDirection(new Vector3(3f, .35f, .15f)),
+                new Vector3(15.4f, 28.3f, -23.8f).normalized * 3.3f,
+            };
+            for (int i = 0; i < views.Length; i++) Shoot(focus, views[i], Folder + "/" + name + "-" + "abc"[i] + ".png");
+        }
+        static void Shoot(Vector3 focus, Vector3 offset, string path)
+        {
+            var go = new GameObject("Pose camera") { hideFlags = HideFlags.HideAndDontSave };
+            var camera = go.AddComponent<Camera>();
+            camera.fieldOfView = 34f; camera.nearClipPlane = .05f; camera.farClipPlane = 80f;
+            camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = new Color(.83f, .8f, .7f);
+            var data = go.AddComponent<UniversalAdditionalCameraData>(); data.renderPostProcessing = false;
+            go.transform.SetPositionAndRotation(focus + offset, Quaternion.LookRotation(-offset));
+            var target = new RenderTexture(560, 560, 24, RenderTextureFormat.ARGB32);
+            var request = new RenderPipeline.StandardRequest { destination = target };
+            if (RenderPipeline.SupportsRenderRequest(camera, request)) RenderPipeline.SubmitRenderRequest(camera, request);
+            else { camera.targetTexture = target; camera.Render(); camera.targetTexture = null; }
+            var previous = RenderTexture.active; RenderTexture.active = target;
+            var image = new Texture2D(560, 560, TextureFormat.RGB24, false);
+            image.ReadPixels(new Rect(0, 0, 560, 560), 0, 0); image.Apply();
+            RenderTexture.active = previous;
+            File.WriteAllBytes(path, image.EncodeToPNG());
+            Object.DestroyImmediate(image); target.Release(); Object.DestroyImmediate(target); Object.DestroyImmediate(go);
+        }
+        // Same probe as the play check: which piece of the tool is inside one of the wanderer's own boxes.
+        static string Pierce(Transform tool, List<Transform> solids)
+        {
+            foreach (Transform piece in tool.GetComponentsInChildren<Transform>())
+            {
+                if (piece == tool) continue;
+                for (int x = 0; x < 3; x++) for (int y = 0; y < 9; y++) for (int z = 0; z < 3; z++)
+                {
+                    Vector3 point = piece.TransformPoint(new Vector3(x * .5f - .5f, y * .125f - .5f, z * .5f - .5f));
+                    foreach (Transform solid in solids)
+                    {
+                        Vector3 local = solid.InverseTransformPoint(point);
+                        if (Mathf.Abs(local.x) < .5f && Mathf.Abs(local.y) < .5f && Mathf.Abs(local.z) < .5f)
+                            return piece.name + " through the " + solid.name.ToLowerInvariant() + " " + solid.localPosition.x.ToString("+0.00;-0.00");
+                    }
+                }
+            }
+            return null;
+        }
+    }
+}

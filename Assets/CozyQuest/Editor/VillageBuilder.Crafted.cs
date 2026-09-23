@@ -40,7 +40,7 @@ namespace CozyQuest.Editor
             // A leather wrap where the fist closes, bound in six turns.
             for (int band = 0; band < 6; band++)
             {
-                float low = -.23f + band * .037f;
+                float low = -.375f + band * .037f;
                 s.Lathe(new[]{ new Vector2(.0262f, low), new Vector2(.0295f, low + .004f), new Vector2(.0298f, low + .03f), new Vector2(.0262f, low + .034f) }, 10,
                     (t, a) => band % 2 == 0 ? leather : stitch);
             }

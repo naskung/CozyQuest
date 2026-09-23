@@ -18,6 +18,12 @@ namespace CozyQuest
     {
         const int Variations = 5;
         public ToolSoundSettings settings = new ToolSoundSettings();
+        [Header("Recorded sounds (Kenney, CC0). Left empty, the generated ones play instead.")]
+        [Tooltip("The crisp bite of an axe blade into wood.")] public AudioClip[] woodBite = System.Array.Empty<AudioClip>();
+        [Tooltip("The heavy body of a hit on a trunk.")] public AudioClip[] woodBody = System.Array.Empty<AudioClip>();
+        [Tooltip("A hoe thudding into soil.")] public AudioClip[] soilBody = System.Array.Empty<AudioClip>();
+        [Tooltip("Loose grit and leaves.")] public AudioClip[] grit = System.Array.Empty<AudioClip>();
+        [Tooltip("A trunk groaning as it goes over.")] public AudioClip[] creaks = System.Array.Empty<AudioClip>();
         public int SwingCount { get; private set; }
         public int ImpactCount { get; private set; }
         public ToolKind LastSwing { get; private set; }
@@ -26,6 +32,7 @@ namespace CozyQuest
         AudioSource swingSource;
         AudioSource impactSource;
         AudioSource fallSource;
+        AudioSource layerSource;
         AudioClip creak, crash;
         readonly AudioClip[] hoeSwings = new AudioClip[Variations];
         readonly AudioClip[] axeSwings = new AudioClip[Variations];
@@ -44,6 +51,7 @@ namespace CozyQuest
             swingSource = Source("Tool swing", root);
             impactSource = Source("Tool impact", root);
             fallSource = Source("Tree fall", root);
+            layerSource = Source("Tool impact layer", root);
             creak = GenerateCreak(); crash = GenerateCrash();
             for (int i = 0; i < Variations; i++)
             {
@@ -72,25 +80,57 @@ namespace CozyQuest
             if (kind != ToolKind.Hoe && kind != ToolKind.Axe) return;
             ImpactCount++;
             LastImpact = kind;
+            float volume = Mathf.Clamp01(settings.masterVolume) * Mathf.Clamp01(settings.impactVolume) * RandomRange(.94f, 1f);
+            // Recorded: an axe is a sharp bite over a deep wooden knock; a hoe a dull thud with a spray of grit.
+            AudioClip[] body = kind == ToolKind.Axe ? woodBody : soilBody, layer = kind == ToolKind.Axe ? woodBite : grit;
+            if (body.Length > 0)
+            {
+                impactSource.pitch = RandomRange(.93f, 1.05f);
+                impactSource.PlayOneShot(Pick(body, ref kind == ToolKind.Axe ? ref previousAxeImpact : ref previousHoeImpact), volume);
+                if (layer.Length > 0)
+                {
+                    layerSource.pitch = RandomRange(.9f, 1.08f);
+                    layerSource.PlayOneShot(layer[variation.Next(layer.Length)], volume * (kind == ToolKind.Axe ? .75f : .45f));
+                }
+                return;
+            }
             impactSource.pitch = 1f + RandomRange(-.018f, .018f);
             AudioClip clip = kind == ToolKind.Axe
                 ? axeImpacts[NextClip(ref previousAxeImpact)]
                 : hoeImpacts[NextClip(ref previousHoeImpact)];
-            impactSource.PlayOneShot(clip,
-                Mathf.Clamp01(settings.masterVolume) * Mathf.Clamp01(settings.impactVolume) * RandomRange(.94f, 1f));
+            impactSource.PlayOneShot(clip, volume);
+        }
+        AudioClip Pick(AudioClip[] clips, ref int previous)
+        {
+            int index = clips.Length == 1 ? 0 : previous < 0 ? variation.Next(clips.Length) : (previous + variation.Next(1, clips.Length)) % clips.Length;
+            previous = index;
+            return clips[index];
         }
 
         // A felled tree: the trunk groans as it goes over, then the crown lands in a heavy, leafy crash.
         // Neither is a tool impact, so neither touches the swing and impact counters.
         public void PlayTreeCreak()
         {
+            float volume = Mathf.Clamp01(settings.masterVolume) * Mathf.Clamp01(settings.impactVolume);
+            // A big trunk groans lower than a floorboard, so the recorded creak is pitched down.
+            if (creaks.Length > 0) { fallSource.pitch = RandomRange(.62f, .72f); fallSource.PlayOneShot(creaks[variation.Next(creaks.Length)], volume * .9f); return; }
             fallSource.pitch = 1f + RandomRange(-.04f, .04f);
-            fallSource.PlayOneShot(creak, Mathf.Clamp01(settings.masterVolume) * Mathf.Clamp01(settings.impactVolume) * .8f);
+            fallSource.PlayOneShot(creak, volume * .8f);
         }
         public void PlayTreeFall()
         {
+            float volume = Mathf.Clamp01(settings.masterVolume) * Mathf.Clamp01(settings.impactVolume);
+            // Recorded: a slow, heavy wooden knock and a soft thump under a rush of leaves.
+            if (woodBody.Length > 0 && soilBody.Length > 0)
+            {
+                fallSource.pitch = RandomRange(.58f, .66f);
+                fallSource.PlayOneShot(woodBody[variation.Next(woodBody.Length)], volume);
+                fallSource.PlayOneShot(soilBody[variation.Next(soilBody.Length)], volume * .9f);
+                if (grit.Length > 0) { layerSource.pitch = RandomRange(.7f, .8f); layerSource.PlayOneShot(grit[variation.Next(grit.Length)], volume * .7f); }
+                return;
+            }
             fallSource.pitch = 1f + RandomRange(-.03f, .03f);
-            fallSource.PlayOneShot(crash, Mathf.Clamp01(settings.masterVolume) * Mathf.Clamp01(settings.impactVolume));
+            fallSource.PlayOneShot(crash, volume);
         }
 
         static AudioSource Source(string name, Transform parent)
