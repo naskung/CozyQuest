@@ -174,7 +174,7 @@ namespace CozyQuest
                 int slot = i;
                 string key = i == 9 ? "0" : (i + 1).ToString();
                 select[i] = new InputAction("Select tool slot " + (i + 1), InputActionType.Button, "<Keyboard>/" + key);
-                select[i].performed += _ => SelectSlot(slot);
+                select[i].performed += _ => { if (slot != SelectedSlot && SelectSlot(slot)) VillageSounds.Play(Selected == ToolKind.Seeds ? Sfx.BagRustle : Sfx.Equip, .8f); };
             }
         }
         void OnEnable() { use.Enable(); foreach (var action in select) action.Enable(); }

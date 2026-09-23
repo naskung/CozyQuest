@@ -16,13 +16,20 @@ namespace CozyQuest
         float shutYaw;
         public string Prompt => IsOpen ? shutPrompt : openPrompt;
         public bool CanInteract(VillagePlayer player) => player;
-        public void Interact(VillagePlayer player) => IsOpen = !IsOpen;
+        // The latch and creak as it opens; the thud only when the leaf actually meets the frame.
+        public void Interact(VillagePlayer player)
+        {
+            IsOpen = !IsOpen;
+            if (IsOpen) VillageSounds.Play(Sfx.DoorOpen);
+        }
         void Awake() { if (leaf) shutYaw = leaf.localEulerAngles.y; }
         void Update()
         {
             float target = IsOpen ? 1f : 0f;
             if (!leaf || Mathf.Approximately(swing, target)) return;
+            float before = swing;
             swing = Mathf.MoveTowards(swing, target, Time.deltaTime / Mathf.Max(swingTime, .01f));
+            if (before > 0f && swing <= 0f) VillageSounds.Play(Sfx.DoorClose);
             leaf.localRotation = Quaternion.Euler(0f, shutYaw + openAngle * Mathf.SmoothStep(0f, 1f, swing), 0f);
         }
     }

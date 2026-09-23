@@ -52,12 +52,15 @@ namespace CozyQuest
             if (!Ripe) return;
             PlayerBag bag = player ? player.Bag : null;
             if (!bag || bag.Space < harvest || bag.Add(cropName, harvest) == 0) return;
+            // Roots pulled from the soil, their leaves shaking, then into the satchel.
+            VillageSounds.Play(Sfx.Harvest); VillageSounds.Play(Sfx.Leaves, .45f, 1.1f); VillageSounds.PlayLater(Sfx.BagRustle, .25f, .5f);
             sown = false; growth = 0f; Show();
             if (needsSeeds) player.GetComponent<PlayerToolbelt>()?.Give(ToolKind.Seeds, 1);
         }
         public bool Sow()
         {
             if (sown) return false;
+            VillageSounds.Play(Sfx.Sow);
             sown = true; growth = 0f; Show(); return true;
         }
         // Used by the village builder to bake a bed's starting state into the scene.

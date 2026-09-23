@@ -81,7 +81,7 @@ namespace CozyQuest
                 Burst(46, 2.6f);
             }
             if (!landed || after < lieTime) return;
-            if (!clearing) { clearing = true; Burst(18, 1.2f); }
+            if (!clearing) { clearing = true; Burst(18, 1.2f); if (sound) sound.PlayLogs(); }
             // The fallen tree gathers itself in towards its own middle and is gone, leaving the stump.
             float gone = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((after - lieTime) / .8f));
             crown.localScale = crownScale * (1f - gone);

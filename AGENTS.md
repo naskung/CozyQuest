@@ -50,7 +50,8 @@ cut it back below the camera distance or shadows vanish around the player.
 
 The open editor watches `Library/` for request files: `CozyQuestLook.request` re-applies the golden hour art,
 `CozyQuestShots.request` renders review views to `Library/CozyQuestShots/*.png` (look at them), and
-`CozyQuestCheck.request` runs the play validation. **The editor only ticks while it has focus**, so a queued
+`CozyQuestCheck.request` runs the play validation, and `CozyQuestPose.request` renders the wanderer's tool poses
+to `Library/CozyQuestPoses/` with a clipping report. **The editor only ticks while it has focus**, so a queued
 request waits until Unity is the front window. Do not keep pulling focus if Manas is using the machine.
 
 ## Before you say a change works

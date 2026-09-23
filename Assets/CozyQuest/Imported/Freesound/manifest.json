@@ -1,0 +1,196 @@
+{
+ "sets": [
+  {
+   "name": "Step grass",
+   "files": [
+    "Step grass 01.ogg",
+    "Step grass 02.ogg",
+    "Step grass 03.ogg",
+    "Step grass 04.ogg",
+    "Step grass 05.ogg",
+    "Step grass 06.ogg"
+   ]
+  },
+  {
+   "name": "Step stone",
+   "files": [
+    "Step stone 01.ogg",
+    "Step stone 02.ogg",
+    "Step stone 03.ogg",
+    "Step stone 04.ogg",
+    "Step stone 05.ogg",
+    "Step stone 06.ogg",
+    "Step stone 07.ogg",
+    "Step stone 08.ogg",
+    "Step stone 09.ogg",
+    "Step stone 10.ogg"
+   ]
+  },
+  {
+   "name": "Step masonry",
+   "files": [
+    "Step masonry 01.ogg",
+    "Step masonry 02.ogg",
+    "Step masonry 03.ogg",
+    "Step masonry 04.ogg",
+    "Step masonry 05.ogg",
+    "Step masonry 06.ogg",
+    "Step masonry 07.ogg"
+   ]
+  },
+  {
+   "name": "Step wood",
+   "files": [
+    "Step wood 01.ogg",
+    "Step wood 02.ogg",
+    "Step wood 03.ogg",
+    "Step wood 04.ogg",
+    "Step wood 05.ogg",
+    "Step wood 06.ogg",
+    "Step wood 07.ogg",
+    "Step wood 08.ogg"
+   ]
+  },
+  {
+   "name": "Step soil",
+   "files": [
+    "Step soil 01.ogg",
+    "Step soil 02.ogg",
+    "Step soil 03.ogg",
+    "Step soil 04.ogg",
+    "Step soil 05.ogg"
+   ]
+  },
+  {
+   "name": "Step gravel",
+   "files": [
+    "Step gravel 01.ogg",
+    "Step gravel 02.ogg",
+    "Step gravel 03.ogg"
+   ]
+  },
+  {
+   "name": "Axe hit",
+   "files": [
+    "Axe hit 01.ogg",
+    "Axe hit 02.ogg",
+    "Axe hit 03.ogg",
+    "Axe hit 04.ogg",
+    "Axe hit 05.ogg",
+    "Axe hit 06.ogg",
+    "Axe hit 07.ogg",
+    "Axe hit 08.ogg",
+    "Axe hit 09.ogg",
+    "Axe hit 10.ogg"
+   ]
+  },
+  {
+   "name": "Soil hit",
+   "files": [
+    "Soil hit 01.ogg",
+    "Soil hit 02.ogg",
+    "Soil hit 03.ogg",
+    "Soil hit 04.ogg",
+    "Soil hit 05.ogg",
+    "Soil hit 06.ogg"
+   ]
+  },
+  {
+   "name": "Tree fall",
+   "files": [
+    "Tree fall 01.ogg",
+    "Tree fall 02.ogg",
+    "Tree fall 03.ogg"
+   ]
+  },
+  {
+   "name": "Trunk creak",
+   "files": [
+    "Trunk creak 01.ogg",
+    "Trunk creak 02.ogg"
+   ]
+  },
+  {
+   "name": "Swing",
+   "files": [
+    "Swing 01.ogg",
+    "Swing 02.ogg"
+   ]
+  },
+  {
+   "name": "Harvest",
+   "files": [
+    "Harvest 01.ogg"
+   ]
+  },
+  {
+   "name": "Leaves",
+   "files": [
+    "Leaves 01.ogg"
+   ]
+  },
+  {
+   "name": "Sow",
+   "files": [
+    "Sow 01.ogg",
+    "Sow 02.ogg",
+    "Sow 03.ogg",
+    "Sow 04.ogg",
+    "Sow 05.ogg",
+    "Sow 06.ogg"
+   ]
+  },
+  {
+   "name": "Logs",
+   "files": [
+    "Logs 01.ogg",
+    "Logs 02.ogg",
+    "Logs 03.ogg"
+   ]
+  },
+  {
+   "name": "Bag open",
+   "files": [
+    "Bag open 01.ogg"
+   ]
+  },
+  {
+   "name": "Bag rustle",
+   "files": [
+    "Bag rustle 01.ogg",
+    "Bag rustle 02.ogg",
+    "Bag rustle 03.ogg"
+   ]
+  },
+  {
+   "name": "Door open",
+   "files": [
+    "Door open 01.ogg"
+   ]
+  },
+  {
+   "name": "Door close",
+   "files": [
+    "Door close 01.ogg"
+   ]
+  },
+  {
+   "name": "Land",
+   "files": [
+    "Land 01.ogg"
+   ]
+  },
+  {
+   "name": "Ambience meadow",
+   "files": [
+    "Ambience meadow 01.ogg"
+   ]
+  },
+  {
+   "name": "Ambience breeze",
+   "files": [
+    "Ambience breeze 01.ogg"
+   ]
+  }
+ ]
+}

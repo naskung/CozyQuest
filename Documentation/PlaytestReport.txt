@@ -169,3 +169,15 @@ Item icons and falling trees (2026-09-24, Claude Code): RESULT: PASS, 172 checks
   PASS: All meadow crops ripe remain within budget (780 renderers, 366 casters).
   MANUAL: Checked the eight icons on a slot-coloured background and the Play-mode captures
           Documentation/ArtReview/Tree-falling.png and Tree-felled.png.
+
+==============================================================================
+Two-handed tool actions and recorded sounds (2026-09-24, Claude Code): RESULT: PASS, 172 checks.
+
+  PASS: Legs alternate with opposite arm swings over 20 degrees (new elbowed arms).
+  PASS: The handle stays closed in the swinging hand (arm 57°, drift 0.000 m).
+  PASS: The held tool never passes through the wanderer, walking or swinging (clear).
+  PASS: Hoe strike produces a soil impact sound; axe strikes produce three whooshes and three wood impacts
+        (now recorded Kenney CC0 clips, timed to the strike frame).
+  PASS: All meadow crops ripe remain within budget (782 renderers, 368 casters).
+  MANUAL: Library/CozyQuestPoses renders of carry, walk and every key of both swings from three sides;
+          no clipping frame. Play-mode captures in Documentation/ArtReview.

@@ -14520,6 +14520,7 @@ Transform:
   - {fileID: 1929240554}
   - {fileID: 577778073}
   - {fileID: 79520117}
+  - {fileID: 507099844}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &186795920
@@ -34406,6 +34407,368 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 506696339}
   m_Mesh: {fileID: 4300000, guid: 46292f6e52c784d7eb345722056f736a, type: 2}
+--- !u!1 &507099843
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 507099844}
+  - component: {fileID: 507099845}
+  m_Layer: 0
+  m_Name: Ground surfaces
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &507099844
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 507099843}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 185077639}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &507099845
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 507099843}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88cf315e159ee4babbe81ad00446db85, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.VillageGround
+  patches:
+  - surface: 1
+    centre: {x: -0.515, y: 0.08, z: -18}
+    half: {x: 0.515, y: 0.585}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.515, y: 0.08, z: -17.87}
+    half: {x: 0.58022267, y: 0.6403865}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.34560722, y: 0.08, z: -16.75}
+    half: {x: 0.5666627, y: 0.62907916}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.68439275, y: 0.08, z: -16.62}
+    half: {x: 0.59077775, y: 0.6490993}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.23538825, y: 0.08, z: -15.5}
+    half: {x: 0.5908657, y: 0.64917153}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.7946117, y: 0.08, z: -15.37}
+    half: {x: 0.5661623, y: 0.6286595}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.22284567, y: 0.08, z: -14.25}
+    half: {x: 0.5798743, y: 0.64009756}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.8071543, y: 0.08, z: -14.12}
+    half: {x: 0.5157295, y: 0.5856321}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.31236103, y: 0.08, z: -13}
+    half: {x: 0.5369221, y: 0.6038808}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.71763897, y: 0.08, z: -12.87}
+    half: {x: 0.56715876, y: 0.6294949}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.472664, y: 0.08, z: -11.75}
+    half: {x: 0.5492555, y: 0.61439264}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.557336, y: 0.08, z: -11.62}
+    half: {x: 0.59094816, y: 0.6492393}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.64775616, y: 0.08, z: -10.5}
+    half: {x: 0.5856147, y: 0.6448476}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.3822438, y: 0.08, z: -10.37}
+    half: {x: 0.57952076, y: 0.63980424}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.7764728, y: 0.08, z: -9.25}
+    half: {x: 0.58826244, y: 0.6470304}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.2535272, y: 0.08, z: -9.12}
+    half: {x: 0.5362447, y: 0.6033011}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.8138494, y: 0.08, z: -8}
+    half: {x: 0.5564365, y: 0.6204733}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.21615058, y: 0.08, z: -7.87}
+    half: {x: 0.5498735, y: 0.6149171}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.74682933, y: 0.08, z: -6.75}
+    half: {x: 0.5286425, y: 0.59677833}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.28317064, y: 0.08, z: -6.62}
+    half: {x: 0.58586466, y: 0.6450539}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.5988246, y: 0.08, z: -5.5}
+    half: {x: 0.5753055, y: 0.6363005}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.43117535, y: 0.08, z: -5.37}
+    half: {x: 0.58807117, y: 0.64687294}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.42153746, y: 0.08, z: -4.25}
+    half: {x: 0.5914926, y: 0.64968634}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.6084625, y: 0.08, z: -4.12}
+    half: {x: 0.555858, y: 0.6199846}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.27689958, y: 0.08, z: -3}
+    half: {x: 0.5723161, y: 0.6338083}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.7531004, y: 0.08, z: -2.87}
+    half: {x: 0.5293445, y: 0.5973819}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.21543697, y: 0.08, z: -1.75}
+    half: {x: 0.523677, y: 0.59250194}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.81456304, y: 0.08, z: -1.62}
+    half: {x: 0.5757134, y: 0.63664}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.2586204, y: 0.08, z: -0.5}
+    half: {x: 0.5603769, y: 0.62379694}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.7713796, y: 0.08, z: -0.37}
+    half: {x: 0.5914706, y: 0.6496683}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.39136443, y: 0.08, z: 0.75}
+    half: {x: 0.5894501, y: 0.64800787}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.6386355, y: 0.08, z: 0.88}
+    half: {x: 0.5718701, y: 0.633436}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.5672981, y: 0.08, z: 2}
+    half: {x: 0.5837172, y: 0.6432801}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.46270183, y: 0.08, z: 2.13}
+    half: {x: 0.52296096, y: 0.59188426}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.7249626, y: 0.08, z: 3.25}
+    half: {x: 0.54483706, y: 0.6106365}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.3050374, y: 0.08, z: 3.38}
+    half: {x: 0.5609238, y: 0.6242575}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.8092809, y: 0.08, z: 4.5}
+    half: {x: 0.54159, y: 0.60786915}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.2207191, y: 0.08, z: 4.63}
+    half: {x: 0.58959806, y: 0.64812964}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.7907985, y: 0.08, z: 5.75}
+    half: {x: 0.5822064, y: 0.6420302}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.23920149, y: 0.08, z: 5.88}
+    half: {x: 0.5834252, y: 0.6430387}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.67597187, y: 0.08, z: 7}
+    half: {x: 0.59013516, y: 0.6485712}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.3540281, y: 0.08, z: 7.13}
+    half: {x: 0.54419315, y: 0.61008817}
+    yaw: 0
+  - surface: 1
+    centre: {x: -0.34499997, y: 0.08, z: 8.25}
+    half: {x: 0.56306875, y: 0.62606204}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.685, y: 0.08, z: 8.38}
+    half: {x: 0.54224575, y: 0.6084285}
+    yaw: 0
+  - surface: 1
+    centre: {x: 0.505, y: 0.08, z: 9.5}
+    half: {x: 0.52008474, y: 0.5894006}
+    yaw: 0
+  - surface: 1
+    centre: {x: 1.535, y: 0.08, z: 9.63}
+    half: {x: 0.5825192, y: 0.64228904}
+    yaw: 0
+  - surface: 1
+    centre: {x: 1.355, y: 0.08, z: 10.75}
+    half: {x: 0.5700412, y: 0.6319078}
+    yaw: 0
+  - surface: 1
+    centre: {x: 2.385, y: 0.08, z: 10.88}
+    half: {x: 0.590009, y: 0.6484675}
+    yaw: 0
+  - surface: 1
+    centre: {x: 2.205, y: 0.08, z: 12}
+    half: {x: 0.5913276, y: 0.64955086}
+    yaw: 0
+  - surface: 1
+    centre: {x: 3.2350001, y: 0.08, z: 12.13}
+    half: {x: 0.56253827, y: 0.6256161}
+    yaw: 0
+  - surface: 1
+    centre: {x: 3.0549998, y: 0.08, z: 13.25}
+    half: {x: 0.5772948, y: 0.63795555}
+    yaw: 0
+  - surface: 1
+    centre: {x: 4.085, y: 0.08, z: 13.38}
+    half: {x: 0.5208065, y: 0.5900242}
+    yaw: 0
+  - surface: 1
+    centre: {x: 3.9050002, y: 0.08, z: 14.5}
+    half: {x: 0.5321299, y: 0.5997743}
+    yaw: 0
+  - surface: 1
+    centre: {x: 4.935, y: 0.08, z: 14.63}
+    half: {x: 0.57050574, y: 0.63229614}
+    yaw: 0
+  - surface: 1
+    centre: {x: 4.755, y: 0.08, z: 15.75}
+    half: {x: 0.55350876, y: 0.6179978}
+    yaw: 0
+  - surface: 1
+    centre: {x: 5.785, y: 0.08, z: 15.88}
+    half: {x: 0.5913716, y: 0.64958704}
+    yaw: 0
+  - surface: 1
+    centre: {x: -1.5, y: 0.1, z: 1}
+    half: {x: 0.485, y: 0.635}
+    yaw: 0
+  - surface: 1
+    centre: {x: -2.5, y: 0.1, z: 1}
+    half: {x: 0.485, y: 0.635}
+    yaw: 0
+  - surface: 1
+    centre: {x: -3.5, y: 0.1, z: 1}
+    half: {x: 0.485, y: 0.635}
+    yaw: 0
+  - surface: 1
+    centre: {x: -4.5, y: 0.1, z: 1}
+    half: {x: 0.485, y: 0.635}
+    yaw: 0
+  - surface: 1
+    centre: {x: -5.5, y: 0.1, z: 1}
+    half: {x: 0.485, y: 0.635}
+    yaw: 0
+  - surface: 1
+    centre: {x: -6.5, y: 0.1, z: 1}
+    half: {x: 0.485, y: 0.635}
+    yaw: 0
+  - surface: 1
+    centre: {x: -7.5, y: 0.1, z: 1}
+    half: {x: 0.485, y: 0.635}
+    yaw: 0
+  - surface: 1
+    centre: {x: -1.5, y: 0.1, z: -6}
+    half: {x: 0.485, y: 0.61}
+    yaw: 0
+  - surface: 1
+    centre: {x: -2.5, y: 0.1, z: -6}
+    half: {x: 0.485, y: 0.61}
+    yaw: 0
+  - surface: 1
+    centre: {x: -3.5, y: 0.1, z: -6}
+    half: {x: 0.485, y: 0.61}
+    yaw: 0
+  - surface: 1
+    centre: {x: -4.5, y: 0.1, z: -6}
+    half: {x: 0.485, y: 0.61}
+    yaw: 0
+  - surface: 4
+    centre: {x: -10, y: 0.24, z: -3.5}
+    half: {x: 1.08, y: 1.46}
+    yaw: 0
+  - surface: 4
+    centre: {x: -7.65, y: 0.24, z: -3.5}
+    half: {x: 1.08, y: 1.46}
+    yaw: 0
+  - surface: 4
+    centre: {x: -5.3, y: 0.24, z: -3.5}
+    half: {x: 1.08, y: 1.46}
+    yaw: 0
+  - surface: 4
+    centre: {x: -10, y: 0.24, z: -7.2}
+    half: {x: 1.08, y: 1.46}
+    yaw: 0
+  - surface: 4
+    centre: {x: -7.65, y: 0.24, z: -7.2}
+    half: {x: 1.08, y: 1.46}
+    yaw: 0
+  - surface: 4
+    centre: {x: -5.3, y: 0.24, z: -7.2}
+    half: {x: 1.08, y: 1.46}
+    yaw: 0
+  - surface: 4
+    centre: {x: -7.5, y: 0, z: -14.5}
+    half: {x: 3.2, y: 2.1}
+    yaw: 0
+  - surface: 2
+    centre: {x: 3.45, y: 0.3, z: 2.8}
+    half: {x: 0.9, y: 0.9}
+    yaw: 0
+  - surface: 2
+    centre: {x: -8, y: 0.5, z: 5}
+    half: {x: 3.27, y: 2.67}
+    yaw: 0
+  - surface: 2
+    centre: {x: -8, y: 0.26, z: 2}
+    half: {x: 1.02, y: 0.52}
+    yaw: 0
+  - surface: 3
+    centre: {x: -8, y: 0.55999994, z: 5}
+    half: {x: 2.77, y: 2.17}
+    yaw: 0
+  - surface: 5
+    centre: {x: 8, y: 0.14, z: 16.8}
+    half: {x: 1.9, y: 1.9}
+    yaw: 0
+  field: {fileID: 281940712}
 --- !u!1 &508604178
 GameObject:
   m_ObjectHideFlags: 0
@@ -98552,6 +98915,7 @@ GameObject:
   - component: {fileID: 1522909342}
   - component: {fileID: 1522909338}
   - component: {fileID: 1522909339}
+  - component: {fileID: 1522909345}
   m_Layer: 0
   m_Name: "Player 1 \u2022 Wanderer"
   m_TagString: Untagged
@@ -98627,30 +98991,6 @@ MonoBehaviour:
     masterVolume: 0.9
     swingVolume: 0.24
     impactVolume: 0.52
-  woodBite:
-  - {fileID: 8300000, guid: ee075bfb78d0b4e51a97dd27ad81d8aa, type: 3}
-  woodBody:
-  - {fileID: 8300000, guid: 637397ff89a27445881cbab004a83b14, type: 3}
-  - {fileID: 8300000, guid: 4223390c8820d467cb8aa3013a585209, type: 3}
-  - {fileID: 8300000, guid: 938b792e0373a45cfb5d26af9d9aac1f, type: 3}
-  - {fileID: 8300000, guid: 7296c5251c9a94442aa0c25366bb736d, type: 3}
-  - {fileID: 8300000, guid: 2228849f073904eb6a66e6559070bacc, type: 3}
-  soilBody:
-  - {fileID: 8300000, guid: e873f8df1fa7d42afbad7ad5dc044cef, type: 3}
-  - {fileID: 8300000, guid: d97ac1e1792a54bbb995402c9f175e9a, type: 3}
-  - {fileID: 8300000, guid: a0bf5adf9a0264f54bf9455b8548114c, type: 3}
-  - {fileID: 8300000, guid: addc4738d0b1c4f6fa6fed98ed9065e0, type: 3}
-  - {fileID: 8300000, guid: 3e990fbc07605445e8d72f0446bafdba, type: 3}
-  grit:
-  - {fileID: 8300000, guid: 1d2d665cba8d54403a828860603c4202, type: 3}
-  - {fileID: 8300000, guid: ca50f92854825475f859b0bf45e0132d, type: 3}
-  - {fileID: 8300000, guid: 782b64e0ef7584e17907e53e6840f121, type: 3}
-  - {fileID: 8300000, guid: 24e725199e04f4a82b01c6bfcc41946a, type: 3}
-  - {fileID: 8300000, guid: ad537b2d04c204f6c8ae0f3f110807a3, type: 3}
-  creaks:
-  - {fileID: 8300000, guid: c69d65cac612d40a09ef407d229de1ff, type: 3}
-  - {fileID: 8300000, guid: 9ff4f91826348458a8a78d958e8cef8e, type: 3}
-  - {fileID: 8300000, guid: 47049e96859aa49edb2bc41b8c4ef377, type: 3}
 --- !u!114 &1522909340
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -98749,6 +99089,21 @@ Transform:
   - {fileID: 1263520361}
   m_Father: {fileID: 185077639}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1522909345
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1522909337}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c79501cc3fd8e447b9e7994b06118932, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.VillageSounds
+  bank: {fileID: 11400000, guid: 981ae895054d24ebe88d039839b3925d, type: 2}
+  effectsVolume: 0.9
+  ambienceVolume: 1
 --- !u!1 &1525920055
 GameObject:
   m_ObjectHideFlags: 0
@@ -112772,10 +113127,10 @@ RectTransform:
   - {fileID: 1821779638}
   m_Father: {fileID: 659071401}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 1, y: 1}
-  m_AnchorMax: {x: 1, y: 1}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 196, y: 40}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 1, y: 1}
 --- !u!114 &1726764613
 MonoBehaviour:
@@ -118805,10 +119160,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1726764612}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 168, y: 18}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1821779639
 MonoBehaviour:

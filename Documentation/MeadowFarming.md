@@ -54,35 +54,45 @@ player home without clearing them. Save/load and a way to remove or relocate soi
   follow the arranged inventory position rather than a hard-coded tool name. Add future equipment
   kinds here, with their own world components rather than coupling equipment to the player motor.
   It poses the tool inside the hand grip only; it never places the tool in the world itself.
-- `VillageWalkAnimation`: owns the character rig, including `Right hand grip`, an empty node in the
-  right palm registered as an arm limb. Anything parented to it is held by the hand instead of
-  floating alongside the body, and it swings with that arm. `ToolGripPoint` is where the fist closes
-  on the handle, `ToolCarryTilt` how the tool rests there, and `ToolWristAt` the turn about the fist
-  during a swing: the arm leads the arc, the tool rotates about the hand that holds it. While a tool
-  is out, the toolbelt sets `VillagePlayer.Carrying`, that arm's walk swing eases off, and the hand
-  slides out from under the sleeve by `CarryOffset`. That offset is what keeps the shaft outside the
-  arm: the palm sits directly below the sleeve, so anything rising out of a closed fist at the rest
-  position passes straight through it. Rotations of the tool are about the arm's own axis, so once the
-  grip is outboard of the sleeve the whole swing stays outboard too. Check any change to the carry
-  pose, the swing gains or the tool's shape against the play check: it probes the handle and both
-  heads against the character's own boxes at every point of the arc, walking and swinging.
-- `VillageToolAudio`: creates twenty short runtime clips (five variants each for `hoe whoosh`, `axe
-  whoosh`, `hoe in soil`, and `axe on wood`) locally on the player. `PlayerToolbelt` starts the whoosh after a successful action
-  and schedules the impact for the contact point in the existing 0.55-second tool arc. It owns two
-  audio sources so the whoosh and impact can overlap. Adjust `ToolSoundSettings` on the player to
-  tune their master, swing, or impact gain; do not replace the clips with borrowed audio.
+- `VillageWalkAnimation`: owns the character rig. Each arm is an upper arm (`Sleeve`), `Forearm` and
+  `Hand` solved as a two-bone chain, so a hand can be sent to a point and the elbow bends back and out.
+  The legs stay on the body pivot; the torso, arms, head and `Right hand grip` hang from an upper-body
+  pivot that turns and bends at the hips.
+  - **Carrying:** the right hand holds the tool by the end of the handle (`ToolGripPoint`) at the side,
+    head forward and up, blade facing down and ahead; that arm's walk swing eases to a third. The hoe and
+    the axe are turned differently in the hand (`CarriedKind`), because a hoe blade and an axe head sit
+    on different axes of the tool.
+  - **Using:** `HoeKeys` and `AxeKeys` are short keyframe tables over `ToolTime` (0.6 s), each giving the
+    right hand's position, the handle and blade directions, the torso turn and bend, and whether the left
+    hand has joined the handle at `ToolLeftGripPoint`. The hoe goes up past the right shoulder, over the
+    top in front and down into the soil; the axe is wound back above the right shoulder and swung flat into
+    the trunk. Both hands meet near the middle of the chest, where both arms can reach, and the torso turn
+    carries the tool to the side. `StrikeAt` (56%) is the contact frame; `PlayerToolbelt` times the impact
+    sound to it.
+  - The grip node carries the tool's whole orientation, so `PlayerToolbelt.PoseTool()` only seats the tool
+    in the fist and shows the right head.
+  - `CozyQuest -> Review tool poses` (`Library/CozyQuestPose.request`) steps the real rig in Play mode and
+    renders the carry, a walk and each swing from three sides to `Library/CozyQuestPoses/`, with a report of
+    any frame that puts the tool through the body. Use it for any change to the keys or the tool's shape;
+    the play check probes the same thing at every point of the arc, walking and swinging.
+- `VillageToolAudio`: the swing whoosh is generated at runtime. Impacts are **real recordings** (Kenney,
+  CC0, in `Assets/CozyQuest/Imported/Kenney/`): an axe hit layers the crisp `chop` over a heavy wooden
+  knock, a hoe a dull soil thud with a spray of grit, each with a little pitch variation. A felled tree
+  plays a pitched-down trunk creak and a slow wooden crash under rustling leaves. The builder assigns the
+  clips; with none assigned, the old generated sounds play. `PlayerToolbelt` schedules the impact for the
+  strike frame (`ToolTime × StrikeAt`). Tune gain with `ToolSoundSettings` on the player.
 - `MeadowFarming`: baked meadow collider and protected footprints, footprint/reach validation,
   activation of reusable plot slots, local grass clearing. Mesh changes use private runtime copies;
   source art assets are never modified by gameplay.
 - `FarmPlot`: shared growth and harvest logic for both raised beds and meadow crops. `needsSeeds`
   prevents bare meadow soil being sown for free through E. Harvest returns seeds only for meadow plots.
-- `ChoppableTree`: three hits, trunk impact feedback, crown removal and a small retained collider.
-  No falling rigidbodies; full bags reject the final hit before changing the tree.
+- `ChoppableTree`: three hits and trunk impact feedback; the last one topples the crown and felled trunk
+  away from the woodcutter, lands it with leaves and a crash, then clears it and keeps a small stump
+  collider. No rigidbodies; full bags reject the final hit before changing the tree.
 - `InventoryWindow`: the `Tab` / `I` panel, standard Unity UI buttons, movement lock while open,
   drag-and-drop transfers between the upper backpack and ten-slot lower quick bar, stack moves, and selection of
-  the equipment that appears in the character's hand. It renders simple low-poly-style UI pictograms
-  for hoes, axes, seed pouches, turnips, logs and generic items; these are native Unity UI shapes, not
-  borrowed art assets.
+  the equipment that appears in the character's hand. Its icons are rendered from the same models the
+  character holds and harvests (`CozyQuest -> Bake item icons`).
 - `VillageBuilder`: bakes all art, plots, hand grip, held tool and marker into the scene and binds
   existing trees. `Install meadow tools` preserves the village layout and rebuilds a tool that was
   baked before the grip existed; `Build starter village` also includes equipment.

@@ -19,6 +19,29 @@
 - `Documentation/ART_DIRECTION.md` — approved visual target, implementation rules, and next art-pass priorities.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
 
+## Holding and swinging tools like a person, and recorded chop sounds — 2026-09-24
+
+Manas: hold the tools the way a person does; the axe carry and the chop both looked strange. Find real
+chopping sounds to replace the generated ones.
+
+- [x] **Arms with elbows.** `Sleeve` (upper arm), new `Forearm` and `Hand`, solved as a two-bone chain; arms
+      now reach mid-thigh. `VillageBuilder.BuildArms` makes them; `BuildTools` upgrades an older scene.
+- [x] **Carry:** held by the end of the handle at the side, head forward and up (no more hand pushed out
+      from the body with the tool leaning back).
+- [x] **Two-handed actions** (`HoeKeys` / `AxeKeys` in `VillageWalkAnimation`, 0.6 s, strike at 56%): both
+      hands on the handle, the torso turning and bending at the hips while the boots stay planted. Hoe: up
+      past the right shoulder, over the top, down into the soil. Axe: wound back above the right shoulder,
+      a flat, fast swing into the trunk, a small rebound.
+- [x] **Recorded sounds** (Kenney *Impact Sounds* + *RPG Audio*, CC0, 21 clips, licence files kept in
+      `Assets/CozyQuest/Imported/Kenney/`): chop + heavy wood knock for the axe, soil thud + grit for the hoe,
+      pitched-down creak and a slow wooden crash with leaves for a falling tree. Generated sounds remain as
+      the fallback.
+- [x] `CozyQuest -> Review tool poses` renders the rig in Play mode from three sides with a clipping report;
+      the final poses have no clipping frame. Full play run: **172 checks, RESULT: PASS** (arm swing 57°,
+      grip drift 0.000 m, tool clear of the body walking and swinging).
+- [ ] Manas to judge the feel in play; the keys are plain numbers in `VillageWalkAnimation` if the swing should
+      be bigger, slower or snappier.
+
 ## Icons from the real models, and trees that fall — 2026-09-24
 
 Manas: make the axe, hoe and other item pictures match what is held, and when a tree is chopped it should
@@ -470,6 +493,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-24 | Claude Code | Elbowed arms and two-handed hoe and axe actions with torso turn; natural one-hand carry; recorded Kenney CC0 chop/soil/creak/crash sounds; pose review tool; 172 Unity checks passed |
 | 2026-09-24 | Claude Code | Item icons rendered from the real hoe, axe, crop, seed and log models; felled trees topple, land with leaves and a crash, then clear to a stump; 172 Unity checks passed |
 | 2026-09-24 | Claude Code | Golden hour art pass: perspective diorama camera, golden light and grading, modelled crops with 3 growth stages, modelled hoe and axe, hedgerows, garden props, tulip bed, outer woodland, sunbeams, pollen; `Sculpt` kit, Storybook lit shader, art review shots, `SaveMesh` refill fix, double-jump check fix; 169 Unity checks passed |
 | 2026-09-24 | Codex (Astra) | In-place storybook art pass: natural meadow color, varied canopies, batched cottage and village detail, flower clusters and neutral daylight; final validation in progress |

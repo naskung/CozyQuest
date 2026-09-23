@@ -42,6 +42,7 @@ namespace CozyQuest.Editor
             else if (Requested("Library/CozyQuestArt.request")) RefreshStorybookArt();
             else if (Requested("Library/CozyQuestHud.request")) RebuildHud();
             else if (Requested("Library/CozyQuestLook.request")) ApplyGoldenHourArt();
+            else if (Requested("Library/CozyQuestAudio.request")) RebuildSounds();
         }
         static bool Requested(string path)
         {
@@ -94,6 +95,7 @@ namespace CozyQuest.Editor
             BuildInventory(Object.FindAnyObjectByType<VillageHud>(), player);
             ApplyStorybookArt();
             BuildGoldenHour(player);
+            BuildAudio(player);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
@@ -241,9 +243,7 @@ namespace CozyQuest.Editor
             if (!player) return;
             var belt = player.GetComponent<PlayerToolbelt>();
             if (!belt) belt = player.gameObject.AddComponent<PlayerToolbelt>();
-            var toolAudio = player.GetComponent<VillageToolAudio>();
-            if (!toolAudio) toolAudio = player.gameObject.AddComponent<VillageToolAudio>();
-            AssignRecordedSounds(toolAudio);
+            if (!player.GetComponent<VillageToolAudio>()) player.gameObject.AddComponent<VillageToolAudio>();
             var field = parent.GetComponentInChildren<MeadowFarming>();
             if (!field)
             {
@@ -329,25 +329,6 @@ namespace CozyQuest.Editor
             }
             var hud = Object.FindAnyObjectByType<VillageHud>();
             if (hud && !hud.tools) BuildHudLayout(hud, player);
-        }
-        // Real recordings for the chop, the soil and a falling tree (Kenney, CC0; see Imported/Kenney/README.md).
-        static void AssignRecordedSounds(VillageToolAudio audio)
-        {
-            AudioClip[] Clips(params string[] names)
-            {
-                var clips = new List<AudioClip>();
-                foreach (string name in names)
-                {
-                    var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + "/Imported/Kenney/Audio/" + name + ".ogg");
-                    if (clip) clips.Add(clip);
-                }
-                return clips.ToArray();
-            }
-            string[] Numbered(string stem) => new[]{ stem + "_000", stem + "_001", stem + "_002", stem + "_003", stem + "_004" };
-            audio.woodBite = Clips("chop"); audio.woodBody = Clips(Numbered("impactWood_heavy"));
-            audio.soilBody = Clips(Numbered("impactSoft_heavy")); audio.grit = Clips(Numbered("footstep_grass"));
-            audio.creaks = Clips("creak1", "creak2", "creak3");
-            EditorUtility.SetDirty(audio);
         }
         static Renderer BakeCluster(Transform node,string name,string material)
         {

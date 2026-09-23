@@ -38,6 +38,7 @@ namespace CozyQuest.Editor
             // Icons are rendered from the new models, so the HUD is rebuilt with them.
             if (hud && player) { BakeIcons(); BuildHudLayout(hud, player); BuildInventory(hud, player); }
             BuildGoldenHour(player);
+            BuildAudio(player);
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
             File.WriteAllText("Library/CozyQuestLook.result", "PASS: Golden hour art applied to SampleScene.\n");
             Debug.Log("CozyQuest: Golden hour art applied. Gameplay, plots, cottage and inventory are unchanged.");

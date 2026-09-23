@@ -85,6 +85,7 @@ namespace CozyQuest
 
         public void SetOpen(bool open)
         {
+            if (open != IsOpen) VillageSounds.Play(open ? Sfx.BagOpen : Sfx.BagRustle, open ? 1f : .8f);
             IsOpen = open;
             movingSlot = -1;
             ClearDrag();
@@ -157,6 +158,7 @@ namespace CozyQuest
             movingSection = dragSection;
             movingSlot = dragSlot;
             bool moved = FinishMove(section, slot);
+            if (moved) VillageSounds.Play(Sfx.BagRustle, .6f, 1.1f);
             movingSlot = -1;
             ClearDrag();
             Refresh();

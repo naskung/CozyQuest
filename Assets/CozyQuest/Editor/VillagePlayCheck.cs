@@ -36,7 +36,7 @@ namespace CozyQuest.Editor
             if(EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
             if(!File.Exists("Library/CozyQuestCheck.request")) return;
             // Let a pending rebuild bake into the scene first, or the checks run against the old one.
-            foreach(string pending in new[]{"Build","Cottage","Garden","Tools","Inventory","Art","Hud","Look"})
+            foreach(string pending in new[]{"Build","Cottage","Garden","Tools","Inventory","Art","Hud","Look","Audio"})
                 if(File.Exists("Library/CozyQuest"+pending+".request")) return;
             File.Delete("Library/CozyQuestCheck.request"); Run();
         }
@@ -198,23 +198,21 @@ namespace CozyQuest.Editor
                 Check(GameObject.Find("Golden hour") && GameObject.Find("Outer woodland near") && GameObject.Find("Sunbeams"),"Golden hour dressing, outer woodland and sunbeams are baked into the scene");
                 Check(Camera.main && !Camera.main.orthographic,"The village is seen through a perspective diorama camera");
             }
-            int footstepClips=0;
-            foreach(AudioClip clip in Resources.FindObjectsOfTypeAll<AudioClip>())
-            {
-                if(!clip.name.StartsWith("Cozy grass-earth ")) continue;
-                footstepClips++;
-                float[] pcm=new float[clip.samples*clip.channels];
-                Check(clip.GetData(pcm,0), clip.name+" contains generated audio");
-                float peak=0;
-                foreach(float sample in pcm)
-                {
-                    if(float.IsNaN(sample) || float.IsInfinity(sample)) throw new Exception("Invalid footstep sample");
-                    peak=Mathf.Max(peak,Mathf.Abs(sample));
-                }
-                if(peak<.1f || peak>.49f || Mathf.Abs(pcm[0])>.00001f || Mathf.Abs(pcm[pcm.Length-1])>.00001f)
-                    throw new Exception("Footstep has missing sound, insufficient headroom or clicking endpoints: "+clip.name);
-            }
-            Check(footstepClips==16, "Eight walk and eight run variations have quiet headroom and click-free endpoints");
+            // Every surface and every action has recorded takes, and the ground under the feet is recognised.
+            var bank=VillageSounds.Bank;
+            Check(bank,"The wanderer carries the village sound bank");
+            foreach(Surface surface in Enum.GetValues(typeof(Surface)))
+                Check(!bank.Step(surface).Empty,"Recorded footsteps on "+surface.ToString().ToLowerInvariant()+" ("+bank.Step(surface).clips.Length+" takes)");
+            foreach(Sfx sfx in Enum.GetValues(typeof(Sfx)))
+                if(bank.Get(sfx).Empty) throw new Exception("No recorded sound for "+sfx);
+            Check(true,"Every action has a recorded sound ("+Enum.GetValues(typeof(Sfx)).Length+" actions)");
+            Check(bank.meadow && bank.breeze,"Meadow and breeze ambience beds are loaded");
+            Transform laneStone=GameObject.Find("Stone lanes").GetComponentInChildren<Renderer>().transform;
+            Transform soilBed=Object.FindAnyObjectByType<FarmPlot>().transform;
+            Check(VillageGround.At(new Vector3(3,0,-16))==Surface.Grass && VillageGround.At(new Vector3(laneStone.position.x,0,laneStone.position.z))==Surface.Stone
+                && VillageGround.At(new Vector3(-8,.56f,5))==Surface.Wood && VillageGround.At(new Vector3(soilBed.position.x,0,soilBed.position.z))==Surface.Soil
+                && VillageGround.At(new Vector3(-8,.26f,2))==Surface.Masonry,
+                "Footsteps know the ground: meadow grass, lane stone, cottage floorboards, bed soil, the stone front step");
             Check(player.footstepSound.walkingVolume < player.footstepSound.runningVolume && player.footstepSound.masterVolume > 0,
                 "Exposed default volumes keep walking lighter than running");
             keyboard=Keyboard.current;
@@ -497,7 +495,7 @@ namespace CozyQuest.Editor
             JumpChecks();
             var belt = player.GetComponent<PlayerToolbelt>();
             Check(belt && belt.field && hud.tools,"Toolbelt, meadow field and HUD are baked into the scene");
-            Check(belt && belt.ToolAudio,"Tool actions have generated swing and impact audio");
+            Check(belt && belt.ToolAudio,"Tool actions have recorded swing and impact sounds");
             Check(belt.Count(ToolKind.Hoe)==1 && belt.Count(ToolKind.Axe)==1 && belt.Count(ToolKind.Seeds)==24,"Starter hoe, axe and 24 seeds are owned");
             foreach(var pair in new[]{(Key.Digit2,ToolKind.Axe),(Key.Digit3,ToolKind.Seeds),(Key.Digit1,ToolKind.Hoe)})
             {

@@ -32,7 +32,7 @@ namespace CozyQuest.Editor
             nextWatch = EditorApplication.timeSinceStartup + 1d;
             if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
             if (!File.Exists("Library/CozyQuestPose.request")) return;
-            foreach (string pending in new[]{ "Build", "Cottage", "Garden", "Tools", "Inventory", "Art", "Hud", "Look", "Check" })
+            foreach (string pending in new[]{ "Build", "Cottage", "Garden", "Tools", "Inventory", "Art", "Hud", "Look", "Audio", "Check" })
                 if (File.Exists("Library/CozyQuest" + pending + ".request")) return;
             File.Delete("Library/CozyQuestPose.request");
             Run();

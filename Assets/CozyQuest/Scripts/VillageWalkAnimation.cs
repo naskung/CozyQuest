@@ -161,7 +161,7 @@ namespace CozyQuest
                 renderer.receiveShadows = false;
                 dust[i] = new Puff { part = go.transform };
             }
-            footsteps = new VillageFootstepAudio(player, soundSettings);
+            footsteps = new VillageFootstepAudio(soundSettings);
         }
         Arm BuildArm(Transform upper, float side)
         {
@@ -184,7 +184,11 @@ namespace CozyQuest
             };
         }
 
-        public void Bump(float strength) { recoil = Mathf.Max(recoil, Mathf.Lerp(.35f, 1f, strength)); }
+        public void Bump(float strength)
+        {
+            recoil = Mathf.Max(recoil, Mathf.Lerp(.35f, 1f, strength));
+            VillageSounds.Play(Sfx.Bump, .35f + strength * .55f);
+        }
 
         // A deliberate, two-handed action: take the handle in both hands, wind up, strike, recover.
         public void UseTool(ToolKind kind)
@@ -317,7 +321,7 @@ namespace CozyQuest
                 Mathf.Lerp(a.twist, b.twist, u), Mathf.Lerp(a.lean, b.lean, u), Mathf.Lerp(a.crouch, b.crouch, u), Mathf.Lerp(a.hands, b.hands, u));
         }
 
-        void Step(float side)
+        void Step(float side, float weight = 1f)
         {
             FootstepCount++;
             onFootstep?.Invoke();
@@ -340,16 +344,21 @@ namespace CozyQuest
                 puff.part.localScale = Vector3.one * .06f * puff.scale;
                 puff.part.gameObject.SetActive(true);
             }
-            footsteps.Play(runBlend);
+            footsteps.Play(runBlend, VillageGround.At(point), weight);
         }
 
         /// <summary>Take-off cancels any landing squash still settling.</summary>
-        public void Jump() => landing = 0f;
+        public void Jump()
+        {
+            landing = 0f;
+            VillageSounds.Play(Sfx.Jump, .55f);
+        }
         /// <summary>Touchdown: a squash scaled by how hard the fall was, plus a footstep and dust.</summary>
         public void Land(float impact)
         {
             landing = Mathf.Max(landing, impact);
-            Step(1f);
+            Step(1f, 1.2f + impact);
+            VillageSounds.Play(Sfx.Land, .3f + impact * .7f);
         }
         public void Reset()
         {
@@ -364,12 +373,10 @@ namespace CozyQuest
             foreach (Limb leg in legs) { leg.part.localPosition = leg.restPosition; leg.part.localRotation = leg.restRotation; }
             Pose(0f, Sample(HoeKeys, 0f));
             foreach (Puff puff in dust) { puff.age = 1f; puff.part.gameObject.SetActive(false); }
-            footsteps.Stop();
         }
         public void Dispose()
         {
             if (dustMaterial) Object.Destroy(dustMaterial);
-            footsteps?.Dispose();
         }
     }
 }
