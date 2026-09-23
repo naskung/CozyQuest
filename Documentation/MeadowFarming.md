@@ -5,7 +5,11 @@ Implemented 2026-09-16 by Codex. Validation evidence is in `PlaytestReport.txt`.
 ## Play loop
 
 `1` Hoe → face the footprint → `F` till → `3` Seeds → `F` plant → wait 20 seconds → `E` harvest.
-`2` Axe → face a nearby tree → three separate `F` swings → two logs and a stump.
+`2` Axe → face a nearby tree → three separate `F` swings → the tree topples away from you, lies on the meadow a few seconds and clears → two logs and a stump.
+
+`ChoppableTree` hinges the crown and a baked `Felled trunk` (hidden until then) on the far lip of the cut, falls with a
+gravity-like ease and a small rebound, throws leaves in the crown's own colours into the shared `Felled tree leaves`
+particles, and plays `VillageToolAudio.PlayTreeCreak` / `PlayTreeFall`, which do not count as tool impacts.
 
 Each successful hoe or axe action has two layers of feedback: a brief, airy tool whoosh as it leaves
 the hand, then a material impact at the low point of the strike. Hoe impacts combine a heavy soil

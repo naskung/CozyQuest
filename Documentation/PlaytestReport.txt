@@ -157,3 +157,15 @@ Golden hour art pass (2026-09-24, Claude Code): RESULT: PASS, 169 checks, no fai
         Documentation/ArtReview: warm western light, autumn and green crowns, hedgerows, tulip bed,
         garden props, modelled crops in the beds and meadow plots, sunbeams, no visible map edge.
   NOTE: An earlier run the same session failed "W moves correctly" because Unity lost focus mid-run.
+
+==============================================================================
+Item icons and falling trees (2026-09-24, Claude Code): RESULT: PASS, 172 checks, no failures.
+
+  PASS: Every hotbar and satchel icon is rendered from the item's own model (256 of 256).
+  PASS: The third chop fells the tree: it starts to topple and two logs are collected.
+  PASS: The felled tree topples over onto the meadow, away from the woodcutter (80°).
+  PASS: After lying there a moment the fallen tree clears, leaving the stump.
+  PASS: Axe strikes produce three whooshes and three wood impact sounds (the creak and crash are not counted).
+  PASS: All meadow crops ripe remain within budget (780 renderers, 366 casters).
+  MANUAL: Checked the eight icons on a slot-coloured background and the Play-mode captures
+          Documentation/ArtReview/Tree-falling.png and Tree-felled.png.

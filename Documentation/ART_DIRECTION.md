@@ -113,6 +113,9 @@ This pass moved Willowmere from flat daylight toward the target image.
 
 `VillageBuilder.SaveMesh` refills an existing mesh through the Mesh API so an open editor redraws it; do not
 switch it back to `CopySerialized`, or regenerated art keeps showing its old version until Unity restarts.
+**Item icons** are rendered from the real models (`CozyQuest -> Bake item icons`, `Assets/CozyQuest/Textures/Icons`): the hoe
+and axe icons are the held tool piece for piece, the crops are the garden's own roots and leaves. Re-bake them
+whenever a tool or crop model changes; `Rebuild HUD` and `Apply golden hour art` do it automatically.
 `CozyQuest -> Apply golden hour art` re-applies all of this in place. `CozyQuest -> Capture art review
 shots` renders fixed views to `Library/CozyQuestShots/` without Play mode; look at them before calling
 a visual change done.

@@ -19,6 +19,25 @@
 - `Documentation/ART_DIRECTION.md` — approved visual target, implementation rules, and next art-pass priorities.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
 
+## Icons from the real models, and trees that fall — 2026-09-24
+
+Manas: make the axe, hoe and other item pictures match what is held, and when a tree is chopped it should
+fall down instead of just disappearing.
+
+- [x] **Icons rendered from the models** (`Editor/VillageBuilder.Icons.cs`, `CozyQuest -> Bake item icons`).
+      Hoe and axe are the held tool piece for piece; turnip, cabbage and beet are the garden's own crop
+      models; seeds are a burlap pouch with a sprout; wood is two cut logs; unknown items a sack. Each is
+      rendered 4× and box-filtered to a 256 px transparent sprite in `Assets/CozyQuest/Textures/Icons/`.
+      The hotbar, the satchel grid and the drag ghost all use them. The old rectangle icons are gone.
+      `InventoryWindow` now shows cabbage and beet with their own icons.
+- [x] **Felling:** the third chop tips the crown and a baked `Felled trunk` over on the far lip of the cut,
+      away from the woodcutter. It gathers speed (1.2 s), lands at 80° with a rebound and a burst of leaves in
+      that crown's colours, lies there 3 s, then gathers in and clears, leaving the same stump as before.
+      A generated trunk creak and a leafy crash play on their own source, so tool impact counts are unchanged.
+- [x] Play checks: every icon has its sprite (256 of 256); the third chop starts the fall and awards the logs;
+      the tree lands >60° away from the woodcutter; it clears and leaves the stump. **172 checks, RESULT: PASS.**
+      In-game captures: `Documentation/ArtReview/Tree-falling.png`, `Tree-felled.png`.
+
 ## Golden hour art pass — 2026-09-24
 
 Manas: make it look like the supplied *POLYGON Fantasy Village* image; licensed outside models or newly
@@ -451,6 +470,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-24 | Claude Code | Item icons rendered from the real hoe, axe, crop, seed and log models; felled trees topple, land with leaves and a crash, then clear to a stump; 172 Unity checks passed |
 | 2026-09-24 | Claude Code | Golden hour art pass: perspective diorama camera, golden light and grading, modelled crops with 3 growth stages, modelled hoe and axe, hedgerows, garden props, tulip bed, outer woodland, sunbeams, pollen; `Sculpt` kit, Storybook lit shader, art review shots, `SaveMesh` refill fix, double-jump check fix; 169 Unity checks passed |
 | 2026-09-24 | Codex (Astra) | In-place storybook art pass: natural meadow color, varied canopies, batched cottage and village detail, flower clusters and neutral daylight; final validation in progress |
 | 2026-09-23 | Codex | Added generated hoe/axe whooshes and separate soil/wood impact sounds, synchronized to the tool strike; 155 Unity checks passed |
