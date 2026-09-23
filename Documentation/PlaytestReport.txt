@@ -193,3 +193,19 @@ Recorded sound for every action (2026-09-24, Claude Code): RESULT: PASS, 166 che
   PASS: Hoe strike and axe strikes still land on the strike frame; swing and impact counts unchanged.
   NOTE: The 17 checks of the old generated footstep clips were replaced by the checks above.
   NOTE: A first run stalled because Unity lost focus mid-run (Play mode pauses in the background).
+
+==============================================================================
+Wanderer, wardrobe and HUD (2026-09-24, Claude Code): RESULT: PASS, 182 checks.
+
+  PASS: Inventory draws 24 backpack cells and the satchel opens 12 of them.
+  PASS: Wardrobe, its catalogue and the character window are baked; every garment slot offers at least three
+        things, each with an icon (26 items).
+  PASS: C opens the wardrobe over the bag, locks movement and turns the portrait camera on; the portrait camera
+        sees only the wanderer; Esc closes it and gives the controls back.
+  PASS: Glasses and a mouth cover are worn together; a mask takes the place of both; glasses take the mask off.
+  PASS: Hat cards dress the wanderer; the first card takes the hat off.
+  PASS: A rucksack opens 18 slots and holds 150; a smaller bag is refused while a tool sits in slot 15;
+        back in the satchel the slung hoe sits closer to the back.
+  PASS: Hoe in hand: axe in the belt and seed pouch on its strap. Axe in hand: hoe slung across the back.
+  PASS: The held tool never passes through the wanderer (new body, same boxes); 760 renderers, 372 casters.
+  NOTE: Pose review (Library/CozyQuestPoses) reports no clipping for hoe and axe.

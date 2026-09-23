@@ -7,9 +7,9 @@
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M2 — First farming loop** (M1 is feature-complete, pending one validation run)
-- Status: Cottage, garden, meadow tools, tool action animation, interactive inventory, and the
-  **golden hour art pass** (2026-09-24) are baked into `SampleScene`. Full Unity play-mode run after it:
-  **169 checks, RESULT: PASS** (2026-09-24). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
+- Status: Cottage, garden, meadow tools, tool action animation, interactive inventory, the
+  **golden hour art pass**, recorded sound, and the **new wanderer, wardrobe and HUD** (2026-09-24) are baked
+  into `SampleScene`. Latest full Unity play-mode run: **182 checks, RESULT: PASS** (2026-09-24). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
 ## Shared documentation
@@ -18,6 +18,41 @@
 - `Documentation/PlaytestReport.txt` — latest automated and live validation evidence.
 - `Documentation/ART_DIRECTION.md` — approved visual target, implementation rules, and next art-pass priorities.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## The wanderer, the wardrobe and a new HUD — 2026-09-24
+
+Manas: a much better character model. Tools in the quick slots should ride on the body when not in hand —
+short ones (axe, hammer) tucked at the waist, long ones (hoe, shovel) slung across the back, the seed bag on
+a shoulder strap. Add a character window to change shirt, trousers, shoes, hat, gloves and bag, where a
+bigger bag gives more slots; glasses, a mouth cover and a mask are one category (one at a time, except that
+glasses go with a mouth cover). Make the backpack and hand slots nicer and more inviting.
+
+- [x] **Hand-modelled wanderer** (`VillageBuilder.Wanderer.cs`): round head with face, ears, nose, glossy eyes,
+      brows, smile and chestnut hair; a shaped torso with collar, placket and pocket; sleeves, forearms, fists,
+      trouser seat and belt with a brass buckle, trouser legs and footwear. Every part keeps its old box
+      (`Tunic`, `Sleeve`, `Forearm`, `Hand`, `Boot`, `Satchel`), so the arm rig and the clipping checks are
+      unchanged; new parts are `Hips` (turns with the legs, not the chest), `Shoe` (child of `Boot`) and
+      `Head hat` / `Head glasses` / `Head mouth` / `Head mask`.
+- [x] **Tools on the body** (`PlayerToolbelt.hoeHolster` / `axeHolster` / `seedHolster`): a hoe in a quick slot
+      and not in hand is slung across the back, over whatever bag is worn; the axe is tucked through the belt at
+      the small of the back; the seed pouch hangs at the right hip from a strap over the left shoulder. A tool
+      in the backpack is not on the body. A future hammer goes with the axe and a shovel with the hoe.
+- [x] **Wardrobe** (`Wardrobe`, `WardrobeCatalog`, `Assets/CozyQuest/Wardrobe/Wardrobe.asset`, 26 items, each
+      with an icon rendered from its own meshes): 4 hats, 4 face items (round glasses and brass goggles for the
+      eyes, a bandana for the mouth, a fox mask for the whole face), 4 shirts, 3 trousers, 4 footwear, 3 gloves,
+      4 bags — belt pouch 6 slots / 50, satchel 12 / 99, rucksack 18 / 150, traveller's pack 24 / 200. A smaller
+      bag is refused while what is carried would not fit.
+- [x] **Character window** (`CharacterWindow`, **C**; Esc closes): garment slots on the left, a portrait of the
+      wanderer rendered on its own layer (`Wanderer`, 8) that turns when dragged, and choice cards with a
+      "nothing" card for hat, gloves and face.
+- [x] **New HUD look** (`VillageBuilder.Ui.cs`): drawn nine-sliced sprites in `Assets/CozyQuest/Textures/UI/`
+      (parchment cards with stitching, recessed slot sockets, a gold socket for the slot in hand, a stitched
+      leather hotbar, number-key discs, a ribbon title, padlocked cells) and the Nunito typeface (OFL). The
+      backpack draws 24 cells and padlocks the ones the worn bag does not open.
+- [x] `CozyQuest → Rebuild wanderer and wardrobe` (request `Wanderer`), `CozyQuest → Review HUD and windows`
+      (request `Ui`, play-mode screenshots in `Library/CozyQuestUi/`); outfit close-ups added to the art review
+      shots. Full play run: **182 checks, RESULT: PASS**, including 13 wardrobe checks. Pose review: no clipping.
+- [ ] Manas to try the wardrobe and say which outfits or colours to add or change.
 
 ## Every sound recorded and real — 2026-09-24
 
@@ -516,6 +551,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-24 | Claude Code | Hand-modelled wanderer; tools ride on the body (hoe slung, axe in the belt, seed pouch on a strap); wardrobe of 26 items with bag-sized backpacks and face-item rules; C character window with a turning portrait; parchment, leather and brass HUD in Nunito; 182 Unity checks passed |
 | 2026-09-24 | Claude Code | All sounds replaced with CC0 field recordings: surface-aware footsteps, real chops and tree fall, door, satchel, garden, body, meadow and breeze ambience; sound bank and service; 166 Unity checks passed |
 | 2026-09-24 | Claude Code | Elbowed arms and two-handed hoe and axe actions with torso turn; natural one-hand carry; recorded Kenney CC0 chop/soil/creak/crash sounds; pose review tool; 172 Unity checks passed |
 | 2026-09-24 | Claude Code | Item icons rendered from the real hoe, axe, crop, seed and log models; felled trees topple, land with leaves and a crash, then clear to a stump; 172 Unity checks passed |

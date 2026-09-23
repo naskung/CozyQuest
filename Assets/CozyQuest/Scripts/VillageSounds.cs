@@ -23,8 +23,12 @@ namespace CozyQuest
         public static VillageSoundBank Bank => active ? active.bank : null;
         public static VillageSounds Active => active;
 
-        void Awake()
+        void Awake() => BuildVoices();
+        // The voices are not serialized, so a script reload during play empties them; they are rebuilt then too.
+        void BuildVoices()
         {
+            Transform stale = transform.Find("Village sound voices");
+            if (stale) Destroy(stale.gameObject);
             Transform root = new GameObject("Village sound voices").transform;
             root.SetParent(transform, false);
             for (int i = 0; i < Voices; i++) voices[i] = Voice(root, "Voice " + (i + 1), false);
@@ -33,6 +37,7 @@ namespace CozyQuest
         }
         void OnEnable()
         {
+            if (!voices[0] || !meadow) BuildVoices();
             active = this;
             if (!bank) return;
             StartLoop(meadow, bank.meadow, 0f);

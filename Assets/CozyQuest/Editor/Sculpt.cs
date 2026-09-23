@@ -47,7 +47,9 @@ namespace CozyQuest.Editor
         public void Facet(Vector3 a, Vector3 b, Vector3 c, Color color) => Triangle(Point(a, color), Point(b, color), Point(c, color));
 
         // A surface of revolution about local Y, bottom to top. x is the radius, y the height. A zero radius closes the end.
-        public void Lathe(Vector2[] profile, int sides, Func<float, float, Color> paint, float wobble = 0f, int seed = 0)
+        public void Lathe(Vector2[] profile, int sides, Func<float, float, Color> paint, float wobble = 0f, int seed = 0) => Lathe(profile, sides, paint, null, wobble, seed);
+        // The same, with each point raised by lift(along, angle): a brim that waves or turns up at the back.
+        public void Lathe(Vector2[] profile, int sides, Func<float, float, Color> paint, Func<float, float, float> lift, float wobble = 0f, int seed = 0)
         {
             var rng = new System.Random(seed);
             var dent = new float[sides];
@@ -65,7 +67,8 @@ namespace CozyQuest.Editor
                 for (int s = 0; s < sides; s++)
                 {
                     float angle = s * Mathf.PI * 2f / sides;
-                    ids[r, s] = Point(new Vector3(Mathf.Cos(angle) * profile[r].x * dent[s], profile[r].y, Mathf.Sin(angle) * profile[r].x * dent[s]), paint(along, angle));
+                    float y = profile[r].y + (lift != null ? lift(along, angle) : 0f);
+                    ids[r, s] = Point(new Vector3(Mathf.Cos(angle) * profile[r].x * dent[s], y, Mathf.Sin(angle) * profile[r].x * dent[s]), paint(along, angle));
                 }
             }
             for (int r = 0; r < profile.Length - 1; r++)
@@ -149,6 +152,37 @@ namespace CozyQuest.Editor
             int last = first + (rings - 2) * segments;
             for (int i = 0; i < segments; i++) Triangle(bottom, last + i, last + (i + 1) % segments);
         }
+
+        // A rounded box: a superellipsoid that is squarer as `square` grows (2 is an ellipsoid). paint receives the
+        // unit direction from the centre, so a flap or a seam can be coloured by which face it is on.
+        public void Pillow(Vector3 centre, Vector3 half, float square, int segments, int rings, Func<Vector3, Color> paint)
+        {
+            float e = 2f / square;
+            Vector3 Map(Vector3 unit) => centre + Vector3.Scale(new Vector3(Squash(unit.x, e), Squash(unit.y, e), Squash(unit.z, e)), half);
+            int top = Point(Map(Vector3.up), paint(Vector3.up));
+            int first = VertexCount;
+            for (int r = 1; r < rings; r++)
+            {
+                float polar = Mathf.PI * r / rings;
+                for (int i = 0; i < segments; i++)
+                {
+                    float around = Mathf.PI * 2f * i / segments;
+                    Vector3 unit = new Vector3(Mathf.Sin(polar) * Mathf.Cos(around), Mathf.Cos(polar), Mathf.Sin(polar) * Mathf.Sin(around));
+                    Point(Map(unit), paint(unit));
+                }
+            }
+            int bottom = Point(Map(Vector3.down), paint(Vector3.down));
+            for (int i = 0; i < segments; i++) Triangle(top, first + (i + 1) % segments, first + i);
+            for (int r = 0; r < rings - 2; r++)
+                for (int i = 0; i < segments; i++)
+                {
+                    int n = (i + 1) % segments;
+                    Quad(first + r * segments + i, first + r * segments + n, first + (r + 1) * segments + n, first + (r + 1) * segments + i);
+                }
+            int last = first + (rings - 2) * segments;
+            for (int i = 0; i < segments; i++) Triangle(bottom, last + i, last + (i + 1) % segments);
+        }
+        static float Squash(float v, float e) => Mathf.Sign(v) * Mathf.Pow(Mathf.Abs(v), e);
 
         // A leaf blade along a curved spine, facing roughly `up`. width(t) is the half width from base (0) to tip (1),
         // cup lifts the edges towards the face, and paint(t, edge) colours it from the midrib (0) out to the rim (1).

@@ -33,10 +33,12 @@ namespace CozyQuest.Editor
             if (garden) Object.DestroyImmediate(garden.gameObject);
             BuildGarden();
             var player = Object.FindAnyObjectByType<VillagePlayer>();
+            if (player) BuildWandererModel(player, BuildWardrobeCatalog());
             BuildTools(player);
+            if (player) PortraitLayer(player);
             var hud = Object.FindAnyObjectByType<VillageHud>();
             // Icons are rendered from the new models, so the HUD is rebuilt with them.
-            if (hud && player) { BakeIcons(); BuildHudLayout(hud, player); BuildInventory(hud, player); }
+            if (hud && player) { BakeIcons(); BakeUiSprites(); BuildHudLayout(hud, player); BuildInventory(hud, player); BuildCharacterWindow(hud, player); }
             BuildGoldenHour(player);
             BuildAudio(player);
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();

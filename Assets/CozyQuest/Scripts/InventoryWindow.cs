@@ -11,7 +11,7 @@ namespace CozyQuest
     // lower quick slots are what the wanderer can actually hold and use in the world.
     public sealed class InventoryWindow : MonoBehaviour
     {
-        const int BackpackSlotCount = 12;
+        const int BackpackSlotCount = PlayerToolbelt.MaxBackpack;
         struct BackpackEntry
         {
             public ToolStack tool;
@@ -31,6 +31,11 @@ namespace CozyQuest
         public Button[] backpackSlots;
         public Text[] equipmentLabels;
         public Text[] backpackLabels;
+        [Header("Look")]
+        public Text bagTitle;
+        public Sprite slotSprite, slotSelected, slotTarget, slotLocked;
+        /// <summary>Backpack slots the worn bag opens; the rest of the grid shows as locked.</summary>
+        public int OpenSlots => toolbelt ? toolbelt.BackpackSlots : Wardrobe.DefaultSlots;
         public bool IsOpen { get; private set; }
 
         readonly BackpackEntry[] backpackView = new BackpackEntry[BackpackSlotCount];
@@ -85,13 +90,18 @@ namespace CozyQuest
 
         public void SetOpen(bool open)
         {
+            // One window at a time: opening the bag puts the wardrobe away.
+            var wardrobe = GetComponent<CharacterWindow>();
+            if (open && wardrobe && wardrobe.IsOpen) wardrobe.SetOpen(false);
             if (open != IsOpen) VillageSounds.Play(open ? Sfx.BagOpen : Sfx.BagRustle, open ? 1f : .8f);
+            // Closing a bag that was never open leaves the controls to whichever window holds them.
+            bool wasOpen = IsOpen;
             IsOpen = open;
             movingSlot = -1;
             ClearDrag();
             pressedSlot = -1;
             if (panel) panel.gameObject.SetActive(open);
-            player?.SetInputLocked(open);
+            if (open || wasOpen) player?.SetInputLocked(open);
             Cursor.visible = open;
             Cursor.lockState = CursorLockMode.None;
             Refresh();
@@ -149,7 +159,7 @@ namespace CozyQuest
         public void MoveDrag(Vector2 screenPosition)
         {
             if (dragGhost) dragGhost.GetComponent<RectTransform>().position = screenPosition;
-            if (SlotAt(screenPosition, out InventorySection section, out int slot)) SetHover(ButtonAt(section, slot));
+            if (SlotAt(screenPosition, out InventorySection section, out int slot) && HasSlot(section, slot)) SetHover(ButtonAt(section, slot));
             else SetHover(null);
         }
         public bool Drop(InventorySection section, int slot)
@@ -241,7 +251,7 @@ namespace CozyQuest
         {
             return slot >= 0 && (section == InventorySection.Equipment
                 ? equipmentSlots != null && slot < equipmentSlots.Length
-                : backpackSlots != null && slot < backpackSlots.Length);
+                : backpackSlots != null && slot < backpackSlots.Length && slot < OpenSlots);
         }
         bool Occupied(InventorySection section, int slot)
         {
@@ -255,16 +265,12 @@ namespace CozyQuest
         void SetHover(Button slot)
         {
             if (hoveredSlot == slot) return;
-            if (hoveredSlot)
-            {
-                Image image = hoveredSlot.GetComponent<Image>();
-                if (image) image.color = VillageHud.SlotColor;
-            }
+            if (hoveredSlot) Refresh();
             hoveredSlot = slot;
             if (hoveredSlot)
             {
                 Image image = hoveredSlot.GetComponent<Image>();
-                if (image) image.color = VillageHud.SlotTarget;
+                if (image) Paint(image, slotTarget, VillageHud.SlotTarget);
             }
         }
         bool SlotAt(Vector2 screenPosition, out InventorySection section, out int slot)
@@ -296,19 +302,21 @@ namespace CozyQuest
             if (!panel || !panel.gameObject.activeInHierarchy) return;
             FindReferences();
             BuildBackpackView();
-            if (summary && bag) summary.text = bag.Total + " / " + bag.capacity;
+            var wardrobe = player ? player.GetComponent<Wardrobe>() : null;
+            if (bagTitle) bagTitle.text = wardrobe && wardrobe.Bag != null ? wardrobe.Bag.title.ToUpperInvariant() : "SATCHEL";
+            if (summary && bag) summary.text = OpenSlots + " slots   ·   " + bag.Total + " / " + bag.capacity + " carried";
             for (int i = 0; equipmentSlots != null && i < equipmentSlots.Length; i++)
             {
                 ToolStack stack = toolbelt ? toolbelt.StackAt(i) : null;
                 Show(equipmentSlots[i], equipmentLabels, i, Amount(stack), stack == null ? null : stack.kind.ToString(),
-                    toolbelt && toolbelt.SelectedSlot == i, movingSlot == i && movingSection == InventorySection.Equipment);
+                    toolbelt && toolbelt.SelectedSlot == i, movingSlot == i && movingSection == InventorySection.Equipment, false);
             }
             for (int i = 0; backpackSlots != null && i < backpackSlots.Length; i++)
             {
                 BackpackEntry entry = backpackView[i];
                 string name = entry.IsTool ? Amount(entry.tool) : entry.IsMaterial ? bag.Count(entry.material).ToString() : "";
                 string icon = entry.IsTool ? entry.tool.kind.ToString() : entry.IsMaterial ? MaterialIcon(entry.material) : null;
-                Show(backpackSlots[i], backpackLabels, i, name, icon, false, movingSlot == i && movingSection == InventorySection.Backpack);
+                Show(backpackSlots[i], backpackLabels, i, name, icon, false, movingSlot == i && movingSection == InventorySection.Backpack, i >= OpenSlots);
             }
         }
 
@@ -317,7 +325,7 @@ namespace CozyQuest
             for (int i = 0; i < backpackView.Length; i++) backpackView[i] = default;
             IReadOnlyList<string> kinds = bag ? bag.Kinds : null;
             int material = 0;
-            for (int slot = 0; slot < backpackView.Length; slot++)
+            for (int slot = 0; slot < Mathf.Min(OpenSlots, backpackView.Length); slot++)
             {
                 ToolStack stowed = toolbelt ? toolbelt.BackpackAt(slot) : null;
                 if (stowed != null) { backpackView[slot].tool = stowed; continue; }
@@ -336,10 +344,11 @@ namespace CozyQuest
             if (section == InventorySection.Equipment)
             {
                 ToolStack stack = toolbelt ? toolbelt.StackAt(slot) : null;
-                return stack == null ? "" : ToolLabel(stack) + "   <color=#FFF0CE88>key " + (slot == 9 ? 0 : slot + 1) + "</color>";
+                return stack == null ? "" : ToolLabel(stack) + "   <color=#8A6A4A>key " + (slot == 9 ? 0 : slot + 1) + "</color>";
             }
+            if (slot >= OpenSlots) return "Locked   <color=#8A6A4A>a bigger bag opens this slot  ·  C  wardrobe</color>";
             BackpackEntry entry = backpackView[slot];
-            return entry.IsTool ? ToolLabel(entry.tool) + "   <color=#FFF0CE88>drag down to hold it</color>"
+            return entry.IsTool ? ToolLabel(entry.tool) + "   <color=#8A6A4A>drag down to hold it</color>"
                 : entry.IsMaterial ? entry.material + "  ×" + bag.Count(entry.material) : "";
         }
         static string MaterialIcon(string material)
@@ -432,16 +441,30 @@ namespace CozyQuest
                 drag.slot = i;
             }
         }
-        static void Show(Button button, Text[] labels, int index, string value, string icon, bool equipped, bool moving)
+        void Show(Button button, Text[] labels, int index, string value, string icon, bool equipped, bool moving, bool locked)
         {
             if (labels != null && index < labels.Length && labels[index]) labels[index].text = value;
             if (!button) return;
             Image image = button.GetComponent<Image>();
-            if (image) image.color = moving ? VillageHud.SlotTarget : equipped ? VillageHud.SlotSelected : VillageHud.SlotColor;
+            if (image)
+            {
+                if (locked) Paint(image, slotLocked, VillageHud.SlotColor);
+                else if (moving) Paint(image, slotTarget, VillageHud.SlotTarget);
+                else if (equipped) Paint(image, slotSelected, VillageHud.SlotSelected);
+                else Paint(image, slotSprite, VillageHud.SlotColor);
+            }
             Transform root = button.transform.Find("Icon");
             if (!root) return;
-            root.gameObject.SetActive(!string.IsNullOrEmpty(icon));
+            root.gameObject.SetActive(!locked && !string.IsNullOrEmpty(icon));
             foreach (Transform variant in root) variant.gameObject.SetActive(variant.name == icon);
+            Transform padlock = button.transform.Find("Locked");
+            if (padlock) padlock.gameObject.SetActive(locked);
+        }
+        // Drawn slot sprites when the HUD has them; plain tints on an older scene that does not.
+        static void Paint(Image image, Sprite sprite, Color fallback)
+        {
+            if (sprite) { image.sprite = sprite; image.color = Color.white; }
+            else image.color = fallback;
         }
     }
 }

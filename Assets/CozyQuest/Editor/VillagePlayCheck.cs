@@ -36,7 +36,7 @@ namespace CozyQuest.Editor
             if(EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
             if(!File.Exists("Library/CozyQuestCheck.request")) return;
             // Let a pending rebuild bake into the scene first, or the checks run against the old one.
-            foreach(string pending in new[]{"Build","Cottage","Garden","Tools","Inventory","Art","Hud","Look","Audio"})
+            foreach(string pending in new[]{"Build","Cottage","Garden","Tools","Inventory","Art","Hud","Look","Audio","Wanderer"})
                 if(File.Exists("Library/CozyQuest"+pending+".request")) return;
             File.Delete("Library/CozyQuestCheck.request"); Run();
         }
@@ -91,6 +91,73 @@ namespace CozyQuest.Editor
         {
             if(!condition) throw new Exception(name);
             File.AppendAllText(Report,"PASS: "+name+"\n");
+        }
+        // The wardrobe: C opens it over the bag, face coverings follow their rules, a bigger bag opens more slots,
+        // a smaller one is refused while things would not fit, and the tools in the quick slots ride on the body.
+        IEnumerator WardrobeChecks(VillagePlayer player, PlayerToolbelt belt, InventoryWindow inventory, VillageHud hud)
+        {
+            var wardrobe = player.GetComponent<Wardrobe>();
+            var window = hud.GetComponent<CharacterWindow>();
+            Check(wardrobe && wardrobe.catalog && window && window.panel && window.portraitCamera, "Wardrobe, its catalogue and the character window are baked");
+            int iconless = 0, kinds = 0;
+            foreach (WardrobeItem item in wardrobe.catalog.items) if (!item.icon) iconless++;
+            foreach (Garment garment in CharacterWindow.Slots) if (wardrobe.catalog.For(garment).Count >= 3) kinds++;
+            Check(iconless == 0 && kinds == CharacterWindow.Slots.Length, "Every garment slot offers at least three things, each with an icon ("+wardrobe.catalog.items.Length+" items, "+iconless+" without)");
+            Transform Part(string name) { foreach (Transform part in player.model.GetComponentsInChildren<Transform>(true)) if (part.name == name) return part; return null; }
+            bool Shown(string name) { Transform part = Part(name); return part && part.gameObject.activeSelf; }
+            Check(Shown("Head hat") && !Shown("Head glasses") && !Shown("Head mask") && Part("Tunic").GetComponent<MeshFilter>().sharedMesh == wardrobe.Item("work-shirt").torso,
+                "The wanderer starts in a straw hat and the teal work shirt");
+
+            inventory.SetOpen(true); yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.C)); yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
+            Check(window.IsOpen && !inventory.IsOpen && player.InputLocked && window.portraitCamera.enabled && window.portrait.texture,
+                "C opens the wardrobe over the bag, locks movement and turns the portrait camera on");
+            Check(window.portraitCamera.cullingMask == 1 << CharacterWindow.PortraitLayer && Part("Tunic").gameObject.layer == CharacterWindow.PortraitLayer,
+                "The portrait camera sees only the wanderer");
+
+            WardrobeItem glasses = wardrobe.Item("round-glasses"), bandana = wardrobe.Item("bandana"), mask = wardrobe.Item("fox-mask");
+            wardrobe.Wear(glasses); wardrobe.Wear(bandana);
+            Check(wardrobe.IsWorn(glasses) && wardrobe.IsWorn(bandana) && Shown("Head glasses") && Shown("Head mouth"), "Glasses and a mouth cover are worn together");
+            wardrobe.Wear(mask);
+            Check(wardrobe.IsWorn(mask) && !wardrobe.IsWorn(glasses) && !wardrobe.IsWorn(bandana) && Shown("Head mask") && !Shown("Head glasses") && !Shown("Head mouth"),
+                "A mask takes the place of both");
+            wardrobe.Wear(glasses);
+            Check(wardrobe.IsWorn(glasses) && !wardrobe.IsWorn(mask) && !Shown("Head mask"), "Putting glasses back on takes the mask off");
+            wardrobe.TakeOff(Garment.Face);
+
+            window.Show(Garment.Hat); yield return null;
+            int cap = -1;
+            for (int i = 0; i < window.Listed.Count; i++) if (window.Listed[i] != null && window.Listed[i].id == "knit-cap") cap = i;
+            window.Choose(cap);
+            Check(wardrobe.hat == "knit-cap" && Part("Head hat").GetComponent<MeshFilter>().sharedMesh == wardrobe.Item("knit-cap").head, "Choosing a hat card dresses the wanderer in it");
+            window.Choose(0);
+            Check(string.IsNullOrEmpty(wardrobe.hat) && !Shown("Head hat"), "The first card takes the hat off");
+            wardrobe.Wear(wardrobe.Item("straw-hat"));
+
+            wardrobe.Wear(wardrobe.Item("rucksack")); yield return null;
+            Check(belt.BackpackSlots == 18 && inventory.OpenSlots == 18 && player.Bag.capacity == 150, "A rucksack opens 18 backpack slots and holds 150");
+            Transform back = Part("Holster back");
+            float rucksackZ = back.localPosition.z;
+            int seedSlot = -1;
+            for (int i = 0; i < PlayerToolbelt.QuickSlotCount; i++) if (belt.StackAt(i) != null && belt.StackAt(i).kind == ToolKind.Seeds) seedSlot = i;
+            bool stowed = belt.MoveEquipmentToBackpack(seedSlot, 14);
+            string refused = wardrobe.Wear(wardrobe.Item("satchel"));
+            Check(stowed && refused != null && wardrobe.bag == "rucksack", "A smaller bag is refused while something sits in a slot it would not have ("+refused+")");
+            belt.MoveBackpackToEquipment(14, seedSlot);
+            Check(wardrobe.Wear(wardrobe.Item("satchel")) == null && belt.BackpackSlots == 12 && player.Bag.capacity == 99 && back.localPosition.z > rucksackZ,
+                "Back in the satchel: 12 slots, and the slung hoe sits closer to the back");
+
+            belt.Select(ToolKind.Hoe); yield return null; yield return null;
+            Check(belt.hoeHolster && belt.axeHolster && belt.seedHolster && !belt.hoeHolster.activeSelf && belt.axeHolster.activeSelf && belt.seedHolster.activeSelf,
+                "With the hoe in hand, the axe rides in the belt and the seed pouch on its strap");
+            belt.Select(ToolKind.Axe); yield return null; yield return null;
+            Check(belt.hoeHolster.activeSelf && !belt.axeHolster.activeSelf, "With the axe in hand, the hoe is slung across the back");
+            belt.Select(ToolKind.Hoe); yield return null;
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape)); yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
+            Check(!window.IsOpen && !window.panel.gameObject.activeSelf && !player.InputLocked && !window.portraitCamera.enabled, "Esc closes the wardrobe and gives the controls back");
         }
         // Which part of the held tool is inside one of the character's own boxes, or null when it is clear.
         string Pierce(Transform tool,System.Collections.Generic.List<Transform> solids)
@@ -516,8 +583,8 @@ namespace CozyQuest.Editor
             inventory.SetOpen(true); yield return null;
             Check(inventory.equipmentSlots != null && inventory.equipmentSlots.Length == PlayerToolbelt.QuickSlotCount,
                 "Inventory has ten quick slots");
-            Check(inventory.backpackSlots != null && inventory.backpackSlots.Length == 12,
-                "Inventory has twelve backpack slots");
+            Check(inventory.backpackSlots != null && inventory.backpackSlots.Length == PlayerToolbelt.MaxBackpack && inventory.OpenSlots == 12,
+                "Inventory draws "+PlayerToolbelt.MaxBackpack+" backpack cells and the satchel opens "+inventory.OpenSlots+" of them");
             Check(inventory.IsOpen && inventory.panel.gameObject.activeSelf && player.InputLocked,
                 "Opening the inventory locks movement and displays the backpack");
             ToolKind equipped = belt.Selected;
@@ -550,6 +617,9 @@ namespace CozyQuest.Editor
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.I)); yield return null;
             Check(!inventory.IsOpen && !player.InputLocked, "I closes the inventory during play");
             InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
+            // Stepped here rather than yielded, so a failed check inside it still stops the run with its name.
+            IEnumerator wardrobeSteps = WardrobeChecks(player, belt, inventory, hud);
+            while (wardrobeSteps.MoveNext()) yield return wardrobeSteps.Current;
             // A real open meadow point, independent of decorative scatter positions.
             Vector3 fresh = Vector3.zero; bool found = false;
             for(float x=3f;x<15f && !found;x+=1.6f) for(float z=-8f;z<12f && !found;z+=1.6f)

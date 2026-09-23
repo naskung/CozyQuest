@@ -14,9 +14,11 @@ namespace CozyQuest
     public sealed class PlayerToolbelt : MonoBehaviour
     {
         public const int QuickSlotCount = 10;
+        /// <summary>The most backpack slots any bag gives. How many are open depends on the bag worn.</summary>
+        public const int MaxBackpack = 24;
         public ToolStack[] items = { new ToolStack { kind = ToolKind.Hoe }, new ToolStack { kind = ToolKind.Axe }, new ToolStack { kind = ToolKind.Seeds, amount = 24 } };
         // Stored tools are owned, but cannot be used until moved into a quick slot at the bottom of the bag UI.
-        public ToolStack[] backpackItems = new ToolStack[12];
+        public ToolStack[] backpackItems = new ToolStack[MaxBackpack];
         [SerializeField] int backpackSchemaVersion;
         public MeadowFarming field;
         public Transform tool;
@@ -25,6 +27,10 @@ namespace CozyQuest
         public Renderer marker;
         public Material readyMaterial;
         public Material blockedMaterial;
+        [Header("Carried on the body while not in hand")]
+        [Tooltip("A long tool, slung across the back.")] public GameObject hoeHolster;
+        [Tooltip("A short tool, tucked in the belt at the hip.")] public GameObject axeHolster;
+        [Tooltip("The seed pouch on its shoulder strap.")] public GameObject seedHolster;
         public ToolKind Selected { get; private set; }
         public int SelectedSlot { get; private set; }
         public Vector3 TargetPoint { get; private set; }
@@ -39,6 +45,7 @@ namespace CozyQuest
         float messageUntil;
         Vector3 toolAnchor;
         VillageToolAudio toolAudio;
+        Wardrobe wardrobe;
         public VillageToolAudio ToolAudio => toolAudio;
 
         public int Count(ToolKind kind)
@@ -54,6 +61,20 @@ namespace CozyQuest
             return slot >= 0 && slot < backpackItems.Length ? backpackItems[slot] : null;
         }
         public bool HasSelectedTool => StackAt(SelectedSlot) != null;
+        /// <summary>Backpack slots the worn bag opens.</summary>
+        public int BackpackSlots => wardrobe ? Mathf.Min(MaxBackpack, wardrobe.BagSlots) : Wardrobe.DefaultSlots;
+        public int StoredTools { get { int count = 0; foreach (ToolStack item in backpackItems) if (item != null) count++; return count; } }
+        /// <summary>Whether a tool is stored in a slot a bag with this many slots would not have.</summary>
+        public bool StoredBeyond(int slots)
+        {
+            for (int i = slots; i < backpackItems.Length; i++) if (backpackItems[i] != null) return true;
+            return false;
+        }
+        bool InQuickSlots(ToolKind kind)
+        {
+            foreach (ToolStack item in items) if (item != null && item.kind == kind) return true;
+            return false;
+        }
         public void Give(ToolKind kind, int amount)
         {
             foreach (var item in items) if (item != null && item.kind == kind)
@@ -91,7 +112,7 @@ namespace CozyQuest
         public bool MoveEquipmentToBackpack(int equipmentSlot, int backpackSlot)
         {
             EnsureBackpackSlots();
-            if (StackAt(equipmentSlot) == null || backpackSlot < 0 || backpackSlot >= backpackItems.Length) return false;
+            if (StackAt(equipmentSlot) == null || backpackSlot < 0 || backpackSlot >= BackpackSlots) return false;
             ToolStack selected = StackAt(SelectedSlot);
             ToolStack swap = backpackItems[backpackSlot];
             backpackItems[backpackSlot] = items[equipmentSlot];
@@ -103,7 +124,7 @@ namespace CozyQuest
         public bool MoveBackpackToEquipment(int backpackSlot, int equipmentSlot)
         {
             EnsureBackpackSlots();
-            if (BackpackAt(backpackSlot) == null || equipmentSlot < 0 || equipmentSlot >= items.Length) return false;
+            if (BackpackAt(backpackSlot) == null || backpackSlot >= BackpackSlots || equipmentSlot < 0 || equipmentSlot >= items.Length) return false;
             ToolStack swap = items[equipmentSlot];
             items[equipmentSlot] = backpackItems[backpackSlot];
             backpackItems[backpackSlot] = swap;
@@ -115,7 +136,7 @@ namespace CozyQuest
         public bool MoveBackpackSlots(int first, int second)
         {
             EnsureBackpackSlots();
-            if (first < 0 || second < 0 || first >= backpackItems.Length || second >= backpackItems.Length || backpackItems[first] == null || first == second) return false;
+            if (first < 0 || second < 0 || first >= BackpackSlots || second >= BackpackSlots || backpackItems[first] == null || first == second) return false;
             ToolStack swap = backpackItems[first];
             backpackItems[first] = backpackItems[second];
             backpackItems[second] = swap;
@@ -136,8 +157,8 @@ namespace CozyQuest
         }
         void EnsureBackpackSlots()
         {
-            if (backpackItems == null) backpackItems = new ToolStack[12];
-            else if (backpackItems.Length != 12) System.Array.Resize(ref backpackItems, 12);
+            if (backpackItems == null) backpackItems = new ToolStack[MaxBackpack];
+            else if (backpackItems.Length != MaxBackpack) System.Array.Resize(ref backpackItems, MaxBackpack);
         }
         void EnsureQuickSlots()
         {
@@ -150,14 +171,14 @@ namespace CozyQuest
             // This first-run migration makes those placeholders empty, rather than cloning starter hoes.
             if (backpackSchemaVersion < 1)
             {
-                backpackItems = new ToolStack[12];
+                backpackItems = new ToolStack[MaxBackpack];
                 backpackSchemaVersion = 1;
             }
             else EnsureBackpackSlots();
         }
         void Awake()
         {
-            player = GetComponent<VillagePlayer>(); hud = FindAnyObjectByType<VillageHud>();
+            player = GetComponent<VillagePlayer>(); hud = FindAnyObjectByType<VillageHud>(); wardrobe = GetComponent<Wardrobe>();
             toolAudio = GetComponent<VillageToolAudio>();
             if (!toolAudio) toolAudio = gameObject.AddComponent<VillageToolAudio>();
             MigrateBackpackSlots();
@@ -261,6 +282,10 @@ namespace CozyQuest
             player.Carrying = holding;
             if (holding) player.CarriedTool = selected.kind;
             if (tool) tool.gameObject.SetActive(holding);
+            // Tools in the quick bar but not in hand ride on the body: long ones across the back, short ones at the belt.
+            if (hoeHolster) hoeHolster.SetActive(InQuickSlots(ToolKind.Hoe) && !(holding && selected.kind == ToolKind.Hoe));
+            if (axeHolster) axeHolster.SetActive(InQuickSlots(ToolKind.Axe) && !(holding && selected.kind == ToolKind.Axe));
+            if (seedHolster) seedHolster.SetActive(InQuickSlots(ToolKind.Seeds));
             PoseTool();
             if (selected == null)
             {

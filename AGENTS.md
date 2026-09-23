@@ -50,8 +50,12 @@ cut it back below the camera distance or shadows vanish around the player.
 
 The open editor watches `Library/` for request files: `CozyQuestLook.request` re-applies the golden hour art,
 `CozyQuestShots.request` renders review views to `Library/CozyQuestShots/*.png` (look at them), and
-`CozyQuestCheck.request` runs the play validation, `CozyQuestAudio.request` rebuilds the sound bank and ground map, and `CozyQuestPose.request` renders the wanderer's tool poses
-to `Library/CozyQuestPoses/` with a clipping report. **The editor only ticks while it has focus**, so a queued
+`CozyQuestCheck.request` runs the play validation, `CozyQuestAudio.request` rebuilds the sound bank and ground map, `CozyQuestWanderer.request`
+rebuilds the character, wardrobe and HUD, `CozyQuestUi.request` plays the scene and screenshots the HUD, bag and wardrobe to
+`Library/CozyQuestUi/`, and `CozyQuestPose.request` renders the wanderer's tool poses
+to `Library/CozyQuestPoses/` with a clipping report. After editing scripts, give Unity a few seconds in front to recompile
+before queuing a request, or the request runs the old code. Scripts recompiled during Manas's Play session reset
+non-serialized state; `VillageSounds` rebuilds its voices after that, but other components may not. **The editor only ticks while it has focus**, so a queued
 request waits until Unity is the front window. Do not keep pulling focus if Manas is using the machine.
 
 ## Before you say a change works

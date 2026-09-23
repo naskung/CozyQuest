@@ -125,7 +125,10 @@ namespace CozyQuest
             foreach (Transform part in model) if (part != body) parts.Add(part);
             foreach (Transform part in parts)
             {
-                if (part.name == "Head" || part.name == "Eye" || part.name.StartsWith("Straw hat")) { part.SetParent(head, true); continue; }
+                // The head, its eyes, hair, hat and anything worn on the face turn with the head.
+                if (part.name == "Head" || part.name == "Eye" || part.name.StartsWith("Head ") || part.name.StartsWith("Straw hat")) { part.SetParent(head, true); continue; }
+                // The seat of the trousers, the belt and whatever hangs from it stay square to the legs while the chest turns.
+                if (part.name == "Hips" || part.name.StartsWith("Hips ")) { part.SetParent(body, false); continue; }
                 if (part.name == "Boot")
                 {
                     part.SetParent(body, false);

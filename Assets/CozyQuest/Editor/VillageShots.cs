@@ -21,7 +21,7 @@ namespace CozyQuest.Editor
             nextWatch = EditorApplication.timeSinceStartup + 1d;
             if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
             if (!File.Exists("Library/CozyQuestShots.request")) return;
-            foreach (string pending in new[]{ "Build", "Cottage", "Garden", "Tools", "Inventory", "Art", "Hud", "Look", "Audio" })
+            foreach (string pending in new[]{ "Build", "Cottage", "Garden", "Tools", "Inventory", "Art", "Hud", "Look", "Audio", "Wanderer" })
                 if (File.Exists("Library/CozyQuest" + pending + ".request")) return;
             File.Delete("Library/CozyQuestShots.request");
             Capture();
@@ -35,8 +35,10 @@ namespace CozyQuest.Editor
             Directory.CreateDirectory(Folder);
             var follow = main.GetComponent<VillageCamera>();
             Vector3 offset = follow ? follow.offset : new Vector3(15.4f, 28.3f, -23.8f), home = player.transform.position;
-            var volume = Object.FindAnyObjectByType<Volume>();
-            if (volume && volume.sharedProfile) volume.sharedProfile.TryGet(out focus);
+            // The scene can hold more than one volume; the lens blur is on whichever profile has it.
+            focus = null;
+            foreach (var volume in Object.FindObjectsByType<Volume>())
+                if (!focus && volume.sharedProfile && volume.sharedProfile.TryGet(out DepthOfField found)) focus = found;
             float focusWas = focus ? focus.focusDistance.value : 0f;
 
             Shot(main, "gameplay", home, offset);
@@ -47,6 +49,11 @@ namespace CozyQuest.Editor
             Shot(main, "crops-close", new Vector3(-7.65f, .45f, -5.4f), offset.normalized * 4.2f);
             Shot(main, "wanderer", home + Vector3.up * .9f, offset.normalized * 7f);
             Lineup(main, offset, player.GetComponent<PlayerToolbelt>());
+            // Close-ups are for judging the model, so the lens blur is off for them.
+            bool blur = focus && focus.active;
+            if (focus) focus.active = false;
+            Outfits(main, player);
+            if (focus) focus.active = blur;
             if (focus) focus.focusDistance.value = focusWas;
 
             int renderers = 0, casters = 0;
@@ -92,6 +99,40 @@ namespace CozyQuest.Editor
                 }
             Shot(main, "lineup-tools", centre + Vector3.up * .55f, offset.normalized * 2f, 30f);
             Object.DestroyImmediate(root);
+        }
+        // The wanderer close up, front and back, in a few outfits. The scene is put back as it was afterwards.
+        static void Outfits(Camera main, VillagePlayer player)
+        {
+            var wardrobe = player.GetComponent<Wardrobe>();
+            var belt = player.GetComponent<PlayerToolbelt>();
+            if (!wardrobe || !wardrobe.catalog) return;
+            string[] worn = { wardrobe.hat, wardrobe.eyes, wardrobe.mouth, wardrobe.mask, wardrobe.shirt, wardrobe.pants, wardrobe.shoes, wardrobe.gloves, wardrobe.bag };
+            string[][] outfits =
+            {
+                worn,
+                new[]{ "knit-cap", "round-glasses", "bandana", "", "flannel", "denim", "rain-boots", "garden-gloves", "rucksack" },
+                new[]{ "sun-hat", "", "", "", "linen-tunic", "olive", "clogs", "leather-gloves", "belt-pouch" },
+                new[]{ "ranger-cap", "goggles", "", "", "waistcoat", "brown-trousers", "leather-shoes", "mittens", "travel-pack" },
+                new[]{ "", "", "", "fox-mask", "flannel", "olive", "work-boots", "", "rucksack" },
+            };
+            bool held = belt && belt.tool && belt.tool.gameObject.activeSelf;
+            if (belt && belt.tool) belt.tool.gameObject.SetActive(false);
+            Transform model = player.model;
+            Vector3 focusAt = player.transform.position + Vector3.up * 1.02f;
+            for (int i = 0; i < outfits.Length; i++)
+            {
+                Dress(wardrobe, outfits[i]);
+                Shot(main, "outfit-" + i + "-front", focusAt, model.forward * 4.2f + model.right * 1.3f + Vector3.up * 1.2f, 30f);
+                Shot(main, "outfit-" + i + "-back", focusAt, -model.forward * 4.2f + model.right * 1.6f + Vector3.up * 1.6f, 30f);
+            }
+            Dress(wardrobe, worn);
+            if (belt && belt.tool) belt.tool.gameObject.SetActive(held);
+        }
+        static void Dress(Wardrobe wardrobe, string[] outfit)
+        {
+            wardrobe.hat = outfit[0]; wardrobe.eyes = outfit[1]; wardrobe.mouth = outfit[2]; wardrobe.mask = outfit[3]; wardrobe.shirt = outfit[4];
+            wardrobe.pants = outfit[5]; wardrobe.shoes = outfit[6]; wardrobe.gloves = outfit[7]; wardrobe.bag = outfit[8];
+            wardrobe.Apply();
         }
         static void Spawn(GameObject root, string meshPath, Material material, Vector3 at)
         {
