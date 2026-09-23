@@ -9,10 +9,17 @@
 5. Walk with **WASD** or the **arrow keys**. Hold **either Shift key** while moving to run; release Shift to ease back to walking. Directions follow the screen/camera.
 6. Visit the cottage, kitchen garden, and old mine. The small checklist tracks your walk.
 7. At the cottage door, press **E** to swing it open, then simply **walk in**. You stay exactly where you are; the roof and the two walls facing the camera fade away so you can see inside, and fade back when you walk out. Only that house changes.
-8. Watch the meadow for a moment. Gusts roll across the grass, the bushes and tree crowns follow, and leaves drift past on the wind.
-9. Press **R** to return to the starting path. Click **Play** again to stop.
+8. In the kitchen garden, stand on a raised bed. A ripe bed says **Press E to pick**; a bare one says **Press E to sow**. Sown crops take about 20 seconds to grow — the prompt counts them up. What you pick goes into the satchel panel on the right.
+9. Press **Tab** or **I** to open the satchel. The upper grid is your backpack; the lower **IN HAND** bar has ten slots, selected with **1** through **0**. Drag an icon to move it between cells, including from the lower bar into the backpack. Put a hoe or axe in the upper grid to stop holding it; drag it back to any lower slot to hold it again. Crops and logs use the same upper grid. Press **Tab**, **I**, or **Esc** to close it.
+10. Select **1 Hoe**, face open meadow, and press **F** to till the outlined square. The character lifts the hoe with a soft whoosh, drives it into the ground with a soil thump, and recovers with the tool held in the right hand. Cream means suitable ground; terracotta means blocked. Paths, buildings, existing plots, shrubs, obstacles, and ground beyond the meadow cannot be tilled. The HUD explains a refused action.
+11. Stay facing that soil, select **3 Seeds**, and press **F**. One of your 24 starter seeds plants four golden turnips. They grow for 20 seconds, from small leaves to ripe roots. Step close and press **E** to harvest four turnips and recover one seed. The soil stays ready to plant again.
+12. Select **2 Axe**, face a tree within about two metres, and press **F** three times. Each hit has its own axe whoosh and wood strike, and makes the trunk shudder. The final hit collects two wood logs and leaves a small solid stump. Leave a short pause between swings.
+13. Watch the meadow for a moment. Gusts roll across the grass, the bushes and tree crowns follow, and leaves drift past on the wind.
+14. Press **R** to return to the starting path. Click **Play** again to stop.
 
-This milestone is a single-player exploration slice. The crop beds are scenery and the cottage is furnished but empty of things to do; farming, crafting, construction, combat, and co-op are future milestones. Exploration progress resets each Play session.
+This is a single-player slice: walk the village, go indoors, work the six raised beds, and make up to **12 meadow plots anywhere on suitable ground**. The starter hoe and axe are reusable; seed stock appears in the lower quick bar when equipped. The six raised beds retain their original free **E** sow-and-pick loop. Meadow farming uses equipment and seeds. The satchel holds 99 items, including crops and logs. Press **Tab** or **I** for the icon-based backpack and quick bar. A full satchel leaves a ripe crop intact and prevents the final tree chop until there is room.
+
+Soil, growth, inventory and stumps persist while you play, including when you walk away or press R. **Everything resets when Play stops; there is no disk save yet.** The 12-plot limit keeps this prototype inside its rendering budget. Watering, storage, crafting and co-op are future milestones.
 
 Running is about 67% faster than walking. The character accelerates and brakes smoothly, with faster strides, footfalls, dust, and gentle camera look-ahead. Bumping into obstacles produces a brief recoil.
 
@@ -31,6 +38,8 @@ The player motor is per character, with an assigned camera and model. A second i
 
 Expand **Willowmere Village** in the Hierarchy to move or recolor the objects normally. Save scene edits outside Play mode.
 
-**CozyQuest → Rebuild cottage** regenerates the cottage alone and leaves the rest of the village untouched.
+**CozyQuest → Rebuild cottage**, **CozyQuest → Rebuild garden**, and **CozyQuest → Rebuild visual foundation** refresh one focused part of the village and leave the rest untouched. The visual-foundation command refreshes the original well, market stall, lanterns, flower clusters, palette, and warm lighting; it does not reset the player, inventory, farm plots, or cottage interaction.
+
+**CozyQuest → Install meadow tools** installs or refreshes tool references and protected ground without rebuilding the village. Run it after moving paths, buildings or shrubs, because those protected footprints are baked in the editor. The saved scene already includes the tools, marker, and 12 inactive meadow plot slots. Crop and soil meshes are shared; gameplay activates a slot when you till. No world generator runs on Play.
 
 **CozyQuest → Build starter village** recreates the generated village and overwrites edits inside that hierarchy. It also resets its camera and lighting. Use this only when you intentionally want the original generated layout again.

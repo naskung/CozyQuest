@@ -2,13 +2,15 @@
 
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
-- Last updated: 2026-09-16
-- Last updated by: Claude (Claude Code)
+- Last updated: 2026-09-24
+- Last updated by: Codex (Astra)
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
-- Current milestone: **M1 — Playable exploration slice**
-- Status: **Feature-complete.** The cottage is now a real walk-in building; that and the living-meadow
-  pass still need a play-mode validation run — see In progress. Not yet merged to `main`.
+- Current milestone: **M2 — First farming loop** (M1 is feature-complete, pending one validation run)
+- Status: Cottage, garden, meadow tools, tool action animation, interactive inventory, and the first
+  reusable visual foundation are baked into `SampleScene`. The latest full Unity play-mode run passes:
+  155 checks, RESULT: PASS (2026-09-23). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
+  merged to `main`.
 
 ## Shared documentation
 
@@ -17,9 +19,23 @@
 - `Documentation/ART_DIRECTION.md` — approved visual target, implementation rules, and next art-pass priorities.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
 
+## Active art pass — 2026-09-24
+
+- [x] Inspected the baseline Game view and preserved the existing dirty project state. Recovery snapshot:
+      `/tmp/CozyQuest-before-art-2026-09-24.tgz` (local convenience backup, not a committed artifact).
+- [x] Added `CozyQuest → Refresh storybook art`, an in-place art refresh. It preserves gameplay objects,
+      colliders, the cottage doorway, the ten-slot inventory, farm plots, tool/audio logic and map layout.
+- [x] Baked original meadow vertex colors, six varied branching canopy meshes, flower ribbons,
+      240 batched clay shingles, cottage joinery/shutters/side windows, stone courses and well/crate detail.
+- [x] Replaced the blanket yellow appearance with warm daylight, cool ambient fill and a neutral color
+      filter. The existing image texture file is retained but no longer used by the meadow material.
+- [x] Corrected post-processing persistence: a native `.asset` profile owns its three effect subassets.
+- [ ] Final Game-view review and full play validation. First art run stopped on the UpArrow movement
+      assertion; rerun with Game focus before drawing a gameplay conclusion. No gameplay scripts changed.
+
 ---
 
-## Current milestone: M1 — Playable exploration slice
+## M1 — Playable exploration slice (feature-complete)
 
 Goal: open `Assets/Scenes/SampleScene.unity`, press Play, and walk around Willowmere village with no generator step.
 
@@ -72,6 +88,22 @@ ten map-wide meshes so the whole pass costs ten draw calls:
 - [x] None of it sways, casts a shadow, or carries a collider. Ground cover is scenery only.
 
 Cost: +10 renderers (816 -> 826, budget 900) and about 4.5 MB of generated mesh assets.
+
+**Visual foundation pass (2026-09-23)**
+
+- [x] The original Willowmere visual target is now baked into the scene: warm storybook daylight,
+      olive/dry-gold meadow variation, cream plaster, terracotta roof, muted teal water, and amber
+      focal highlights. The supplied village image remains a mood and quality reference only; no
+      composition, logo, building, or asset was copied.
+- [x] `VillageBuilder.BuildDetails()` now creates an original stone well, small canvas market stall,
+      timber lanterns, flower clusters, crates, produce, and an arrival-side bench as modular
+      low-poly forms. They establish a readable village centre without importing assets.
+- [x] `CozyQuest -> Rebuild visual foundation` regenerates just `Willowmere Village/Village details`
+      and its lighting. Use it when changing shared prop shapes or the village palette; it preserves
+      player systems, farm plots, cottage state, inventory, and the broader map.
+- [x] Full Unity validation after the art pass: **151 checks, RESULT: PASS**. The live Game view was
+      inspected, and the mature-meadow cap remains **864 renderers / 430 shadow casters**, under the
+      900 / 550 budgets.
 
 **Draw-call fix (2026-09-16, same day)**
 
@@ -135,14 +167,15 @@ controller's 0.3 m step height.
 
 ### In progress
 
-- [ ] **Bake the new cottage into the scene.** `Library/CozyQuestCottage.request` is waiting: the next
-      time Unity has focus and reloads, it runs `CozyQuest → Rebuild cottage` by itself and saves. Until
-      then `SampleScene` still holds the old teleporting cottage and two missing-script objects. The menu
-      item does the same thing by hand.
-- [ ] **Re-run `CozyQuest → Validate playable village`.** Both assemblies compile clean against Unity's
-      own Roslyn, but the play-mode suite needs the editor (it drives a real Input System keyboard), so it
-      could not be run headlessly. Checks were added for the wind, grass, leaves, the renderer/shadow
-      budgets, and now the walk-in cottage.
+- [x] ~~Bake the new cottage into the scene.~~ Done. The hinged door, the per-building cutaway and the
+      walk-in doorway are all baked and pass in play (2026-09-17 run).
+- [x] ~~Re-run `CozyQuest → Validate playable village`.~~ Done: 136 checks, RESULT: PASS, including the
+      wind, grass, leaves, renderer/shadow budgets, walk-in cottage, farming loop and the held tool.
+      Evidence in `Documentation/PlaytestReport.txt`.
+- [ ] **Re-bake and re-validate after the anti-clipping pass.** `Library/CozyQuestTools.request` and
+      `Library/CozyQuestCheck.request` are both queued: the editor rebuilds the held tool and then runs
+      the suite, in that order, within a second of having focus. Until then `SampleScene` still holds
+      the wider hoe blade. Note the editor only ticks its watchers while it has focus.
 - [ ] Confirm with Manas that the meadow now runs smoothly. If it still does not, the next levers are
       the grass patch count (`BuildUndergrowth`, currently 87) and turning the bushes' shadows off.
 - [ ] **Run `CozyQuest -> Build starter village`.** The ground cover pass is written and compiles, but
@@ -156,12 +189,163 @@ controller's 0.3 m step height.
 
 ---
 
+## Current milestone: M2 — First farming loop
+
+Goal: walk to the kitchen garden, sow a bed, let it grow, and carry the crop home in your satchel.
+
+### Done
+
+- [x] `Assets/CozyQuest/Scripts/FarmPlot.cs` — one component per raised bed, an `IInteractable`.
+      `E` sows the bare soil, the bed ripens on its own clock (20 s), and `E` again picks the whole bed
+      into the satchel and leaves it bare for the next sowing. The prompt carries the state:
+      "Press E to sow golden turnips" → "Golden turnips are growing · 48%" → "Press E to pick 8 golden turnips".
+- [x] Growth is visible, not just a number. Plants appear as seedlings at 22% scale and swell to full
+      size on a smooth curve; the vegetable itself only starts to show at 62% and swells to ripe.
+- [x] Three crops, one per garden column, all from the existing palette: **golden turnip** (orange root),
+      **garden cabbage** (pale green, nestled in its leaves), **purple beet** (lavender root).
+- [x] `Assets/CozyQuest/Scripts/PlayerBag.cs` — the satchel. Running count per kind in the order first
+      picked, a capacity of 99, and a `Changed` event. `Take` is there for the future cost of seeds.
+- [x] Satchel panel on the HUD, under the exploration card, listing "Golden turnip × 8". The controls
+      footer now reads `E   Use`.
+- [x] The garden is baked half-planted: three beds stand ripe and three lie bare, so both halves of the
+      loop are one step away when you arrive.
+- [x] `CozyQuest → Rebuild garden` regenerates the garden, satchel and HUD panel alone.
+- [x] Play checks: sow, refuse to pick a seedling, ripen, pick, and confirm the crop reaches the satchel
+      and the HUD panel. The grow clock is shortened for the test and restored afterwards.
+
+Crop plants on a bare bed are deactivated, so an unsown garden costs nothing to draw.
+
+- [x] Toolbelt, meadow tilling, seeds and tree chopping (Codex, 2026-09-16). Hoe, axe and seeds on
+      `1`/`2`/`3`, `F` to use. Written up in `Documentation/MeadowFarming.md` — read that before
+      touching `PlayerToolbelt`, `MeadowFarming`, `FarmPlot` or `ChoppableTree`.
+
+**Tools held in the hand (2026-09-17)**
+
+Manas: the tool looked like it floated along beside the character instead of being carried. It was
+parented to the torso at a fixed offset near the hand, so the arm swung and the tool did not.
+
+- [x] `Right hand grip` — an empty node in the right palm, baked into the character by
+      `VillageBuilder` and registered as an arm limb by `VillageWalkAnimation`. It shares the right
+      hand's shoulder pivot, so anything parented to it is held: the tool now follows the hand through
+      the walk cycle, the wall recoil and the whole swing.
+- [x] The handle passes through the closed fist. `ToolGripPoint` is the point on the shaft the hand
+      closes on, and the tool's local position is derived from its rotation so that point stays in the
+      palm however the wrist turns.
+- [x] While a tool is out, that arm's walk swing eases down to a third (`VillagePlayer.Carrying`), so
+      the wanderer carries the hoe at their side instead of windmilling it.
+- [x] The swing was retuned for a tool that is actually held. The arm leads with 36° (hoe) / 40° (axe)
+      instead of 68° / 76°, and `ToolWristAt` turns the tool about the fist — 55° back on the wind-up,
+      125° forward on the strike. The blade now travels from 1.29 m up, back over the shoulder, then
+      down to 0.61 m and 0.39 m in front, clear of the boots. Before this it sat at the shoulder pivot
+      and would have spun about its own blade.
+- [x] Play checks: the tool hangs from the grip, and the handle stays within 5 cm of the palm across a
+      swing that moves the arm more than 25°. A tool welded to the torso fails both. Measured in the
+      passing run: arm 36°, drift 0.000 m. The swing is stepped at a fixed 1/60 through the motor, not
+      sampled from rendered frames — at the editor's background frame rate those straddled the arc.
+
+**Inventory and tool action pass (2026-09-18)**
+
+- [x] `Assets/CozyQuest/Scripts/InventoryWindow.cs` — `Tab` / `I` opens a true in-game backpack.
+      The window uses standard Unity buttons and EventSystem input, so it is stable after reloading
+      `SampleScene`. `Esc` also closes it.
+- [x] The ten equipment slots are now the live `1` through `0` hotbar. Drag an icon between the lower
+      bar and upper backpack to move it. The current held tool moves with its slot instead of changing
+      unexpectedly. Backpack stacks use the same drag flow and keep their counts unchanged.
+- [x] `VillagePlayer.InputLocked` pauses movement and `PlayerToolbelt` rejects tool actions while the
+      inventory is open. Closing it restores normal input.
+- [x] Inventory layout reworked to match the requested game-style flow: the 12-cell bag grid is above
+      and the ten `IN HAND` quick slots are below. Tools can transfer both ways. A tool stored in the
+      bag disappears from the hand and cannot be used until it is put back in a lower quick slot.
+- [x] Replaced text-first slots with built-in Unity pictograms for hoe, axe, seed pouch, turnip, log,
+      and generic item. They are original UI shapes built by `VillageBuilder`, not copied artwork.
+- [x] Fixed the first-run migration for the old `SampleScene`: Unity filled the newly serialized
+      `ToolStack[]` with default Hoe values. `PlayerToolbelt` now clears only those legacy placeholders,
+      so the upper bag begins empty and contains just the items the player has actually stored.
+- [x] The lower `IN HAND` area now has 10 slots. Drag an item to any upper backpack cell to store it;
+      drag it to any lower cell to equip it. Only the icon follows the mouse, and a gold destination cell
+      shows the drop target. This direct Input System handling works in Unity's Game view as well as a build.
+- [x] Verification re-run: 151 checks passed in Unity Play mode on 2026-09-23. This includes dragging a
+      held tool up into the bag, confirming the hand is empty, then dragging it back to a lower quick slot.
+- [x] `VillageWalkAnimation` drives a full lift, ground strike and recovery for the hoe or axe: both
+      arms lead the action, the body dips at impact, and the held tool pivots around the right-hand grip.
+      The player never teleports as part of a tool action.
+- [x] `VillagePlayCheck` now covers inventory opening/closing, hotbar and stack moves, held-item
+      continuity, and the existing hoe/axe anti-clipping checks. Read `Documentation/MeadowFarming.md`
+      before extending these systems.
+
+**Tool sound pass (2026-09-23)**
+
+- [x] `VillageToolAudio` generates local clips at runtime, so the project does not need imported sound
+      files. A successful hoe or axe action begins with a short air whoosh and lands at the visual
+      contact point about 0.34 seconds later.
+- [x] Hoe impacts are a low, grainy soil thump; axe impacts are a sharper wooden strike. The two
+      sources overlap cleanly, receive small pitch/gain variations, and leave headroom instead of
+      clipping Unity's audio output.
+- [x] `VillagePlayCheck` confirms the component exists, that a hoe emits both layers, and that three
+      axe hits emit three whooshes plus three wood impacts.
+- [x] Verification re-run: **155 checks, RESULT: PASS** in Unity Play mode on 2026-09-23.
+**The tool no longer passes through the wanderer (2026-09-17, same evening)**
+
+Manas: the tool clips through the body, and it should not, whatever the character is doing. Measured
+against the character's own boxes, the shaft sank up to 8.9 cm into the sleeve, the axe head 8.7 cm,
+and the hoe blade even nicked the tunic. The cause is the rig: the palm sits directly below the
+sleeve, so a shaft rising out of a closed fist has to pass through the arm. No tilt fixes that — the
+sleeve starts 6 cm above the palm, so clearing it by leaning alone needs about 60 degrees of lean.
+
+- [x] `VillageWalkAnimation.CarryOffset` — while a tool is out, the hand and its grip slide 12 cm
+      outboard and 4 cm forward, out from under the sleeve. The sleeve stays on the shoulder, so the
+      arm reads as held a little away from the body, which is how you carry a tool anyway.
+- [x] The swing rotates the tool about the arm's own axis, so once the grip is outboard of the sleeve
+      the entire arc stays outboard. The hoe blade is 24 cm wide instead of 30 and sits 3 cm outboard
+      of the shaft, which is what clears its inner corner past the sleeve and the tunic.
+- [x] Carry lean 10 → 14 degrees outward.
+- [x] Verified by sampling the handle and both heads against the tunic, sleeves, boots and satchel at
+      every point of the arc: no contact anywhere, and still none across 36 variants of the swing gains,
+      so the next tuning pass will not quietly reintroduce it.
+- [x] New play check: **the held tool never passes through the wanderer, walking or swinging.** It
+      probes both tools through a full swing and a walk, stepping the arc and the tool pose by hand.
+      `PlayerToolbelt.PoseTool` was split out of `LateUpdate` so the check can pose the tool for any
+      point of a swing inside a single frame.
+- [x] `Install meadow tools` now rebuilds the held tool every run instead of only when it is missing,
+      so a change to the tool's shape or grip reaches a scene that is already baked.
+
+- [x] **Fixed: `1`/`2`/`3` never selected a tool.** The bindings read `<Keyboard>/digit1`, but the Input
+      System names those controls `1`, `2` and `3`, so the actions resolved to nothing and the toolbelt
+      was stuck on the hoe. Found by the first validation run of the tool system, which failed on
+      "Keyboard selects Axe". That check now reports what it actually saw.
+- [x] A pending rebuild now holds back a pending validation run, so the checks never run against a
+      scene that has not been rebaked yet. `VillagePlayCheck` watches for its request file on
+      `EditorApplication.update` like the builder does, instead of once per domain reload, so a request
+      left by an agent is picked up whenever it lands.
+
+### In progress
+
+- [x] ~~Bake the hand grip into the scene.~~ Done. `Right hand grip` and the `Held tool` under it are
+      saved in `SampleScene`, and the play run confirms the tool hangs from the hand.
+      `PlayerToolbelt` still falls back to a tool's authored anchor if it ever meets a scene baked before
+      the grip existed, so an old scene looks as it did rather than dropping the tool at the feet.
+- [x] ~~Bake the garden into the scene.~~ Done. Eighteen `FarmPlot` components are in the scene — six
+      raised beds and twelve meadow plot slots — and the sow, grow and pick checks pass.
+- [x] ~~Re-run the validation with the farming checks in place.~~ Done — see the M1 list above.
+- [ ] Confirm with Manas how the loop feels: 20 s to ripen, a whole bed per harvest, seeds free.
+
+### Next up
+
+- [ ] Decide whether seeds should cost something — harvest could return seed as well as crop.
+- [ ] Somewhere to put the crop down: a storage chest, a delivery crate, or a market stall.
+- [ ] Watering from the rain barrel as a growth multiplier.
+- [ ] Merge `phase-1` into `develop` / `main`
+
+---
+
 ## Known limitations (intentional for M1)
 
 - Exploration progress resets every Play session — no save system yet.
-- Crop beds are scenery only. The cottage can be walked into and its door opens, but there is nothing to do inside yet.
+- The cottage can be walked into and its door opens, but there is nothing to do inside yet.
+- Farming is sow-and-pick only. No seeds to buy, no watering, no soil quality, and nowhere to put the crop down.
+- The satchel empties every Play session along with everything else. No save system yet.
 - Single player. `VillagePlayer` is per-character with its own camera and model, so a second input source can drive a second instance later, but no co-op wiring exists.
-- No farming, crafting, construction, combat, NPCs, dialogue, day/night cycle, or inventory.
+- No crafting, construction, combat, NPCs, dialogue, or day/night cycle.
 - The wind is decorative. It bends plants and carries leaves but does not affect the player or gameplay.
 - There is no wind ambience sound yet. Footsteps are still the only audio.
 - Character is built from primitives with a procedural rig. No imported skinned mesh or Animator.
@@ -170,7 +354,7 @@ controller's 0.3 m step height.
 
 ## Backlog (not started, not scheduled)
 
-Farming · Crafting · Construction · Combat · Local or online co-op · Save/load · NPCs and dialogue · Day/night and seasons · Inventory and UI beyond the HUD · Wind ambience audio · Grass that parts as the player walks through it
+Crafting · Construction · Combat · Local or online co-op · Save/load · NPCs and dialogue · Day/night and seasons · Inventory and UI beyond the HUD · Wind ambience audio · Grass that parts as the player walks through it
 
 ---
 
@@ -180,6 +364,14 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-24 | Codex (Astra) | In-place storybook art pass: natural meadow color, varied canopies, batched cottage and village detail, flower clusters and neutral daylight; final validation in progress |
+| 2026-09-23 | Codex | Added generated hoe/axe whooshes and separate soil/wood impact sounds, synchronized to the tool strike; 155 Unity checks passed |
+| 2026-09-23 | Codex | Locked the original warm low-poly visual foundation: rebuilt palette and tri-light lighting, plus a procedural well, market stall, lanterns, flowers, crates, and produce; 151 Unity checks passed |
+| 2026-09-23 | Codex | Expanded the in-hand bar to 10 slots; replaced unreliable UI-event drag handling with direct Input System dragging; icon-only preview and gold drop-target feedback; 151 Unity checks passed |
+| 2026-09-21 | Codex | Reworked satchel into icon-based upper backpack plus lower IN HAND quick slots; added tool stow/restore and migration for existing scene data; 152 Unity checks passed |
+| 2026-09-17 | Claude | Held tool no longer clips the character: hand carries outboard of the sleeve, narrower blade, piercing play check |
+| 2026-09-17 | Claude | Tools are held: hand grip node on the rig, tool follows the arm, swing retuned around the fist; fixed the 1/2/3 tool keys |
+| 2026-09-16 | Claude | M2 start — farming loop: `FarmPlot` beds sown and picked with E, `PlayerBag` satchel, HUD panel, three crops |
 | 2026-09-16 | Claude | Walk-in cottage: hollow house, per-building soft cutaway, hinged door on `E`, cottage teleport deleted |
 | 2026-09-16 | Codex | Added `Documentation/ART_DIRECTION.md`: original warm fantasy-village visual target, reference boundaries, and next art-pass priorities |
 | 2026-09-16 | Claude | Ground cover: colour shards, worn earth along the lane, ankle-high grass, pebbles. 10 draw calls |

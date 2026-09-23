@@ -9,10 +9,22 @@ namespace CozyQuest
         public Text places;
         public Text location;
         public Text interaction;
+        public Text satchel;
+        public Text tools;
+        public PlayerBag bag;
         public Transform[] landmarks;
         readonly string[] names = { "Timber cottage", "Kitchen garden", "Old forest mine" };
         bool[] visited;
         void Awake() { visited = new bool[landmarks.Length]; }
+        void OnEnable() { if (bag) bag.Changed += ShowSatchel; ShowSatchel(); }
+        void OnDisable() { if (bag) bag.Changed -= ShowSatchel; }
+        void ShowSatchel()
+        {
+            if (!satchel) return;
+            if (!bag || bag.Total == 0) { satchel.text = "Satchel is empty\nSow a bed in the kitchen garden with E"; return; }
+            satchel.text = "Satchel  ·  " + bag.Total + " / " + bag.capacity;
+            foreach (string kind in bag.Kinds) satchel.text += "\n•  " + kind + "  ×  " + bag.Count(kind);
+        }
         void Update()
         {
             if (!player || !places || !location) return;

@@ -78,6 +78,22 @@ ground cover, wind, swaying plants, drifting leaves, and a third-person playable
 It is **not yet at the visual density or final asset quality of the reference**. The next art pass
 should improve composition and the most visible props before expanding the map.
 
+## Visual foundation pass — 2026-09-23
+
+This pass locks the **visual language**, not a copied scene. The generator now gives Willowmere an
+original village centre with a stone-and-water well, canvas market stall, timber lanterns, benches,
+crates, produce, flower clusters, and a warmer three-colour world light. The palette was shifted
+toward olive meadow greens, worn ochre paths, cream plaster, terracotta roofs, muted teal water,
+and amber highlights.
+
+- The well is the small central landmark; the market is an arrival-side accent. Both are modular
+  procedural low-poly props, not assets taken from the supplied image.
+- New `Canvas`, `Water`, and `Accent` materials support future stalls, wells, signs, and interiors.
+- `CozyQuest -> Rebuild visual foundation` replaces only generated `Village details` and the lighting.
+  It preserves the existing map, cottage interaction, farm plots, inventory, player, and gameplay.
+- This is the base for every future area. Build each new gameplay zone to this material, lighting,
+  silhouette, and ground-layer standard instead of trying to decorate the entire map at once.
+
 ## Next art pass: priority order
 
 1. Make the village centre a stronger focal point: well, market stall, signposts, small benches,
@@ -86,7 +102,9 @@ should improve composition and the most visible props before expanding the map.
    third distinct building only after the first reads well from the game camera. Each new building
    gets its own hollow shell and its own cutaway.
 3. Shape the farm into recognisable plots: crop varieties, irrigation detail, scarecrow, tools,
-   and a gate.
+   and a gate. Growth must read from the game camera without the prompt: a seedling, a half-grown
+   plant and a ripe one should be three different silhouettes, and the edible part should only be
+   visible once it is nearly ready to pick.
 4. Create depth at the forest/mine transition using cliffs, taller trees, overhangs, and a clear
    visual landmark for the future combat route.
 5. Add future interactive feedback only when a gameplay system exists: farming soil response,
@@ -98,7 +116,8 @@ should improve composition and the most visible props before expanding the map.
 - Keep `SampleScene` playable without a generation step.
 - `CozyQuest -> Build starter village` rewrites the generated village hierarchy. Update the
   generator together with any persistent generated-art change.
+- `CozyQuest -> Rebuild visual foundation` is the safe, focused art refresh: it rebuilds the village
+  focal props and lighting without resetting gameplay or the rest of the layout.
 - Respect the renderer and shadow-caster budgets documented in `PROGRESS.md`.
 - Do not claim visual work is done without checking it in Unity's Game view.
 - When visual direction changes, update this file and add a dated entry to `PROGRESS.md`.
-

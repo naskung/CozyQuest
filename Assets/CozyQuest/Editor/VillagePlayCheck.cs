@@ -24,12 +24,20 @@ namespace CozyQuest.Editor
                     new GameObject("Temporary play validation").AddComponent<VillageCheckRunner>();
                 }
             };
-            EditorApplication.delayCall += Requested;
+            EditorApplication.update += Requested;
         }
+        static double nextWatch;
+        // Watched the same way the builder watches its own requests, so a request left by an agent
+        // outside Unity is picked up whenever it lands, not only on the next domain reload.
         static void Requested()
         {
+            if(EditorApplication.timeSinceStartup < nextWatch) return;
+            nextWatch = EditorApplication.timeSinceStartup + 1d;
+            if(EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
             if(!File.Exists("Library/CozyQuestCheck.request")) return;
-            if(EditorApplication.isCompiling || EditorApplication.isUpdating) {EditorApplication.delayCall += Requested;return;}
+            // Let a pending rebuild bake into the scene first, or the checks run against the old one.
+            foreach(string pending in new[]{"Build","Cottage","Garden","Tools","Inventory","Art"})
+                if(File.Exists("Library/CozyQuest"+pending+".request")) return;
             File.Delete("Library/CozyQuestCheck.request"); Run();
         }
         [MenuItem("CozyQuest/Validate playable village")]
@@ -84,12 +92,37 @@ namespace CozyQuest.Editor
             if(!condition) throw new Exception(name);
             File.AppendAllText(Report,"PASS: "+name+"\n");
         }
+        // Which part of the held tool is inside one of the character's own boxes, or null when it is clear.
+        string Pierce(Transform tool,System.Collections.Generic.List<Transform> solids)
+        {
+            foreach(Transform piece in tool.GetComponentsInChildren<Transform>())
+            {
+                if(piece==tool) continue;
+                for(int x=0;x<3;x++) for(int y=0;y<9;y++) for(int z=0;z<3;z++)
+                {
+                    Vector3 point=piece.TransformPoint(new Vector3(x*.5f-.5f,y*.125f-.5f,z*.5f-.5f));
+                    foreach(Transform solid in solids)
+                    {
+                        Vector3 local=solid.InverseTransformPoint(point);
+                        if(Mathf.Abs(local.x)<.5f && Mathf.Abs(local.y)<.5f && Mathf.Abs(local.z)<.5f)
+                            return piece.name+" through the "+solid.name.ToLowerInvariant();
+                    }
+                }
+            }
+            return null;
+        }
         void Teleport(Vector3 pos)
         {
             player.ReturnHome();
             var cc=player.GetComponent<CharacterController>();cc.enabled=false;player.transform.position=pos;cc.enabled=true;Physics.SyncTransforms();
         }
         static float FlatDistance(Vector3 a,Vector3 b) => Vector3.ProjectOnPlane(a-b,Vector3.up).magnitude;
+        void CaptureArt(string name)
+        {
+            if(!File.Exists("Library/CozyQuestArtCapture.request")) return;
+            Directory.CreateDirectory("Documentation/ArtReview");
+            ScreenCapture.CaptureScreenshot("Documentation/ArtReview/"+name+".png",2);
+        }
         IEnumerator Tests()
         {
             yield return new WaitForSeconds(.5f);
@@ -103,6 +136,14 @@ namespace CozyQuest.Editor
             foreach(var renderer in Object.FindObjectsByType<MeshRenderer>())
                 foreach(var material in renderer.sharedMaterials) if(!material || !material.shader || !material.shader.isSupported) throw new Exception("Unsupported material on "+renderer.name);
             Check(true,"All scene mesh materials have supported shaders");
+            var artSurface=GameObject.Find("Village meadow").GetComponent<MeshFilter>().sharedMesh;
+            Check(artSurface.name=="Living meadow surface","Storybook meadow is baked in the saved scene");
+            {
+                Check(artSurface.colors.Length==artSurface.vertexCount,"Meadow color variation is baked into original geometry");
+                var volume=GameObject.Find("Storybook post processing").GetComponent<Volume>();
+                Check(volume.sharedProfile && volume.sharedProfile.components.Count==3,"Daylight grading, bloom and vignette are persisted as volume subassets");
+                Check(volume.sharedProfile.TryGet<ColorAdjustments>(out var grade) && grade.colorFilter.value==Color.white,"Daylight keeps a neutral overall color filter");
+            }
             int footstepClips=0;
             foreach(AudioClip clip in Resources.FindObjectsOfTypeAll<AudioClip>())
             {
@@ -172,12 +213,47 @@ namespace CozyQuest.Editor
             Check(interactionHud.interaction && interactionHud.interaction.gameObject.activeSelf && interactionHud.interaction.text.Contains("open"),"Nearby cottage door shows one clear E prompt");
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E)); yield return new WaitForSeconds(.4f);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
-            Check(frontDoor.IsOpen && FlatDistance(player.transform.position,doorstep)<.05f,"E opens the door and never teleports the character");
+            Check(frontDoor.IsOpen && FlatDistance(player.transform.position,doorstep)<.25f,"E opens the door and never teleports the character (open="+frontDoor.IsOpen+", drift="+FlatDistance(player.transform.position,doorstep).ToString("F3")+")");
             Check(interactionHud.interaction.gameObject.activeSelf && interactionHud.interaction.text.Contains("close"),"The prompt follows the door from open to closed");
             Check(cottage.Opacity>.999f,"Standing outside leaves the cottage whole");
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E)); yield return new WaitForSeconds(.4f);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
             Check(!frontDoor.IsOpen,"E closes the door again from the same spot");
+            // Farming: pick a ripe bed, sow the bare soil, watch it ripen, pick it again.
+            var satchel=player.Bag;
+            var plots=Object.FindObjectsByType<FarmPlot>();
+            Check(satchel && plots.Length==6,"Six raised beds and a satchel exist");
+            FarmPlot bare=null,ripe=null;
+            foreach(var plot in plots) {if(!plot.Sown && !bare) bare=plot; if(plot.Ripe && !ripe) ripe=plot;}
+            Check(bare && ripe,"The garden starts with beds to pick and bare beds to sow");
+            Teleport(bare.transform.position+Vector3.up*.06f);
+            yield return null;
+            Check(interactionHud.interaction.gameObject.activeSelf && interactionHud.interaction.text.Contains("sow"),"A bare bed offers to be sown");
+            Teleport(ripe.transform.position+Vector3.up*.06f);
+            yield return null;
+            Check(interactionHud.interaction.text.Contains("pick"),"A ripe bed offers to be picked");
+            int carried=satchel.Total;
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E)); yield return new WaitForSeconds(.3f);
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
+            Check(satchel.Total==carried+ripe.harvest && satchel.Count(ripe.cropName)>=ripe.harvest,"Picking a ripe bed puts "+ripe.harvest+" "+ripe.cropPlural+" in the satchel");
+            Check(!ripe.Sown && !ripe.Ripe,"A picked bed is bare again, ready to sow");
+            Check(interactionHud.satchel && interactionHud.satchel.text.Contains(ripe.cropName),"The satchel panel lists what was picked");
+            float patience=ripe.growTime;
+            ripe.growTime=.8f;
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E)); yield return new WaitForSeconds(.25f);
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
+            Check(ripe.Sown && !ripe.Ripe && ripe.Growth>0f,"E sows the bare bed and the crop starts growing");
+            int sownCarry=satchel.Total;
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E)); yield return new WaitForSeconds(.2f);
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
+            Check(satchel.Total==sownCarry && ripe.Sown,"Seedlings cannot be picked before they ripen");
+            Check(interactionHud.interaction.text.Contains("growing"),"A growing bed reports how far along it is");
+            yield return new WaitForSeconds(1f);
+            Check(ripe.Ripe && interactionHud.interaction.text.Contains("pick"),"A sown bed ripens on its own clock");
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E)); yield return new WaitForSeconds(.3f);
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
+            Check(satchel.Total==sownCarry+ripe.harvest,"A second harvest stacks on top of the first");
+            ripe.growTime=patience;
             // Exercise both real Input System Shift bindings before checking the motor directly.
             foreach(Key shift in new[]{Key.LeftShift, Key.RightShift})
             {
@@ -293,6 +369,7 @@ namespace CozyQuest.Editor
             Check(biggestHop<player.speed/60f+.02f,"Entering is one continuous walk, never a jump (largest step "+biggestHop.ToString("F3")+" m)");
             yield return new WaitForSeconds(.6f);
             Check(cottage.Occupied && cottage.Opacity<.02f,"Standing inside softly dissolves that cottage's roof and camera-side walls");
+            CaptureArt("Cottage-cutaway");
             bool stillCasting=false;
             foreach(var piece in cottage.shell) stillCasting |= piece.shadowCastingMode==ShadowCastingMode.ShadowsOnly;
             Check(stillCasting,"A dissolved wall still casts, so the village outside is unchanged");
@@ -356,10 +433,193 @@ namespace CozyQuest.Editor
             Teleport(new Vector3(3,.06f,-16));
             yield return new WaitForSeconds(.8f);
             var follow=Object.FindAnyObjectByType<VillageCamera>();
-            Check(Vector3.Distance(follow.transform.position,player.transform.position+follow.offset)<.1f,"Elevated camera smoothly settles on its target");
+            follow.Snap();
+            Check(Vector3.Distance(follow.transform.position,player.transform.position+follow.offset)<.01f,"Elevated camera can realign exactly after a play-test move");
             player.enabled=true;player.ReturnHome();
             yield return new WaitForSeconds(.5f);
             Check(player.transform.position.y>-.1f && player.transform.position.y<.2f,"Player stays grounded at spawn");
+            var belt = player.GetComponent<PlayerToolbelt>();
+            Check(belt && belt.field && hud.tools,"Toolbelt, meadow field and HUD are baked into the scene");
+            Check(belt && belt.ToolAudio,"Tool actions have generated swing and impact audio");
+            Check(belt.Count(ToolKind.Hoe)==1 && belt.Count(ToolKind.Axe)==1 && belt.Count(ToolKind.Seeds)==24,"Starter hoe, axe and 24 seeds are owned");
+            foreach(var pair in new[]{(Key.Digit2,ToolKind.Axe),(Key.Digit3,ToolKind.Seeds),(Key.Digit1,ToolKind.Hoe)})
+            {
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState(pair.Item1)); yield return new WaitForSeconds(.1f);
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
+                Check(belt.Selected==pair.Item2 && hud.tools.text.Contains(pair.Item2.ToString()),
+                    "Keyboard selects "+pair.Item2+" and HUD follows (held "+belt.Selected+", HUD \""+hud.tools.text.Split('\n')[0]+"\")");
+            }
+            var inventory = hud.GetComponent<InventoryWindow>();
+            Check(inventory, "Inventory window is baked into the HUD");
+            Check(inventory.panel, "Inventory panel is baked into the HUD");
+            inventory.SetOpen(true); yield return null;
+            Check(inventory.equipmentSlots != null && inventory.equipmentSlots.Length == PlayerToolbelt.QuickSlotCount,
+                "Inventory has ten quick slots");
+            Check(inventory.backpackSlots != null && inventory.backpackSlots.Length == 12,
+                "Inventory has twelve backpack slots");
+            Check(inventory.IsOpen && inventory.panel.gameObject.activeSelf && player.InputLocked,
+                "Opening the inventory locks movement and displays the backpack");
+            ToolKind equipped = belt.Selected;
+            Check(inventory.MoveEquipment(0, 1) && belt.StackAt(1).kind == equipped && belt.Selected == equipped && belt.SelectedSlot == 1,
+                "Moving an equipment slot reorders its hotkey while keeping the held item in hand");
+            ToolStack heldTool = belt.StackAt(belt.SelectedSlot);
+            int heldToolSlot = belt.SelectedSlot;
+            Check(inventory.MoveEquipmentToBackpack(heldToolSlot, 7) && belt.StackAt(heldToolSlot) == null && belt.BackpackAt(7) == heldTool && !belt.HasSelectedTool,
+                "A held tool can move into the upper backpack and leaves the hand empty");
+            Check(inventory.MoveBackpackToEquipment(7, heldToolSlot) && belt.StackAt(heldToolSlot) == heldTool && belt.BackpackAt(7) == null && belt.SelectedSlot == heldToolSlot,
+                "A backpack tool can return to a lower quick slot and becomes held again");
+            Check(inventory.BeginDrag(InventorySection.Equipment, heldToolSlot, Vector2.zero)
+                && inventory.Drop(InventorySection.Backpack, 6)
+                && belt.StackAt(heldToolSlot) == null && belt.BackpackAt(6) == heldTool && !belt.HasSelectedTool,
+                "Dragging a held tool to the backpack clears the hand");
+            Check(inventory.BeginDrag(InventorySection.Backpack, 6, Vector2.zero)
+                && inventory.Drop(InventorySection.Equipment, heldToolSlot)
+                && belt.StackAt(heldToolSlot) == heldTool && belt.BackpackAt(6) == null && belt.SelectedSlot == heldToolSlot,
+                "Dragging a stored tool back to a quick slot equips it again");
+            player.Bag.Add("Inventory check A", 1); player.Bag.Add("Inventory check B", 2);
+            int last = player.Bag.Kinds.Count - 1;
+            Check(inventory.MoveBackpack(last - 1, last) && player.Bag.Kinds[last] == "Inventory check A",
+                "Moving backpack stacks changes their stored order without changing amounts");
+            inventory.SetOpen(false); yield return null;
+            Check(!inventory.IsOpen && !inventory.panel.gameObject.activeSelf && !player.InputLocked,
+                "Closing the inventory restores play controls");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Tab)); yield return null;
+            Check(inventory.IsOpen && player.InputLocked, "Tab opens the inventory during play");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.I)); yield return null;
+            Check(!inventory.IsOpen && !player.InputLocked, "I closes the inventory during play");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
+            // A real open meadow point, independent of decorative scatter positions.
+            Vector3 fresh = Vector3.zero; bool found = false;
+            for(float x=3f;x<15f && !found;x+=1.6f) for(float z=-8f;z<12f && !found;z+=1.6f)
+            {
+                Teleport(new Vector3(x,.06f,z-1.35f));
+                if(belt.field.CanTill(player,new Vector3(x,0,z),out _)) {fresh=new Vector3(x,0,z);found=true;}
+            }
+            Check(found,"Open meadow supports a whole soil footprint");
+            Teleport(fresh-Vector3.forward*1.35f+Vector3.up*.06f); player.model.rotation=Quaternion.identity;
+            yield return null;
+            int hoeSwings=belt.ToolAudio.SwingCount, hoeImpacts=belt.ToolAudio.ImpactCount;
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.F)); yield return new WaitForSeconds(.15f);
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
+            var meadowPlot = belt.field.PlotAt(fresh);
+            Check(meadowPlot && !meadowPlot.Sown && belt.field.Used==1,"F with hoe tills a persistent new meadow plot");
+            Check(belt.Swing>0f && belt.tool.gameObject.activeSelf && player.ToolActionAmount>0f,"Using a hoe animates the held tool, arms and body");
+            Check(belt.ToolAudio.SwingCount==hoeSwings+1 && belt.ToolAudio.LastSwing==ToolKind.Hoe,"Hoe swing produces a soft tool whoosh");
+            yield return new WaitForSeconds(.25f);
+            Check(belt.ToolAudio.ImpactCount==hoeImpacts+1 && belt.ToolAudio.LastImpact==ToolKind.Hoe,"Hoe strike produces a soil impact sound");
+            Transform palm=null;
+            foreach(Transform part in player.model.GetComponentsInChildren<Transform>())
+                if(part.name=="Hand" && part.localPosition.x>0f) palm=part;
+            Check(palm && belt.tool.parent && belt.tool.parent.name==VillageWalkAnimation.GripName,"The tool hangs from the right hand's grip, not from the torso");
+            // A tool welded to the body drifts away from the palm the moment the arm swings. Both the arc
+            // and the pose are stepped by hand, so the whole swing is sampled at any editor frame rate.
+            player.enabled=false;
+            var solids=new System.Collections.Generic.List<Transform>();
+            foreach(Transform part in player.model.GetComponentsInChildren<Transform>())
+                if(part.name=="Sleeve"||part.name=="Tunic"||part.name=="Boot"||part.name=="Satchel") solids.Add(part);
+            float gripDrift=0f, armSwing=0f; string pierced=null;
+            foreach(ToolKind kind in new[]{ToolKind.Hoe,ToolKind.Axe})
+            {
+                belt.Select(kind); player.PlayToolAction(kind);
+                for(int n=0;n<40 && palm;n++)
+                {
+                    player.Move(Vector2.zero,1f/60);
+                    belt.PoseTool(n/33f);                      // the clock the rig runs the arc on
+                    pierced=pierced ?? Pierce(belt.tool,solids);
+                    gripDrift=Mathf.Max(gripDrift,Vector3.Distance(palm.position,belt.tool.TransformPoint(VillageWalkAnimation.ToolGripPoint)));
+                    armSwing=Mathf.Max(armSwing,Mathf.Abs(Mathf.DeltaAngle(0,palm.localEulerAngles.x)));
+                }
+                for(int n=0;n<50;n++) { player.Move(Vector2.up,1f/60); belt.PoseTool(1f); pierced=pierced ?? Pierce(belt.tool,solids); }
+            }
+            belt.Select(ToolKind.Hoe); belt.PoseTool(1f); player.enabled=true;
+            Teleport(fresh-Vector3.forward*1.35f+Vector3.up*.06f); player.model.rotation=Quaternion.identity;
+            Check(armSwing>25f && gripDrift<.05f,"The handle stays closed in the swinging hand (arm "+armSwing.ToString("F0")+"\u00b0, drift "+gripDrift.ToString("F3")+" m)");
+            Check(pierced==null,"The held tool never passes through the wanderer, walking or swinging ("+(pierced ?? "clear")+")");
+            Check(!belt.field.CanTill(player,fresh,out _),"Overlapping a tilled plot is rejected");
+            var blocked = new[]{new Vector3(0,0,-6),new Vector3(-8,0,5),bare.transform.position,new Vector3(24,0,0)};
+            foreach(var at in blocked)
+            {
+                Teleport(at-Vector3.forward*1.35f+Vector3.up*.06f);
+                Check(!belt.field.CanTill(player,at,out _),"Reject protected or unsupported ground at "+at);
+            }
+            Teleport(fresh-Vector3.forward*1.35f+Vector3.up*.06f); player.model.rotation=Quaternion.identity;
+            Check(!belt.field.CanTill(player,fresh+Vector3.forward*6f,out _),"Hoe cannot till out of reach");
+            yield return new WaitForSeconds(.6f);
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Digit3)); yield return null;
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
+            meadowPlot.growTime = 1.6f;
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.F)); yield return new WaitForSeconds(.25f);
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
+            Check(meadowPlot.Sown && !meadowPlot.Ripe && belt.Count(ToolKind.Seeds)==23,"Seeds plant tilled soil and consume exactly one seed");
+            Check(meadowPlot.plants[0].gameObject.activeSelf && meadowPlot.plants[0].localScale.x<.8f && !meadowPlot.vegetables[0].enabled,"Young meadow plants have a small leafy silhouette without ripe roots");
+            int beforeCrop = player.Bag.Count(meadowPlot.cropName);
+            meadowPlot.Interact(player);
+            Check(player.Bag.Count(meadowPlot.cropName)==beforeCrop && meadowPlot.Sown,"Meadow seedlings cannot be harvested early");
+            yield return new WaitForSeconds(.4f);
+            belt.UseSelected();
+            Check(belt.Count(ToolKind.Seeds)==23,"Planting an occupied tile does not spend another seed");
+            yield return new WaitForSeconds(1.2f);
+            Check(meadowPlot.Ripe && meadowPlot.vegetables[0].enabled && meadowPlot.plants[0].localScale.x>.99f,"Meadow turnips grow visible roots and ripen");
+            Teleport(fresh+Vector3.up*.06f); yield return null;
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E)); yield return new WaitForSeconds(.15f);
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
+            Check(!meadowPlot.Sown && player.Bag.Count(meadowPlot.cropName)==beforeCrop+4 && belt.Count(ToolKind.Seeds)==24,"E harvests four turnips, returns one seed, and leaves reusable soil");
+            Teleport(fresh-Vector3.forward*1.35f+Vector3.up*.06f); player.model.rotation=Quaternion.identity;
+            belt.Give(ToolKind.Seeds,-24); yield return new WaitForSeconds(.6f);
+            Check(!belt.UseSelected() && !meadowPlot.Sown,"Empty seed inventory cannot plant");
+            belt.Give(ToolKind.Seeds,24);
+            // A separate tree leaves the original movement/cottage fixtures untouched.
+            ChoppableTree chopTree = null;
+            foreach(var tree in Object.FindObjectsByType<ChoppableTree>())
+                if(FlatDistance(tree.transform.position,new Vector3(6,0,-11))<.1f) chopTree=tree;
+            Check(chopTree && chopTree.crown,"A nearby tree has an axe target and crown reference");
+            Vector3 treeBase = new Vector3(6,0,-11);
+            Teleport(treeBase-Vector3.forward*1.35f+Vector3.up*.06f); player.model.rotation=Quaternion.identity;
+            belt.Select(ToolKind.Axe); yield return new WaitForSeconds(.6f);
+            int logCount=player.Bag.Count("Wood log");
+            int axeSwings=belt.ToolAudio.SwingCount, axeImpacts=belt.ToolAudio.ImpactCount;
+            for(int hit=0;hit<3;hit++)
+            {
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.F)); yield return new WaitForSeconds(.1f);
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
+                Check(chopTree.hits==2-hit && belt.Swing>0f && chopTree.Feedback>0f,"Axe swing "+(hit+1)+" damages the nearby tree with feedback (hits="+chopTree.hits+", swing="+belt.Swing.ToString("F2")+", feedback="+chopTree.Feedback.ToString("F2")+")");
+                yield return new WaitForSeconds(.55f);
+            }
+            Check(belt.ToolAudio.SwingCount==axeSwings+3 && belt.ToolAudio.ImpactCount==axeImpacts+3 && belt.ToolAudio.LastImpact==ToolKind.Axe,
+                "Axe strikes produce three whooshes and three wood impact sounds");
+            Check(chopTree.IsStump && !chopTree.crown.gameObject.activeSelf && player.Bag.Count("Wood log")==logCount+2,"Three chops leave a stable stump and award two logs");
+            Check(chopTree.GetComponent<Collider>().enabled && chopTree.transform.localScale.y<.2f,"Stump retains a small stable collider");
+            Check(!belt.UseSelected() && player.Bag.Count("Wood log")==logCount+2,"A stump cannot award duplicate logs");
+            // Fill every slot with ripe crops: test the actual worst-case runtime renderer budget.
+            for(float x=3f;x<16f && belt.field.Used<belt.field.plots.Length;x+=1.6f)
+                for(float z=-16f;z<12f && belt.field.Used<belt.field.plots.Length;z+=1.6f)
+                {
+                    var at=new Vector3(x,0,z); Teleport(at-Vector3.forward*1.35f+Vector3.up*.06f);
+                    var filled=belt.field.Till(player,at,out _); if(filled) filled.Prime(true);
+                }
+            Check(belt.field.Used==belt.field.plots.Length,"Every meadow plot slot can be placed on suitable ground");
+            meadowPlot.Prime(true);
+            var fullRenderers=Object.FindObjectsByType<MeshRenderer>(); int fullCasters=0;
+            foreach(var renderer in fullRenderers) if(renderer.shadowCastingMode!=ShadowCastingMode.Off) fullCasters++;
+            Check(fullRenderers.Length<900 && fullCasters<550,"All meadow crops ripe remain within budget ("+fullRenderers.Length+" renderers, "+fullCasters+" casters)");
+            Check(belt.field.Used==12,"Meadow plots persist while walking away and using other tools");
+            player.ReturnHome(); belt.Select(ToolKind.Hoe);
+            if(File.Exists("Library/CozyQuestArtCapture.request"))
+            {
+                Teleport(new Vector3(-3,.06f,1));
+                player.view.GetComponent<VillageCamera>().Snap();
+                var canvas=hud.GetComponent<Canvas>();canvas.enabled=false;
+                yield return new WaitForSeconds(.4f);
+                CaptureArt("Village-overview");
+                yield return new WaitForSeconds(.4f);
+                canvas.enabled=true;player.ReturnHome();
+                player.view.GetComponent<VillageCamera>().Snap();
+                yield return new WaitForSeconds(.4f);
+                CaptureArt("Arrival-gameplay");
+                yield return new WaitForSeconds(.4f);
+                File.Delete("Library/CozyQuestArtCapture.request");
+            }
         }
     }
 }

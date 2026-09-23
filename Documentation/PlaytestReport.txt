@@ -52,3 +52,85 @@ Shift+W and Shift+Right were exercised through the native Unity Game view, follo
 The separate live play session recorded 4.50 units/s walking and 7.50 units/s running (run blend 1.00), then settled to zero.
 The running/idle character and the updated Shift controls hint were inspected in the Game view.
 Temporary live-input logging was removed after verification.
+
+==============================================================================
+Held-tool run (2026-09-17):
+112 checks passed, 1 failed. Full log: Library/CozyQuestValidation.txt.
+
+This was the first validation run of the toolbelt. It caught that 1/2/3 never selected a tool:
+the bindings read <Keyboard>/digit1, which resolves to no control. After the fix:
+  PASS: Keyboard selects Axe and HUD follows (held Axe, HUD "1 Hoe   2 [Axe]   3 Seeds ×24")
+  PASS: Keyboard selects Seeds and HUD follows (held Seeds, HUD "1 Hoe   2 Axe   3 [Seeds] ×24")
+  PASS: Keyboard selects Hoe and HUD follows (held Hoe, HUD "1 [Hoe]   2 Axe   3 Seeds ×24")
+
+The hand grip was baked into SampleScene and verified in play:
+  PASS: Using a hoe animates the held tool, arms and body
+  PASS: The tool hangs from the right hand's grip, not from the torso
+
+The one failure was the new swing check's own sampling, not the rig:
+  FAIL: The handle stays closed in the swinging hand (arm 13°, drift 0.000 m)
+Drift of 0.000 m is the real measurement: the handle never left the palm. The arm-angle guard
+sampled 24 rendered frames, and at the editor's background frame rate they straddled the peak of
+a 0.55 s arc. The check now drives the motor at a fixed 1/60 step, like the other pose checks.
+A re-run is queued in Library/CozyQuestCheck.request and needs the Unity editor focused once.
+
+
+Re-run (2026-09-17, same evening): RESULT: PASS, 136 checks, no failures.
+The held-tool checks on the deterministic 1/60 step:
+  PASS: Using a hoe animates the held tool, arms and body
+  PASS: The tool hangs from the right hand's grip, not from the torso
+  PASS: The handle stays closed in the swinging hand (arm 36°, drift 0.000 m)
+The arm reaches its full 36-degree lead and the handle never leaves the palm.
+
+==============================================================================
+Inventory and meadow tools re-run (2026-09-18): RESULT: PASS, 145 checks, no failures.
+
+This run verifies the interactive backpack as well as the existing farming loop:
+  PASS: Inventory opens with Tab / I, locks movement, and restores controls when closed.
+  PASS: Three equipment slots and twelve backpack slots are present in the saved scene.
+  PASS: Moving an equipment slot changes its number hotkey without changing the held item.
+  PASS: Moving backpack stacks preserves their counts.
+  PASS: Hoe action moves arms, body and the held tool together; the handle stays in the palm
+        (41 degrees of arm action, 0.000 m grip drift) and does not clip the character.
+
+==============================================================================
+Icon satchel and quick-slot migration re-run (2026-09-21): RESULT: PASS, 152 checks, no failures.
+
+This run verifies the game-style inventory layout and compatibility with the existing scene:
+  PASS: The upper backpack renders twelve icon cells and the lower IN HAND bar renders three quick slots.
+  PASS: A held tool moves into an upper backpack cell, clears the hand, and cannot be used while stowed.
+  PASS: A stowed tool returns to a lower quick slot and becomes the held tool immediately.
+  PASS: Old serialized toolbelts migrate empty backpack cells instead of filling every cell with default Hoe entries.
+  PASS: Tab and I open the satchel; Esc closes it and restores player input.
+
+Ten-slot drag-and-drop inventory re-run (2026-09-23): RESULT: PASS, 151 checks, no failures.
+
+  PASS: The lower IN HAND bar has ten slots, selected by keys 1 through 0.
+  PASS: Dragging a held tool into the upper backpack makes the character's hand empty.
+  PASS: Dragging that tool back into a lower quick slot equips it immediately.
+  MANUAL: In the Unity Game view, dragged a hoe from IN HAND to the backpack and back again.
+  MANUAL: The drag preview contains only the item icon; the destination cell turns gold.
+  PASS: All three axe strikes land, create a stable stump, and award two logs.
+  PASS: Twelve meadow plots with ripe crops stay within the renderer and shadow-caster budgets.
+
+==============================================================================
+Visual foundation re-run (2026-09-23): RESULT: PASS, 151 checks, no failures.
+
+  PASS: The village stays inside its draw-call budget (840 renderers).
+  PASS: Shadow casters stay affordable (433 casting into 2 cascades).
+  PASS: All meadow crops ripe remain within budget (864 renderers, 430 casters).
+  MANUAL: Inspected the Unity Game view after rebuilding the original warm low-poly visual foundation.
+          The village well, canvas market stall, timber lanterns, flower clusters, warm palette, and
+          elevated readable paths were visible while the gameplay HUD and player systems remained live.
+  NOTE: `CozyQuest -> Rebuild visual foundation` replaces only the generated `Village details` and
+        lighting. It is the safe refresh command for this art pass; it does not rebuild the game world.
+
+==============================================================================
+Tool action audio re-run (2026-09-23): RESULT: PASS, 155 checks, no failures.
+
+  PASS: Tool actions have generated swing and impact audio.
+  PASS: Hoe swing produces a soft tool whoosh.
+  PASS: Hoe strike produces a soil impact sound.
+  PASS: Axe strikes produce three whooshes and three wood impact sounds.
+  PASS: All meadow crops ripe remain within budget (860 renderers, 430 casters).
+  NOTE: The clips are generated locally at runtime. No downloaded audio asset is required.
