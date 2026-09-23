@@ -75,12 +75,19 @@ player home without clearing them. Save/load and a way to remove or relocate soi
     renders the carry, a walk and each swing from three sides to `Library/CozyQuestPoses/`, with a report of
     any frame that puts the tool through the body. Use it for any change to the keys or the tool's shape;
     the play check probes the same thing at every point of the arc, walking and swinging.
-- `VillageToolAudio`: the swing whoosh is generated at runtime. Impacts are **real recordings** (Kenney,
-  CC0, in `Assets/CozyQuest/Imported/Kenney/`): an axe hit layers the crisp `chop` over a heavy wooden
-  knock, a hoe a dull soil thud with a spray of grit, each with a little pitch variation. A felled tree
-  plays a pitched-down trunk creak and a slow wooden crash under rustling leaves. The builder assigns the
-  clips; with none assigned, the old generated sounds play. `PlayerToolbelt` schedules the impact for the
-  strike frame (`ToolTime × StrikeAt`). Tune gain with `ToolSoundSettings` on the player.
+- **Sound** is all recorded (CC0 field recordings from Freesound, see `Assets/CozyQuest/Imported/Freesound/README.md`):
+  - `VillageSoundBank` (`Assets/CozyQuest/Audio/Village sounds.asset`) holds several takes of every sound with a
+    level and a pitch spread; `VillageBuilder.Audio.cs` fills it and sets the whole mix in one place.
+  - `VillageSounds` on the wanderer plays them from a pool of voices (never the same take twice running, and a
+    falling tree is never cut off by footsteps), and runs the meadow and breeze beds; the breeze follows the gusts.
+  - `VillageGround` is a baked map of what the floor is made of — lane stone, masonry (front step, footing, well),
+    cottage floorboards, bed and tulip soil, mine gravel, tilled plots — and footsteps pick their takes from it.
+  - `VillageToolAudio`: whoosh, a real axe biting a trunk with its leaves shaking, a spade into soil; a felled tree
+    plays a recorded fall whose crash lands with the crown, then leaves settling and logs clacking into the satchel.
+    `PlayerToolbelt` schedules the impact for the strike frame (`ToolTime × StrikeAt`). The swing and impact counts
+    are for the play check.
+  - Door, satchel open/close/drag, tool equip, sowing, harvesting, jumping, landing and bumping a wall each have their own
+    sound. `CozyQuest -> Rebuild sounds` (`Library/CozyQuestAudio.request`) rebuilds the bank and the ground map.
 - `MeadowFarming`: baked meadow collider and protected footprints, footprint/reach validation,
   activation of reusable plot slots, local grass clearing. Mesh changes use private runtime copies;
   source art assets are never modified by gameplay.

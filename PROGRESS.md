@@ -19,6 +19,29 @@
 - `Documentation/ART_DIRECTION.md` — approved visual target, implementation rules, and next art-pass priorities.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
 
+## Every sound recorded and real — 2026-09-24
+
+Manas: make all the sound effects more realistic — chopping, a tree falling, footsteps on grass, stone and
+cement, and a sound for every action.
+
+- [x] **31 CC0 field recordings from Freesound** (each page checked for CC0; recordists credited in
+      `Assets/CozyQuest/Imported/Freesound/README.md`), cut into 82 clips: single steps, chops and digs sliced out
+      of longer takes, faded, and levelled by loudness so the takes of one sound match (mostly within 2 dB).
+- [x] **Footsteps follow the ground** (`VillageGround`, baked): grass, lane stone, masonry (front step, footing,
+      well), cottage floorboards, soil (beds, tulips, tilled plots) and mine gravel. Landing is a heavier step
+      plus a thud; a jump rustles clothes; walking into a wall gives a soft knock.
+- [x] **Tools and trees:** a real axe into a trunk (10 takes) with the crown's leaves shaking, a spade into soil,
+      a stick whoosh; a felled tree plays a recorded fall whose crash lands as the crown does, then leaves settle
+      and logs clack into the satchel.
+- [x] **Everything else:** creaking door open and a thud only when it meets the frame, satchel open/close/drag,
+      tool equip clink, sowing, pulling a crop. **Ambience:** a summer meadow near a village, plus a breeze that
+      swells with the wind's gusts. The old generated sounds and most Kenney clips are gone.
+- [x] `VillageSoundBank` / `VillageSounds` / `CozyQuest -> Rebuild sounds`. Full play run: **166 checks, RESULT: PASS**:
+      every surface and action has takes, footsteps know five kinds of ground, footsteps and ambience peak 0.24,
+      and nothing in the whole run clips (loudest 0.61).
+- [ ] Manas to listen. Levels live in one place (`VillageBuilder.Audio.cs` → `SoundBank`), and each sound can be tuned
+      in the inspector on `Assets/CozyQuest/Audio/Village sounds.asset`.
+
 ## Holding and swinging tools like a person, and recorded chop sounds — 2026-09-24
 
 Manas: hold the tools the way a person does; the axe carry and the chop both looked strange. Find real
@@ -493,6 +516,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-24 | Claude Code | All sounds replaced with CC0 field recordings: surface-aware footsteps, real chops and tree fall, door, satchel, garden, body, meadow and breeze ambience; sound bank and service; 166 Unity checks passed |
 | 2026-09-24 | Claude Code | Elbowed arms and two-handed hoe and axe actions with torso turn; natural one-hand carry; recorded Kenney CC0 chop/soil/creak/crash sounds; pose review tool; 172 Unity checks passed |
 | 2026-09-24 | Claude Code | Item icons rendered from the real hoe, axe, crop, seed and log models; felled trees topple, land with leaves and a crash, then clear to a stump; 172 Unity checks passed |
 | 2026-09-24 | Claude Code | Golden hour art pass: perspective diorama camera, golden light and grading, modelled crops with 3 growth stages, modelled hoe and axe, hedgerows, garden props, tulip bed, outer woodland, sunbeams, pollen; `Sculpt` kit, Storybook lit shader, art review shots, `SaveMesh` refill fix, double-jump check fix; 169 Unity checks passed |

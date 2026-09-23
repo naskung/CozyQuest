@@ -61,7 +61,7 @@ namespace CozyQuest.Editor
             bank.swing = Set("Swing", .6f, .9f, 1.1f); bank.axeHit = Set("Axe hit", .9f, .95f, 1.05f); bank.soilHit = Set("Soil hit", .85f, .92f, 1.06f);
             bank.leaves = Set("Leaves", .6f, .85f, 1.1f); bank.trunkCreak = Set("Trunk creak", .5f, .88f, 1f);
             bank.treeFall = Set("Tree fall", 1f, .97f, 1.03f); bank.logs = Set("Logs", .7f, .95f, 1.08f);
-            bank.harvest = Set("Harvest", 1f, .9f, 1.1f); bank.sow = Set("Sow", .8f, .95f, 1.08f);
+            bank.harvest = Set("Harvest", .85f, .9f, 1.1f); bank.sow = Set("Sow", .8f, .95f, 1.08f);
             bank.doorOpen = Set("Door open", .7f, .95f, 1.05f); bank.doorClose = Set("Door close", .7f, .95f, 1.05f);
             bank.bagOpen = Set("Bag open", .7f, .95f, 1.05f); bank.bagRustle = Set("Bag rustle", .6f, .95f, 1.1f);
             bank.land = Set("Land", .75f, .9f, 1.05f);

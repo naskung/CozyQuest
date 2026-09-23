@@ -181,3 +181,15 @@ Two-handed tool actions and recorded sounds (2026-09-24, Claude Code): RESULT: P
   PASS: All meadow crops ripe remain within budget (782 renderers, 368 casters).
   MANUAL: Library/CozyQuestPoses renders of carry, walk and every key of both swings from three sides;
           no clipping frame. Play-mode captures in Documentation/ArtReview.
+
+==============================================================================
+Recorded sound for every action (2026-09-24, Claude Code): RESULT: PASS, 166 checks.
+
+  PASS: Recorded footsteps on grass (6 takes), stone (10), masonry (7), wood (8), soil (5), gravel (3).
+  PASS: Every action has a recorded sound (17 actions); meadow and breeze ambience beds are loaded.
+  PASS: Footsteps know the ground: meadow grass, lane stone, cottage floorboards, bed soil, the stone front step.
+  PASS: Footsteps and the meadow ambience reach the output with ample headroom (peak 0.2351).
+  PASS: No sound in the whole run clips the output: door, harvest, chops, a falling tree (peak 0.61).
+  PASS: Hoe strike and axe strikes still land on the strike frame; swing and impact counts unchanged.
+  NOTE: The 17 checks of the old generated footstep clips were replaced by the checks above.
+  NOTE: A first run stalled because Unity lost focus mid-run (Play mode pauses in the background).

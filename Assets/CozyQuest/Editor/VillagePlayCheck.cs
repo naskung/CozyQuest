@@ -55,7 +55,7 @@ namespace CozyQuest.Editor
         VillagePlayer player;
         Keyboard keyboard;
         bool failed;
-        float audioPeak;
+        float audioPeak, loudestYet;
         readonly float[] outputSamples = new float[1024];
         void Update()
         {
@@ -308,6 +308,8 @@ namespace CozyQuest.Editor
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
             Check(satchel.Total==sownCarry+ripe.harvest,"A second harvest stacks on top of the first");
             ripe.growTime=patience;
+            // From here until the headroom check only feet and the ambience are sounding, so that is all it measures.
+            loudestYet=Mathf.Max(loudestYet,audioPeak); audioPeak=0f;
             // Exercise both real Input System Shift bindings before checking the motor directly.
             foreach(Key shift in new[]{Key.LeftShift, Key.RightShift})
             {
@@ -344,7 +346,7 @@ namespace CozyQuest.Editor
             yield return new WaitForSeconds(.2f);
             Check(FlatDistance(shiftOnly,player.transform.position)<.01f, "Shift alone does not move the character");
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
-            Check(audioPeak > .00001f && audioPeak < .5f, "Footsteps reach Unity audio output with ample clipping headroom (peak " + audioPeak.ToString("F4") + ")");
+            Check(audioPeak > .00001f && audioPeak < .5f, "Footsteps and the meadow ambience reach the output with ample headroom (peak " + audioPeak.ToString("F4") + ")");
             player.enabled=false;
             // Pose/contact checks use the same motor as real keyboard play.
             Teleport(new Vector3(3,.06f,-16));
@@ -673,6 +675,8 @@ namespace CozyQuest.Editor
             foreach(var renderer in fullRenderers) if(renderer.shadowCastingMode!=ShadowCastingMode.Off) fullCasters++;
             Check(fullRenderers.Length<900 && fullCasters<550,"All meadow crops ripe remain within budget ("+fullRenderers.Length+" renderers, "+fullCasters+" casters)");
             Check(belt.field.Used==12,"Meadow plots persist while walking away and using other tools");
+            loudestYet=Mathf.Max(loudestYet,audioPeak);
+            Check(loudestYet<.98f,"No sound in the whole run clips the output: door, harvest, chops, a falling tree (peak "+loudestYet.ToString("F2")+")");
             player.ReturnHome(); belt.Select(ToolKind.Hoe);
             if(File.Exists("Library/CozyQuestArtCapture.request"))
             {
