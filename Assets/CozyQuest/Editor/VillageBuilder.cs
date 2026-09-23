@@ -213,6 +213,7 @@ namespace CozyQuest.Editor
             var hud = Object.FindAnyObjectByType<VillageHud>();
             var player = Object.FindAnyObjectByType<VillagePlayer>();
             if (!parent || !hud || !player) return;
+            BakeIcons();
             BuildHudLayout(hud, player);
             BuildInventory(hud, player);
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
@@ -279,6 +280,7 @@ namespace CozyQuest.Editor
                 }
             }
             var carpets = new List<MeshFilter>(); var tufts = new List<Transform>();
+            Mesh felledTrunk = SaveMesh("Felled trunk", FelledTrunkMesh()); ParticleSystem fallingLeaves = FellingLeaves();
             foreach(var node in parent.GetComponentsInChildren<Transform>())
             {
                 if (node.name == "Ground grass" || node.name.StartsWith("Meadow ribbon")) carpets.Add(node.GetComponent<MeshFilter>());
@@ -292,6 +294,8 @@ namespace CozyQuest.Editor
                 foreach(Transform sibling in node.parent)
                     if (sibling.name == "Tree crown" && Vector3.ProjectOnPlane(sibling.position-node.position,Vector3.up).sqrMagnitude < .01f)
                         tree.crown = sibling;
+                // A felled tree topples instead of vanishing: the trunk above the cut rides down with its crown.
+                DressFelledTrunk(tree,felledTrunk); tree.leafBurst = fallingLeaves;
             }
             field.protectedGround = excluded.ToArray(); field.grassCarpets = carpets.ToArray(); field.tufts = tufts.ToArray();
             // The tool hangs from a grip node in the right palm, which the walk rig swings with that arm.
@@ -796,10 +800,11 @@ namespace CozyQuest.Editor
         }
         static void BuildInventoryIcon(Transform parent, float scale)
         {
+            if (!AssetDatabase.LoadAssetAtPath<Sprite>(IconFolder + "/" + IconNames[IconNames.Length - 1] + ".png")) BakeIcons();
             var root = new GameObject("Icon", typeof(RectTransform)); root.transform.SetParent(parent, false);
-            var rect = (RectTransform)root.transform; rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f); rect.anchoredPosition = Vector2.zero; rect.sizeDelta = new Vector2(70, 58);
+            var rect = (RectTransform)root.transform; rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f); rect.anchoredPosition = Vector2.zero; rect.sizeDelta = new Vector2(66, 66);
             rect.localScale = new Vector3(scale, scale, 1f);
-            IconHoe(root.transform); IconAxe(root.transform); IconSeeds(root.transform); IconTurnip(root.transform); IconWood(root.transform); IconItem(root.transform);
+            foreach (string name in IconNames) IconSprite(name, root.transform);
             root.SetActive(false);
         }
         static Transform IconVariant(string name, Transform parent)
@@ -807,55 +812,6 @@ namespace CozyQuest.Editor
             var go = new GameObject(name, typeof(RectTransform)); go.transform.SetParent(parent, false);
             var rect = (RectTransform)go.transform; rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero;
             return go.transform;
-        }
-        static void IconHoe(Transform parent)
-        {
-            Transform icon = IconVariant("Hoe", parent);
-            IconBlock("Handle", icon, new Vector2(0, 4), new Vector2(7, 51), ColorHex("A96537"), -8f);
-            IconBlock("Blade", icon, new Vector2(4, -19), new Vector2(42, 8), ColorHex("CDE0D7"), 0f);
-            IconBlock("Blade edge", icon, new Vector2(4, -24), new Vector2(32, 4), ColorHex("6E9A98"), 0f);
-        }
-        static void IconAxe(Transform parent)
-        {
-            Transform icon = IconVariant("Axe", parent);
-            IconBlock("Handle", icon, new Vector2(-3, 1), new Vector2(8, 50), ColorHex("B96E3D"), -28f);
-            IconBlock("Head", icon, new Vector2(11, 16), new Vector2(29, 22), ColorHex("D2E4DA"), -28f);
-            IconBlock("Edge", icon, new Vector2(18, 11), new Vector2(25, 5), ColorHex("6F9995"), -28f);
-        }
-        static void IconSeeds(Transform parent)
-        {
-            Transform icon = IconVariant("Seeds", parent);
-            IconBlock("Pouch", icon, new Vector2(0, -2), new Vector2(35, 39), ColorHex("C79A4D"), 0f);
-            IconBlock("Pouch band", icon, new Vector2(0, 17), new Vector2(39, 5), ColorHex("F6D982"), 0f);
-            IconBlock("Leaf left", icon, new Vector2(-11, 28), new Vector2(15, 8), ColorHex("78B85A"), 27f);
-            IconBlock("Leaf right", icon, new Vector2(11, 28), new Vector2(15, 8), ColorHex("A9D76C"), -27f);
-        }
-        static void IconTurnip(Transform parent)
-        {
-            Transform icon = IconVariant("Turnip", parent);
-            IconBlock("Root", icon, new Vector2(0, -5), new Vector2(28, 30), ColorHex("E58B9C"), 0f);
-            IconBlock("Leaf left", icon, new Vector2(-9, 19), new Vector2(16, 8), ColorHex("7BB65F"), 29f);
-            IconBlock("Leaf right", icon, new Vector2(9, 19), new Vector2(16, 8), ColorHex("A4D372"), -29f);
-        }
-        static void IconWood(Transform parent)
-        {
-            Transform icon = IconVariant("Wood", parent);
-            IconBlock("Log back", icon, new Vector2(-4, 12), new Vector2(45, 12), ColorHex("75452D"), 0f);
-            IconBlock("Log middle", icon, new Vector2(4, 1), new Vector2(45, 12), ColorHex("A9673E"), 0f);
-            IconBlock("Log front", icon, new Vector2(-4, -10), new Vector2(45, 12), ColorHex("C7874C"), 0f);
-            IconBlock("Cut", icon, new Vector2(19, -10), new Vector2(5, 12), ColorHex("E9C27E"), 0f);
-        }
-        static void IconItem(Transform parent)
-        {
-            Transform icon = IconVariant("Item", parent);
-            IconBlock("Bag", icon, new Vector2(0, -3), new Vector2(31, 38), ColorHex("E0B766"), 0f);
-            IconBlock("Tie", icon, new Vector2(0, 18), new Vector2(37, 5), ColorHex("8A5937"), 0f);
-        }
-        static void IconBlock(string name, Transform parent, Vector2 position, Vector2 size, Color color, float rotation)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Image)); go.transform.SetParent(parent, false);
-            var rect = (RectTransform)go.transform; rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f); rect.anchoredPosition = position; rect.sizeDelta = size; rect.localRotation = Quaternion.Euler(0, 0, rotation);
-            var image = go.GetComponent<Image>(); image.color = color; image.raycastTarget = false;
         }
         static Sprite RoundSprite => AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Background.psd");
         static RectTransform Panel(string name,Transform p,Vector2 anchor,Vector2 pivot,Vector2 pos,Vector2 size)

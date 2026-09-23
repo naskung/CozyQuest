@@ -506,6 +506,10 @@ namespace CozyQuest.Editor
                 Check(belt.Selected==pair.Item2 && hud.tools.text.Contains(pair.Item2.ToString()),
                     "Keyboard selects "+pair.Item2+" and HUD follows (held "+belt.Selected+", HUD \""+hud.tools.text.Split('\n')[0]+"\")");
             }
+            int iconVariants=0, iconSprites=0;
+            foreach(var image in hud.GetComponentsInChildren<UnityEngine.UI.Image>(true))
+                if(image.transform.parent && image.transform.parent.name=="Icon") {iconVariants++; if(image.sprite) iconSprites++;}
+            Check(iconVariants>0 && iconSprites==iconVariants,"Every hotbar and satchel icon is rendered from the item's own model ("+iconSprites+" of "+iconVariants+")");
             var inventory = hud.GetComponent<InventoryWindow>();
             Check(inventory, "Inventory window is baked into the HUD");
             Check(inventory.panel, "Inventory panel is baked into the HUD");
@@ -645,7 +649,17 @@ namespace CozyQuest.Editor
             }
             Check(belt.ToolAudio.SwingCount==axeSwings+3 && belt.ToolAudio.ImpactCount==axeImpacts+3 && belt.ToolAudio.LastImpact==ToolKind.Axe,
                 "Axe strikes produce three whooshes and three wood impact sounds");
-            Check(chopTree.IsStump && !chopTree.crown.gameObject.activeSelf && player.Bag.Count("Wood log")==logCount+2,"Three chops leave a stable stump and award two logs");
+            Check(chopTree.IsStump && chopTree.Felling && chopTree.crown.gameObject.activeSelf && player.Bag.Count("Wood log")==logCount+2,
+                "The third chop fells the tree: it starts to topple and two logs are collected");
+            Vector3 away=Vector3.ProjectOnPlane(treeBase-player.transform.position,Vector3.up).normalized;
+            CaptureArt("Tree-falling");
+            yield return new WaitForSeconds(chopTree.fallTime);
+            Vector3 lean=Vector3.ProjectOnPlane(chopTree.crown.up,Vector3.up);
+            Check(chopTree.FallAngle>60f && chopTree.crown.gameObject.activeSelf && Vector3.Dot(lean.normalized,away)>.9f,
+                "The felled tree topples over onto the meadow, away from the woodcutter ("+chopTree.FallAngle.ToString("F0")+"\u00b0)");
+            CaptureArt("Tree-felled");
+            yield return new WaitForSeconds(chopTree.lieTime+1.2f);
+            Check(!chopTree.crown.gameObject.activeSelf && !chopTree.Felling,"After lying there a moment the fallen tree clears, leaving the stump");
             Check(chopTree.GetComponent<Collider>().enabled && chopTree.transform.localScale.y<.2f,"Stump retains a small stable collider");
             Check(!belt.UseSelected() && player.Bag.Count("Wood log")==logCount+2,"A stump cannot award duplicate logs");
             // Fill every slot with ripe crops: test the actual worst-case runtime renderer budget.

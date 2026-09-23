@@ -35,8 +35,8 @@ namespace CozyQuest.Editor
             var player = Object.FindAnyObjectByType<VillagePlayer>();
             BuildTools(player);
             var hud = Object.FindAnyObjectByType<VillageHud>();
-            BuildInteractionPrompt(hud);
-            if (player) BuildSatchelPanel(hud, Bag(player));
+            // Icons are rendered from the new models, so the HUD is rebuilt with them.
+            if (hud && player) { BakeIcons(); BuildHudLayout(hud, player); BuildInventory(hud, player); }
             BuildGoldenHour(player);
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
             File.WriteAllText("Library/CozyQuestLook.result", "PASS: Golden hour art applied to SampleScene.\n");

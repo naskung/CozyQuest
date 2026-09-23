@@ -25,6 +25,8 @@ namespace CozyQuest
 
         AudioSource swingSource;
         AudioSource impactSource;
+        AudioSource fallSource;
+        AudioClip creak, crash;
         readonly AudioClip[] hoeSwings = new AudioClip[Variations];
         readonly AudioClip[] axeSwings = new AudioClip[Variations];
         readonly AudioClip[] hoeImpacts = new AudioClip[Variations];
@@ -41,6 +43,8 @@ namespace CozyQuest
             root.SetParent(transform, false);
             swingSource = Source("Tool swing", root);
             impactSource = Source("Tool impact", root);
+            fallSource = Source("Tree fall", root);
+            creak = GenerateCreak(); crash = GenerateCrash();
             for (int i = 0; i < Variations; i++)
             {
                 hoeSwings[i] = GenerateSwing(ToolKind.Hoe, i);
@@ -74,6 +78,19 @@ namespace CozyQuest
                 : hoeImpacts[NextClip(ref previousHoeImpact)];
             impactSource.PlayOneShot(clip,
                 Mathf.Clamp01(settings.masterVolume) * Mathf.Clamp01(settings.impactVolume) * RandomRange(.94f, 1f));
+        }
+
+        // A felled tree: the trunk groans as it goes over, then the crown lands in a heavy, leafy crash.
+        // Neither is a tool impact, so neither touches the swing and impact counters.
+        public void PlayTreeCreak()
+        {
+            fallSource.pitch = 1f + RandomRange(-.04f, .04f);
+            fallSource.PlayOneShot(creak, Mathf.Clamp01(settings.masterVolume) * Mathf.Clamp01(settings.impactVolume) * .8f);
+        }
+        public void PlayTreeFall()
+        {
+            fallSource.pitch = 1f + RandomRange(-.03f, .03f);
+            fallSource.PlayOneShot(crash, Mathf.Clamp01(settings.masterVolume) * Mathf.Clamp01(settings.impactVolume));
         }
 
         static AudioSource Source(string name, Transform parent)
@@ -166,6 +183,58 @@ namespace CozyQuest
                 samples, rate, peak, .42f);
         }
 
+        static AudioClip GenerateCreak()
+        {
+            const int rate = 22050;
+            const float duration = .9f;
+            int count = Mathf.CeilToInt(rate * duration);
+            var samples = new float[count];
+            var random = new System.Random(6151);
+            float phase = 0f, tone = 0f, grit = 0f, peak = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = i / (float)rate;
+                // Fibres tearing: a falling, stick-slip groan with a little dry grit on top.
+                phase += Mathf.Lerp(150f, 82f, t / duration) / rate;
+                float saw = (phase % 1f) * 2f - 1f;
+                tone += Filter(720f, rate) * (saw - tone);
+                grit += Filter(3400f, rate) * ((float)random.NextDouble() * 2f - 1f - grit);
+                float slip = .55f + .45f * Mathf.Abs(Mathf.Sin(t * 71f + Mathf.Sin(t * 13f) * 2f));
+                float envelope = Mathf.SmoothStep(0f, 1f, t / .06f) * Mathf.SmoothStep(1f, 0f, (t - duration * .45f) / (duration * .55f));
+                float sample = (tone * .8f * slip + grit * .12f * slip) * envelope;
+                sample *= Mathf.SmoothStep(0f, 1f, (count - 1 - i) / 120f);
+                samples[i] = sample; peak = Mathf.Max(peak, Mathf.Abs(sample));
+            }
+            return Clip("Cozy trunk creak", samples, rate, peak, .32f);
+        }
+        static AudioClip GenerateCrash()
+        {
+            const int rate = 22050;
+            const float duration = 1.5f;
+            int count = Mathf.CeilToInt(rate * duration);
+            var samples = new float[count];
+            var random = new System.Random(7717);
+            float low = 0f, low2 = 0f, leaves = 0f, leavesLow = 0f, peak = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = i / (float)rate;
+                float noise = (float)random.NextDouble() * 2f - 1f;
+                low += Filter(420f, rate) * (noise - low);
+                low2 += Filter(140f, rate) * (low - low2);
+                leaves += Filter(5200f, rate) * (noise - leaves);
+                leavesLow += Filter(1400f, rate) * (leaves - leavesLow);
+                // A heavy body thump, a ground rumble, and a long rustle of leaves settling around it.
+                float thump = Mathf.Sin(Mathf.PI * 2f * 47f * t) * Mathf.Exp(-t / .16f) + low2 * 2.4f * Mathf.Exp(-t / .3f);
+                float crack = (low - low2) * Mathf.Exp(-t / .03f) * 1.4f;
+                float crackle = (random.NextDouble() < .012 ? 1f : 0f) * Mathf.Exp(-t / .5f);
+                float rustle = (leaves - leavesLow) * (.35f + crackle * 2f) * Mathf.SmoothStep(0f, 1f, t / .02f) * Mathf.Exp(-t / .55f);
+                float sample = thump * .9f + crack + rustle;
+                sample *= Mathf.SmoothStep(0f, 1f, i / 24f) * Mathf.SmoothStep(0f, 1f, (count - 1 - i) / 400f);
+                samples[i] = sample; peak = Mathf.Max(peak, Mathf.Abs(sample));
+            }
+            return Clip("Cozy tree crash", samples, rate, peak, .45f);
+        }
+
         static AudioClip Clip(string name, float[] samples, int rate, float peak, float ceiling)
         {
             float gain = ceiling / Mathf.Max(peak, .001f);
@@ -190,6 +259,8 @@ namespace CozyQuest
             foreach (AudioClip clip in axeSwings) if (clip) Object.Destroy(clip);
             foreach (AudioClip clip in hoeImpacts) if (clip) Object.Destroy(clip);
             foreach (AudioClip clip in axeImpacts) if (clip) Object.Destroy(clip);
+            if (creak) Object.Destroy(creak);
+            if (crash) Object.Destroy(crash);
         }
     }
 }

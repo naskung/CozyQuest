@@ -344,6 +344,8 @@ namespace CozyQuest
         {
             string lower = material.ToLowerInvariant();
             if (lower.Contains("turnip")) return "Turnip";
+            if (lower.Contains("cabbage")) return "Cabbage";
+            if (lower.Contains("beet")) return "Beet";
             if (lower.Contains("wood") || lower.Contains("log")) return "Wood";
             return "Item";
         }

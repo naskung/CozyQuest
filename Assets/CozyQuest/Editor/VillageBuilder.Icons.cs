@@ -1,0 +1,247 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
+using static CozyQuest.Editor.Sculpt;
+
+namespace CozyQuest.Editor
+{
+    // Inventory and hotbar icons are rendered from the very models the wanderer holds and harvests, so a
+    // hoe in the hand and a hoe in the slot are the same hoe. Also: the felled trunk and the leaf burst.
+    public static partial class VillageBuilder
+    {
+        static readonly string[] IconNames = { "Hoe", "Axe", "Seeds", "Turnip", "Cabbage", "Beet", "Wood", "Item" };
+        const string IconFolder = Root + "/Textures/Icons";
+        static readonly Vector3 IconStudio = new Vector3(0, -300f, 0);
+
+        [MenuItem("CozyQuest/Bake item icons")]
+        public static void BakeIconsMenu() { LoadPalette(); BakeIcons(); }
+        static void BakeIcons()
+        {
+            if (!palette.ContainsKey(CraftMat)) CraftMaterials();
+            Directory.CreateDirectory(IconFolder);
+            // Seen from a little above, with the golden sun coming from the upper left of the icon.
+            Vector3 look = new Vector3(.6f * Mathf.Cos(25f * Mathf.Deg2Rad), -Mathf.Sin(25f * Mathf.Deg2Rad), .8f * Mathf.Cos(25f * Mathf.Deg2Rad));
+            Quaternion view = Quaternion.LookRotation(look, Vector3.up);
+            var camera = new GameObject("Icon camera") { hideFlags = HideFlags.HideAndDontSave }.AddComponent<Camera>();
+            camera.orthographic = true; camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = Color.clear;
+            camera.allowHDR = false; camera.allowMSAA = false; camera.nearClipPlane = .01f; camera.farClipPlane = 20f;
+            var data = camera.gameObject.AddComponent<UniversalAdditionalCameraData>(); data.renderPostProcessing = false; data.renderShadows = false;
+            camera.transform.rotation = view;
+            foreach (string name in IconNames)
+            {
+                var made = new List<Mesh>();
+                var model = new GameObject(name + " icon model") { hideFlags = HideFlags.HideAndDontSave }.transform;
+                model.SetPositionAndRotation(IconStudio, view * IconPose(name));
+                BuildIconModel(name, model, made);
+                Frame(camera, model);
+                SaveIcon(camera, name);
+                Object.DestroyImmediate(model.gameObject);
+                foreach (Mesh mesh in made) Object.DestroyImmediate(mesh);
+            }
+            Object.DestroyImmediate(camera.gameObject);
+        }
+        // Poses in the icon camera's frame: x right, y up, z away from the viewer.
+        static Quaternion IconPose(string name)
+        {
+            switch (name)
+            {
+                case "Hoe":
+                    Quaternion hoe = Quaternion.AngleAxis(-45f, Vector3.forward) * Quaternion.AngleAxis(90f, Vector3.up);
+                    return Quaternion.AngleAxis(-40f, hoe * Vector3.forward) * hoe;
+                case "Axe": return Quaternion.AngleAxis(-30f, Vector3.forward) * Quaternion.AngleAxis(25f, Vector3.up);
+                case "Seeds": case "Item": return Quaternion.AngleAxis(-8f, Vector3.forward) * Quaternion.AngleAxis(-28f, Vector3.right);
+                case "Cabbage": return Quaternion.AngleAxis(-35f, Vector3.right);
+                case "Wood": return Quaternion.AngleAxis(-12f, Vector3.right) * Quaternion.AngleAxis(30f, Vector3.up);
+                default: return Quaternion.AngleAxis(-35f, Vector3.forward) * Quaternion.AngleAxis(-20f, Vector3.right);
+            }
+        }
+        static void BuildIconModel(string name, Transform model, List<Mesh> made)
+        {
+            void Part(string part, Mesh mesh, Vector3 position, Vector3 scale, string material)
+            {
+                made.Add(mesh);
+                MeshObject(part, mesh, position, scale, material, model);
+            }
+            switch (name)
+            {
+                // The held tool, piece for piece, at the same offsets it has in the hand.
+                case "Hoe":
+                    Part("Handle", ToolHandleMesh(), new Vector3(0, .28f, 0), HandleScale, CraftMat);
+                    Part("Hoe head", HoeHeadMesh(), new Vector3(.03f, .66f, .12f), HoeScale, CraftMat); break;
+                case "Axe":
+                    Part("Handle", ToolHandleMesh(), new Vector3(0, .28f, 0), HandleScale, CraftMat);
+                    Part("Axe head", AxeHeadMesh(), new Vector3(.09f, .63f, 0), AxeScale, CraftMat); break;
+                case "Seeds": Part("Pouch", SeedPouchMesh(true), Vector3.zero, Vector3.one, CraftMat); break;
+                case "Item": Part("Sack", SeedPouchMesh(false), Vector3.zero, Vector3.one, CraftMat); break;
+                case "Wood":
+                    var logs = new Sculpt();
+                    Log(logs, Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(0, 0, 90f), Vector3.one), .62f, .11f, 1);
+                    Log(logs, Matrix4x4.TRS(new Vector3(-.04f, .19f, .05f), Quaternion.Euler(0, -12f, 90f), Vector3.one), .56f, .1f, 2);
+                    Part("Logs", logs.Build("Wood icon"), Vector3.zero, Vector3.one, CraftMat); break;
+                default:
+                    var crop = name == "Turnip" ? Crop.Turnip : name == "Cabbage" ? Crop.Cabbage : Crop.Beet;
+                    Part("Root", CropRoot(crop), Vector3.zero, Vector3.one, CraftMat);
+                    Part("Leaves", CropLeaves(crop, 2), Vector3.zero, Vector3.one, FoliageMat); break;
+            }
+            foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>()) renderer.shadowCastingMode = ShadowCastingMode.Off;
+        }
+        // Fits the icon camera tightly around the model's actual vertices, with a little air round the edge.
+        static void Frame(Camera camera, Transform model)
+        {
+            Quaternion toCamera = Quaternion.Inverse(camera.transform.rotation);
+            Vector3 min = Vector3.one * float.MaxValue, max = -min;
+            foreach (MeshFilter filter in model.GetComponentsInChildren<MeshFilter>())
+                foreach (Vector3 vertex in filter.sharedMesh.vertices)
+                {
+                    Vector3 p = toCamera * filter.transform.TransformPoint(vertex);
+                    min = Vector3.Min(min, p); max = Vector3.Max(max, p);
+                }
+            Vector3 centre = (min + max) * .5f;
+            camera.orthographicSize = Mathf.Max(max.x - min.x, max.y - min.y) * .5f * 1.1f;
+            camera.transform.position = camera.transform.rotation * new Vector3(centre.x, centre.y, min.z - 2f);
+        }
+        // Rendered four times larger and box-filtered down, which gives clean, soft edges on a transparent background.
+        static void SaveIcon(Camera camera, string name)
+        {
+            const int size = 1024, icon = 256, step = size / icon;
+            var target = new RenderTexture(size, size, 24, RenderTextureFormat.ARGB32);
+            var request = new RenderPipeline.StandardRequest { destination = target };
+            if (RenderPipeline.SupportsRenderRequest(camera, request)) RenderPipeline.SubmitRenderRequest(camera, request);
+            else { camera.targetTexture = target; camera.Render(); camera.targetTexture = null; }
+            var previous = RenderTexture.active; RenderTexture.active = target;
+            var full = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            full.ReadPixels(new Rect(0, 0, size, size), 0, 0); full.Apply();
+            RenderTexture.active = previous; target.Release(); Object.DestroyImmediate(target);
+            Color[] source = full.GetPixels(); Object.DestroyImmediate(full);
+            var pixels = new Color[icon * icon];
+            for (int y = 0; y < icon; y++) for (int x = 0; x < icon; x++)
+            {
+                Color sum = Color.clear;
+                for (int j = 0; j < step; j++) for (int i = 0; i < step; i++)
+                {
+                    Color c = source[(y * step + j) * size + x * step + i];
+                    sum += new Color(c.r * c.a, c.g * c.a, c.b * c.a, c.a);
+                }
+                sum /= step * step;
+                pixels[y * icon + x] = sum.a > .001f ? new Color(sum.r / sum.a, sum.g / sum.a, sum.b / sum.a, sum.a) : Color.clear;
+            }
+            var small = new Texture2D(icon, icon, TextureFormat.RGBA32, false); small.SetPixels(pixels); small.Apply();
+            string path = IconFolder + "/" + name + ".png";
+            File.WriteAllBytes(path, small.EncodeToPNG()); Object.DestroyImmediate(small);
+            AssetDatabase.ImportAsset(path);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite; importer.spriteImportMode = SpriteImportMode.Single;
+            importer.alphaIsTransparency = true; importer.mipmapEnabled = true; importer.filterMode = FilterMode.Trilinear;
+            importer.textureCompression = TextureImporterCompression.Uncompressed; importer.wrapMode = TextureWrapMode.Clamp;
+            importer.SaveAndReimport();
+        }
+        static void IconSprite(string name, Transform parent)
+        {
+            Transform icon = IconVariant(name, parent);
+            var image = icon.gameObject.AddComponent<Image>();
+            image.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(IconFolder + "/" + name + ".png");
+            image.preserveAspect = true; image.raycastTarget = false;
+        }
+
+        // A burlap pouch tied at the neck. With seeds, a handful shows at the mouth and one has sprouted.
+        static Mesh SeedPouchMesh(bool seeds)
+        {
+            var s = new Sculpt(); var rng = new System.Random(8);
+            Color cloth = seeds ? Hex("C99A55", .1f) : Hex("DDB871", .1f), weave = Shade(cloth, .84f), tie = Hex("7B4E2E", .1f);
+            var profile = new[]{ new Vector2(0,0), new Vector2(.1f,.004f), new Vector2(.145f,.04f), new Vector2(.16f,.1f), new Vector2(.152f,.16f), new Vector2(.12f,.21f),
+                new Vector2(.08f,.24f), new Vector2(.072f,.255f), new Vector2(.095f,.28f), new Vector2(.11f,.3f), new Vector2(.1f,.31f), new Vector2(.075f,.302f), new Vector2(0,.29f) };
+            s.Lathe(profile, 14, (t, a) => (Mathf.FloorToInt(t * 14f) + Mathf.FloorToInt(a * 2.2f)) % 2 == 0 ? cloth : weave, .05f, 3);
+            s.Lathe(new[]{ new Vector2(.076f,.236f), new Vector2(.086f,.242f), new Vector2(.086f,.258f), new Vector2(.076f,.263f) }, 12, (t, a) => tie);
+            foreach (float side in new[]{ -1f, 1f })
+                s.Tube(new[]{ new Vector3(.08f,.25f,0), new Vector3(.1f,.23f,side * .02f), new Vector3(.11f,.19f,side * .035f) }, t => .007f, 5, t => tie);
+            if (!seeds) return s.Build("Sack");
+            Color husk = Hex("E6C688", .3f), dark = Hex("A97B45", .3f), sprout = Hex("7DB553", .2f), vein = Hex("B9DA7E", .2f);
+            for (int i = 0; i < 14; i++)
+            {
+                float a = i * 2.4f, r = .012f + (i % 5) * .012f;
+                s.Blob(new Vector3(Mathf.Cos(a) * r, .296f + (i % 3) * .004f, Mathf.Sin(a) * r), new Vector3(.011f, .007f, .008f), 6, 4, rng, d => i % 3 == 0 ? dark : husk, .1f);
+            }
+            s.Tube(new[]{ new Vector3(0,.29f,0), new Vector3(.003f,.33f,0), new Vector3(0,.36f,.004f) }, t => .005f, 5, t => sprout, false);
+            foreach (float side in new[]{ -1f, 1f })
+                s.Leaf(Curve(new Vector3(0,.355f,0), new Vector3(side * .03f,.385f,0), new Vector3(side * .07f,.38f,0), 6), Vector3.up,
+                    t => .022f * Arch(t, .6f), .3f, (t, e) => e < .2f ? vein : sprout);
+            return s.Build("Seed pouch");
+        }
+        // A split log lying along local y: bark on the side, pale growth rings on both cut ends.
+        static void Log(Sculpt s, Matrix4x4 at, float length, float radius, int seed)
+        {
+            Color bark = Hex("74502F", .08f), barkLight = Hex("956A40", .08f), ring = Hex("E4BE84", .12f), ringDark = Hex("C99A60", .12f), heart = Hex("A8743F", .12f);
+            float h = length * .5f;
+            var profile = new[]{ new Vector2(0,-h), new Vector2(radius*.25f,-h), new Vector2(radius*.5f,-h), new Vector2(radius*.72f,-h), new Vector2(radius*.88f,-h),
+                new Vector2(radius*.97f,-h+.006f), new Vector2(radius,-h+.02f), new Vector2(radius*1.04f,-h*.45f), new Vector2(radius*.98f,0), new Vector2(radius*1.03f,h*.5f),
+                new Vector2(radius,h-.02f), new Vector2(radius*.97f,h-.006f), new Vector2(radius*.88f,h), new Vector2(radius*.72f,h), new Vector2(radius*.5f,h), new Vector2(radius*.25f,h), new Vector2(0,h) };
+            Color[] faces = { heart, ringDark, ring, ringDark, ring, bark, bark, bark, bark, bark, bark, bark, ring, ringDark, ring, ringDark, heart };
+            s.At(at);
+            s.Lathe(profile, 12, (t, a) =>
+            {
+                int index = Mathf.RoundToInt(t * (profile.Length - 1));
+                return faces[index] == bark ? Mix(bark, barkLight, .5f + .5f * Mathf.Sin(a * 5f + index)) : faces[index];
+            }, .05f, seed);
+            s.At(Matrix4x4.identity);
+        }
+        // The trunk above the cut, one unit tall: scaled to each tree and hidden until the tree comes down.
+        static Mesh FelledTrunkMesh()
+        {
+            var s = new Sculpt(); var rng = new System.Random(19);
+            Color bark = Hex("8E5B36", .08f), barkDark = Hex("6E4529", .08f), wood = Hex("DDB57C", .12f);
+            s.Lathe(new[]{ new Vector2(0,.012f), new Vector2(.12f,.018f), new Vector2(.2f,.008f), new Vector2(.226f,.03f), new Vector2(.222f,.5f), new Vector2(.2f,.98f), new Vector2(0,1f) }, 10,
+                (t, a) => t < .2f ? wood : Mix(barkDark, bark, .5f + .5f * Mathf.Sin(a * 4f + t * 9f)), .06f, 5);
+            // Splinters where the last chop tore the fibres.
+            for (int i = 0; i < 7; i++)
+            {
+                float a = i * .9f + (float)rng.NextDouble() * .4f;
+                Vector3 root = new Vector3(Mathf.Cos(a) * .15f, .015f, Mathf.Sin(a) * .15f);
+                s.Tube(new[]{ root, root + new Vector3(0, -.03f, 0), root + new Vector3(Mathf.Cos(a) * .01f, -.06f - (float)rng.NextDouble() * .03f, Mathf.Sin(a) * .01f) },
+                    t => .024f * (1f - t), 4, t => wood, false);
+            }
+            return s.Build("Felled trunk");
+        }
+        static void DressFelledTrunk(ChoppableTree tree, Mesh trunk)
+        {
+            if (!tree.crown) return;
+            Transform stale = tree.crown.Find("Felled trunk");
+            if (stale) Object.DestroyImmediate(stale.gameObject);
+            float height = tree.transform.localScale.y * 2f;
+            var felled = MeshObject("Felled trunk", trunk, Vector3.up * ChoppableTree.StumpHeight, new Vector3(1f, height - ChoppableTree.StumpHeight, 1f), CraftMat, tree.crown);
+            felled.SetActive(false);
+            tree.felledTrunk = felled;
+        }
+        // One shared burst of leaves; every felled tree throws its own colours into it where it lands.
+        static ParticleSystem FellingLeaves()
+        {
+            Transform weather = parent.Find("Weather") ?? Group("Weather");
+            Transform stale = weather.Find("Felled tree leaves");
+            if (stale) Object.DestroyImmediate(stale.gameObject);
+            var go = new GameObject("Felled tree leaves"); go.transform.SetParent(weather, false);
+            var system = go.AddComponent<ParticleSystem>();
+            var main = system.main;
+            main.loop = true; main.playOnAwake = true; main.maxParticles = 300; main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 2.8f); main.startSpeed = 0f; main.gravityModifier = .28f;
+            main.startSize = new ParticleSystem.MinMaxCurve(.14f, .24f);
+            main.startRotation3D = true;
+            main.startRotationX = main.startRotationY = main.startRotationZ = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            var emission = system.emission; emission.rateOverTime = 0f;
+            var shape = system.shape; shape.enabled = false;
+            var spin = system.rotationOverLifetime; spin.enabled = true; spin.separateAxes = true;
+            spin.x = spin.y = spin.z = new ParticleSystem.MinMaxCurve(-4f, 4f);
+            var drag = system.limitVelocityOverLifetime; drag.enabled = true; drag.drag = 1.4f;
+            var noise = system.noise; noise.enabled = true; noise.strength = .6f; noise.frequency = .5f;
+            var shrink = system.sizeOverLifetime; shrink.enabled = true;
+            shrink.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0, 1), new Keyframe(.75f, 1), new Keyframe(1, 0)));
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Mesh; renderer.alignment = ParticleSystemRenderSpace.World;
+            renderer.mesh = leaf ? leaf : AssetDatabase.LoadAssetAtPath<Mesh>(Root + "/Meshes/Leaf.asset");
+            renderer.sharedMaterial = palette[FoliageMat]; renderer.shadowCastingMode = ShadowCastingMode.Off;
+            return system;
+        }
+    }
+}
