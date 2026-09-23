@@ -17,7 +17,7 @@ namespace CozyQuest
         readonly Action onFootstep;
         readonly VillageFootstepAudio footsteps;
         readonly Material dustMaterial;
-        float phase, weight, idleTime, recoil, lean, runBlend, toolClock = 1f, carry;
+        float phase, weight, idleTime, recoil, lean, runBlend, toolClock = 1f, carry, air, landing;
         ToolKind toolKind;
         bool usingTool;
         int nextPuff;
@@ -133,6 +133,8 @@ namespace CozyQuest
             recoil = Mathf.MoveTowards(recoil, 0f, deltaTime * 3f);
             toolClock = Mathf.Min(1f, toolClock + deltaTime / .55f);
             carry = Mathf.MoveTowards(carry, Carrying ? 1f : 0f, deltaTime * 4f);
+            air = Mathf.MoveTowards(air, grounded ? 0f : 1f, deltaTime * (grounded ? 12f : 6f));
+            landing = Mathf.MoveTowards(landing, 0f, deltaTime * 3.5f);
             if (toolClock >= 1f) usingTool = false;
             float toolPose = usingTool ? ToolPoseAt(toolClock) : 0f;
             float impact = Mathf.Clamp01(-toolPose);
@@ -146,6 +148,8 @@ namespace CozyQuest
             foreach (Limb limb in limbs)
             {
                 float angle = swing * limb.side * (limb.leg ? Mathf.Lerp(36f, 49f, runBlend) : -Mathf.Lerp(29f, 42f, runBlend)) * weight;
+                // In the air one knee comes up, the other trails, and both arms lift for balance.
+                angle += air * (limb.leg ? (limb.side > 0f ? -26f : 12f) : -30f);
                 if (!limb.leg)
                 {
                     if (limb.side > 0f) angle *= Mathf.Lerp(1f, .34f, carry);
@@ -165,8 +169,8 @@ namespace CozyQuest
             }
             float breath = Mathf.Sin(idleTime * 2.1f) * .013f * (1f - weight);
             body.localPosition = new Vector3(swing * .024f * weight,
-                Mathf.Abs(Mathf.Cos(phase)) * Mathf.Lerp(.06f, .085f, runBlend) * weight + breath - impact * .035f, -recoil * .045f);
-            body.localRotation = Quaternion.Euler(lean - recoil * 9f - toolPose * 8f, swing * 2f * weight, -swing * 2.8f * weight - toolPose * 2f);
+                Mathf.Abs(Mathf.Cos(phase)) * Mathf.Lerp(.06f, .085f, runBlend) * weight + breath - impact * .035f - landing * .09f, -recoil * .045f);
+            body.localRotation = Quaternion.Euler(lean - recoil * 9f - toolPose * 8f + landing * 7f, swing * 2f * weight, -swing * 2.8f * weight - toolPose * 2f);
             head.localRotation = Quaternion.Euler(-lean * .55f + recoil * 5f + toolPose * 3f, -swing * 3f * weight, swing * 2f * weight);
             if (beat != previousBeat && grounded && target > .12f && !blocked) Step(beat % 2 == 1 ? -1f : 1f);
             if (phase > Mathf.PI * 200f) phase -= Mathf.PI * 200f;
@@ -207,10 +211,18 @@ namespace CozyQuest
             footsteps.Play(runBlend);
         }
 
+        /// <summary>Take-off cancels any landing squash still settling.</summary>
+        public void Jump() => landing = 0f;
+        /// <summary>Touchdown: a squash scaled by how hard the fall was, plus a footstep and dust.</summary>
+        public void Land(float impact)
+        {
+            landing = Mathf.Max(landing, impact);
+            Step(1f);
+        }
         public void Reset()
         {
             if (!body) return;
-            phase = weight = recoil = lean = runBlend = 0;
+            phase = weight = recoil = lean = runBlend = air = landing = 0;
             carry = Carrying ? 1f : 0f;
             toolClock = 1f;
             usingTool = false;

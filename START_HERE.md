@@ -6,7 +6,7 @@
 2. In the Project panel, open **Assets → Scenes → SampleScene**.
 3. Click the triangle **Play** button at the top of Unity.
 4. Click inside the **Game** view so it receives the keyboard.
-5. Walk with **WASD** or the **arrow keys**. Hold **either Shift key** while moving to run; release Shift to ease back to walking. Directions follow the screen/camera.
+5. Walk with **WASD** or the **arrow keys**. Hold **either Shift key** while moving to run; release Shift to ease back to walking. Directions follow the screen/camera. Press **Space** to jump, and press it again in the air for a double jump.
 6. Visit the cottage, kitchen garden, and old mine. The small checklist tracks your walk.
 7. At the cottage door, press **E** to swing it open, then simply **walk in**. You stay exactly where you are; the roof and the two walls facing the camera fade away so you can see inside, and fade back when you walk out. Only that house changes.
 8. In the kitchen garden, stand on a raised bed. A ripe bed says **Press E to pick**; a bare one says **Press E to sow**. Sown crops take about 20 seconds to grow — the prompt counts them up. What you pick goes into the satchel panel on the right.

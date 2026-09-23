@@ -708,8 +708,8 @@ namespace CozyQuest.Editor
             hud.tools.alignment = TextAnchor.MiddleCenter; Soften(hud.tools);
             BuildInteractionPrompt(hud);
 
-            var keys = Label("Controls", hud.transform, "WASD  move   ·   Shift  run   ·   R  home\nE  use   ·   F  tool   ·   1–0  slots   ·   Tab  bag",
-                Vector2.zero, new Vector2(300, 32), 11, FontStyle.Normal);
+            var keys = Label("Controls", hud.transform, "WASD  move   ·   Shift  run   ·   Space  jump   ·   R  home\nE  use   ·   F  tool   ·   1–0  slots   ·   Tab  bag",
+                Vector2.zero, new Vector2(350, 32), 11, FontStyle.Normal);
             Anchor(keys.rectTransform, Vector2.zero, new Vector2(16, 14)); keys.color = new Color(1f, .94f, .81f, .8f); Soften(keys);
         }
         static readonly Color Muted = new Color(1f, .94f, .81f, .62f);

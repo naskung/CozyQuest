@@ -123,6 +123,57 @@ namespace CozyQuest.Editor
             Directory.CreateDirectory("Documentation/ArtReview");
             ScreenCapture.CaptureScreenshot("Documentation/ArtReview/"+name+".png",2);
         }
+        // Jumps are stepped at a fixed 1/60 through the motor inside one frame, so they never depend on frame rate.
+        void JumpChecks()
+        {
+            const float dt=1f/60f;
+            Vector3 home=player.transform.position;
+            void Drop(float height){player.TeleportTo(home+Vector3.up*height);Physics.SyncTransforms();}
+            void Step(int frames){for(int i=0;i<frames;i++)player.Move(Vector2.zero,dt);}
+            Drop(0f);Step(5);
+            float ground=player.transform.position.y, top=ground;
+            player.Jump();
+            for(int i=0;i<90;i++){player.Move(Vector2.zero,dt);top=Mathf.Max(top,player.transform.position.y);}
+            float single=top-ground;
+            Check(single>.9f && single<1.5f && player.Grounded,"Space jumps about a metre and lands again (peak "+single.ToString("0.00")+" m)");
+
+            Drop(0f);Step(5);top=ground;
+            player.Jump();Step(20);player.Jump();
+            bool spent=player.AirJumpsLeft==0;
+            player.Jump();player.Move(Vector2.zero,dt);
+            bool noThird=player.VerticalSpeed<player.doubleJumpForce;
+            for(int i=0;i<120;i++){player.Move(Vector2.zero,dt);top=Mathf.Max(top,player.transform.position.y);}
+            Check(spent && noThird && top-ground>single+.5f && player.Grounded,
+                "A second press in the air double-jumps higher, and a third does nothing (peak "+(top-ground).ToString("0.00")+" m)");
+
+            Drop(1.5f);Step(4);
+            bool airborne=!player.Grounded;
+            player.Jump();player.Move(Vector2.zero,dt);
+            Check(airborne && player.VerticalSpeed>player.doubleJumpForce && player.AirJumpsLeft==player.airJumps,
+                "Coyote time: a jump just after leaving the ground is still a full ground jump");
+            Drop(3f);Step(20);
+            player.Jump();player.Move(Vector2.zero,dt);
+            Check(player.AirJumpsLeft==player.airJumps-1,"After the coyote window a press spends the air jump instead");
+
+            // Spend the air jump, then press just before touchdown: the buffered press fires on landing.
+            Drop(1f);Step(10);player.Jump();Step(1);
+            int guard=0;
+            while(guard++<240 && !(player.VerticalSpeed<0f && player.transform.position.y<ground+.3f)) player.Move(Vector2.zero,dt);
+            bool early=!player.Grounded && player.AirJumpsLeft==0;
+            player.Jump();
+            bool buffered=false;
+            for(int i=0;i<12 && !buffered;i++){player.Move(Vector2.zero,dt);buffered=player.VerticalSpeed>player.doubleJumpForce;}
+            Check(early && buffered,"Jump buffering: a press just before landing jumps on touchdown");
+
+            Drop(1f);Step(10);player.Jump();Step(1);
+            guard=0;
+            while(guard++<240 && player.VerticalSpeed>0f) player.Move(Vector2.zero,dt);
+            player.Jump();
+            bool fired=false;
+            for(int i=0;i<90;i++){player.Move(Vector2.zero,dt);fired|=player.VerticalSpeed>0f;}
+            Check(!fired && player.Grounded,"A press long before landing is dropped, not stored");
+            player.ReturnHome();Physics.SyncTransforms();
+        }
         IEnumerator Tests()
         {
             yield return new WaitForSeconds(.5f);
@@ -438,6 +489,7 @@ namespace CozyQuest.Editor
             player.enabled=true;player.ReturnHome();
             yield return new WaitForSeconds(.5f);
             Check(player.transform.position.y>-.1f && player.transform.position.y<.2f,"Player stays grounded at spawn");
+            JumpChecks();
             var belt = player.GetComponent<PlayerToolbelt>();
             Check(belt && belt.field && hud.tools,"Toolbelt, meadow field and HUD are baked into the scene");
             Check(belt && belt.ToolAudio,"Tool actions have generated swing and impact audio");

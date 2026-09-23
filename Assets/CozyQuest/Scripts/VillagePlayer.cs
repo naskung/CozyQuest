@@ -13,6 +13,21 @@ namespace CozyQuest
         public float RunAmount => Mathf.InverseLerp(speed, Mathf.Max(speed + .01f, runSpeed), PlanarVelocity.magnitude);
         public float acceleration = 24f;
         public float braking = 30f;
+        [Header("Jump")]
+        [Tooltip("Downward pull while rising, in m/s².")]
+        public float gravity = 24f;
+        [Tooltip("Extra pull on the way down, so a jump hangs at the top and lands with weight.")]
+        public float fallGravityScale = 1.6f;
+        public float maxFallSpeed = 30f;
+        [Tooltip("Launch speed of the first jump in m/s. 7.5 with gravity 24 clears about 1.2 m.")]
+        public float jumpForce = 7.5f;
+        [Tooltip("Launch speed of each jump made in the air.")]
+        public float doubleJumpForce = 6.5f;
+        public int airJumps = 1;
+        [Tooltip("A jump still counts this long after walking off an edge.")]
+        public float coyoteTime = .12f;
+        [Tooltip("A jump pressed this long before landing fires on touchdown.")]
+        public float jumpBuffer = .15f;
         [Header("Footstep sound")]
         public FootstepSoundSettings footstepSound = new FootstepSoundSettings();
         public Vector3 PlanarVelocity { get; private set; }
@@ -22,13 +37,19 @@ namespace CozyQuest
         public float ToolActionAmount => walkAnimation == null ? 0f : walkAnimation.ToolActionAmount;
         public bool Carrying { get => walkAnimation != null && walkAnimation.Carrying; set { if (walkAnimation != null) walkAnimation.Carrying = value; } }
         public bool InputLocked { get; private set; }
+        public bool Grounded { get; private set; } = true;
+        public float VerticalSpeed => fallSpeed;
+        public int AirJumpsLeft { get; private set; }
         CharacterController controller;
         InputAction move;
         InputAction reset;
         InputAction run;
+        InputAction jump;
         Vector3 spawn;
         Vector3 velocity;
         float fallSpeed;
+        float coyoteLeft;
+        float bufferLeft;
         bool wasBlocked;
         VillageWalkAnimation walkAnimation;
         VillageCamera follow;
@@ -52,13 +73,15 @@ namespace CozyQuest
             run.AddBinding("<Keyboard>/leftShift");
             run.AddBinding("<Keyboard>/rightShift");
             reset = new InputAction("Return home", InputActionType.Button, "<Keyboard>/r");
+            jump = new InputAction("Jump", InputActionType.Button, "<Keyboard>/space");
         }
-        void OnEnable() { move.Enable(); reset.Enable(); run.Enable(); }
-        void OnDisable() { move.Disable(); reset.Disable(); run.Disable(); velocity = PlanarVelocity = Vector3.zero; }
-        void OnDestroy() { move?.Dispose(); reset?.Dispose(); run?.Dispose(); walkAnimation?.Dispose(); }
+        void OnEnable() { move.Enable(); reset.Enable(); run.Enable(); jump.Enable(); }
+        void OnDisable() { move.Disable(); reset.Disable(); run.Disable(); jump.Disable(); velocity = PlanarVelocity = Vector3.zero; }
+        void OnDestroy() { move?.Dispose(); reset?.Dispose(); run?.Dispose(); jump?.Dispose(); walkAnimation?.Dispose(); }
         void Update()
         {
             if (reset.WasPressedThisFrame() || transform.position.y < -5f) ReturnHome();
+            if (!InputLocked && jump.WasPressedThisFrame()) Jump();
             Move(InputLocked ? Vector2.zero : move.ReadValue<Vector2>(), Time.deltaTime, !InputLocked && run.IsPressed());
         }
         // A second player's input source can drive its own instance of this motor later.
@@ -74,11 +97,18 @@ namespace CozyQuest
             Vector3 desiredVelocity = direction * targetSpeed;
             float changeRate = desiredVelocity.magnitude < velocity.magnitude ? braking : acceleration;
             velocity = Vector3.MoveTowards(velocity, desiredVelocity, changeRate * deltaTime);
-            fallSpeed = controller.isGrounded && fallSpeed < 0f ? -2f : Mathf.Max(fallSpeed - 24f * deltaTime, -30f);
+            float pull = fallSpeed > 0f ? gravity : gravity * fallGravityScale;
+            fallSpeed = Grounded && fallSpeed < 0f ? -2f : Mathf.Max(fallSpeed - pull * deltaTime, -maxFallSpeed);
+            TryJump(deltaTime);
+            float landingSpeed = fallSpeed;
             Vector3 beforeMove = transform.position;
             CollisionFlags contacts = controller.Move((velocity + Vector3.up * fallSpeed) * deltaTime);
             PlanarVelocity = Vector3.ProjectOnPlane(transform.position - beforeMove, Vector3.up) / deltaTime;
-            bool grounded = controller.isGrounded || (contacts & CollisionFlags.Below) != 0;
+            bool grounded = fallSpeed <= 0f && (controller.isGrounded || (contacts & CollisionFlags.Below) != 0);
+            if ((contacts & CollisionFlags.Above) != 0 && fallSpeed > 0f) fallSpeed = 0f;
+            if (grounded && !Grounded && landingSpeed < -4f) walkAnimation?.Land(Mathf.Clamp01(-landingSpeed / 14f));
+            Grounded = grounded;
+            if (grounded) { coyoteLeft = coyoteTime; AirJumpsLeft = airJumps; }
             bool blocked = (contacts & CollisionFlags.Sides) != 0 && velocity.magnitude > .01f
                 && Vector3.Dot(PlanarVelocity, velocity.normalized) < velocity.magnitude * .55f;
             if (blocked && !wasBlocked) walkAnimation?.Bump(Mathf.Clamp01(velocity.magnitude / Mathf.Max(speed, runSpeed)));
@@ -92,6 +122,24 @@ namespace CozyQuest
             Vector3 localAcceleration = model ? model.InverseTransformDirection((velocity - previousVelocity) / deltaTime) : Vector3.zero;
             walkAnimation?.Tick(grounded ? PlanarVelocity.magnitude : 0f, speed, runSpeed, localAcceleration, grounded, blocked, deltaTime);
         }
+        /// <summary>Queues a jump. It fires now if it can, or on touchdown if that comes within the buffer.</summary>
+        public void Jump() => bufferLeft = jumpBuffer;
+        // Ground first (including the coyote window after an edge), then any air jumps left.
+        void TryJump(float deltaTime)
+        {
+            bool fromGround = Grounded || coyoteLeft > 0f;
+            if (bufferLeft > 0f && (fromGround || AirJumpsLeft > 0))
+            {
+                if (fromGround) fallSpeed = jumpForce;
+                else { fallSpeed = doubleJumpForce; AirJumpsLeft--; }
+                walkAnimation?.Jump();
+                bufferLeft = coyoteLeft = 0f;
+                Grounded = false;
+                return;
+            }
+            coyoteLeft -= deltaTime;
+            bufferLeft -= deltaTime;
+        }
         public void ReturnHome()
         {
             TeleportTo(spawn);
@@ -103,14 +151,15 @@ namespace CozyQuest
         public void SetInputLocked(bool locked)
         {
             InputLocked = locked;
-            if (locked) velocity = PlanarVelocity = Vector3.zero;
+            if (locked) { velocity = PlanarVelocity = Vector3.zero; bufferLeft = 0f; }
         }
         public void TeleportTo(Vector3 position)
         {
             controller.enabled = false;
             transform.position = position;
             controller.enabled = true;
-            fallSpeed = 0f;
+            fallSpeed = bufferLeft = 0f;
+            Grounded = true; coyoteLeft = coyoteTime; AirJumpsLeft = airJumps;
             velocity = PlanarVelocity = Vector3.zero;
             wasBlocked = false;
             walkAnimation?.Reset();

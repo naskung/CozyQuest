@@ -51,9 +51,26 @@ corners, the ten quick slots were a wall of text, and the interaction prompt lef
 - [x] `CozyQuest -> Rebuild HUD` (request file `Library/CozyQuestHud.request`) regenerates only the HUD
       canvas and inventory. A pending HUD request now holds back a queued validation run.
 - [x] Both assemblies compile clean with Unity's bundled Roslyn outside the editor.
-- [ ] **Bake it:** `Library/CozyQuestHud.request` and `Library/CozyQuestCheck.request` are queued. Focus the
-      Unity editor (or click `CozyQuest -> Rebuild HUD`) — until then `SampleScene` still has the old HUD.
-      Then review the Game view and confirm the validation passes.
+- [x] Baked once by the editor (`Library/CozyQuestHud.result`: PASS). The validation run that followed
+      stopped on "A sown bed ripens on its own clock" (a 1 s timing check, run while Unity was unfocused);
+      every HUD check before it passed.
+- [ ] Re-bake (Controls line now lists Space) and re-validate: `CozyQuestHud.request` + `CozyQuestCheck.request`
+      are queued again. Focus the Unity editor so they run.
+
+## Jumping — 2026-09-24
+
+- [x] `VillagePlayer` now has a **Jump** inspector section: `gravity` 24 (rising), `fallGravityScale` 1.6
+      (heavier fall), `maxFallSpeed` 30, `jumpForce` 7.5 m/s (~1.2 m), `doubleJumpForce` 6.5 m/s,
+      `airJumps` 1, `coyoteTime` 0.12 s, `jumpBuffer` 0.15 s. `Space` jumps; blocked while the inventory is open.
+- [x] `Jump()` only queues a press; `TryJump` fires it from the ground or the coyote window first, then
+      spends an air jump. Timers count down after the check, so low frame rates cannot eat a press.
+      Hitting a ceiling kills upward speed. `Grounded`, `VerticalSpeed`, `AirJumpsLeft` are public.
+- [x] `VillageWalkAnimation`: knee-up/arms-up air pose (no spin on the double jump — Manas asked for none), and a landing
+      squash with a footstep and dust scaled by fall speed.
+- [x] Six new play checks (`VillagePlayCheck.JumpChecks`, stepped at 1/60): jump height, double jump +
+      no third jump, coyote jump, air jump after the coyote window, buffered jump on landing, and an
+      early press being dropped. Peak is ~2.05 m, below the 4 m meadow boundary walls.
+- [x] Compiles clean with Unity's Roslyn. **Not yet run in Play mode** — the queued validation covers it.
 
 ---
 
@@ -148,6 +165,7 @@ The first version of the meadow shipped one GameObject per blade-cluster and ran
 
 | | before the meadow | first version | now |
 |---|---|---|---|
+| 2026-09-24 | Claude Code | Jump: gravity/fall scale, jump force, double jump, coyote time, jump buffering, air/land animation, 6 play checks; validation queued |
 | 2026-09-24 | Claude Code | HUD redesign: compact rounded cards, icon hotbar, auto-hiding prompt/satchel, smaller inventory, `Rebuild HUD` menu; bake + validation queued |
 | Renderers | 724 | 1,368 | **816** |
 | Shadow casters | 724 | 956 | **414** |
@@ -368,6 +386,7 @@ sleeve starts 6 cm above the palm, so clearing it by leaning alone needs about 6
 - Farming is sow-and-pick only. No seeds to buy, no watering, no soil quality, and nowhere to put the crop down.
 - The satchel empties every Play session along with everything else. No save system yet.
 - Single player. `VillagePlayer` is per-character with its own camera and model, so a second input source can drive a second instance later, but no co-op wiring exists.
+- Jumping over fences is allowed; only the 4 m meadow boundary keeps the player in.
 - No crafting, construction, combat, NPCs, dialogue, or day/night cycle.
 - The wind is decorative. It bends plants and carries leaves but does not affect the player or gameplay.
 - There is no wind ambience sound yet. Footsteps are still the only audio.
