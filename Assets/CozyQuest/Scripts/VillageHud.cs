@@ -98,7 +98,7 @@ namespace CozyQuest
         {
             if (!interaction) return;
             bool show = !string.IsNullOrEmpty(prompt);
-            interaction.text = prompt;
+            interaction.text = VillageKeys.Say(prompt);
             interaction.gameObject.SetActive(show);
             Card(interaction).SetActive(show);
         }

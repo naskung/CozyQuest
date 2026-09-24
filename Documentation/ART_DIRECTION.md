@@ -78,6 +78,8 @@ interesting to explore. It is not pixel art and it is not a realistic simulation
 - HUD surfaces are drawn, not photographed: parchment for cards and windows, leather for the hotbar, recessed
   sockets for slots, gold only for the slot in hand or the item worn. Text on parchment is dark ink
   (`#4A3120`, muted `#8A6A4A`); text floating over the world is cream with a soft shadow. All text is Nunito.
+- The screen stays clear: no key list on screen. Two round parchment buttons at the top right open How to play (i)
+  and Settings (gear); keys are shown as drawn key caps.
 
 ## Buildings you can walk into
 

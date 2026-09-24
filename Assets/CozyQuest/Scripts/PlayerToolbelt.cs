@@ -46,6 +46,7 @@ namespace CozyQuest
         VillageHud hud;
         InputAction use;
         InputAction empty;
+        InputAction drop;
         InputAction[] select;
         float nextUse;
         float messageUntil;
@@ -82,6 +83,53 @@ namespace CozyQuest
         {
             foreach (ToolStack item in items) if (item != null && item.kind == kind) return true;
             return false;
+        }
+        /// <summary>Shows a short message on the tool line.</summary>
+        public void Say(string message) { Message = message; messageUntil = Time.time + 3f; }
+
+        /// <summary>Takes a tool or the seed pouch back from the ground: seeds join the seeds already carried, anything
+        /// else goes in the first free quick slot, then the first free backpack slot.</summary>
+        public bool Receive(ToolStack stack)
+        {
+            if (stack == null) return false;
+            EnsureQuickSlots(); EnsureBackpackSlots();
+            if (stack.kind == ToolKind.Seeds)
+                foreach (ToolStack item in items) if (item != null && item.kind == ToolKind.Seeds) { item.amount += stack.amount; Changed?.Invoke(); return true; }
+            for (int i = 0; i < items.Length; i++) if (items[i] == null) { items[i] = stack; Changed?.Invoke(); return true; }
+            for (int i = 0; i < BackpackSlots; i++) if (backpackItems[i] == null) { backpackItems[i] = stack; Changed?.Invoke(); return true; }
+            return false;
+        }
+        /// <summary>Drops what is in hand in front of the wanderer (the key set for Drop, G at first).</summary>
+        public bool DropSelected()
+        {
+            if (StackAt(SelectedSlot) == null) { Say("Nothing in hand to drop."); return false; }
+            return DropQuick(SelectedSlot);
+        }
+        /// <summary>Drops a quick slot's tool or seeds on the ground.</summary>
+        public bool DropQuick(int slot)
+        {
+            ToolStack stack = StackAt(slot);
+            if (stack == null || !GroundItems.Active) return false;
+            items[slot] = null;
+            if (slot == SelectedSlot) SelectedSlot = -1;
+            SyncHand();
+            Changed?.Invoke();
+            GroundItems.Active.DropTool(stack, player);
+            Say("Dropped the " + (stack.kind == ToolKind.Seeds ? "seeds" : stack.kind.ToString().ToLowerInvariant()) + ". {Use} picks it up again.");
+            VillageSounds.Play(Sfx.BagRustle, .5f, .9f);
+            return true;
+        }
+        /// <summary>Drops a tool kept in the backpack on the ground.</summary>
+        public bool DropStored(int slot)
+        {
+            ToolStack stack = BackpackAt(slot);
+            if (stack == null || !GroundItems.Active) return false;
+            backpackItems[slot] = null;
+            Changed?.Invoke();
+            GroundItems.Active.DropTool(stack, player);
+            Say("Dropped the " + stack.kind.ToString().ToLowerInvariant() + ". {Use} picks it up again.");
+            VillageSounds.Play(Sfx.BagRustle, .5f, .9f);
+            return true;
         }
         public void Give(ToolKind kind, int amount)
         {
@@ -242,23 +290,30 @@ namespace CozyQuest
             EnsureQuickSlots();
             if (items.Length > 0 && items[0] != null) { SelectedSlot = 0; Selected = items[0].kind; }
             if (tool && tool.parent && tool.parent.name != VillageWalkAnimation.GripName) toolAnchor = tool.localPosition;
-            use = new InputAction("Use tool", InputActionType.Button, "<Keyboard>/f");
+            use = VillageKeys.Button("Use tool", Control.Tool);
             use.performed += OnUse;
+            drop = VillageKeys.Button("Drop", Control.Drop);
+            drop.performed += _ => { if (!player.InputLocked && !VillageKeys.Listening) DropSelected(); };
             select = new InputAction[items.Length];
             for (int i = 0; i < items.Length; i++)
             {
                 int slot = i;
                 string key = i == 9 ? "0" : (i + 1).ToString();
                 select[i] = new InputAction("Select tool slot " + (i + 1), InputActionType.Button, "<Keyboard>/" + key);
-                select[i].performed += _ => PressSlot(slot);
+                select[i].performed += _ => { if (!VillageKeys.Listening) PressSlot(slot); };
             }
-            empty = new InputAction("Empty hands", InputActionType.Button, "<Keyboard>/x");
-            empty.performed += _ => { if (Held.HasValue) VillageSounds.Play(Sfx.Equip, .55f, .9f); Stow(true); };
+            empty = VillageKeys.Button("Empty hands", Control.EmptyHands);
+            empty.performed += _ =>
+            {
+                if (VillageKeys.Listening) return;
+                if (Held.HasValue) VillageSounds.Play(Sfx.Equip, .55f, .9f);
+                Stow(true);
+            };
         }
-        void OnEnable() { use.Enable(); empty.Enable(); foreach (var action in select) action.Enable(); }
-        void OnDisable() { use.Disable(); empty.Disable(); foreach (var action in select) action.Disable(); if (marker) marker.gameObject.SetActive(false); }
-        void OnDestroy() { use.Dispose(); empty.Dispose(); foreach (var action in select) action.Dispose(); }
-        void OnUse(InputAction.CallbackContext _) => UseSelected();
+        void OnEnable() { use.Enable(); empty.Enable(); drop.Enable(); foreach (var action in select) action.Enable(); }
+        void OnDisable() { use.Disable(); empty.Disable(); drop.Disable(); foreach (var action in select) action.Disable(); if (marker) marker.gameObject.SetActive(false); }
+        void OnDestroy() { use.Dispose(); empty.Dispose(); drop.Dispose(); foreach (var action in select) action.Dispose(); }
+        void OnUse(InputAction.CallbackContext _) { if (!player.InputLocked && !VillageKeys.Listening) UseSelected(); }
         Vector3 Aim()
         {
             Vector3 facing = player.model ? Vector3.ProjectOnPlane(player.model.forward, Vector3.up).normalized : transform.forward;
@@ -299,7 +354,7 @@ namespace CozyQuest
                 else if (!MeadowFarming.ClearReach(player, TargetPoint, null)) Message = "Move closer to the soil with a clear view.";
                 else if (plot.Sown) Message = "This plot is already growing.";
                 else if (selected.amount == 0) Message = "No seeds left. Harvest a meadow crop to get one back.";
-                else { success = plot.Sow(); Give(ToolKind.Seeds, -1); Message = "Turnips planted. E to harvest when ripe."; }
+                else { success = plot.Sow(); Give(ToolKind.Seeds, -1); Message = "Turnips planted. {Use} to harvest when ripe."; }
             }
             else if (selected.kind == ToolKind.Axe && selected.amount > 0)
             {
@@ -356,7 +411,7 @@ namespace CozyQuest
             if (selected == null)
             {
                 if (marker) marker.gameObject.SetActive(false);
-                if (hud && hud.tools) hud.tools.text = "Empty hands   ·   1–0 take out a tool";
+                if (hud && hud.tools) hud.tools.text = Time.time < messageUntil ? VillageKeys.Say(Message) : "Empty hands   ·   1–0 take out a tool";
                 return;
             }
             string hint = ""; bool valid = false;
@@ -365,16 +420,16 @@ namespace CozyQuest
             {
                 var plot = field ? field.PlotAt(TargetPoint) : null;
                 valid = plot && !plot.Sown && selected.amount > 0 && MeadowFarming.ClearReach(player, TargetPoint, null);
-                hint = valid ? "F · Plant turnips" : "Face bare tilled soil. E harvests ripe crops.";
+                hint = valid ? "{Tool} · Plant turnips" : "Face bare tilled soil. {Use} harvests ripe crops.";
             }
-            else { var tree = FindTree(); valid = tree && !tree.IsStump; hint = valid ? "F · Chop tree" : "Face a nearby tree."; }
+            else { var tree = FindTree(); valid = tree && !tree.IsStump; hint = valid ? "{Tool} · Chop tree" : "Face a nearby tree."; }
             if (marker)
             {
                 marker.gameObject.SetActive(selected.kind != ToolKind.Axe);
                 marker.transform.position = TargetPoint + Vector3.up * .10f;
                 marker.sharedMaterial = valid ? readyMaterial : blockedMaterial;
             }
-            if (hud && hud.tools) hud.tools.text = "<b>" + ToolName(selected) + "</b>   " + (Time.time < messageUntil ? Message : hint);
+            if (hud && hud.tools) hud.tools.text = VillageKeys.Say("<b>" + ToolName(selected) + "</b>   " + (Time.time < messageUntil ? Message : hint));
         }
         static string ToolName(ToolStack stack) => stack.kind == ToolKind.Seeds ? "Seeds ×" + stack.amount : stack.kind.ToString();
     }

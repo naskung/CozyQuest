@@ -58,6 +58,17 @@ before queuing a request, or the request runs the old code. Scripts recompiled d
 non-serialized state; `VillageSounds` rebuilds its voices after that, but other components may not. **The editor only ticks while it has focus**, so a queued
 request waits until Unity is the front window. Do not keep pulling focus if Manas is using the machine.
 
+## Keys and windows
+
+- Every key the player can change is a `Control` in `VillageKeys`. Build an action with `VillageKeys.Button(...)`
+  (or `VillageKeys.Follow` for one binding of a composite) so it follows Settings; never hard-code a key. Write key
+  names into player-facing text as `{Use}`, `{Tool}`… and show it through `VillageKeys.Say`.
+- Ignore key presses while `VillageKeys.Listening` (Settings is waiting for a new key).
+- A window over the game implements `IVillageWindow`, registers with `VillageWindows`, and calls
+  `VillageWindows.Opening(this)` before it opens, so only one is ever open.
+- The play check calls `SettingsWindow.UseDefaultsForNow()`: it presses the default keys at default volumes and never
+  saves over what Manas set.
+
 ## Before you say a change works
 
 Run `CozyQuest → Validate playable village` in Unity with `SampleScene` open and the Game view focused. It runs a short Play test and writes `Library/CozyQuestValidation.txt`. If you touched gameplay, append the result to `Documentation/PlaytestReport.txt`.

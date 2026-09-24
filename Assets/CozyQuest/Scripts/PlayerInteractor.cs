@@ -18,7 +18,7 @@ namespace CozyQuest
         {
             player = GetComponent<VillagePlayer>();
             hud = Object.FindAnyObjectByType<VillageHud>();
-            interact = new InputAction("Interact", InputActionType.Button, "<Keyboard>/e");
+            interact = VillageKeys.Button("Interact", Control.Use);
             interact.performed += OnInteract;
         }
         void OnEnable() => interact.Enable();
@@ -28,7 +28,7 @@ namespace CozyQuest
         {
             FindNearest();
         }
-        void OnInteract(InputAction.CallbackContext _) { if (current != null) current.Interact(player); }
+        void OnInteract(InputAction.CallbackContext _) { if (current != null && !player.InputLocked && !VillageKeys.Listening) current.Interact(player); }
         void FindNearest()
         {
             int count = Physics.OverlapSphereNonAlloc(transform.position + Vector3.up, range, nearby, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);

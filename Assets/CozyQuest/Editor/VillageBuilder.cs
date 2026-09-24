@@ -93,8 +93,8 @@ namespace CozyQuest.Editor
             ConfigureVillageLighting();
             BuildHud(player);
             BuildTools(player);
-            BuildInventory(Object.FindAnyObjectByType<VillageHud>(), player);
-            BuildCharacterWindow(Object.FindAnyObjectByType<VillageHud>(), player);
+            BuildWindows(Object.FindAnyObjectByType<VillageHud>(), player);
+            BuildGroundItems();
             PortraitLayer(player);
             ApplyStorybookArt();
             BuildGoldenHour(player);
@@ -221,8 +221,7 @@ namespace CozyQuest.Editor
             BakeIcons();
             BakeUiSprites();
             BuildHudLayout(hud, player);
-            BuildInventory(hud, player);
-            BuildCharacterWindow(hud, player);
+            BuildWindows(hud, player);
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
             File.WriteAllText("Library/CozyQuestHud.result", "PASS: HUD rebuilt.\n");
             Debug.Log("CozyQuest: HUD rebuilt.");
@@ -371,13 +370,14 @@ namespace CozyQuest.Editor
         static void BuildInteractionPrompt(VillageHud hud)
         {
             if (!hud || hud.interaction) return;
-            RectTransform pill = Panel("Interaction prompt", hud.transform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 124), new Vector2(300, 40));
+            RectTransform pill = Panel("Interaction prompt", hud.transform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 124), new Vector2(300, 44));
             Skin(pill, "Panel", 3f);
-            var layout = pill.gameObject.AddComponent<HorizontalLayoutGroup>(); layout.padding = new RectOffset(24, 24, 11, 13);
+            var layout = pill.gameObject.AddComponent<HorizontalLayoutGroup>(); layout.padding = new RectOffset(24, 24, 10, 12);
             layout.childControlWidth = layout.childControlHeight = true; layout.childForceExpandWidth = layout.childForceExpandHeight = false;
             pill.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
             var prompt = Label("Prompt", pill, "", Vector2.zero, new Vector2(264, 18), 14, FontStyle.Bold);
-            prompt.alignment = TextAnchor.MiddleCenter; prompt.color = Ink;
+            // Never clipped: a line of Nunito is taller than its font size.
+            prompt.alignment = TextAnchor.MiddleCenter; prompt.color = Ink; prompt.verticalOverflow = VerticalWrapMode.Overflow;
             prompt.gameObject.SetActive(false); pill.gameObject.SetActive(false); hud.interaction = prompt;
         }
         static void BuildPaths()
@@ -712,17 +712,15 @@ namespace CozyQuest.Editor
             hud.tools.alignment = TextAnchor.MiddleCenter; Soften(hud.tools);
             BuildInteractionPrompt(hud);
 
-            var keys = Label("Controls", hud.transform, "WASD  move   ·   Shift  run   ·   Space  jump\nE  use   ·   F  tool   ·   1–0  slots   ·   R  home\nTab  bag   ·   C  wardrobe   ·   X  empty hands",
-                Vector2.zero, new Vector2(290, 50), 11, FontStyle.Normal);
-            keys.verticalOverflow = VerticalWrapMode.Overflow;
-            Anchor(keys.rectTransform, Vector2.zero, new Vector2(16, 12)); keys.color = new Color(1f, .94f, .81f, .85f); keys.lineSpacing = 1.05f; Soften(keys);
+            // Which key does what lives in How to play, behind the (i); the gear opens Settings.
+            BuildCornerButtons(hud);
         }
         static Transform HudColumn(VillageHud hud)
         {
             Transform found = hud.transform.Find("Right column");
             if (found) return found;
             var go = new GameObject("Right column", typeof(RectTransform), typeof(VerticalLayoutGroup)); go.transform.SetParent(hud.transform, false);
-            var rect = (RectTransform)go.transform; rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one; rect.anchoredPosition = new Vector2(-16, -16); rect.sizeDelta = new Vector2(196, 420);
+            var rect = (RectTransform)go.transform; rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one; rect.anchoredPosition = new Vector2(-16, -70); rect.sizeDelta = new Vector2(196, 420);
             var layout = go.GetComponent<VerticalLayoutGroup>(); layout.spacing = 8; layout.childAlignment = TextAnchor.UpperRight;
             layout.childControlWidth = layout.childControlHeight = true; layout.childForceExpandWidth = layout.childForceExpandHeight = false;
             return go.transform;

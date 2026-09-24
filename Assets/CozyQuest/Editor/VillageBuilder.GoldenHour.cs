@@ -38,7 +38,8 @@ namespace CozyQuest.Editor
             if (player) PortraitLayer(player);
             var hud = Object.FindAnyObjectByType<VillageHud>();
             // Icons are rendered from the new models, so the HUD is rebuilt with them.
-            if (hud && player) { BakeIcons(); BakeUiSprites(); BuildHudLayout(hud, player); BuildInventory(hud, player); BuildCharacterWindow(hud, player); }
+            if (hud && player) { BakeIcons(); BakeUiSprites(); BuildHudLayout(hud, player); BuildWindows(hud, player); }
+            BuildGroundItems();
             BuildGoldenHour(player);
             BuildAudio(player);
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();

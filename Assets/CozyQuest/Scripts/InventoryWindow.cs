@@ -9,7 +9,7 @@ namespace CozyQuest
 
     // One local, session-only backpack for the playable prototype. The upper grid is the bag; the
     // lower quick slots are what the wanderer can actually hold and use in the world.
-    public sealed class InventoryWindow : MonoBehaviour
+    public sealed class InventoryWindow : MonoBehaviour, IVillageWindow
     {
         const int BackpackSlotCount = PlayerToolbelt.MaxBackpack;
         struct BackpackEntry
@@ -55,12 +55,11 @@ namespace CozyQuest
         void Awake()
         {
             FindReferences();
-            toggle = new InputAction("Inventory", InputActionType.Button);
-            toggle.AddBinding("<Keyboard>/tab");
-            toggle.AddBinding("<Keyboard>/i");
-            toggle.performed += _ => SetOpen(!IsOpen);
+            toggle = VillageKeys.Button("Inventory", Control.Bag, "<Keyboard>/i");
+            toggle.performed += _ => { if (!VillageKeys.Listening) SetOpen(!IsOpen); };
             close = new InputAction("Close inventory", InputActionType.Button, "<Keyboard>/escape");
-            close.performed += _ => SetOpen(false);
+            close.performed += _ => { if (!VillageKeys.Listening) SetOpen(false); };
+            VillageWindows.Register(this);
             if (panel) panel.gameObject.SetActive(false);
         }
         void Start()
@@ -86,13 +85,12 @@ namespace CozyQuest
             if (bag) bag.Changed -= Refresh;
             if (toolbelt) toolbelt.Changed -= Refresh;
         }
-        void OnDestroy() { toggle?.Dispose(); close?.Dispose(); }
+        void OnDestroy() { toggle?.Dispose(); close?.Dispose(); VillageWindows.Unregister(this); }
 
         public void SetOpen(bool open)
         {
-            // One window at a time: opening the bag puts the wardrobe away.
-            var wardrobe = GetComponent<CharacterWindow>();
-            if (open && wardrobe && wardrobe.IsOpen) wardrobe.SetOpen(false);
+            // One window at a time: opening the bag puts any other away.
+            if (open) VillageWindows.Opening(this);
             if (open != IsOpen) VillageSounds.Play(open ? Sfx.BagOpen : Sfx.BagRustle, open ? 1f : .8f);
             // Closing a bag that was never open leaves the controls to whichever window holds them.
             bool wasOpen = IsOpen;
@@ -158,7 +156,14 @@ namespace CozyQuest
         }
         public void MoveDrag(Vector2 screenPosition)
         {
-            if (dragGhost) dragGhost.GetComponent<RectTransform>().position = screenPosition;
+            // Outside the window the item fades a little: letting go there drops it on the ground.
+            bool outside = dragSlot >= 0 && Outside(screenPosition);
+            if (dragGhost)
+            {
+                dragGhost.GetComponent<RectTransform>().position = screenPosition;
+                var group = dragGhost.GetComponent<CanvasGroup>(); if (group) group.alpha = outside ? .6f : .92f;
+            }
+            if (outside && detail) detail.text = "Let go to drop it on the ground.";
             if (SlotAt(screenPosition, out InventorySection section, out int slot) && HasSlot(section, slot)) SetHover(ButtonAt(section, slot));
             else SetHover(null);
         }
@@ -178,6 +183,37 @@ namespace CozyQuest
         {
             ClearDrag();
             Refresh();
+        }
+        /// <summary>Ends a drag at a screen point: outside the window the item is dropped on the ground.</summary>
+        public void EndDrag(Vector2 screenPosition)
+        {
+            if (dragSlot >= 0 && Outside(screenPosition)) DropOutside();
+            else EndDrag();
+        }
+        bool Outside(Vector2 screenPosition) => panel && !RectTransformUtility.RectangleContainsScreenPoint(panel, screenPosition, null);
+        /// <summary>Drops the item being dragged on the ground in front of the wanderer.</summary>
+        public bool DropOutside()
+        {
+            if (dragSlot < 0) return false;
+            bool dropped = Throw(dragSection, dragSlot);
+            ClearDrag();
+            Refresh();
+            return dropped;
+        }
+        /// <summary>Drops a whole slot on the ground: a tool, the seeds, or every one of a crop or of wood.</summary>
+        public bool Throw(InventorySection section, int slot)
+        {
+            if (!HasSlot(section, slot) || !player) return false;
+            if (section == InventorySection.Equipment) return toolbelt && toolbelt.DropQuick(slot);
+            BuildBackpackView();
+            BackpackEntry entry = backpackView[slot];
+            if (entry.IsTool) return toolbelt && toolbelt.DropStored(slot);
+            if (!entry.IsMaterial || !bag || !GroundItems.Active) return false;
+            int count = bag.Count(entry.material);
+            if (!bag.Take(entry.material, count)) return false;
+            GroundItems.Active.DropMaterial(entry.material, count, player);
+            VillageSounds.Play(Sfx.BagRustle, .6f, .9f);
+            return true;
         }
 
         // Unity's InputSystem UI module does not always receive Game-view mouse events in an editor
@@ -216,7 +252,7 @@ namespace CozyQuest
             if (dragSlot >= 0)
             {
                 if (SlotAt(position, out InventorySection section, out int slot)) Drop(section, slot);
-                else EndDrag();
+                else EndDrag(position);
             }
             else if (pressedSlot >= 0) Click(pressedSection, pressedSlot);
             pressedSlot = -1;
@@ -344,12 +380,12 @@ namespace CozyQuest
             if (section == InventorySection.Equipment)
             {
                 ToolStack stack = toolbelt ? toolbelt.StackAt(slot) : null;
-                return stack == null ? "" : ToolLabel(stack) + "   <color=#8A6A4A>key " + (slot == 9 ? 0 : slot + 1) + "</color>";
+                return stack == null ? "" : ToolLabel(stack) + "   <color=#8A6A4A>key " + (slot == 9 ? 0 : slot + 1) + "  ·  drag out of the bag to drop</color>";
             }
             if (slot >= OpenSlots) return "Locked   <color=#8A6A4A>a bigger bag opens this slot  ·  C  wardrobe</color>";
             BackpackEntry entry = backpackView[slot];
-            return entry.IsTool ? ToolLabel(entry.tool) + "   <color=#8A6A4A>drag down to hold it</color>"
-                : entry.IsMaterial ? entry.material + "  ×" + bag.Count(entry.material) : "";
+            return entry.IsTool ? ToolLabel(entry.tool) + "   <color=#8A6A4A>drag down to hold it, or out of the bag to drop</color>"
+                : entry.IsMaterial ? entry.material + "  ×" + bag.Count(entry.material) + "   <color=#8A6A4A>drag out of the bag to drop</color>" : "";
         }
         static string MaterialIcon(string material)
         {

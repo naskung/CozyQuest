@@ -40,7 +40,7 @@ namespace CozyQuest
             }
             if (!ClearReach(player, at, null)) { reason = "Something is between you and that soil."; return false; }
             if (Used >= plots.Length) { reason = "All meadow plots are in use. Replant existing soil."; return false; }
-            reason = "F · Till meadow"; return true;
+            reason = "{Tool} · Till meadow"; return true;
         }
         public FarmPlot Till(VillagePlayer player, Vector3 at, out string message)
         {
@@ -49,7 +49,7 @@ namespace CozyQuest
             plot.transform.position = at;
             plot.gameObject.SetActive(true);
             ClearGrass(at);
-            message = "Soil tilled. Select 3 Seeds, then F to plant.";
+            message = "Soil tilled. Take out the seeds, then {Tool} to plant.";
             return plot;
         }
         public static bool ClearReach(VillagePlayer player, Vector3 at, Collider target)

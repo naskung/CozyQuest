@@ -159,6 +159,88 @@ namespace CozyQuest.Editor
             InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
             Check(!window.IsOpen && !window.panel.gameObject.activeSelf && !player.InputLocked && !window.portraitCamera.enabled, "Esc closes the wardrobe and gives the controls back");
         }
+        // Dropping: the key for Drop lays what is in hand on the ground, dragging a slot out of the bag drops it too,
+        // and walking up to a dropped thing and pressing the key for Use picks it up again.
+        IEnumerator DropChecks(VillagePlayer player, PlayerToolbelt belt, InventoryWindow inventory, VillageHud hud)
+        {
+            Check(GroundItems.Active && GroundItems.Active.hoe && GroundItems.Active.axe && GroundItems.Active.seeds && GroundItems.Active.wood,
+                "Every kind of thing can be dropped: hoe, axe, seeds, crops, wood");
+            IEnumerator Tap(Key key)
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(key)); yield return null;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
+            }
+            GroundItem Lying(bool tool, ToolKind kind, string item)
+            {
+                foreach (GroundItem found in Object.FindObjectsByType<GroundItem>())
+                    if (found.isTool == tool && (tool ? found.tool == kind : found.item == item)) return found;
+                return null;
+            }
+            belt.Select(ToolKind.Axe); yield return null;
+            yield return Tap(Key.G);
+            GroundItem axe = Lying(true, ToolKind.Axe, null);
+            Check(axe && belt.Count(ToolKind.Axe) == 0 && belt.SelectedSlot < 0 && player.InHand == null,
+                "G drops the axe on the ground in front and leaves the hands empty");
+            yield return new WaitForSeconds(.6f);
+            Check(axe && Vector3.Distance(axe.transform.position, player.transform.position) < 1.4f && hud.interaction.gameObject.activeSelf && hud.interaction.text.Contains("pick up"),
+                "The axe lands a step ahead and offers to be picked up (\"" + hud.interaction.text + "\")");
+            yield return Tap(Key.E); yield return null;
+            Check(!axe && belt.Count(ToolKind.Axe) == 1, "E picks the axe up again, into a free quick slot");
+
+            int seedSlot = -1;
+            for (int i = 0; i < PlayerToolbelt.QuickSlotCount; i++) if (belt.StackAt(i) != null && belt.StackAt(i).kind == ToolKind.Seeds) seedSlot = i;
+            int seeds = belt.Count(ToolKind.Seeds);
+            inventory.SetOpen(true); yield return null;
+            bool dragged = inventory.BeginDrag(InventorySection.Equipment, seedSlot, Vector2.zero) && inventory.DropOutside();
+            GroundItem pouch = Lying(true, ToolKind.Seeds, null);
+            Check(dragged && pouch && pouch.amount == seeds && belt.Count(ToolKind.Seeds) == 0, "Dragging the seeds out of the bag drops the whole pouch (" + seeds + ")");
+            string crop = player.Bag.Kinds.Count > 0 ? player.Bag.Kinds[0] : null;
+            int cropCount = crop != null ? player.Bag.Count(crop) : 0;
+            dragged = crop != null && inventory.BeginDrag(InventorySection.Backpack, 0, Vector2.zero) && inventory.DropOutside();
+            GroundItem pile = crop != null ? Lying(false, ToolKind.Hoe, crop) : null;
+            Check(dragged && pile && pile.amount == cropCount && player.Bag.Count(crop) == 0, "Dragging a stack out of the bag drops all of it (" + crop + " ×" + cropCount + ")");
+            inventory.SetOpen(false);
+            yield return new WaitForSeconds(.6f);
+            pouch.Interact(player); pile.Interact(player); yield return null;
+            Check(!pouch && !pile && belt.Count(ToolKind.Seeds) == seeds && player.Bag.Count(crop) == cropCount, "Picking them up puts every seed and every " + crop + " back");
+            belt.Select(ToolKind.Hoe); yield return null;
+        }
+        // Settings behind the gear and How to play behind the (i): keys can be set, a taken key is swapped rather than
+        // doubled, and How to play shows the keys as they are set now.
+        IEnumerator MenuChecks(VillagePlayer player, VillageHud hud)
+        {
+            var settings = hud.GetComponent<SettingsWindow>();
+            var info = hud.GetComponent<InfoWindow>();
+            Check(settings && settings.panel && settings.button && info && info.panel && info.button && !hud.transform.Find("Controls"),
+                "A gear and an (i) sit at the top right; the key list is gone from the corner of the screen");
+            settings.SetOpen(true); yield return null;
+            Check(settings.IsOpen && player.InputLocked && settings.keys.Length == VillageKeys.All.Length, "Settings opens with a key for each of the " + VillageKeys.All.Length + " controls");
+            settings.Listen(Control.Jump); yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.J)); yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
+            Check(!settings.Waiting.HasValue && !VillageKeys.Listening && VillageKeys.Label(Control.Jump) == "J", "Jump can be set to J by clicking it and pressing J");
+            settings.Listen(Control.Tool); yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.G)); yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
+            Check(VillageKeys.Label(Control.Tool) == "G" && VillageKeys.Label(Control.Drop) == "F", "Giving the tool Drop's key swaps them: tool G, drop F");
+            settings.SetOpen(false); yield return null;
+            Check(!player.InputLocked, "Closing settings gives the controls back");
+            float ground = player.transform.position.y;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.J)); yield return new WaitForSeconds(.15f);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
+            Check(player.transform.position.y > ground + .2f, "J now jumps");
+            yield return new WaitForSeconds(1.2f);
+            info.SetOpen(true); yield return null;
+            int jumpRow = System.Array.IndexOf(info.keySpecs, "Jump");
+            Check(info.IsOpen && player.InputLocked && jumpRow >= 0 && info.keyLabels[jumpRow].text == "J", "How to play lists the keys as they are set now (jump: " + (jumpRow >= 0 ? info.keyLabels[jumpRow].text : "missing") + ")");
+            settings.SetOpen(true); yield return null;
+            Check(settings.IsOpen && !info.IsOpen && player.InputLocked, "Opening settings from How to play puts How to play away");
+            settings.ResetKeys(); settings.SetVolume(1, .5f, false);
+            Check(VillageKeys.Label(Control.Jump) == "Space" && VillageKeys.Label(Control.Tool) == "F" && VillageSounds.Active && Mathf.Approximately(VillageSounds.Active.effectsVolume, .5f),
+                "Reset puts every key back, and the effects volume follows its slider");
+            settings.SetVolume(1, .9f, false);
+            settings.SetOpen(false); yield return null;
+        }
         // Changing tools puts the old one back where it rides before the new one comes out; the same key again, or X,
         // empties the hands.
         IEnumerator SwitchChecks(VillagePlayer player, PlayerToolbelt belt)
@@ -285,6 +367,10 @@ namespace CozyQuest.Editor
         IEnumerator Tests()
         {
             yield return new WaitForSeconds(.5f);
+            // The run presses the default keys at the default volumes, whatever the player has saved in Settings;
+            // nothing here is saved over their choices.
+            var settingsWindow=Object.FindAnyObjectByType<SettingsWindow>();
+            if(settingsWindow) settingsWindow.UseDefaultsForNow(); else VillageKeys.UseDefaultsForNow();
             player=Object.FindAnyObjectByType<VillagePlayer>();
             Check(player && player.model && player.view,"Player, model and view references exist");
             Check(Object.FindObjectsByType<VillagePlayer>().Length==1,"Exactly one playable character");
@@ -662,6 +748,10 @@ namespace CozyQuest.Editor
             while (wardrobeSteps.MoveNext()) yield return wardrobeSteps.Current;
             IEnumerator switchSteps = SwitchChecks(player, belt);
             while (switchSteps.MoveNext()) yield return switchSteps.Current;
+            IEnumerator dropSteps = DropChecks(player, belt, inventory, hud);
+            while (dropSteps.MoveNext()) yield return dropSteps.Current;
+            IEnumerator menuSteps = MenuChecks(player, hud);
+            while (menuSteps.MoveNext()) yield return menuSteps.Current;
             // A real open meadow point, independent of decorative scatter positions.
             Vector3 fresh = Vector3.zero; bool found = false;
             for(float x=3f;x<15f && !found;x+=1.6f) for(float z=-8f;z<12f && !found;z+=1.6f)

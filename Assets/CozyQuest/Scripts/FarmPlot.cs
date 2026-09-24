@@ -34,10 +34,10 @@ namespace CozyQuest
         {
             get
             {
-                if (!sown) return needsSeeds ? "Select 3 Seeds · face this soil · F to plant" : "Press E to sow " + cropPlural;
+                if (!sown) return needsSeeds ? "Hold the seeds · face this soil · {Tool} to plant" : "Press {Use} to sow " + cropPlural;
                 if (!Ripe) return Capitalised(cropPlural) + " are growing  ·  " + Mathf.RoundToInt(growth * 100f) + "%";
                 if (satchel && satchel.Space < harvest) return "Your satchel is too full for " + cropPlural;
-                return "Press E to pick " + harvest + " " + cropPlural;
+                return "Press {Use} to pick " + harvest + " " + cropPlural;
             }
         }
         // The interactor asks this every frame before it reads the prompt, so the satchel is always current.

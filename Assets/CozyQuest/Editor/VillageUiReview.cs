@@ -74,6 +74,22 @@ namespace CozyQuest.Editor
             window.SetOpen(false); inventory.SetOpen(true); yield return new WaitForSeconds(.2f);
             yield return Capture("inventory-rucksack");
             inventory.SetOpen(false);
+            var settings = hud.GetComponent<SettingsWindow>();
+            var info = hud.GetComponent<InfoWindow>();
+            if (settings)
+            {
+                settings.SetOpen(true); yield return new WaitForSeconds(.2f);
+                yield return Capture("settings");
+                settings.Listen(Control.Jump); yield return null;
+                yield return Capture("settings-waiting");
+                settings.ShowSound(true); yield return null;
+                yield return Capture("settings-sound");
+                settings.SetOpen(false);
+            }
+            if (info) { info.SetOpen(true); yield return new WaitForSeconds(.2f); yield return Capture("info"); info.SetOpen(false); }
+            belt.Select(ToolKind.Axe); yield return null;
+            belt.DropSelected(); yield return new WaitForSeconds(.8f);
+            yield return Capture("dropped");
             File.WriteAllText("Library/CozyQuestUi.result", "PASS: UI review saved to " + Folder + " (" + Screen.width + "x" + Screen.height + ")\n");
             EditorApplication.isPlaying = false;
         }

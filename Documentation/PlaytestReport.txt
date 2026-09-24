@@ -224,3 +224,20 @@ Knees, looser walk and shown tool changes (2026-09-24, Claude Code): RESULT: PAS
   NOTE: A first run failed "With the hoe in hand, the axe rides in the belt": the check selected the hoe while
         a key-pressed change was still animating. Selecting through code now finishes a change at once.
   NOTE: Pose review (Library/CozyQuestPoses, incl. Switch-*) reports no clipping.
+
+==============================================================================
+Dropping, Settings and How to play (2026-09-24, Claude Code): RESULT: PASS, 204 checks (two runs in a row).
+
+  PASS: G drops the axe a step ahead and leaves the hands empty; it offers "Press E to pick up the axe"; E takes it
+        back into a free quick slot.
+  PASS: Dragging the seeds out of the bag drops the whole pouch (24); dragging a stack drops all of it (Golden
+        turnip x16); picking them up puts every seed and turnip back.
+  PASS: A gear and an (i) sit at the top right; the key list is gone from the screen corner.
+  PASS: Settings has a key for each of the 13 controls; Jump set to J by clicking and pressing J; giving the tool
+        Drop's key swaps them; J then jumps; How to play shows J; reset restores every key; the effects volume
+        follows its slider. Opening one window puts any other away.
+  NOTE: The run switches to default keys and volumes for itself and never saves over the player's choices.
+  NOTE: Two earlier runs failed an early timing check (R home; releasing right Shift) right after a UI review
+        session while Unity kept losing focus; the same build then passed twice with no change to the code.
+  NOTE: The interaction prompt clipped its text after the parchment restyle (a line of Nunito is taller than its
+        size); it now overflows instead, so "Press E to pick up the axe" reads in full.

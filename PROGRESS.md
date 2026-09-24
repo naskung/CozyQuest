@@ -9,8 +9,8 @@
 - Current milestone: **M2 — First farming loop** (M1 is feature-complete, pending one validation run)
 - Status: Cottage, garden, meadow tools, tool action animation, interactive inventory, the
   **golden hour art pass**, recorded sound, and the **new wanderer, wardrobe and HUD** (2026-09-24) are baked
-  into `SampleScene`, plus knees, a looser walk and shown tool changes. Latest full Unity play-mode run:
-  **188 checks, RESULT: PASS** (2026-09-24). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
+  into `SampleScene`, plus knees, a looser walk and shown tool changes, dropping things, Settings and How to play. Latest full Unity
+  play-mode run: **204 checks, RESULT: PASS** (2026-09-24). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
 ## Shared documentation
@@ -19,6 +19,29 @@
 - `Documentation/PlaytestReport.txt` — latest automated and live validation evidence.
 - `Documentation/ART_DIRECTION.md` — approved visual target, implementation rules, and next art-pass priorities.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## Dropping things, Settings and How to play — 2026-09-24
+
+Manas: let things be dropped on the ground with G or by dragging them out; add a gear at the top right that opens
+settings where the keys can be changed; and move the list of which key does what into an info window. Design it.
+
+- [x] **Dropping** (`GroundItem`, `GroundItems`): **G** drops what is in hand, a step ahead; dragging any slot out
+      of the bag window drops it (a tool, the whole seed pouch, or a whole stack of a crop or of wood). It is
+      tossed, lands, and rocks gently in the grass. Walking up to it shows "Press E to pick up the axe"; E takes
+      it back (tools into the first free quick slot, then the backpack; seeds join the seeds carried; produce into
+      the bag as far as it has room). Each kind has a hidden model under `Ground items`, built from the icon models.
+- [x] **Settings** (`SettingsWindow`, the gear): a key for each of 13 controls — click it, press the new key; a key
+      another control had is swapped over, never doubled; Esc keeps the old key; 1–0, the arrow keys, I and Esc stay
+      fixed. Reset to defaults. Sound tab: master, effects, and meadow-and-breeze volumes. Kept in PlayerPrefs.
+- [x] **How to play** (`InfoWindow`, the (i)): every key as it is set now, drawn as key caps, grouped into getting
+      about, hands and tools, and the bag and wardrobe, plus a few tips. The key list is gone from the screen corner.
+- [x] **Keys everywhere follow Settings** (`VillageKeys`): every action is built from it, and prompts and messages
+      write keys as `{Use}`, `{Tool}`… so "Press E to open the door" says the key actually set.
+- [x] **One window at a time** (`VillageWindows`): bag, wardrobe, settings and help close each other.
+- [x] Full play run: **204 checks, RESULT: PASS** (twice in a row), including 16 new ones for dropping and picking
+      up, the gear and the (i), setting keys (J for jump, then a swap of Tool and Drop), How to play following the
+      new keys, reset, and the effects slider. The run uses default keys and volumes and never saves over Manas's.
+- [ ] Manas to try the gear and the (i), and say whether How to play needs anything else (a map, crops, tips).
 
 ## A looser wanderer, and tools fetched from where they ride — 2026-09-24
 
@@ -583,6 +606,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-24 | Claude Code | Drop with G or by dragging out of the bag, pick up with E; Settings behind a gear (key rebinding with swap, volumes); How to play behind an (i) replaces the on-screen key list; keys in every prompt follow Settings; 204 Unity checks passed |
 | 2026-09-24 | Claude Code | Knees and a looser walk and idle; arms joined at the shoulder; axe carried hatchet-sized in the back of the belt; tool changes put the old tool back and fetch the new one from where it rides; same key or X for empty hands; 188 Unity checks passed |
 | 2026-09-24 | Claude Code | Hand-modelled wanderer; tools ride on the body (hoe slung, axe in the belt, seed pouch on a strap); wardrobe of 26 items with bag-sized backpacks and face-item rules; C character window with a turning portrait; parchment, leather and brass HUD in Nunito; 182 Unity checks passed |
 | 2026-09-24 | Claude Code | All sounds replaced with CC0 field recordings: surface-aware footsteps, real chops and tree fall, door, satchel, garden, body, meadow and breeze ambience; sound bank and service; 166 Unity checks passed |

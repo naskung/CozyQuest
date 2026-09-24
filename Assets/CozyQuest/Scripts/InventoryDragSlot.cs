@@ -21,7 +21,7 @@ namespace CozyQuest
         }
         public void OnEndDrag(PointerEventData eventData)
         {
-            if (dragging) inventory?.EndDrag();
+            if (dragging) inventory?.EndDrag(eventData.position);
             dragging = false;
         }
         public void OnDrop(PointerEventData eventData)

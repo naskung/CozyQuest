@@ -70,23 +70,24 @@ namespace CozyQuest
             spawn = transform.position;
             follow = view ? view.GetComponent<VillageCamera>() : null;
             walkAnimation = new VillageWalkAnimation(model, transform, footstepSound, () => { if (follow) follow.Footfall(RunAmount); });
+            // The first set of keys follows Settings; the arrow keys always walk too.
             move = new InputAction("Move", InputActionType.Value);
-            move.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/w").With("Down", "<Keyboard>/s")
-                .With("Left", "<Keyboard>/a").With("Right", "<Keyboard>/d");
+            move.AddCompositeBinding("2DVector").With("Up", VillageKeys.Path(Control.Forward)).With("Down", VillageKeys.Path(Control.Back))
+                .With("Left", VillageKeys.Path(Control.Left)).With("Right", VillageKeys.Path(Control.Right));
             move.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/upArrow").With("Down", "<Keyboard>/downArrow")
                 .With("Left", "<Keyboard>/leftArrow").With("Right", "<Keyboard>/rightArrow");
-            run = new InputAction("Run", InputActionType.Button);
-            run.AddBinding("<Keyboard>/leftShift");
-            run.AddBinding("<Keyboard>/rightShift");
-            reset = new InputAction("Return home", InputActionType.Button, "<Keyboard>/r");
-            jump = new InputAction("Jump", InputActionType.Button, "<Keyboard>/space");
+            VillageKeys.Follow(move, 1, Control.Forward); VillageKeys.Follow(move, 2, Control.Back);
+            VillageKeys.Follow(move, 3, Control.Left); VillageKeys.Follow(move, 4, Control.Right);
+            run = VillageKeys.Button("Run", Control.Run, "<Keyboard>/rightShift");
+            reset = VillageKeys.Button("Return home", Control.Home);
+            jump = VillageKeys.Button("Jump", Control.Jump);
         }
         void OnEnable() { move.Enable(); reset.Enable(); run.Enable(); jump.Enable(); }
         void OnDisable() { move.Disable(); reset.Disable(); run.Disable(); jump.Disable(); velocity = PlanarVelocity = Vector3.zero; }
         void OnDestroy() { move?.Dispose(); reset?.Dispose(); run?.Dispose(); jump?.Dispose(); walkAnimation?.Dispose(); }
         void Update()
         {
-            if (reset.WasPressedThisFrame() || transform.position.y < -5f) ReturnHome();
+            if ((!InputLocked && reset.WasPressedThisFrame()) || transform.position.y < -5f) ReturnHome();
             if (!InputLocked && jump.WasPressedThisFrame()) Jump();
             Move(InputLocked ? Vector2.zero : move.ReadValue<Vector2>(), Time.deltaTime, !InputLocked && run.IsPressed());
         }

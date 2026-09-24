@@ -133,6 +133,67 @@ namespace CozyQuest.Editor
                 if (check < 2.1f) return C("FFFBEF");
                 return d > -2f ? C("F5EFD8") : Color.Lerp(C("4E8A3E"), C("6BAA58"), p.y / 32f);
             });
+            // A key cap: a pale top face over a darker lip, for the settings and help windows.
+            Color KeyCap(Vector2 p, Color face, Color lip, Color rim)
+            {
+                float d = RoundBox(p, 64, 56, 2f, 11f);
+                if (d > 0f) return Color.clear;
+                if (d > -2f) return rim;
+                float top = RoundBox(p - new Vector2(0, 3f), 64, 56, 5f, 8f);
+                return top < 0f ? Color.Lerp(face, Color.Lerp(face, Color.white, .35f), (p.y - 10f) / 40f) : lip;
+            }
+            Draw("Key", 64, 56, new Vector4(16, 18, 16, 14), p => KeyCap(p, C("F7EDD6"), C("CDB288"), C("8C6A44")));
+            Draw("Key waiting", 64, 56, new Vector4(16, 18, 16, 14), p => KeyCap(p, C("FFF1C4"), C("E0AE4C"), C("B97C22")));
+            // Round parchment buttons for the corner of the HUD, and the icons that sit on them.
+            Draw("Round button", 64, 64, Vector4.zero, p =>
+            {
+                float r = Vector2.Distance(p, new Vector2(32, 33.5f)), shadow = Vector2.Distance(p, new Vector2(32, 30.5f));
+                if (r > 27f) return new Color(.16f, .1f, .05f, .3f * Mathf.Clamp01(1f - (shadow - 27f) / 4f));
+                if (r > 25f) return C("7A5535");
+                Color c = Color.Lerp(C("EAD4A6"), C("FAF0D6"), (p.y - 8f) / 50f);
+                if (Mathf.Abs(r - 21.5f) < .8f && Mathf.Repeat(Mathf.Atan2(p.y - 33.5f, p.x - 32f) * 8f, 2f) < 1.1f) c = Color.Lerp(c, C("A57C4E"), .8f);
+                return c;
+            });
+            Draw("Gear", 64, 64, Vector4.zero, p =>
+            {
+                Vector2 q = p - new Vector2(32, 32);
+                float r = q.magnitude, a = Mathf.Atan2(q.y, q.x);
+                float tooth = Mathf.Repeat(a / (Mathf.PI * 2f) * 8f, 1f);
+                float outer = Mathf.Abs(tooth - .5f) < .22f ? 27f : 21f;
+                if (r > outer || r < 8.5f) return Color.clear;
+                Color c = Color.Lerp(C("5C3D24"), C("8A6440"), Mathf.Clamp01((q.y - q.x) / 50f + .5f));
+                return r < 11f ? C("4A3120") : c;
+            });
+            Draw("Info", 64, 64, Vector4.zero, p =>
+            {
+                bool dot = Vector2.Distance(p, new Vector2(32, 47)) < 5.5f;
+                bool stem = p.x > 27.5f && p.x < 36.5f && p.y > 14f && p.y < 38f;
+                bool foot = p.x > 23f && p.x < 41f && p.y > 12f && p.y < 17f;
+                bool cap = p.x > 24f && p.x < 36.5f && p.y > 34f && p.y < 38f;
+                return dot || stem || foot || cap ? C("5C3D24") : Color.clear;
+            });
+            // A sunken groove for a volume slider, the warm fill that rises along it, and the knob.
+            Draw("Slider track", 96, 20, new Vector4(10, 0, 10, 0), p =>
+            {
+                float d = RoundBox(p, 96, 20, 1f, 9f);
+                if (d > 0f) return Color.clear;
+                if (d > -1.6f) return C("A47D4C");
+                return Color.Lerp(C("CDB384"), C("DDC79C"), p.y / 20f);
+            });
+            Draw("Slider fill", 96, 20, new Vector4(10, 0, 10, 0), p =>
+            {
+                float d = RoundBox(p, 96, 20, 1f, 9f);
+                if (d > 0f) return Color.clear;
+                if (d > -1.6f) return C("B97C22");
+                return Color.Lerp(C("D39A33"), C("F2C75A"), p.y / 20f);
+            });
+            Draw("Slider knob", 40, 40, Vector4.zero, p =>
+            {
+                float r = Vector2.Distance(p, new Vector2(20, 21)), shadow = Vector2.Distance(p, new Vector2(20, 18.5f));
+                if (r > 15f) return new Color(.16f, .1f, .05f, .35f * Mathf.Clamp01(1f - (shadow - 15f) / 4f));
+                if (r > 13f) return C("8C6A44");
+                return Color.Lerp(C("EBD9AF"), C("FFF8E6"), (p.y - 6f) / 30f);
+            });
         }
         static Color Socket(Vector2 p, Color top, Color bottom, Color rimLow, Color rimHigh, float rim, float glow)
         {

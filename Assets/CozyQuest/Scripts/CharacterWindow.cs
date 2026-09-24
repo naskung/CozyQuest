@@ -8,7 +8,7 @@ namespace CozyQuest
     /// <summary>The wardrobe: the wanderer in a portrait that turns when dragged, a slot for everything worn, and the
     /// choices for the slot picked. C opens and closes it; Esc closes it. Clicks are read from the mouse directly,
     /// for the same reason as the inventory: the UI input module misses Game-view clicks in some editor sessions.</summary>
-    public sealed class CharacterWindow : MonoBehaviour
+    public sealed class CharacterWindow : MonoBehaviour, IVillageWindow
     {
         /// <summary>The wanderer's model is drawn on this layer, so the portrait camera sees nothing else.</summary>
         public const int PortraitLayer = 8;
@@ -44,10 +44,11 @@ namespace CozyQuest
 
         void Awake()
         {
-            toggle = new InputAction("Wardrobe", InputActionType.Button, "<Keyboard>/c");
-            toggle.performed += _ => SetOpen(!IsOpen);
+            toggle = VillageKeys.Button("Wardrobe", Control.Wardrobe);
+            toggle.performed += _ => { if (!VillageKeys.Listening) SetOpen(!IsOpen); };
             close = new InputAction("Close wardrobe", InputActionType.Button, "<Keyboard>/escape");
-            close.performed += _ => SetOpen(false);
+            close.performed += _ => { if (!VillageKeys.Listening) SetOpen(false); };
+            VillageWindows.Register(this);
             if (panel) panel.gameObject.SetActive(false);
             Portrait(false);
         }
@@ -56,12 +57,13 @@ namespace CozyQuest
         void OnDestroy()
         {
             toggle?.Dispose(); close?.Dispose();
+            VillageWindows.Unregister(this);
             if (target) { target.Release(); Destroy(target); }
         }
 
         public void SetOpen(bool open)
         {
-            if (open && inventory && inventory.IsOpen) inventory.SetOpen(false);
+            if (open) VillageWindows.Opening(this);
             if (open != IsOpen) VillageSounds.Play(Sfx.BagRustle, open ? .9f : .7f, open ? 1.05f : .95f);
             bool wasOpen = IsOpen;
             IsOpen = open;
