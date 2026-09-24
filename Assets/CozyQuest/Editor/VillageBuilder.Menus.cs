@@ -75,7 +75,7 @@ namespace CozyQuest.Editor
             Control[][] columns =
             {
                 new[]{ Control.Forward, Control.Back, Control.Left, Control.Right, Control.Run, Control.Jump, Control.Home },
-                new[]{ Control.Use, Control.Tool, Control.Drop, Control.EmptyHands, Control.Bag, Control.Wardrobe },
+                new[]{ Control.Use, Control.Tool, Control.Drop, Control.EmptyHands, Control.Rows, Control.Bag, Control.Wardrobe },
             };
             string[] headings = { "GETTING ABOUT", "HANDS AND BAG" };
             var rows = new List<Control>(); var keys = new List<RectTransform>(); var labels = new List<Text>();
@@ -179,7 +179,7 @@ namespace CozyQuest.Editor
             {
                 ("=1 – 0", "Take out what is in that slot"), ("Tool", "Use it: till, plant, chop"),
                 ("EmptyHands", "Put it away (or its number again)"), ("Drop", "Drop it, or drag it out of the bag"),
-                ("Use", "Talk, open, harvest, pick up"),
+                ("Use", "Talk, open, harvest, pick up"), ("Rows", "Tidy rows on or off for the hoe"),
             });
             Label("Tips heading", panel, "GOOD TO KNOW", new Vector2(second, y2), new Vector2(300, 16), 11, FontStyle.Bold).color = InkMuted;
             Text tips = Label("Tips", panel, "", new Vector2(second, y2 - 22), new Vector2(width - second - left, 110), 12, FontStyle.Normal);

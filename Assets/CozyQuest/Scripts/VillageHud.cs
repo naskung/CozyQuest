@@ -18,6 +18,10 @@ namespace CozyQuest
         public Transform[] landmarks;
         public RectTransform hotbar;
         public Sprite slotSprite, slotSelected;
+        [Header("Tidy rows")]
+        [Tooltip("The round button beside the hotbar, shown while the hoe is in hand.")] public RectTransform rowsButton;
+        public Sprite rowsOn, rowsOff;
+        public Text rowsKey;
         readonly string[] names = { "Timber cottage", "Kitchen garden", "Old forest mine" };
         bool[] visited;
         PlayerToolbelt belt;
@@ -52,6 +56,7 @@ namespace CozyQuest
         void Update()
         {
             ShowHotbar();
+            ShowRows();
             if (!player || !places || !location) return;
             string nearby = "Village green";
             int count = 0;
@@ -93,6 +98,24 @@ namespace CozyQuest
                 Transform count = slot.Find("Count");
                 if (count) count.GetComponent<Text>().text = stack != null && stack.kind == ToolKind.Seeds ? stack.amount.ToString() : "";
             }
+        }
+        // The tidy-rows switch sits beside the hotbar while the hoe is out: gold when on. A click flips it, like its key.
+        void ShowRows()
+        {
+            if (!rowsButton) return;
+            if (!belt && player) belt = player.GetComponent<PlayerToolbelt>();
+            bool show = belt && belt.Held == ToolKind.Hoe;
+            if (rowsButton.gameObject.activeSelf != show) rowsButton.gameObject.SetActive(show);
+            if (!show) return;
+            var face = rowsButton.GetComponent<Image>();
+            if (face) face.sprite = belt.SnapRows ? rowsOn : rowsOff;
+            if (rowsKey) rowsKey.text = VillageKeys.Label(Control.Rows);
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (mouse == null) return;
+            Vector2 position = mouse.position.ReadValue();
+            bool over = RectTransformUtility.RectangleContainsScreenPoint(rowsButton, position, null);
+            rowsButton.localScale = Vector3.one * (over ? 1.08f : 1f);
+            if (over && mouse.leftButton.wasReleasedThisFrame && !VillageWindows.AnyOpen) belt.ToggleRows();
         }
         public void SetInteraction(string prompt)
         {

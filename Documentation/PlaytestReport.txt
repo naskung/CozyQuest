@@ -251,3 +251,15 @@ Picking things up by hand (2026-09-24, Claude Code): RESULT: PASS, 205 checks.
   PASS: Picking up the seed pouch and a stack of cabbages puts every seed and cabbage back (each after its own
         bend-and-stow).
   NOTE: Pose review Pickup-* frames show the bow, the grab and the axe settling into the belt.
+
+==============================================================================
+Tidy rows and joined soil (2026-09-24, Claude Code): RESULT: PASS, 210 checks.
+
+  PASS: Settings opens with a key for each of the 14 controls (Tidy rows added, T).
+  PASS: With tidy rows on, the hoe's square jumps onto the grid ((2.40, 0, -14.40)); the rows switch shows beside
+        the hotbar.
+  PASS: The next plot lines up flush beside the first ((3.60, 0, -14.40)).
+  PASS: Plots side by side join into one bed: each is open only on its outer sides.
+  PASS: T turns tidy rows off and on again.
+  NOTE: The older tilling checks aim at exact spots, so the run turns tidy rows off for them, and restores the
+        player's saved setting after its own rows checks.

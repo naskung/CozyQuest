@@ -98,6 +98,21 @@ namespace CozyQuest.Editor
                         if (piece.name == "Hoe head" || piece.name == "Axe head") piece.gameObject.SetActive(piece.name == (hoe ? "Hoe head" : "Axe head"));
                 }
             Shot(main, "lineup-tools", centre + Vector3.up * .55f, offset.normalized * 2f, 30f);
+            foreach (Transform child in root.transform) child.gameObject.SetActive(false);
+            // Tilled soil as it joins: a block of six, an L of three, and one on its own, each square given the shape
+            // for the squares beside it, as MeadowFarming does in play.
+            var cells = new System.Collections.Generic.List<Vector2Int>
+            {
+                new Vector2Int(0, 0), new Vector2Int(1, 0), new Vector2Int(2, 0), new Vector2Int(0, 1), new Vector2Int(1, 1), new Vector2Int(2, 1),
+                new Vector2Int(-3, 0), new Vector2Int(-3, 1), new Vector2Int(-2, 1), new Vector2Int(4, 0),
+            };
+            foreach (Vector2Int cell in cells)
+            {
+                int mask = (cells.Contains(cell + Vector2Int.up) ? 1 : 0) | (cells.Contains(cell + Vector2Int.right) ? 2 : 0)
+                    | (cells.Contains(cell + Vector2Int.down) ? 4 : 0) | (cells.Contains(cell + Vector2Int.left) ? 8 : 0);
+                Spawn(root, "Assets/CozyQuest/Meshes/Tilled soil " + mask + ".asset", craft, centre + new Vector3(cell.x, 0, cell.y) * MeadowFarming.TileSize + new Vector3(0, .005f, 4f));
+            }
+            Shot(main, "lineup-soil", centre + new Vector3(.6f, 0, 4.6f), offset.normalized * 7f, 30f);
             Object.DestroyImmediate(root);
         }
         // The wanderer close up, front and back, in a few outfits. The scene is put back as it was afterwards.

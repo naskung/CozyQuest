@@ -10,7 +10,7 @@
 - Status: Cottage, garden, meadow tools, tool action animation, interactive inventory, the
   **golden hour art pass**, recorded sound, and the **new wanderer, wardrobe and HUD** (2026-09-24) are baked
   into `SampleScene`, plus knees, a looser walk and shown tool changes, dropping things, Settings and How to play. Latest full Unity
-  play-mode run: **205 checks, RESULT: PASS** (2026-09-24). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
+  play-mode run: **210 checks, RESULT: PASS** (2026-09-24). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
 ## Shared documentation
@@ -19,6 +19,26 @@
 - `Documentation/PlaytestReport.txt` — latest automated and live validation evidence.
 - `Documentation/ART_DIRECTION.md` — approved visual target, implementation rules, and next art-pass priorities.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## Tidy rows and joined soil — 2026-09-24
+
+Manas: tilling is hard to line up. Add a helper, which can be turned on and off, that pulls the square into line,
+and make plots tilled side by side join up as one patch of soil.
+
+- [x] **Tidy rows** (`MeadowFarming.Snap`, on by default, kept in PlayerPrefs): with the hoe, the square to till
+      jumps onto the grid of the nearest plot (or the meadow's own 1.2 m grid when none is near): the grid square
+      nearest the aim, in front of the wanderer and never under their feet. **T** turns it off and on (a key in
+      Settings), and a round switch beside the hotbar shows it — gold when on — while the hoe is out; clicking it
+      flips it too. The tool line says "rows on (T)".
+- [x] **Plots may touch.** Tilling beside a plot used to be refused as overlapping, which forced a gap; now only
+      a real overlap is refused.
+- [x] **Joined soil** (`MeadowFarming.JoinSoil`, `soilShapes`): 16 tilled-soil shapes, one per set of neighbours.
+      Open sides round down under the grass; sides against another plot run flat to the edge, and the furrows
+      (0.6 m apart) carry straight on across the join, so a block of plots reads as one bed. Neighbours reshape
+      as each new plot is tilled. Art review shot `lineup-soil`.
+- [x] Full play run: **210 checks, RESULT: PASS**, including: the square jumps onto the grid, the next plot lines
+      up flush beside the first, the two join into one bed (each open only on its outer sides), T turns rows off
+      and on. The play check puts back whatever rows setting Manas had saved.
 
 ## Picking things up by hand — 2026-09-24
 
@@ -624,6 +644,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-24 | Claude Code | Tidy rows for the hoe (T, switch beside the hotbar); plots may touch; neighbouring soil joins into one bed (16 shapes); 210 Unity checks passed |
 | 2026-09-24 | Claude Code | Dropped things lie still once they land (no more spinning or bobbing); 205 Unity checks passed |
 | 2026-09-24 | Claude Code | Picking up is shown: bend down, take it in hand, put it in the bag or carry a tool to where it rides; 205 Unity checks passed |
 | 2026-09-24 | Claude Code | Drop with G or by dragging out of the bag, pick up with E; Settings behind a gear (key rebinding with swap, volumes); How to play behind an (i) replaces the on-screen key list; keys in every prompt follow Settings; 204 Unity checks passed |

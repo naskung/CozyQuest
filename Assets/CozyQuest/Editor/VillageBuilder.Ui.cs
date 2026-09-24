@@ -154,6 +154,24 @@ namespace CozyQuest.Editor
                 if (Mathf.Abs(r - 21.5f) < .8f && Mathf.Repeat(Mathf.Atan2(p.y - 33.5f, p.x - 32f) * 8f, 2f) < 1.1f) c = Color.Lerp(c, C("A57C4E"), .8f);
                 return c;
             });
+            // The tidy-rows switch: parchment when off, gold when on, with a little block of tilled rows on it.
+            Draw("Round button on", 64, 64, Vector4.zero, p =>
+            {
+                float r = Vector2.Distance(p, new Vector2(32, 33.5f)), shadow = Vector2.Distance(p, new Vector2(32, 30.5f));
+                if (r > 27f) return new Color(.16f, .1f, .05f, .3f * Mathf.Clamp01(1f - (shadow - 27f) / 4f));
+                if (r > 24.5f) return Color.Lerp(C("C98A2B"), C("F4C653"), p.y / 64f);
+                return Color.Lerp(C("FBE4AA"), C("FFF6DA"), (p.y - 8f) / 50f);
+            });
+            Draw("Rows", 64, 64, Vector4.zero, p =>
+            {
+                for (int i = 0; i < 3; i++) for (int j = 0; j < 2; j++)
+                {
+                    Vector2 cell = new Vector2(14f + i * 12f + 6f, 20f + j * 13f + 6f);
+                    if (Mathf.Abs(p.x - cell.x) < 5.2f && Mathf.Abs(p.y - cell.y) < 5.6f)
+                        return Mathf.Repeat(p.x - cell.x + 5.2f, 3.5f) < 1.6f ? C("84603F") : C("5E3D24");
+                }
+                return Color.clear;
+            });
             Draw("Gear", 64, 64, Vector4.zero, p =>
             {
                 Vector2 q = p - new Vector2(32, 32);

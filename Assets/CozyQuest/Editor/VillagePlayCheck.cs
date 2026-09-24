@@ -261,6 +261,54 @@ namespace CozyQuest.Editor
             settings.SetVolume(1, .9f, false);
             settings.SetOpen(false); yield return null;
         }
+        // Tidy rows: the hoe's square jumps onto the grid, the next one lines up flush beside the first, the two join
+        // into one bed, and T turns it off and on.
+        IEnumerator RowChecks(VillagePlayer player, PlayerToolbelt belt)
+        {
+            MeadowFarming field = belt.field;
+            // The T presses below save the switch; what Manas had saved is put back at the end.
+            int savedRows = PlayerPrefs.GetInt("CozyQuest.SnapRows", 1);
+            belt.Select(ToolKind.Hoe); belt.SetSnapRows(true, false); yield return null;
+            Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
+            bool Clear(Vector3 at)
+            {
+                foreach (FarmPlot plot in field.plots) if (plot && plot.gameObject.activeSelf && Vector3.Distance(Flat(plot.transform.position), at) < 4.5f) return false;
+                Teleport(at - Vector3.forward * 1.35f + Vector3.up * .06f);
+                return field.CanTill(player, at, out _);
+            }
+            Vector3 first = Vector3.zero; bool found = false;
+            for (int i = 2; i < 14 && !found; i++) for (int j = -12; j < 9 && !found; j++)
+            {
+                var at = new Vector3(i * MeadowFarming.TileSize, 0f, j * MeadowFarming.TileSize);
+                if (Clear(at) && Clear(at + Vector3.right * MeadowFarming.TileSize)) { first = at; found = true; }
+            }
+            Check(found, "Open meadow has room for two plots side by side on the meadow's grid");
+            // Standing a little off the square: tidy rows pulls the hoe's square onto it.
+            Teleport(first + new Vector3(.35f, 0f, -.25f) - Vector3.forward * 1.35f + Vector3.up * .06f); player.model.rotation = Quaternion.identity;
+            yield return null; yield return null;
+            var hud = Object.FindAnyObjectByType<VillageHud>();
+            Check(Vector3.Distance(Flat(belt.TargetPoint), first) < .01f && hud.rowsButton && hud.rowsButton.gameObject.activeSelf,
+                "With tidy rows on, the hoe's square jumps onto the grid (" + Flat(belt.TargetPoint) + " for " + first + "), and the rows switch shows beside the hotbar");
+            yield return new WaitForSeconds(.7f);
+            FarmPlot a = belt.UseSelected() ? field.PlotAt(first) : null;
+            Vector3 second = first + Vector3.right * MeadowFarming.TileSize;
+            Teleport(second + new Vector3(-.3f, 0f, .2f) - Vector3.forward * 1.35f + Vector3.up * .06f); player.model.rotation = Quaternion.identity;
+            yield return new WaitForSeconds(.7f);
+            FarmPlot b = belt.UseSelected() ? field.PlotAt(second) : null;
+            Check(a && b && Vector3.Distance(Flat(b.transform.position), second) < .01f,
+                "The next plot lines up flush beside the first (" + (b ? Flat(b.transform.position).ToString() : "none") + ")");
+            Mesh Soil(FarmPlot plot) => plot.transform.Find("Furrowed soil").GetComponent<MeshFilter>().sharedMesh;
+            Check(field.Neighbours(a) == 2 && field.Neighbours(b) == 8 && Soil(a) == field.soilShapes[2] && Soil(b) == field.soilShapes[8],
+                "Plots side by side join into one bed: each is open only on its outer sides");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.T)); yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
+            bool off = !belt.SnapRows;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.T)); yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
+            Check(off && belt.SnapRows, "T turns tidy rows off and on again");
+            belt.SetSnapRows(false, false);
+            PlayerPrefs.SetInt("CozyQuest.SnapRows", savedRows); PlayerPrefs.Save();
+        }
         // Changing tools puts the old one back where it rides before the new one comes out; the same key again, or X,
         // empties the hands.
         IEnumerator SwitchChecks(VillagePlayer player, PlayerToolbelt belt)
@@ -392,6 +440,8 @@ namespace CozyQuest.Editor
             var settingsWindow=Object.FindAnyObjectByType<SettingsWindow>();
             if(settingsWindow) settingsWindow.UseDefaultsForNow(); else VillageKeys.UseDefaultsForNow();
             player=Object.FindAnyObjectByType<VillagePlayer>();
+            // The tilling checks aim at exact spots; tidy rows is switched on for its own checks further down.
+            player?.GetComponent<PlayerToolbelt>()?.SetSnapRows(false,false);
             Check(player && player.model && player.view,"Player, model and view references exist");
             Check(Object.FindObjectsByType<VillagePlayer>().Length==1,"Exactly one playable character");
             Check(Object.FindObjectsByType<AudioListener>().Length==1,"Exactly one audio listener");
@@ -884,6 +934,8 @@ namespace CozyQuest.Editor
             Check(!chopTree.crown.gameObject.activeSelf && !chopTree.Felling,"After lying there a moment the fallen tree clears, leaving the stump");
             Check(chopTree.GetComponent<Collider>().enabled && chopTree.transform.localScale.y<.2f,"Stump retains a small stable collider");
             Check(!belt.UseSelected() && player.Bag.Count("Wood log")==logCount+2,"A stump cannot award duplicate logs");
+            IEnumerator rowSteps = RowChecks(player, belt);
+            while (rowSteps.MoveNext()) yield return rowSteps.Current;
             // Fill every slot with ripe crops: test the actual worst-case runtime renderer budget.
             for(float x=3f;x<16f && belt.field.Used<belt.field.plots.Length;x+=1.6f)
                 for(float z=-16f;z<12f && belt.field.Used<belt.field.plots.Length;z+=1.6f)

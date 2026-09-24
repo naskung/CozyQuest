@@ -7,7 +7,7 @@ namespace CozyQuest
 {
     /// <summary>Everything a key can be set for in Settings. The number keys (quick slots), the arrow keys (a second
     /// way to walk), I (a second way to open the bag) and Esc (close) are fixed.</summary>
-    public enum Control { Forward, Back, Left, Right, Run, Jump, Home, Use, Tool, Drop, EmptyHands, Bag, Wardrobe }
+    public enum Control { Forward, Back, Left, Right, Run, Jump, Home, Use, Tool, Drop, EmptyHands, Bag, Wardrobe, Rows }
 
     /// <summary>The keyboard layout: defaults, the player's own choices (kept in PlayerPrefs), and a Changed event so
     /// every InputAction built from it follows a new choice at once.</summary>
@@ -18,7 +18,7 @@ namespace CozyQuest
             { Control.Forward, "<Keyboard>/w" }, { Control.Back, "<Keyboard>/s" }, { Control.Left, "<Keyboard>/a" }, { Control.Right, "<Keyboard>/d" },
             { Control.Run, "<Keyboard>/leftShift" }, { Control.Jump, "<Keyboard>/space" }, { Control.Home, "<Keyboard>/r" },
             { Control.Use, "<Keyboard>/e" }, { Control.Tool, "<Keyboard>/f" }, { Control.Drop, "<Keyboard>/g" }, { Control.EmptyHands, "<Keyboard>/x" },
-            { Control.Bag, "<Keyboard>/tab" }, { Control.Wardrobe, "<Keyboard>/c" },
+            { Control.Bag, "<Keyboard>/tab" }, { Control.Wardrobe, "<Keyboard>/c" }, { Control.Rows, "<Keyboard>/t" },
         };
         static readonly Dictionary<Control, string> chosen = new Dictionary<Control, string>();
         static bool saving = true;
@@ -53,7 +53,7 @@ namespace CozyQuest
             Control.Forward => "Move forward", Control.Back => "Move back", Control.Left => "Move left", Control.Right => "Move right",
             Control.Run => "Run", Control.Jump => "Jump", Control.Home => "Return home",
             Control.Use => "Talk, open, pick up", Control.Tool => "Use the tool", Control.Drop => "Drop what's in hand",
-            Control.EmptyHands => "Put the tool away", Control.Bag => "Open the bag", _ => "Wardrobe",
+            Control.EmptyHands => "Put the tool away", Control.Bag => "Open the bag", Control.Wardrobe => "Wardrobe", _ => "Tidy rows on or off",
         };
 
         /// <summary>Writes the chosen keys into a message: {Use} becomes E (or whatever Use is set to), and so on.

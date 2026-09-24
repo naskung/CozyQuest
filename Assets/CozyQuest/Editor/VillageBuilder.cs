@@ -707,6 +707,14 @@ namespace CozyQuest.Editor
             for (int i = 0; i < PlayerToolbelt.QuickSlotCount; i++)
                 HudSlot("Hotbar slot " + (i + 1), bar, new Vector2(pad + slot * .5f + i * (slot + gap), -pad - slot * .5f), slot, .6f, i == 9 ? "0" : (i + 1).ToString());
             hud.hotbar = bar;
+            // The tidy-rows switch sits just left of the hotbar, shown while the hoe is out.
+            RectTransform rows = Panel("Rows button", hud.transform, new Vector2(.5f, 0), new Vector2(.5f, .5f), new Vector2(-width * .5f - 36f, 8 + slot * .5f + pad), new Vector2(52, 52));
+            Image rowsFace = rows.GetComponent<Image>(); rowsFace.sprite = Ui("Round button on"); rowsFace.type = Image.Type.Simple; rowsFace.color = Color.white; rowsFace.raycastTarget = true;
+            Picture("Icon", rows, new Vector2(.5f, .5f), new Vector2(0, 1), new Vector2(32, 32)).sprite = Ui("Rows");
+            KeyBadge(rows, VillageKeys.Readable(VillageKeys.Default(Control.Rows)));
+            hud.rowsButton = rows; hud.rowsOn = Ui("Round button on"); hud.rowsOff = Ui("Round button");
+            hud.rowsKey = rows.Find("Key/Digit")?.GetComponent<Text>();
+            rows.gameObject.SetActive(false);
             hud.tools = Label("Tools", hud.transform, "", Vector2.zero, new Vector2(width, 18), 13, FontStyle.Normal);
             Anchor(hud.tools.rectTransform, new Vector2(.5f, 0), new Vector2(0, 8 + slot + pad * 2f + 8f));
             hud.tools.alignment = TextAnchor.MiddleCenter; Soften(hud.tools);

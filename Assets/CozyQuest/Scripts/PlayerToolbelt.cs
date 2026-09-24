@@ -47,6 +47,7 @@ namespace CozyQuest
         InputAction use;
         InputAction empty;
         InputAction drop;
+        InputAction rows;
         InputAction[] select;
         float nextUse;
         float messageUntil;
@@ -68,6 +69,21 @@ namespace CozyQuest
             return slot >= 0 && slot < backpackItems.Length ? backpackItems[slot] : null;
         }
         public bool HasSelectedTool => StackAt(SelectedSlot) != null;
+        /// <summary>Tidy rows: tilling snaps to the grid of the plots nearby, so new soil lines up with the old and
+        /// plots side by side join into one bed. Kept for next time.</summary>
+        public bool SnapRows { get; private set; } = true;
+        public void SetSnapRows(bool on, bool save = true)
+        {
+            SnapRows = on;
+            if (save) { PlayerPrefs.SetInt("CozyQuest.SnapRows", on ? 1 : 0); PlayerPrefs.Save(); }
+            Changed?.Invoke();
+        }
+        public void ToggleRows()
+        {
+            SetSnapRows(!SnapRows);
+            Say(SnapRows ? "Tidy rows on: new soil lines up with the plots beside it." : "Tidy rows off: till anywhere.");
+            VillageSounds.Play(Sfx.Equip, .45f, SnapRows ? 1.25f : 1.05f);
+        }
         /// <summary>The tool that belongs in the hand for the selected slot; seeds and an empty slot leave it empty.</summary>
         public ToolKind? Held { get { ToolStack stack = StackAt(SelectedSlot); return stack != null && stack.kind != ToolKind.Seeds ? stack.kind : (ToolKind?)null; } }
         /// <summary>Backpack slots the worn bag opens.</summary>
@@ -312,6 +328,9 @@ namespace CozyQuest
                 select[i] = new InputAction("Select tool slot " + (i + 1), InputActionType.Button, "<Keyboard>/" + key);
                 select[i].performed += _ => { if (!VillageKeys.Listening) PressSlot(slot); };
             }
+            SnapRows = PlayerPrefs.GetInt("CozyQuest.SnapRows", 1) == 1;
+            rows = VillageKeys.Button("Tidy rows", Control.Rows);
+            rows.performed += _ => { if (!player.InputLocked && !VillageKeys.Listening) ToggleRows(); };
             empty = VillageKeys.Button("Empty hands", Control.EmptyHands);
             empty.performed += _ =>
             {
@@ -320,15 +339,18 @@ namespace CozyQuest
                 Stow(true);
             };
         }
-        void OnEnable() { use.Enable(); empty.Enable(); drop.Enable(); foreach (var action in select) action.Enable(); }
-        void OnDisable() { use.Disable(); empty.Disable(); drop.Disable(); foreach (var action in select) action.Disable(); if (marker) marker.gameObject.SetActive(false); }
-        void OnDestroy() { use.Dispose(); empty.Dispose(); drop.Dispose(); foreach (var action in select) action.Dispose(); }
+        void OnEnable() { use.Enable(); empty.Enable(); drop.Enable(); rows.Enable(); foreach (var action in select) action.Enable(); }
+        void OnDisable() { use.Disable(); empty.Disable(); drop.Disable(); rows.Disable(); foreach (var action in select) action.Disable(); if (marker) marker.gameObject.SetActive(false); }
+        void OnDestroy() { use.Dispose(); empty.Dispose(); drop.Dispose(); rows.Dispose(); foreach (var action in select) action.Dispose(); }
         void OnUse(InputAction.CallbackContext _) { if (!player.InputLocked && !VillageKeys.Listening) UseSelected(); }
         Vector3 Aim()
         {
             Vector3 facing = player.model ? Vector3.ProjectOnPlane(player.model.forward, Vector3.up).normalized : transform.forward;
             Vector3 at = transform.position + facing * 1.35f;
             at.y = field && field.meadow ? field.meadow.bounds.max.y : 0f;
+            // With the hoe and tidy rows on, the square jumps onto the grid of the plots nearby.
+            ToolStack held = StackAt(SelectedSlot);
+            if (SnapRows && field && held != null && held.kind == ToolKind.Hoe) at = field.Snap(at, transform.position, facing);
             return at;
         }
         ChoppableTree FindTree()
@@ -428,7 +450,11 @@ namespace CozyQuest
                 return;
             }
             string hint = ""; bool valid = false;
-            if (field && selected.kind == ToolKind.Hoe) valid = field.CanTill(player, TargetPoint, out hint);
+            if (field && selected.kind == ToolKind.Hoe)
+            {
+                valid = field.CanTill(player, TargetPoint, out hint);
+                hint += SnapRows ? "   ·   rows on ({Rows})" : "   ·   rows off ({Rows})";
+            }
             else if (selected.kind == ToolKind.Seeds)
             {
                 var plot = field ? field.PlotAt(TargetPoint) : null;

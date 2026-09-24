@@ -241,21 +241,40 @@ namespace CozyQuest.Editor
             for (int i = 0; i < points.Length; i++) s.Point(points[i], colors[i].gamma);
             for (int i = 0; i < tris.Length; i += 3) s.Triangle(start + tris[i], start + tris[i + 1], start + tris[i + 2]);
         }
-        static Mesh TilledSoilMesh()
+        // Tilled soil that joins its neighbours. mask: 1 north, 2 east, 4 south, 8 west have a plot against them. Open
+        // sides round down under the grass; joined sides run flat to the edge, and the two furrowed rows, 0.6 m apart,
+        // carry straight on across the join, so a block of plots reads as one bed.
+        static Mesh TilledSoilMesh(int mask)
         {
             var s = new Sculpt(); var rng = new System.Random(93);
-            Color soil = Hex("6B452C"), crest = Hex("84603F"), furrow = Hex("54361F");
-            s.Blob(new Vector3(0, -.005f, 0), new Vector3(.62f, .045f, .62f), 18, 6, rng, d => Mix(furrow, soil, d.y), .1f);
-            foreach (float x in new[]{ -.28f, .28f })
-                s.Blob(new Vector3(x, .02f, 0), new Vector3(.2f, .06f, .55f), 14, 6, rng, d => Mix(soil, crest, Mathf.Clamp01(d.y * 1.3f)), .12f);
+            Color soil = Hex("6B452C"), crest = Hex("84603F"), furrow = Hex("54361F"), rim = Hex("5E4A2E");
+            bool north = (mask & 1) != 0, east = (mask & 2) != 0, south = (mask & 4) != 0, west = (mask & 8) != 0;
+            const int n = 25; const float half = MeadowFarming.TileSize * .5f;
+            float Edge(float d) => Mathf.SmoothStep(0f, 1f, d / .14f);
+            float Open(float x, float z) => (east ? 1f : Edge(half - x)) * (west ? 1f : Edge(half + x)) * (north ? 1f : Edge(half - z)) * (south ? 1f : Edge(half + z));
+            float Ridge(float x) => .5f + .5f * Mathf.Cos((x - .3f) / .6f * Mathf.PI * 2f);
+            float Height(float x, float z) { float open = Open(x, z); return Mathf.Lerp(-.035f, .012f, open) + Ridge(x) * .04f * open; }
+            var ids = new int[n, n];
+            for (int i = 0; i < n; i++) for (int j = 0; j < n; j++)
+            {
+                float x = -half + i * 2f * half / (n - 1), z = -half + j * 2f * half / (n - 1), open = Open(x, z);
+                Color c = Mix(Mix(furrow, crest, Ridge(x)), soil, .35f);
+                ids[i, j] = s.Point(new Vector3(x, Height(x, z), z), Mix(rim, c, open));
+            }
+            for (int i = 0; i < n - 1; i++) for (int j = 0; j < n - 1; j++) s.Quad(ids[i, j], ids[i, j + 1], ids[i + 1, j + 1], ids[i + 1, j]);
             for (int i = 0; i < 14; i++)
-                s.Blob(new Vector3((float)rng.NextDouble() * 1f - .5f, .03f, (float)rng.NextDouble() * 1f - .5f), Vector3.one * (.018f + (float)rng.NextDouble() * .02f), 6, 4, rng, d => crest, .2f);
-            return s.Build("Tilled soil");
+            {
+                float x = (float)rng.NextDouble() * 1f - .5f, z = (float)rng.NextDouble() * 1f - .5f;
+                s.Blob(new Vector3(x, Height(x, z) + .008f, z), Vector3.one * (.018f + (float)rng.NextDouble() * .02f), 6, 4, rng, d => crest, .2f);
+            }
+            return s.Build("Tilled soil " + mask);
         }
         // Re-dresses every meadow tile already in the scene, so an existing save keeps its plots and gets the new crops.
         static void RefreshMeadowCrops(MeadowFarming field)
         {
-            Mesh soil = SaveMesh("Tilled soil", TilledSoilMesh()), roots = SaveMesh("Meadow turnips", MeadowCluster(0, true));
+            field.soilShapes = new Mesh[16];
+            for (int mask = 0; mask < 16; mask++) field.soilShapes[mask] = SaveMesh("Tilled soil " + mask, TilledSoilMesh(mask));
+            Mesh soil = field.soilShapes[0], roots = SaveMesh("Meadow turnips", MeadowCluster(0, true));
             var stages = new Mesh[3];
             for (int i = 0; i < stages.Length; i++) stages[i] = SaveMesh("Meadow crop leaves " + (i + 1), MeadowCluster(i, false));
             AssetDatabase.DeleteAsset(Root + "/Meshes/Meadow crop leaves.asset");
@@ -271,6 +290,7 @@ namespace CozyQuest.Editor
                 plot.stages = stages; plot.foliage = leaves ? new[]{ leaves } : Array.Empty<MeshFilter>(); plot.seedling = .5f;
                 EditorUtility.SetDirty(plot);
             }
+            EditorUtility.SetDirty(field);
         }
         // A raised bed's planks, corner posts and planted rows, in the bed's own space.
         static Mesh RaisedBedMesh(int seed)
