@@ -6,7 +6,7 @@ namespace CozyQuest
     /// <summary>What is under the wanderer's feet, for footsteps.</summary>
     public enum Surface { Grass, Stone, Masonry, Wood, Soil, Gravel }
     /// <summary>Every action in the village that makes a sound.</summary>
-    public enum Sfx { Swing, AxeHit, SoilHit, Leaves, TrunkCreak, TreeFall, Logs, Harvest, Sow, DoorOpen, DoorClose, BagOpen, BagRustle, Equip, Land, Jump, Bump }
+    public enum Sfx { Swing, AxeHit, SoilHit, Leaves, TrunkCreak, TreeFall, Logs, Harvest, Sow, DoorOpen, DoorClose, BagOpen, BagRustle, Equip, Land, Jump, Bump, Pour, Fill }
 
     /// <summary>All recorded sounds the village plays, each with a few takes, a level and a pitch spread.
     /// The clips are CC0 field recordings; their sources are listed in Assets/CozyQuest/Imported/*/README.md.</summary>
@@ -28,6 +28,8 @@ namespace CozyQuest
         public Sound swing = new Sound(), axeHit = new Sound(), soilHit = new Sound(), leaves = new Sound(), trunkCreak = new Sound(), treeFall = new Sound(), logs = new Sound();
         [Header("Garden")]
         public Sound harvest = new Sound(), sow = new Sound();
+        [Tooltip("Water running from the can's rose onto soil.")] public Sound pour = new Sound();
+        [Tooltip("The can filling from the well's bucket.")] public Sound fill = new Sound();
         [Header("House and satchel")]
         public Sound doorOpen = new Sound(), doorClose = new Sound(), bagOpen = new Sound(), bagRustle = new Sound(), equip = new Sound();
         [Header("Body")]
@@ -48,7 +50,7 @@ namespace CozyQuest
             Sfx.Swing => swing, Sfx.AxeHit => axeHit, Sfx.SoilHit => soilHit, Sfx.Leaves => leaves, Sfx.TrunkCreak => trunkCreak,
             Sfx.TreeFall => treeFall, Sfx.Logs => logs, Sfx.Harvest => harvest, Sfx.Sow => sow, Sfx.DoorOpen => doorOpen,
             Sfx.DoorClose => doorClose, Sfx.BagOpen => bagOpen, Sfx.BagRustle => bagRustle, Sfx.Equip => equip,
-            Sfx.Land => land, Sfx.Jump => jump, _ => bump,
+            Sfx.Land => land, Sfx.Jump => jump, Sfx.Pour => pour, Sfx.Fill => fill, _ => bump,
         };
     }
 }

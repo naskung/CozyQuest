@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: abb87d2a5352145f2adc3cdfeb13ddb0, type: 3}
+  m_Name: Item icons
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.ItemIcons
+  names:
+  - Hoe
+  - Axe
+  - Seeds
+  - Sickle
+  - WateringCan
+  - Turnip
+  - Cabbage
+  - Beet
+  - Wood
+  - Fibre
+  - Item
+  sprites:
+  - {fileID: 21300000, guid: c667b3c1737d14bbda83fbb2f6c766bb, type: 3}
+  - {fileID: 21300000, guid: b391d6c4a502b4824b4bcbbbc115f057, type: 3}
+  - {fileID: 21300000, guid: f02a46e98fc8141f3b6295ef79dc1d21, type: 3}
+  - {fileID: 21300000, guid: 2df7b4d5836a44f99a7bc2d72b95c13d, type: 3}
+  - {fileID: 21300000, guid: abe47cd3d7d6444479ff70163ec5e1f5, type: 3}
+  - {fileID: 21300000, guid: 554263d08b9494695b7f2eca82175d69, type: 3}
+  - {fileID: 21300000, guid: 8b80e511b1db4479cbefa9277c96dec1, type: 3}
+  - {fileID: 21300000, guid: dd351d3ec969347978c911f156f9b810, type: 3}
+  - {fileID: 21300000, guid: 4aaf333965bec412580527e6f01bc160, type: 3}
+  - {fileID: 21300000, guid: 75ebac654772f41edb3c793dd9a67f3e, type: 3}
+  - {fileID: 21300000, guid: d4dbeb47977a94cd9be02edc5914ffac, type: 3}
+  crops: {fileID: 11400000, guid: 7b57c8896bce34b3487dce0ff4ff6fc8, type: 2}

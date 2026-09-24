@@ -13,7 +13,7 @@ namespace CozyQuest.Editor
     // hoe in the hand and a hoe in the slot are the same hoe. Also: the felled trunk and the leaf burst.
     public static partial class VillageBuilder
     {
-        static readonly string[] IconNames = { "Hoe", "Axe", "Seeds", "Sickle", "Turnip", "Cabbage", "Beet", "Wood", "Fibre", "Item" };
+        static readonly string[] IconNames = { "Hoe", "Axe", "Seeds", "Sickle", "WateringCan", "Turnip", "Cabbage", "Beet", "Wood", "Fibre", "Item" };
         const string IconFolder = Root + "/Textures/Icons";
         static readonly Vector3 IconStudio = new Vector3(0, -300f, 0);
 
@@ -54,6 +54,7 @@ namespace CozyQuest.Editor
                     return Quaternion.AngleAxis(-40f, hoe * Vector3.forward) * hoe;
                 case "Axe": return Quaternion.AngleAxis(-30f, Vector3.forward) * Quaternion.AngleAxis(25f, Vector3.up);
                 case "Sickle": return Quaternion.AngleAxis(-35f, Vector3.forward) * Quaternion.AngleAxis(-90f, Vector3.up);
+                case "WateringCan": return Quaternion.AngleAxis(-6f, Vector3.forward) * Quaternion.AngleAxis(-12f, Vector3.right) * Quaternion.AngleAxis(65f, Vector3.up);
                 case "Fibre": return Quaternion.AngleAxis(-40f, Vector3.forward) * Quaternion.AngleAxis(-20f, Vector3.right);
                 case "Seeds": case "Item": return Quaternion.AngleAxis(-8f, Vector3.forward) * Quaternion.AngleAxis(-28f, Vector3.right);
                 case "Cabbage": return Quaternion.AngleAxis(-35f, Vector3.right);
@@ -82,6 +83,7 @@ namespace CozyQuest.Editor
                     Part("Sickle handle", SickleMesh(Fit(SickleHandleAt, SickleHandleScale), true, false), SickleHandleAt, SickleHandleScale, CraftMat);
                     Part("Sickle blade", SickleMesh(Fit(SickleBladeAt, SickleBladeScale), false, true), SickleBladeAt, SickleBladeScale, CraftMat); break;
                 case "Fibre": Part("Fibre", FibreMesh(), Vector3.zero, Vector3.one, CraftMat); break;
+                case "WateringCan": Part("Watering can", WateringCanMesh(Matrix4x4.identity, true, true, true, "Watering can"), Vector3.zero, Vector3.one, CraftMat); break;
                 case "Item": Part("Sack", SeedPouchMesh(false), Vector3.zero, Vector3.one, CraftMat); break;
                 case "Wood":
                     var logs = new Sculpt();
@@ -111,9 +113,10 @@ namespace CozyQuest.Editor
             camera.transform.position = camera.transform.rotation * new Vector3(centre.x, centre.y, min.z - 2f);
         }
         // Rendered four times larger and box-filtered down, which gives clean, soft edges on a transparent background.
-        static void SaveIcon(Camera camera, string name)
+        static void SaveIcon(Camera camera, string name) => SaveIcon(camera, IconFolder + "/" + name + ".png", 256);
+        static void SaveIcon(Camera camera, string path, int icon)
         {
-            const int size = 1024, icon = 256, step = size / icon;
+            const int step = 4; int size = icon * step;
             var target = new RenderTexture(size, size, 24, RenderTextureFormat.ARGB32);
             var request = new RenderPipeline.StandardRequest { destination = target };
             if (RenderPipeline.SupportsRenderRequest(camera, request)) RenderPipeline.SubmitRenderRequest(camera, request);
@@ -136,7 +139,6 @@ namespace CozyQuest.Editor
                 pixels[y * icon + x] = sum.a > .001f ? new Color(sum.r / sum.a, sum.g / sum.a, sum.b / sum.a, sum.a) : Color.clear;
             }
             var small = new Texture2D(icon, icon, TextureFormat.RGBA32, false); small.SetPixels(pixels); small.Apply();
-            string path = IconFolder + "/" + name + ".png";
             File.WriteAllBytes(path, small.EncodeToPNG()); Object.DestroyImmediate(small);
             AssetDatabase.ImportAsset(path);
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
@@ -144,13 +146,6 @@ namespace CozyQuest.Editor
             importer.alphaIsTransparency = true; importer.mipmapEnabled = true; importer.filterMode = FilterMode.Trilinear;
             importer.textureCompression = TextureImporterCompression.Uncompressed; importer.wrapMode = TextureWrapMode.Clamp;
             importer.SaveAndReimport();
-        }
-        static void IconSprite(string name, Transform parent)
-        {
-            Transform icon = IconVariant(name, parent);
-            var image = icon.gameObject.AddComponent<Image>();
-            image.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(IconFolder + "/" + name + ".png");
-            image.preserveAspect = true; image.raycastTarget = false;
         }
 
         // A burlap pouch tied at the neck. With seeds, a handful shows at the mouth and one has sprouted.

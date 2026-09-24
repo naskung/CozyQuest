@@ -26,6 +26,8 @@ namespace CozyQuest
         void OnDestroy() { interact.performed -= OnInteract; interact.Dispose(); }
         void Update()
         {
+            // With a window open over the game, nothing in the world offers itself.
+            if (VillageWindows.AnyOpen) { SetCurrent(null); return; }
             FindNearest();
         }
         void OnInteract(InputAction.CallbackContext _) { if (current != null && !player.InputLocked && !VillageKeys.Listening) current.Interact(player); }

@@ -95,6 +95,7 @@ namespace CozyQuest.Editor
             BuildTools(player);
             BuildWindows(Object.FindAnyObjectByType<VillageHud>(), player);
             BuildGroundItems();
+            InstallCrops(player, Object.FindAnyObjectByType<VillageHud>());
             PortraitLayer(player);
             ApplyStorybookArt();
             BuildGoldenHour(player);
@@ -325,9 +326,10 @@ namespace CozyQuest.Editor
             // to an older scene (the toolbelt pads the slots out to ten when the game starts).
             var starter = new List<ToolStack>();
             foreach (var item in belt.items) if (item != null && !starter.Exists(kept => kept.kind == item.kind)) starter.Add(item);
-            bool stored = false;
-            foreach (var item in belt.backpackItems) stored |= item != null && item.kind == ToolKind.Sickle && belt.backpackItems.Length > 0 && item.amount > 0;
-            if (!stored && !starter.Exists(kept => kept.kind == ToolKind.Sickle)) starter.Add(new ToolStack { kind = ToolKind.Sickle });
+            // The watering can joins them the same way, full.
+            bool Stored(ToolKind kind) { foreach (var item in belt.backpackItems) if (item != null && item.kind == kind && item.amount > 0) return true; return false; }
+            if (!Stored(ToolKind.Sickle) && !starter.Exists(kept => kept.kind == ToolKind.Sickle)) starter.Add(new ToolStack { kind = ToolKind.Sickle });
+            if (!Stored(ToolKind.WateringCan) && !starter.Exists(kept => kept.kind == ToolKind.WateringCan)) starter.Add(new ToolStack { kind = ToolKind.WateringCan, amount = PlayerToolbelt.CanCapacity });
             belt.items = starter.ToArray();
             // The tool hangs from a grip node in the right palm, which the walk rig swings with that arm.
             // It is rebuilt every time, so a change to its shape or its grip reaches an existing scene.
@@ -345,6 +347,7 @@ namespace CozyQuest.Editor
             belt.sickleHandle = MeshObject("Sickle handle",SaveMesh("Sickle handle",SickleMesh(Fit(SickleHandleAt,SickleHandleScale),true,false)),SickleHandleAt,SickleHandleScale,CraftMat,belt.tool);
             belt.sickleHead = MeshObject("Sickle blade",SaveMesh("Sickle blade",SickleMesh(Fit(SickleBladeAt,SickleBladeScale),false,true)),SickleBladeAt,SickleBladeScale,CraftMat,belt.tool);
             belt.sickleHandle.SetActive(false); belt.sickleHead.SetActive(false);
+            InstallWateringCan(player, belt);
             // Blade set a little outboard of the shaft, where it swings past the sleeve instead of through it.
             belt.hoeHead = MeshObject("Hoe head",SaveMesh("Hoe head",HoeHeadMesh()),new Vector3(.03f,.66f,.12f),HoeScale,CraftMat,belt.tool);
             belt.axeHead = MeshObject("Axe head",SaveMesh("Axe head",AxeHeadMesh()),new Vector3(.09f,.63f,0),AxeScale,CraftMat,belt.tool);
@@ -874,7 +877,14 @@ namespace CozyQuest.Editor
             var root = new GameObject("Icon", typeof(RectTransform)); root.transform.SetParent(parent, false);
             var rect = (RectTransform)root.transform; rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f); rect.anchoredPosition = Vector2.zero; rect.sizeDelta = new Vector2(66, 66);
             rect.localScale = new Vector3(scale, scale, 1f);
-            foreach (string name in IconNames) IconSprite(name, root.transform);
+            // One picture, set from ItemIcons at run time, and a badge in the corner for what a seed pouch grows.
+            var picture = IconVariant("Picture", root.transform).gameObject.AddComponent<Image>();
+            picture.preserveAspect = true; picture.raycastTarget = false;
+            var badge = new GameObject("Badge", typeof(RectTransform), typeof(Image)); badge.transform.SetParent(root.transform, false);
+            var corner = (RectTransform)badge.transform; corner.anchorMin = corner.anchorMax = corner.pivot = Vector2.zero;
+            corner.anchoredPosition = new Vector2(-4, -4); corner.sizeDelta = new Vector2(32, 32);
+            var badgeImage = badge.GetComponent<Image>(); badgeImage.preserveAspect = true; badgeImage.raycastTarget = false;
+            badge.SetActive(false);
             root.SetActive(false);
         }
         static Transform IconVariant(string name, Transform parent)

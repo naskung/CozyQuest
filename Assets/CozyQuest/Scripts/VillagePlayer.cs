@@ -40,6 +40,8 @@ namespace CozyQuest
         /// <summary>What is in the right hand right now; null for empty hands.</summary>
         public ToolKind? InHand => walkAnimation?.InHand;
         public bool Switching => walkAnimation != null && walkAnimation.Switching;
+        /// <summary>The watering can is tipped and water is running from it.</summary>
+        public bool Pouring => walkAnimation != null && walkAnimation.Pouring;
         public Vector3 GripOnTool => walkAnimation != null ? walkAnimation.GripOnTool : VillageWalkAnimation.ToolGripPoint;
         public float ToolScale => walkAnimation != null ? walkAnimation.ToolScale : 1f;
         public bool PickingUp => walkAnimation != null && walkAnimation.PickingUp;

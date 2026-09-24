@@ -24,7 +24,7 @@ namespace CozyQuest
 
         public void PlaySwing(ToolKind kind)
         {
-            if (kind == ToolKind.Seeds) return;
+            if (kind == ToolKind.Seeds || kind == ToolKind.WateringCan) return;
             SwingCount++;
             LastSwing = kind;
             // The heavier axe moves more air, so its whoosh sits a little lower; the light sickle a little higher.
@@ -38,6 +38,8 @@ namespace CozyQuest
             LastImpact = kind;
             if (kind == ToolKind.Axe) { VillageSounds.Play(Sfx.AxeHit, Impact); VillageSounds.Play(Sfx.Leaves, Impact * .35f, .9f); }
             // Grass parting: a pluck and a rustle, pitched up for the thin stalks.
+            // The can is not a strike: water running from the rose onto the soil.
+            else if (kind == ToolKind.WateringCan) VillageSounds.Play(Sfx.Pour, Impact * .8f);
             else if (kind == ToolKind.Sickle) { VillageSounds.Play(Sfx.Harvest, Impact * .7f, 1.2f); VillageSounds.Play(Sfx.Leaves, Impact * .5f, 1.35f); }
             else VillageSounds.Play(Sfx.SoilHit, Impact);
         }

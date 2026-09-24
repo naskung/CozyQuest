@@ -20,6 +20,10 @@ them into `Assets/CozyQuest/Audio/Village sounds.asset`.
 | Bag rustle | [backpack rustling sounds](https://freesound.org/people/breadparticles/sounds/657832/) | breadparticles | 657832 |
 | Door close | [door_close](https://freesound.org/people/wjtaylor/sounds/266682/) | wjtaylor | 266682 |
 | Door open | [Opening a creaking door](https://freesound.org/people/Ryding/sounds/125957/) | Ryding | 125957 |
+| Fill | [Fill plastic watering can with water sound effect](https://freesound.org/people/Garuda1982/sounds/576579/) | Garuda1982 | 576579 |
+| Fill | [Filling bucket with water](https://freesound.org/people/XiiiSamples/sounds/384181/) | XiiiSamples | 384181 |
+| Pour | [Can_watering.wav](https://freesound.org/people/16F_Panska_Veltrusky_David/sounds/498503/) | 16F_Panska_Veltrusky_David | 498503 |
+| Pour | [Watering_Plant.wav](https://freesound.org/people/sangtao/sounds/189457/) | sangtao | 189457 |
 | Harvest | [Pull Plant](https://freesound.org/people/Jofae/sounds/387083/) | Jofae | 387083 |
 | Land | [land a jump.wav](https://freesound.org/people/zepurple/sounds/540272/) | zepurple | 540272 |
 | Leaves | [Shaken Bush](https://freesound.org/people/Mateusz_Chenc/sounds/518799/) | Mateusz_Chenc | 518799 |

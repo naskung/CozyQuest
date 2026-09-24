@@ -75,6 +75,15 @@ request waits until Unity is the front window. Do not keep pulling focus if Mana
 as a default stack, which is a hoe. Never pad `PlayerToolbelt.items` or `backpackItems` in the editor; save only
 real stacks, with no gaps. The toolbelt pads the quick slots to ten, and empties the backpack, when the game starts.
 
+## Crops
+
+Every crop a meadow plot can grow is a `CropType` in `Assets/CozyQuest/Crops/Crop catalogue.asset`, built by
+`VillageBuilder.Crops.cs` (menu `CozyQuest → Rebuild crop catalogue`; the wanderer rebuild does it too). To add or
+change one, edit its line in `CropSpecs()`: an id that never changes (saved seed pouches and plots refer to it), a
+title (the name in the bag), what is picked and how it grows, and its colours. Its models and its icon are made from
+those. Item pictures for the hotbar and the bag come from `ItemIcons` (`Crops/Item icons.asset`); a slot's `Icon`
+has one `Picture` and a `Badge` for the crop a seed pouch grows.
+
 ## Before you say a change works
 
 Run `CozyQuest → Validate playable village` in Unity with `SampleScene` open and the Game view focused. It runs a short Play test and writes `Library/CozyQuestValidation.txt`. If you touched gameplay, append the result to `Documentation/PlaytestReport.txt`.

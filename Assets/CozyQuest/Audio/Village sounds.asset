@@ -145,6 +145,21 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 75266334a5bf242ebb68edce9d945521, type: 3}
     volume: 0.8
     pitch: {x: 0.95, y: 1.08}
+  pour:
+    clips:
+    - {fileID: 8300000, guid: 2bc710bdd5c58493f9c95739c34c0115, type: 3}
+    - {fileID: 8300000, guid: f20dfbc10810f47ee87dee698de89cd0, type: 3}
+    - {fileID: 8300000, guid: 75979d0b47be6456ab222ac8d2c0ba32, type: 3}
+    - {fileID: 8300000, guid: 5c3248c649daf4beda9f5c2f2d65eb73, type: 3}
+    volume: 0.7
+    pitch: {x: 0.94, y: 1.06}
+  fill:
+    clips:
+    - {fileID: 8300000, guid: f7185013018c444958ff90f59697a9a9, type: 3}
+    - {fileID: 8300000, guid: dba3f2d72071f4d779c422bd04a8ac96, type: 3}
+    - {fileID: 8300000, guid: bd660d39ef3994a838821b55596e790c, type: 3}
+    volume: 0.75
+    pitch: {x: 0.95, y: 1.05}
   doorOpen:
     clips:
     - {fileID: 8300000, guid: 42d3a5c0c225342f4ae7459daac7e28c, type: 3}

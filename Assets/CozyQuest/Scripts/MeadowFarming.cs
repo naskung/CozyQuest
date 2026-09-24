@@ -18,6 +18,12 @@ namespace CozyQuest
         /// <summary>How far a pattern of plots may stretch ahead, from the square in front.</summary>
         public const float BlockReach = 9f;
         [Tooltip("Thrown up in green bits where the sickle cuts; the felled-tree leaf burst.")] public ParticleSystem clippings;
+        [Tooltip("Every crop the plots can grow.")] public CropCatalog crops;
+        [Tooltip("The village well, where the watering can is filled.")] public Transform well;
+        /// <summary>How close to the well's middle the wanderer must stand to fill the can.</summary>
+        public const float WellReach = 2.1f;
+        public bool NearWell(VillagePlayer player) => well && player
+            && Vector3.ProjectOnPlane(player.transform.position - well.position, Vector3.up).magnitude < WellReach;
         /// <summary>The meadow is grass everywhere until the sickle cuts it. Cut ground is kept as small cells, so
         /// a square cut on the grid is exactly the square the hoe then tills.</summary>
         const float Fine = .3f;

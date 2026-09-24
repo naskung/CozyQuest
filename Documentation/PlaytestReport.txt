@@ -288,3 +288,27 @@ Grass, the sickle and fibre (2026-09-24, Claude Code): RESULT: PASS, 221 checks.
   NOTE: A run failed "Starter ... owned": the saved quick slots had been padded to ten, and Unity saved the empty
         ones as hoes. Fixed in the builder; see AGENTS.md "Saved arrays of tools".
   NOTE: One run failed "W moves correctly at walking speed" straight after a recompile; the rerun passed unchanged.
+
+==============================================================================
+A hundred crops, and watering (2026-09-24, Claude Code): RESULT: PASS, 246 checks.
+
+  PASS: Starter hoe, axe, sickle, a full watering can and 24 seeds are owned.
+  PASS: Seeds plant tilled soil with their crop; sown in dry soil, the seeds wait for water.
+  PASS: The watering can comes out of the bag into the hand; it waters the plot in front, one of its 20 waterings.
+  PASS: Water runs from the rose while the can is tipped, and stops when it is set upright.
+  PASS: Each stage drinks the soil dry: the crop waits at 34% for more water; wet soil is drawn darker; watered at
+        every stage, meadow turnips ripen.
+  PASS: The seed catalogue holds 100 crops in 8 kinds, each with its icon, three stages of growth and its produce.
+  PASS: E at the market stall opens the seed stall on the roots (15 cards); each tab shows its own kind.
+  PASS: A card gives a handful of 5 carrot seeds in a slot of their own, marked with a carrot.
+  PASS: Carrot seeds sow a carrot plot (its own sprouts, one seed spent); in dry soil the carrots do not grow.
+  PASS: An empty can pours nothing; at the well the tool key fills it, and so does E.
+  PASS: Watered at each stage the carrots ripen with their own roots; picking gives 4 carrots and a carrot seed back.
+  PASS: A dropped carrot lies on the ground as a carrot.
+  PASS: The held tool never passes through the wanderer, walking or swinging, the can included (clear).
+  PASS: All 24 meadow plots ripe: 808 renderers, 373 casters.
+  NOTE: The first run failed "The can waters the plot in front": the check pressed F inside the cooldown of the
+        previous tool use. Then "At the well the tool key fills the can": a refused use had started the can's whole
+        1.3 s pour cooldown. A refused use now waits only 0.25 s; filling at the well 0.4 s.
+  NOTE: The UI review (Library/CozyQuestUi) now also captures the seed stall, a field of 24 different crops from the
+        game camera and close up, watering, and the can at the well.

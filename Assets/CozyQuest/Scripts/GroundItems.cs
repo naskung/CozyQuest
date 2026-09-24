@@ -5,22 +5,37 @@ namespace CozyQuest
     /// <summary>Makes dropped things. It keeps one hidden model of each kind of item, built with the village, and copies it.</summary>
     public sealed class GroundItems : MonoBehaviour
     {
-        public GameObject hoe, axe, seeds, turnip, cabbage, beet, wood, sack, sickle, fibre;
+        public GameObject hoe, axe, seeds, turnip, cabbage, beet, wood, sack, sickle, fibre, can;
+        [Tooltip("A harvested crop on the ground: its shape is swapped for that crop's own.")] public GameObject produce;
+        public CropCatalog crops;
         public static GroundItems Active { get; private set; }
         void OnEnable() => Active = this;
         void OnDisable() { if (Active == this) Active = null; }
 
         public GroundItem DropTool(ToolStack stack, VillagePlayer by)
         {
-            GameObject template = stack.kind == ToolKind.Hoe ? hoe : stack.kind == ToolKind.Axe ? axe : stack.kind == ToolKind.Sickle ? sickle : seeds;
+            GameObject template = stack.kind == ToolKind.Hoe ? hoe : stack.kind == ToolKind.Axe ? axe : stack.kind == ToolKind.Sickle ? sickle
+                : stack.kind == ToolKind.WateringCan && can ? can : seeds;
             GroundItem dropped = Spawn(template, by);
-            if (dropped) { dropped.isTool = true; dropped.tool = stack.kind; dropped.amount = stack.amount; }
+            if (!dropped) return null;
+            dropped.isTool = true; dropped.tool = stack.kind; dropped.amount = stack.amount;
+            if (stack.kind == ToolKind.Seeds) { dropped.crop = stack.crop; dropped.cropTitle = crops ? crops.Find(stack.crop)?.title : null; }
             return dropped;
         }
         public GroundItem DropMaterial(string item, int amount, VillagePlayer by)
         {
-            GroundItem dropped = Spawn(Look(item), by);
-            if (dropped) { dropped.isTool = false; dropped.item = item; dropped.amount = amount; }
+            CropType crop = crops ? crops.ByTitle(item) : null;
+            bool own = crop != null && crop.single && produce;
+            GroundItem dropped = Spawn(own ? produce : Look(item), by);
+            if (!dropped) return null;
+            dropped.isTool = false; dropped.item = item; dropped.amount = amount;
+            // A crop from the catalogue lies there as itself, resting on the ground.
+            if (own)
+            {
+                var shape = dropped.model.GetComponentInChildren<MeshFilter>();
+                shape.sharedMesh = crop.single;
+                shape.transform.localPosition = new Vector3(-crop.single.bounds.center.x, -crop.single.bounds.min.y, -crop.single.bounds.center.z);
+            }
             return dropped;
         }
         GameObject Look(string item)

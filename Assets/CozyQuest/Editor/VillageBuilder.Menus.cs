@@ -16,6 +16,7 @@ namespace CozyQuest.Editor
             BuildCharacterWindow(hud, player);
             BuildSettingsWindow(hud, player);
             BuildInfoWindow(hud, player);
+            BuildSeedWindow(hud, player);
         }
         // The (i) and the gear, top right, above the cards.
         static void BuildCornerButtons(VillageHud hud)
@@ -274,6 +275,17 @@ namespace CozyQuest.Editor
             items.sack = Template("Item", Quaternion.identity);
             items.sickle = Template("Sickle", Quaternion.Euler(0, 0, 90));
             items.fibre = Template("Fibre", Quaternion.Euler(0, 0, 80));
+            items.can = Template("WateringCan", Quaternion.identity);
+            // Any crop from the catalogue: its own model is put in when it is dropped.
+            var produce = new GameObject("Dropped produce template"); produce.transform.SetParent(root, false);
+            Transform model = Node("Model", Vector3.zero, produce.transform);
+            Transform shape = Node("Shape", Vector3.zero, model);
+            MeshObject("Produce", null, Vector3.zero, Vector3.one, CraftMat, shape);
+            var near = produce.AddComponent<SphereCollider>(); near.isTrigger = true; near.radius = .55f; near.center = Vector3.up * .3f;
+            produce.AddComponent<GroundItem>().model = model;
+            produce.SetActive(false);
+            items.produce = produce;
+            items.crops = AssetDatabase.LoadAssetAtPath<CropCatalog>(CatalogPath);
         }
     }
 }

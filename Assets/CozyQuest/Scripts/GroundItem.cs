@@ -11,6 +11,8 @@ namespace CozyQuest
         public bool isTool;
         public ToolKind tool;
         public int amount = 1;
+        [Tooltip("For a seed pouch: the crop it grows.")] public string crop;
+        [Tooltip("What the seeds are called, for the prompt.")] public string cropTitle;
         public Transform model;
         Vector3 from, to;
         float toss = 1f;
@@ -23,8 +25,9 @@ namespace CozyQuest
         Quaternion heldTurn;
         bool collecting, fitsStash, grabbed, arrived;
 
-        public string Name => isTool ? (tool == ToolKind.Seeds ? "turnip seeds" : tool.ToString().ToLowerInvariant()) : item.ToLowerInvariant();
-        public string Prompt => "Press {Use} to pick up the " + Name + (amount > 1 ? "  ×" + amount : "");
+        public string Name => isTool ? (tool == ToolKind.Seeds ? (string.IsNullOrEmpty(cropTitle) ? "turnip" : cropTitle.ToLowerInvariant()) + " seeds"
+            : tool == ToolKind.WateringCan ? "watering can" : tool.ToString().ToLowerInvariant()) : item.ToLowerInvariant();
+        public string Prompt => "Press {Use} to pick up the " + Name + (amount > 1 && !(isTool && tool == ToolKind.WateringCan) ? "  ×" + amount : "");
         public bool CanInteract(VillagePlayer player) => player && toss >= 1f && !collecting;
         public void Interact(VillagePlayer player)
         {
@@ -33,7 +36,7 @@ namespace CozyQuest
             if (isTool)
             {
                 var belt = player.GetComponent<PlayerToolbelt>();
-                if (!belt || !belt.Receive(new ToolStack { kind = tool, amount = amount }, out bool onBody)) { belt?.Say("No room for the " + Name + ". Empty a slot first."); return; }
+                if (!belt || !belt.Receive(new ToolStack { kind = tool, amount = amount, crop = crop }, out bool onBody)) { belt?.Say("No room for the " + Name + ". Empty a slot first."); return; }
                 Vector3 grab = Vector3.zero;
                 Transform rides = onBody ? belt.StashFor(tool, out grab) : null;
                 Collect(player, rides, grab, onBody && tool != ToolKind.Seeds);

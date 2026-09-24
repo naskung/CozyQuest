@@ -43,6 +43,12 @@ namespace CozyQuest
         public static readonly Vector3 ToolLeftGripPoint = new Vector3(0, -.1f, 0);
         /// <summary>A tool swing, start to finish, and the moment in it when the head strikes.</summary>
         public const float ToolTime = .6f, StrikeAt = .56f;
+        /// <summary>Watering takes longer: the can is lifted and tipped, poured while the water runs, and set upright
+        /// again. Water leaves the spout from PourStart to PourEnd of it.</summary>
+        public const float PourTime = 1.3f, PourStart = .3f, PourEnd = .78f;
+        public static float Duration(ToolKind kind) => kind == ToolKind.WateringCan ? PourTime : ToolTime;
+        /// <summary>The can is tipped far enough for water to run from the spout.</summary>
+        public bool Pouring => usingTool && toolKind == ToolKind.WateringCan && toolClock >= PourStart && toolClock <= PourEnd;
         /// <summary>Putting a tool back on the body, and fetching one from it.</summary>
         public const float StowTime = .3f, DrawTime = .38f;
         /// <summary>What the hand holds right now. During a change this is what is actually in the fist at that moment.</summary>
@@ -146,6 +152,20 @@ namespace CozyQuest
             // Back up and out to the side, the way the hoe and the axe come back, so the short handle clears the shirt.
             new Key(.84f, LiftHand, LiftShaft, new Vector3(0, -.6f, .8f), -6, 6, .02f, 0),
             new Key(1f, CarryHand, CarryShaft, CarryBlade, 0, 0, 0, 0),
+        };
+        // The watering can hangs upright from its back handle at the side, spout forward. Watering, it comes up and
+        // forward in front of the knees, tips until the spout points down at the soil, sways a little across the rows
+        // while the water runs, and is set upright again.
+        static readonly Vector3 CanCarryHand = new Vector3(.44f, .66f, .1f), CanShaft = new Vector3(.06f, 1f, 0f), CanLead = new Vector3(0f, 0f, 1f);
+        static readonly Key[] WaterKeys =
+        {
+            new Key(0f, CanCarryHand, CanShaft, CanLead, 0, 0, 0, 0),
+            new Key(.16f, new Vector3(.36f, .92f, .4f), new Vector3(0f, 1f, .05f), new Vector3(0f, -.05f, 1f), -2, 6, .02f, 0),
+            new Key(PourStart, new Vector3(.3f, 1.02f, .5f), new Vector3(0f, .57f, .82f), new Vector3(0f, -.82f, .57f), -4, 12, .04f, 0),
+            new Key(.54f, new Vector3(.21f, 1f, .52f), new Vector3(-.12f, .55f, .83f), new Vector3(-.1f, -.83f, .55f), -9, 13, .05f, 0),
+            new Key(PourEnd, new Vector3(.37f, 1f, .5f), new Vector3(.1f, .56f, .82f), new Vector3(.08f, -.82f, .56f), 2, 12, .04f, 0),
+            new Key(.9f, new Vector3(.39f, .88f, .34f), new Vector3(.03f, 1f, .1f), new Vector3(0f, -.1f, 1f), 0, 5, .01f, 0),
+            new Key(1f, CanCarryHand, CanShaft, CanLead, 0, 0, 0, 0),
         };
         static readonly Key[] AxeKeys =
         {
@@ -271,12 +291,12 @@ namespace CozyQuest
             weight = Mathf.MoveTowards(weight, target, deltaTime * (target > weight ? 8f : 5f));
             idleTime += deltaTime;
             recoil = Mathf.MoveTowards(recoil, 0f, deltaTime * 3f);
-            toolClock = Mathf.Min(1f, toolClock + deltaTime / ToolTime);
+            toolClock = Mathf.Min(1f, toolClock + deltaTime / Duration(toolKind));
             carry = Mathf.MoveTowards(carry, Carrying ? 1f : 0f, deltaTime * 4f);
             air = Mathf.MoveTowards(air, grounded ? 0f : 1f, deltaTime * (grounded ? 12f : 6f));
             landing = Mathf.MoveTowards(landing, 0f, deltaTime * 3.5f);
             if (toolClock >= 1f) usingTool = false;
-            Key action = usingTool ? Sample(toolKind == ToolKind.Axe ? AxeKeys : toolKind == ToolKind.Sickle ? SickleKeys : HoeKeys, toolClock) : Sample(HoeKeys, 0f);
+            Key action = usingTool ? Sample(toolKind == ToolKind.Axe ? AxeKeys : toolKind == ToolKind.Sickle ? SickleKeys : toolKind == ToolKind.WateringCan ? WaterKeys : HoeKeys, toolClock) : Sample(HoeKeys, 0f);
             float desiredLean = Mathf.Clamp(acceleration.z * .15f, -4.5f, 4.5f) + weight * Mathf.Lerp(4f, 9f, runBlend);
             if (blocked) desiredLean = -3f;
             lean = Mathf.Lerp(lean, desiredLean, 1f - Mathf.Exp(-10f * deltaTime));
@@ -345,8 +365,8 @@ namespace CozyQuest
                 return arm.shoulder + Quaternion.Euler(angle, 0, arm.side * (4f + recoil * 7f)) * (relaxed - arm.shoulder);
             }
             Quaternion carrySwing = Quaternion.Euler(swing * -Mathf.Lerp(29f, 42f, runBlend) * weight * .34f - air * 20f - recoil * 10f, 0, 0);
-            Vector3 carryHand = right != null ? right.shoulder + carrySwing * (CarryHand - right.shoulder) : CarryHand;
-            Quaternion carryTool = carrySwing * ToolRotation(CarriedKind, CarryShaft, CarryBlade);
+            Vector3 carryHand = right != null ? right.shoulder + carrySwing * (CarryHandOf(CarriedKind) - right.shoulder) : CarryHandOf(CarriedKind);
+            Quaternion carryTool = carrySwing * CarryRotation(CarriedKind);
             Vector3 rightTarget; Quaternion tool;
             if (usingTool) { rightTarget = action.hand; tool = ToolRotation(toolKind, action.shaft, action.blade); GripOnTool = ToolGripPoint; ToolScale = 1f; }
             else if (switching && right != null) SwitchPose(WalkHand(right, 1f), carryHand, carryTool, out rightTarget, out tool);
@@ -396,7 +416,8 @@ namespace CozyQuest
             return kind == ToolKind.Axe ? Quaternion.LookRotation(Vector3.Cross(lead, up), up) : Quaternion.LookRotation(lead, up);
         }
         /// <summary>How a tool sits in the hand while it is simply carried.</summary>
-        public static Quaternion CarryRotation(ToolKind kind) => ToolRotation(kind, CarryShaft, CarryBlade);
+        public static Quaternion CarryRotation(ToolKind kind) => kind == ToolKind.WateringCan ? ToolRotation(kind, CanShaft, CanLead) : ToolRotation(kind, CarryShaft, CarryBlade);
+        static Vector3 CarryHandOf(ToolKind kind) => kind == ToolKind.WateringCan ? CanCarryHand : CarryHand;
         public static Vector3 CarryGrip => CarryHand;
         /// <summary>Bends down to a thing at <paramref name="item"/> and takes it. With <paramref name="stashAt"/> the hand
         /// carries it to that point on the body (a tool to where it rides, seeds to the pouch); without, into the bag.

@@ -9,8 +9,9 @@
 - Current milestone: **M2 — First farming loop** (M1 is feature-complete, pending one validation run)
 - Status: Cottage, garden, meadow tools, tool action animation, interactive inventory, the
   **golden hour art pass**, recorded sound, and the **new wanderer, wardrobe and HUD** (2026-09-24) are baked
-  into `SampleScene`, plus knees, a looser walk and shown tool changes, dropping things, Settings and How to play. Latest full Unity
-  play-mode run: **221 checks, RESULT: PASS** (2026-09-24). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
+  into `SampleScene`, plus knees, a looser walk and shown tool changes, dropping things, Settings and How to play, and
+  **100 crops, a seed stall, and watering with a can filled at the well**. Latest full Unity
+  play-mode run: **246 checks, RESULT: PASS** (2026-09-24). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
 ## Shared documentation
@@ -19,6 +20,41 @@
 - `Documentation/PlaytestReport.txt` — latest automated and live validation evidence.
 - `Documentation/ART_DIRECTION.md` — approved visual target, implementation rules, and next art-pass priorities.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## A hundred crops, and watering — 2026-09-24
+
+Manas: many kinds of vegetable seed, about 100; add watering, with a watering can that has to be filled at the well.
+
+- [x] **100 crops in 8 kinds** (`CropCatalog`, built by `VillageBuilder.Crops.cs` into `Assets/CozyQuest/Crops/`):
+      roots 15, leafy greens 13, cabbages 12, fruiting 15, gourds 12, beans and peas 12, grains 10, herbs 11. Each
+      has its own model at three stages (sprout, young, ripe), the produce that swells on it, one of it on its own
+      (its icon, and how it lies when dropped), a growing time (26 to 90 s of watered growth) and a harvest size.
+      Every crop is described by what is picked (root, bulb, head, pod, cob, ear, gourd...) and how the plant grows
+      (rosette, fronds, bush, vine, tall stalk, herb, grass), in its own colours. The turnip, beet and cabbage keep
+      their first models; the turnip stays the starter crop and keeps its name, so saved bags still match.
+- [x] **Seeds by crop**: a seed pouch knows its crop (`ToolStack.crop`). Pouches of different crops take their own
+      slots; the same crop joins up. A pouch in the hotbar or bag shows the pouch with the crop's picture in its
+      corner. Harvesting gives the crop by name and one seed of the same crop back.
+- [x] **Seed stall**: the market stall now has a rack of seed packets; **E** there opens the seed window (a tab for
+      each kind, a card for each crop with its picture and how many seeds you carry). Clicking a card takes a handful
+      of 5 seeds. No money yet.
+- [x] **Watering** (`FarmPlot.needsWater` on the meadow plots): a sown plot grows only while its soil is wet, and
+      drinks it dry at each stage (34% and 70%), so a crop is watered three times. Wet soil is drawn darker. The raised
+      beds in the kitchen garden are unchanged.
+- [x] **Watering can** (`ToolKind.WateringCan`, a starter tool, slot 5, holds 20 waterings, kept in the bag like the
+      sickle): carried upright by its back handle; **F** lifts it, tips it over the soil in front until water runs
+      from the rose (a spray of drops that stop at the ground), sways it across the rows and sets it upright again.
+      It waters every dry plot the farming pattern covers, one water each, when the water reaches them.
+- [x] **The well** fills it: **F** with the can while standing at the well, or **E** at the well ("Press E to fill
+      the watering can · 3/20"). Recorded pour and fill sounds (CC0, credited in the Freesound README).
+- [x] Also: a failed tool use now waits only a moment before the next press (it used to wait the whole swing); an
+      empty can can still be taken out; nothing in the world offers a prompt while a window is open.
+- [x] Full play run: **246 checks, RESULT: PASS**, including: the catalogue has 100 complete crops in 8 kinds; the
+      seed stall opens on the roots and each tab shows its own kind; a card gives 5 carrot seeds in their own slot,
+      marked with a carrot; carrots sow a carrot plot and do not grow dry; an empty can pours nothing; the tool key and
+      E at the well fill it; watered at each stage the carrots ripen with their own roots and give carrots and a seed
+      back; a dropped carrot lies as a carrot; the can never passes through the wanderer. Pose review is clean.
+- Size: the catalogue asset is about 18 MB (500k vertices, stored compressed). All meadow plots ripe: 808 renderers.
 
 ## Grass, the sickle and fibre — 2026-09-24
 
@@ -688,6 +724,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-24 | Claude Code | 100 crops in 8 kinds with their own models and icons; seed stall at the market; meadow plots need water at each stage; watering can (slot 5, 20 waterings) filled at the well; seed pouches by crop with a crop badge; 246 Unity checks passed |
 | 2026-09-24 | Claude Code | Grass must be cut before tilling; sickle (low sweep, tidy rows and patterns, kept in the bag) gives fibre; fixed saved empty slots turning into hoes; 221 Unity checks passed |
 | 2026-09-24 | Claude Code | Farming patterns (1 to 12 plots, across or ahead) for the hoe and seeds, Q and a picker beside the hotbar; 24 meadow plots; 216 Unity checks passed |
 | 2026-09-24 | Claude Code | Tidy rows for the hoe (T, switch beside the hotbar); plots may touch; neighbouring soil joins into one bed (16 shapes); 210 Unity checks passed |

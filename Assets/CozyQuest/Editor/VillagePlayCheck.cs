@@ -353,6 +353,103 @@ namespace CozyQuest.Editor
             belt.SetSnapRows(false, false);
             PlayerPrefs.SetInt("CozyQuest.Pattern", savedPattern); PlayerPrefs.SetInt("CozyQuest.SnapRows", savedRows); PlayerPrefs.Save();
         }
+        // A hundred crops, the seed stall, the watering can and the well. Every crop is sown, watered and picked the same
+        // way, so the carrot stands in for them all.
+        IEnumerator WateringChecks(VillagePlayer player, PlayerToolbelt belt)
+        {
+            MeadowFarming field = belt.field;
+            CropCatalog crops = field.crops;
+            var hud = Object.FindAnyObjectByType<VillageHud>();
+            belt.SetSnapRows(false, false); belt.SetPattern(0, false);
+            int complete = 0;
+            var ids = new System.Collections.Generic.HashSet<string>(); var kinds = new System.Collections.Generic.HashSet<CropGroup>();
+            if (crops) foreach (CropType crop in crops.crops)
+            {
+                ids.Add(crop.id); kinds.Add(crop.group);
+                bool stages = crop.stages != null && crop.stages.Length == 3 && System.Array.TrueForAll(crop.stages, m => m && m.vertexCount > 0);
+                if (crop.icon && stages && crop.produce && crop.produce.vertexCount > 0 && crop.growTime > 0f && crop.harvest > 0) complete++;
+            }
+            Check(crops && crops.crops.Length == 100 && ids.Count == 100 && kinds.Count == 8 && complete == 100,
+                "The seed catalogue holds 100 crops in 8 kinds, each with its icon, three stages of growth and its produce (" + complete + " complete)");
+            if (!crops) yield break;
+            FarmPlot plot = null;
+            foreach (FarmPlot candidate in field.plots) if (candidate && candidate.gameObject.activeSelf && !candidate.Sown) { plot = candidate; break; }
+            Check(plot, "A tilled plot is bare, ready to sow");
+            if (!plot) yield break;
+
+            // The seed stall: {Use} at the market opens it, and a card gives a handful of that crop's seeds.
+            var stall = Object.FindAnyObjectByType<SeedStall>(); var window = hud.GetComponent<SeedWindow>();
+            Check(stall && window && stall.CanInteract(player) && stall.Prompt.Contains("seed"), "The market stall is the seed stall (\"" + (stall ? stall.Prompt : "none") + "\")");
+            int Shown() { int n = 0; foreach (RectTransform card in window.cards) if (card.gameObject.activeSelf) n++; return n; }
+            stall.Interact(player); yield return null;
+            Check(window.IsOpen && player.InputLocked && window.Group == CropGroup.Roots && Shown() == crops.Group(CropGroup.Roots).Count,
+                "{Use} at the stall opens it on the roots: " + Shown() + " cards");
+            window.ShowGroup(CropGroup.Herbs); yield return null;
+            CropType firstHerb = crops.Group(CropGroup.Herbs)[0];
+            Check(Shown() == crops.Group(CropGroup.Herbs).Count && window.cards[0].Find("Icon").GetComponent<UnityEngine.UI.Image>().sprite == firstHerb.icon,
+                "Each tab shows its own kind, a card and a picture for each crop");
+            CropType carrot = crops.Find("carrot");
+            int carrotSeeds = belt.CountSeeds("carrot");
+            Check(window.Take(carrot) && belt.CountSeeds("carrot") == carrotSeeds + SeedWindow.Handful, "A card gives a handful of " + SeedWindow.Handful + " carrot seeds");
+            window.SetOpen(false); yield return null;
+            Check(!window.IsOpen && !player.InputLocked, "The stall closes and gives the controls back");
+            int carrotSlot = -1;
+            for (int i = 0; i < PlayerToolbelt.QuickSlotCount; i++) if (belt.StackAt(i) != null && belt.StackAt(i).kind == ToolKind.Seeds && belt.StackAt(i).crop == "carrot") carrotSlot = i;
+            yield return null;
+            Transform badge = carrotSlot >= 0 ? hud.hotbar.GetChild(carrotSlot).Find("Icon/Badge") : null;
+            Check(badge && badge.gameObject.activeSelf && badge.GetComponent<UnityEngine.UI.Image>().sprite == carrot.icon, "The carrot seeds have a slot of their own, marked with a carrot");
+
+            // Sown, it is a carrot plot, and it does not grow in dry soil.
+            Teleport(plot.transform.position - Vector3.forward * 1.35f + Vector3.up * .06f); player.model.rotation = Quaternion.identity;
+            belt.SelectSlot(carrotSlot);
+            yield return new WaitForSeconds(.7f);
+            bool sown = belt.UseSelected();
+            Check(sown && plot.Sown && plot.CropId == "carrot" && plot.cropName == carrot.title && plot.foliage[0].sharedMesh == carrot.stages[0]
+                && belt.CountSeeds("carrot") == carrotSeeds + SeedWindow.Handful - 1, "Carrot seeds sow a carrot plot: its own sprouts, one seed spent");
+            plot.growTime = 1.2f;
+            yield return new WaitForSeconds(.3f);
+            Check(plot.Growth == 0f && plot.Thirsty, "In dry soil the carrots do not grow");
+
+            // An empty can pours nothing; the well fills it, by the tool key or by {Use}.
+            belt.Select(ToolKind.WateringCan); yield return null; yield return null;
+            ToolStack can = belt.Can; can.amount = 0;
+            yield return new WaitForSeconds(.7f);
+            Check(!belt.UseSelected() && !plot.Watered && belt.Message.Contains("empty"), "An empty can pours nothing (\"" + belt.Message + "\")");
+            Teleport(field.well.position + new Vector3(0, .06f, -1.45f)); player.model.rotation = Quaternion.identity; yield return null; yield return null;
+            yield return new WaitForSeconds(.7f);
+            Check(field.NearWell(player) && belt.UseSelected() && can.amount == PlayerToolbelt.CanCapacity, "At the well the tool key fills the can: " + can.amount + "/" + PlayerToolbelt.CanCapacity);
+            var well = field.well.GetComponent<VillageWell>();
+            can.amount = 3;
+            Check(well && well.CanInteract(player) && well.Prompt.Contains("fill"), "The well offers to fill the can (\"" + (well ? VillageKeys.Say(well.Prompt) : "none") + "\")");
+            well.Interact(player);
+            Check(can.amount == PlayerToolbelt.CanCapacity, "{Use} at the well fills it too");
+
+            // Watered, the carrots grow a stage and drink the soil dry; watered at each stage, they ripen.
+            Teleport(plot.transform.position - Vector3.forward * 1.35f + Vector3.up * .06f); player.model.rotation = Quaternion.identity;
+            yield return new WaitForSeconds(.7f);
+            bool poured = belt.UseSelected();
+            float waited = 0f; bool wet = false;
+            while (waited < VillageWalkAnimation.PourTime && !wet) { waited += Time.deltaTime; yield return null; wet |= plot.Watered; }
+            Check(poured && wet && can.amount == PlayerToolbelt.CanCapacity - 1, "Watered from the can, the carrots start to grow");
+            waited = 0f; while (plot.Watered && waited < 3f) { waited += Time.deltaTime; yield return null; }
+            float stalled = plot.Growth; yield return new WaitForSeconds(.25f);
+            Check(!plot.Watered && plot.Growth == stalled && stalled >= .34f && stalled < .5f && plot.foliage[0].sharedMesh == carrot.stages[1],
+                "They come up as young plants, drink the soil dry and wait for water again");
+            plot.Water(); waited = 0f; while (plot.Watered && waited < 3f) { waited += Time.deltaTime; yield return null; }
+            plot.Water(); waited = 0f; while (!plot.Ripe && waited < 3f) { waited += Time.deltaTime; yield return null; }
+            yield return null;
+            var roots = plot.vegetables[0];
+            Check(plot.Ripe && plot.foliage[0].sharedMesh == carrot.stages[2] && roots.enabled && roots.GetComponent<MeshFilter>().sharedMesh == carrot.produce,
+                "Watered at each stage the carrots ripen, their own roots showing");
+            int picked = player.Bag.Count(carrot.title), seedsBack = belt.CountSeeds("carrot");
+            plot.Interact(player);
+            Check(player.Bag.Count(carrot.title) == picked + carrot.harvest && belt.CountSeeds("carrot") == seedsBack + 1 && !plot.Sown,
+                "Picking gives " + carrot.harvest + " carrots and a carrot seed back");
+            GroundItem dropped = GroundItems.Active.DropMaterial(carrot.title, 1, player);
+            Check(dropped && dropped.model.GetComponentInChildren<MeshFilter>().sharedMesh == carrot.single, "A dropped carrot lies on the ground as a carrot");
+            if (dropped) Object.Destroy(dropped.gameObject);
+            belt.Select(ToolKind.Hoe); yield return null;
+        }
         // Farming patterns: a 2 × 2 is tilled with one stroke and sown with one more, Q moves to the next pattern and the
         // picker chooses one. What Manas had saved is put back at the end.
         IEnumerator PatternChecks(VillagePlayer player, PlayerToolbelt belt)
@@ -860,18 +957,22 @@ namespace CozyQuest.Editor
             var belt = player.GetComponent<PlayerToolbelt>();
             Check(belt && belt.field && hud.tools,"Toolbelt, meadow field and HUD are baked into the scene");
             Check(belt && belt.ToolAudio,"Tool actions have recorded swing and impact sounds");
-            Check(belt.Count(ToolKind.Hoe)==1 && belt.Count(ToolKind.Axe)==1 && belt.Count(ToolKind.Seeds)==24 && belt.Count(ToolKind.Sickle)==1,"Starter hoe, axe, sickle and 24 seeds are owned");
+            Check(belt.Count(ToolKind.Hoe)==1 && belt.Count(ToolKind.Axe)==1 && belt.Count(ToolKind.Seeds)==24 && belt.Count(ToolKind.Sickle)==1 && belt.Count(ToolKind.WateringCan)==PlayerToolbelt.CanCapacity,
+                "Starter hoe, axe, sickle, a full watering can and 24 seeds are owned");
             foreach(var pair in new[]{(Key.Digit2,ToolKind.Axe),(Key.Digit3,ToolKind.Seeds),(Key.Digit1,ToolKind.Hoe)})
             {
                 InputSystem.QueueStateEvent(keyboard,new KeyboardState(pair.Item1)); yield return new WaitForSeconds(.1f);
                 InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
-                Check(belt.Selected==pair.Item2 && hud.tools.text.Contains(pair.Item2.ToString()),
+                Check(belt.Selected==pair.Item2 && hud.tools.text.ToLowerInvariant().Contains(pair.Item2.ToString().ToLowerInvariant()),
                     "Keyboard selects "+pair.Item2+" and HUD follows (held "+belt.Selected+", HUD \""+hud.tools.text.Split('\n')[0]+"\")");
             }
             int iconVariants=0, iconSprites=0;
-            foreach(var image in hud.GetComponentsInChildren<UnityEngine.UI.Image>(true))
-                if(image.transform.parent && image.transform.parent.name=="Icon") {iconVariants++; if(image.sprite) iconSprites++;}
-            Check(iconVariants>0 && iconSprites==iconVariants,"Every hotbar and satchel icon is rendered from the item's own model ("+iconSprites+" of "+iconVariants+")");
+            foreach(Transform icon in hud.hotbar.GetComponentsInChildren<Transform>(true))
+            {
+                Transform picture=icon.name=="Icon" && icon.gameObject.activeSelf ? icon.Find("Picture") : null;
+                if(picture) {iconVariants++; if(picture.GetComponent<UnityEngine.UI.Image>().sprite) iconSprites++;}
+            }
+            Check(iconVariants>=5 && iconSprites==iconVariants,"Every hotbar item shows its picture, rendered from the item's own model ("+iconSprites+" of "+iconVariants+")");
             var inventory = hud.GetComponent<InventoryWindow>();
             Check(inventory, "Inventory window is baked into the HUD");
             Check(inventory.panel, "Inventory panel is baked into the HUD");
@@ -953,10 +1054,10 @@ namespace CozyQuest.Editor
             foreach(Transform part in player.model.GetComponentsInChildren<Transform>())
                 if(part.name=="Sleeve"||part.name=="Tunic"||part.name=="Boot"||part.name=="Satchel") solids.Add(part);
             float gripDrift=0f, armSwing=0f; string pierced=null;
-            foreach(ToolKind kind in new[]{ToolKind.Hoe,ToolKind.Axe,ToolKind.Sickle})
+            foreach(ToolKind kind in new[]{ToolKind.Hoe,ToolKind.Axe,ToolKind.Sickle,ToolKind.WateringCan})
             {
                 belt.Select(kind); player.PlayToolAction(kind);
-                for(int n=0;n<40 && palm;n++)
+                for(int n=0;n<Mathf.CeilToInt(VillageWalkAnimation.Duration(kind)*60f)+4 && palm;n++)
                 {
                     player.Move(Vector2.zero,1f/60);
                     belt.PoseTool();                           // the rig has just posed the swing for this step
@@ -982,10 +1083,11 @@ namespace CozyQuest.Editor
             yield return new WaitForSeconds(.6f);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Digit3)); yield return null;
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
-            meadowPlot.growTime = 1.6f;
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.F)); yield return new WaitForSeconds(.25f);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
-            Check(meadowPlot.Sown && !meadowPlot.Ripe && belt.Count(ToolKind.Seeds)==23,"Seeds plant tilled soil and consume exactly one seed");
+            // Sowing sets the crop's own time; this one is hurried along.
+            meadowPlot.growTime = 1.6f;
+            Check(meadowPlot.Sown && !meadowPlot.Ripe && belt.Count(ToolKind.Seeds)==23 && meadowPlot.CropId==CropCatalog.Default,"Seeds plant tilled soil with their crop and consume exactly one seed");
             Check(meadowPlot.plants[0].gameObject.activeSelf && meadowPlot.plants[0].localScale.x<.8f && !meadowPlot.vegetables[0].enabled,"Young meadow plants have a small leafy silhouette without ripe roots");
             int beforeCrop = player.Bag.Count(meadowPlot.cropName);
             meadowPlot.Interact(player);
@@ -993,8 +1095,42 @@ namespace CozyQuest.Editor
             yield return new WaitForSeconds(.4f);
             belt.UseSelected();
             Check(belt.Count(ToolKind.Seeds)==23,"Planting an occupied tile does not spend another seed");
-            yield return new WaitForSeconds(1.2f);
-            Check(meadowPlot.Ripe && meadowPlot.vegetables[0].enabled && meadowPlot.plants[0].localScale.x>.99f,"Meadow turnips grow visible roots and ripen");
+            Check(meadowPlot.Thirsty && meadowPlot.Growth==0f,"Sown in dry soil, the seeds wait for water");
+            // The can's key takes it out of the bag; the tool key tips it over the plot in front.
+            int canSlot=-1;
+            for(int i=0;i<PlayerToolbelt.QuickSlotCount;i++) if(belt.StackAt(i)!=null && belt.StackAt(i).kind==ToolKind.WateringCan) canSlot=i;
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(canSlot==9 ? Key.Digit0 : Key.Digit1+canSlot)); yield return null;
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
+            float drawing=0f; while(player.Switching && drawing<2f){drawing+=Time.deltaTime; yield return null;}
+            yield return null;
+            Check(player.InHand==ToolKind.WateringCan && belt.canBody.activeSelf && belt.canSpout.activeSelf && !belt.handle.activeSelf,"The watering can comes out of the bag into the hand");
+            yield return new WaitForSeconds(.7f);
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.F)); yield return null;
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
+            bool wetSeen=false, pouring=false; float roseGap=9f, pourClock=0f; int drops=0;
+            while(pourClock<VillageWalkAnimation.PourTime+.1f)
+            {
+                pourClock+=Time.deltaTime; yield return null;
+                wetSeen|=meadowPlot.Watered;
+                if(belt.PouringWater) {pouring=true; drops=Mathf.Max(drops,belt.water.particleCount); roseGap=Mathf.Min(roseGap,Vector3.Distance(belt.water.transform.position,belt.canSpout.transform.TransformPoint(0,.5f,0)));}
+            }
+            ToolStack wateringCan=belt.StackAt(canSlot);
+            Check(wetSeen && wateringCan.amount==PlayerToolbelt.CanCapacity-1,"The can waters the plot in front, one of its "+PlayerToolbelt.CanCapacity+" waterings"
+                +(wetSeen && wateringCan.amount==PlayerToolbelt.CanCapacity-1 ? "" : " (can "+wateringCan.amount+", \""+belt.Message+"\", aim "+Vector3.Distance(belt.TargetPoint,meadowPlot.transform.position).ToString("F2")
+                +", thirsty "+meadowPlot.Thirsty+", growth "+meadowPlot.Growth.ToString("F2")+", at well "+belt.field.NearWell(player)+")"));
+            Check(pouring && drops>10 && roseGap<.05f && !belt.PouringWater,"Water runs from the rose while the can is tipped, and stops when it is set upright ("+drops+" drops)");
+            var soilTint=new MaterialPropertyBlock(); meadowPlot.soil.GetPropertyBlock(soilTint);
+            float stalledAt=meadowPlot.Growth; yield return new WaitForSeconds(.3f);
+            Check(!meadowPlot.Watered && stalledAt>=.34f && stalledAt<.5f && meadowPlot.Growth==stalledAt && soilTint.GetColor("_BaseColor").r>.99f,
+                "Each stage drinks the soil dry: the crop waits at "+(stalledAt*100f).ToString("F0")+"% for more water");
+            meadowPlot.Water(); meadowPlot.soil.GetPropertyBlock(soilTint);
+            Check(soilTint.GetColor("_BaseColor").r<.7f,"Wet soil is drawn darker");
+            float soaking=0f; while(meadowPlot.Watered && soaking<3f){soaking+=Time.deltaTime; yield return null;}
+            meadowPlot.Water();
+            soaking=0f; while(!meadowPlot.Ripe && soaking<3f){soaking+=Time.deltaTime; yield return null;}
+            yield return null;
+            Check(meadowPlot.Ripe && meadowPlot.vegetables[0].enabled && meadowPlot.plants[0].localScale.x>.99f,"Watered at every stage, meadow turnips grow visible roots and ripen");
+            belt.Select(ToolKind.Seeds);
             Teleport(fresh+Vector3.up*.06f); yield return null;
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E)); yield return new WaitForSeconds(.15f);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
@@ -1041,6 +1177,8 @@ namespace CozyQuest.Editor
             while (patternSteps.MoveNext()) yield return patternSteps.Current;
             IEnumerator sickleSteps = SickleChecks(player, belt);
             while (sickleSteps.MoveNext()) yield return sickleSteps.Current;
+            IEnumerator wateringSteps = WateringChecks(player, belt);
+            while (wateringSteps.MoveNext()) yield return wateringSteps.Current;
             // Fill every slot with ripe crops: test the actual worst-case runtime renderer budget.
             for(float x=3f;x<16f && belt.field.Used<belt.field.plots.Length;x+=1.6f)
                 for(float z=-16f;z<12f && belt.field.Used<belt.field.plots.Length;z+=1.6f)

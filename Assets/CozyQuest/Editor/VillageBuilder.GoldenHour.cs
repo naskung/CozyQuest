@@ -40,6 +40,7 @@ namespace CozyQuest.Editor
             // Icons are rendered from the new models, so the HUD is rebuilt with them.
             if (hud && player) { BakeIcons(); BakeUiSprites(); BuildHudLayout(hud, player); BuildWindows(hud, player); }
             BuildGroundItems();
+            InstallCrops(player, hud);
             BuildGoldenHour(player);
             BuildAudio(player);
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();

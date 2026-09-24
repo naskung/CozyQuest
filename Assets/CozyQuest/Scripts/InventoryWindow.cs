@@ -34,6 +34,7 @@ namespace CozyQuest
         [Header("Look")]
         public Text bagTitle;
         public Sprite slotSprite, slotSelected, slotTarget, slotLocked;
+        [Tooltip("Every item's picture, and the crop badge on a seed pouch.")] public ItemIcons icons;
         /// <summary>Backpack slots the worn bag opens; the rest of the grid shows as locked.</summary>
         public int OpenSlots => toolbelt ? toolbelt.BackpackSlots : Wardrobe.DefaultSlots;
         public bool IsOpen { get; private set; }
@@ -344,15 +345,15 @@ namespace CozyQuest
             for (int i = 0; equipmentSlots != null && i < equipmentSlots.Length; i++)
             {
                 ToolStack stack = toolbelt ? toolbelt.StackAt(i) : null;
-                Show(equipmentSlots[i], equipmentLabels, i, Amount(stack), stack == null ? null : stack.kind.ToString(),
+                Show(equipmentSlots[i], equipmentLabels, i, Amount(stack), Picture(stack, null), Badge(stack),
                     toolbelt && toolbelt.SelectedSlot == i, movingSlot == i && movingSection == InventorySection.Equipment, false);
             }
             for (int i = 0; backpackSlots != null && i < backpackSlots.Length; i++)
             {
                 BackpackEntry entry = backpackView[i];
                 string name = entry.IsTool ? Amount(entry.tool) : entry.IsMaterial ? bag.Count(entry.material).ToString() : "";
-                string icon = entry.IsTool ? entry.tool.kind.ToString() : entry.IsMaterial ? MaterialIcon(entry.material) : null;
-                Show(backpackSlots[i], backpackLabels, i, name, icon, false, movingSlot == i && movingSection == InventorySection.Backpack, i >= OpenSlots);
+                Show(backpackSlots[i], backpackLabels, i, name, Picture(entry.tool, entry.IsMaterial ? entry.material : null), Badge(entry.tool),
+                    false, movingSlot == i && movingSection == InventorySection.Backpack, i >= OpenSlots);
             }
         }
 
@@ -373,8 +374,11 @@ namespace CozyQuest
                 }
             }
         }
-        static string Amount(ToolStack stack) => stack != null && stack.kind == ToolKind.Seeds ? stack.amount.ToString() : "";
-        static string ToolLabel(ToolStack stack) => stack.kind == ToolKind.Seeds ? "Turnip seeds  ×" + stack.amount : stack.kind.ToString();
+        static string Amount(ToolStack stack) => stack != null && (stack.kind == ToolKind.Seeds || stack.kind == ToolKind.WateringCan) ? stack.amount.ToString() : "";
+        string ToolLabel(ToolStack stack) => stack.kind == ToolKind.Seeds ? (toolbelt ? toolbelt.CropTitle(stack) : "Turnip") + " seeds  ×" + stack.amount
+            : stack.kind == ToolKind.WateringCan ? "Watering can  " + stack.amount + "/" + PlayerToolbelt.CanCapacity + "  <color=#8A6A4A>fill it at the well</color>" : stack.kind.ToString();
+        Sprite Picture(ToolStack stack, string material) => !icons ? null : stack != null ? icons.Tool(stack) : material != null ? icons.Material(material) : null;
+        Sprite Badge(ToolStack stack) => icons ? icons.Badge(stack) : null;
         string Describe(InventorySection section, int slot)
         {
             if (section == InventorySection.Equipment)
@@ -386,16 +390,6 @@ namespace CozyQuest
             BackpackEntry entry = backpackView[slot];
             return entry.IsTool ? ToolLabel(entry.tool) + "   <color=#8A6A4A>drag down to hold it, or out of the bag to drop</color>"
                 : entry.IsMaterial ? entry.material + "  ×" + bag.Count(entry.material) + "   <color=#8A6A4A>drag out of the bag to drop</color>" : "";
-        }
-        static string MaterialIcon(string material)
-        {
-            string lower = material.ToLowerInvariant();
-            if (lower.Contains("turnip")) return "Turnip";
-            if (lower.Contains("cabbage")) return "Cabbage";
-            if (lower.Contains("beet")) return "Beet";
-            if (lower.Contains("wood") || lower.Contains("log")) return "Wood";
-            if (lower.Contains("fibre") || lower.Contains("fiber")) return "Fibre";
-            return "Item";
         }
 
         void FindReferences()
@@ -478,7 +472,7 @@ namespace CozyQuest
                 drag.slot = i;
             }
         }
-        void Show(Button button, Text[] labels, int index, string value, string icon, bool equipped, bool moving, bool locked)
+        void Show(Button button, Text[] labels, int index, string value, Sprite picture, Sprite badge, bool equipped, bool moving, bool locked)
         {
             if (labels != null && index < labels.Length && labels[index]) labels[index].text = value;
             if (!button) return;
@@ -490,10 +484,7 @@ namespace CozyQuest
                 else if (equipped) Paint(image, slotSelected, VillageHud.SlotSelected);
                 else Paint(image, slotSprite, VillageHud.SlotColor);
             }
-            Transform root = button.transform.Find("Icon");
-            if (!root) return;
-            root.gameObject.SetActive(!locked && !string.IsNullOrEmpty(icon));
-            foreach (Transform variant in root) variant.gameObject.SetActive(variant.name == icon);
+            ItemIcons.Show(button.transform.Find("Icon"), locked ? null : picture, badge);
             Transform padlock = button.transform.Find("Locked");
             if (padlock) padlock.gameObject.SetActive(locked);
         }

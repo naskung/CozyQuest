@@ -18,6 +18,7 @@ namespace CozyQuest
         public Transform[] landmarks;
         public RectTransform hotbar;
         public Sprite slotSprite, slotSelected;
+        [Tooltip("Every item's picture, and the crop badge on a seed pouch.")] public ItemIcons icons;
         [Header("Tidy rows")]
         [Tooltip("The round button beside the hotbar, shown while the hoe is in hand.")] public RectTransform rowsButton;
         public Sprite rowsOn, rowsOff;
@@ -99,14 +100,9 @@ namespace CozyQuest
                 else frame.color = selected ? SlotSelected : SlotColor;
                 // The slot in hand stands a little proud of the others.
                 slot.localScale = Vector3.one * (selected ? 1.1f : 1f);
-                Transform icon = slot.Find("Icon");
-                if (icon)
-                {
-                    icon.gameObject.SetActive(stack != null);
-                    if (stack != null) foreach (Transform variant in icon) variant.gameObject.SetActive(variant.name == stack.kind.ToString());
-                }
+                if (icons) ItemIcons.Show(slot.Find("Icon"), icons.Tool(stack), icons.Badge(stack));
                 Transform count = slot.Find("Count");
-                if (count) count.GetComponent<Text>().text = stack != null && stack.kind == ToolKind.Seeds ? stack.amount.ToString() : "";
+                if (count) count.GetComponent<Text>().text = stack != null && (stack.kind == ToolKind.Seeds || stack.kind == ToolKind.WateringCan) ? stack.amount.ToString() : "";
             }
         }
         // The tidy-rows switch sits beside the hotbar while the hoe is out: gold when on. A click flips it, like its key.

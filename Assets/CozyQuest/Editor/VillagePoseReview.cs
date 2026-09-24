@@ -63,7 +63,7 @@ namespace CozyQuest.Editor
                 if (part.name == "Sleeve" || part.name == "Tunic" || part.name == "Boot" || part.name == "Satchel") solids.Add(part);
             Vector3 spot = new Vector3(9f, .06f, -13.5f);
             const float dt = 1f / 60f;
-            foreach (ToolKind kind in new[]{ ToolKind.Hoe, ToolKind.Axe, ToolKind.Sickle })
+            foreach (ToolKind kind in new[]{ ToolKind.Hoe, ToolKind.Axe, ToolKind.Sickle, ToolKind.WateringCan })
             {
                 player.TeleportTo(spot); player.model.rotation = Quaternion.identity; Physics.SyncTransforms();
                 belt.Select(kind); player.CarriedTool = kind; player.Carrying = true;
@@ -75,15 +75,17 @@ namespace CozyQuest.Editor
                 player.TeleportTo(spot); player.model.rotation = Quaternion.identity; Physics.SyncTransforms();
                 for (int n = 0; n < 30; n++) { player.Move(Vector2.zero, dt); belt.PoseTool(); }
                 player.PlayToolAction(kind);
-                int frames = Mathf.CeilToInt(VillageWalkAnimation.ToolTime / dt) + 2, shot = 2;
-                var marks = new[]{ .12f, .24f, .36f, .46f, VillageWalkAnimation.StrikeAt, .66f, .82f };
+                float duration = VillageWalkAnimation.Duration(kind);
+                int frames = Mathf.CeilToInt(duration / dt) + 2, shot = 2;
+                var marks = kind == ToolKind.WateringCan ? new[]{ .16f, VillageWalkAnimation.PourStart, .42f, .54f, .66f, VillageWalkAnimation.PourEnd, .9f }
+                    : new[]{ .12f, .24f, .36f, .46f, VillageWalkAnimation.StrikeAt, .66f, .82f };
                 int nextMark = 0;
                 for (int n = 1; n <= frames; n++)
                 {
                     player.Move(Vector2.zero, dt); belt.PoseTool();
                     string hit = Pierce(belt.tool, solids);
-                    if (hit != null) report.AppendLine(kind + " frame " + n + " (" + (n * dt / VillageWalkAnimation.ToolTime).ToString("0.00") + "): " + hit);
-                    if (nextMark < marks.Length && n * dt / VillageWalkAnimation.ToolTime >= marks[nextMark])
+                    if (hit != null) report.AppendLine(kind + " frame " + n + " (" + (n * dt / duration).ToString("0.00") + "): " + hit);
+                    if (nextMark < marks.Length && n * dt / duration >= marks[nextMark])
                         Render(player, kind + "-" + shot++ + "-at-" + marks[nextMark++].ToString("0.00"));
                 }
                 yield return null;

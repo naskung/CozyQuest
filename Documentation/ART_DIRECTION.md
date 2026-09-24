@@ -17,7 +17,7 @@ Quaternius, or a purchased licence such as a Synty POLYGON pack). Imported so fa
 
 | Asset | Source | Licence | Where |
 |---|---|---|---|
-| Every sound in the game: footsteps on six surfaces, tools, felling, garden, door, satchel, body, meadow and breeze ambience (31 recordings, cut into 82 clips) | Freesound, each page checked CC0; recordists listed | CC0 | `Assets/CozyQuest/Imported/Freesound/` |
+| Every sound in the game: footsteps on six surfaces, tools, felling, garden, watering and filling the can, door, satchel, body, meadow and breeze ambience (35 recordings, cut into 89 clips) | Freesound, each page checked CC0; recordists listed | CC0 | `Assets/CozyQuest/Imported/Freesound/` |
 | Tool equip clink (2 clips) | Kenney *RPG Audio* | CC0 | `Assets/CozyQuest/Imported/Kenney/` |
 | Nunito typeface, Bold and ExtraBold, for all HUD text | google/fonts | SIL OFL 1.1 | `Assets/CozyQuest/Imported/Fonts/` |
 
