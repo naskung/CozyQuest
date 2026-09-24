@@ -24,18 +24,21 @@ namespace CozyQuest
 
         public void PlaySwing(ToolKind kind)
         {
-            if (kind != ToolKind.Hoe && kind != ToolKind.Axe) return;
+            if (kind == ToolKind.Seeds) return;
             SwingCount++;
             LastSwing = kind;
-            // The heavier axe moves more air, so its whoosh sits a little lower.
-            VillageSounds.Play(Sfx.Swing, Master * Mathf.Clamp01(settings.swingVolume), kind == ToolKind.Axe ? .9f : 1.05f);
+            // The heavier axe moves more air, so its whoosh sits a little lower; the light sickle a little higher.
+            VillageSounds.Play(Sfx.Swing, Master * Mathf.Clamp01(settings.swingVolume) * (kind == ToolKind.Sickle ? .7f : 1f),
+                kind == ToolKind.Axe ? .9f : kind == ToolKind.Sickle ? 1.3f : 1.05f);
         }
         public void PlayImpact(ToolKind kind)
         {
-            if (kind != ToolKind.Hoe && kind != ToolKind.Axe) return;
+            if (kind == ToolKind.Seeds) return;
             ImpactCount++;
             LastImpact = kind;
             if (kind == ToolKind.Axe) { VillageSounds.Play(Sfx.AxeHit, Impact); VillageSounds.Play(Sfx.Leaves, Impact * .35f, .9f); }
+            // Grass parting: a pluck and a rustle, pitched up for the thin stalks.
+            else if (kind == ToolKind.Sickle) { VillageSounds.Play(Sfx.Harvest, Impact * .7f, 1.2f); VillageSounds.Play(Sfx.Leaves, Impact * .5f, 1.35f); }
             else VillageSounds.Play(Sfx.SoilHit, Impact);
         }
         // The recorded fall opens with the trunk cracking and crashes about 1.3 s in, when the tree lands.

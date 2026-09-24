@@ -319,6 +319,16 @@ namespace CozyQuest.Editor
                 DressFelledTrunk(tree,felledTrunk); tree.leafBurst = fallingLeaves;
             }
             field.protectedGround = excluded.ToArray(); field.grassCarpets = carpets.ToArray(); field.tufts = tufts.ToArray();
+            field.clippings = fallingLeaves;
+            // Every wanderer starts with a sickle for cutting the grass before tilling. Unity saves an empty slot as a
+            // default hoe, so the saved quick slots never hold gaps: one of each tool, in order, with the sickle added
+            // to an older scene (the toolbelt pads the slots out to ten when the game starts).
+            var starter = new List<ToolStack>();
+            foreach (var item in belt.items) if (item != null && !starter.Exists(kept => kept.kind == item.kind)) starter.Add(item);
+            bool stored = false;
+            foreach (var item in belt.backpackItems) stored |= item != null && item.kind == ToolKind.Sickle && belt.backpackItems.Length > 0 && item.amount > 0;
+            if (!stored && !starter.Exists(kept => kept.kind == ToolKind.Sickle)) starter.Add(new ToolStack { kind = ToolKind.Sickle });
+            belt.items = starter.ToArray();
             // The tool hangs from a grip node in the right palm, which the walk rig swings with that arm.
             // It is rebuilt every time, so a change to its shape or its grip reaches an existing scene.
             if (!player.model.Find("Forearm")) BuildArms(player.model);
@@ -330,7 +340,11 @@ namespace CozyQuest.Editor
             grip.SetLocalPositionAndRotation(VillageWalkAnimation.CarryGrip,VillageWalkAnimation.CarryRotation(ToolKind.Hoe));
             belt.tool = Node("Held tool",VillageWalkAnimation.ToolHold(Quaternion.identity),grip);
             // Each piece keeps the envelope of the box it replaced; the model is fitted inside that box.
-            MeshObject("Handle",SaveMesh("Tool handle",ToolHandleMesh()),new Vector3(0,.28f,0),HandleScale,CraftMat,belt.tool);
+            belt.handle = MeshObject("Handle",SaveMesh("Tool handle",ToolHandleMesh()),new Vector3(0,.28f,0),HandleScale,CraftMat,belt.tool);
+            // The sickle brings its own short handle; the long one hides while it is in the hand.
+            belt.sickleHandle = MeshObject("Sickle handle",SaveMesh("Sickle handle",SickleMesh(Fit(SickleHandleAt,SickleHandleScale),true,false)),SickleHandleAt,SickleHandleScale,CraftMat,belt.tool);
+            belt.sickleHead = MeshObject("Sickle blade",SaveMesh("Sickle blade",SickleMesh(Fit(SickleBladeAt,SickleBladeScale),false,true)),SickleBladeAt,SickleBladeScale,CraftMat,belt.tool);
+            belt.sickleHandle.SetActive(false); belt.sickleHead.SetActive(false);
             // Blade set a little outboard of the shaft, where it swings past the sleeve instead of through it.
             belt.hoeHead = MeshObject("Hoe head",SaveMesh("Hoe head",HoeHeadMesh()),new Vector3(.03f,.66f,.12f),HoeScale,CraftMat,belt.tool);
             belt.axeHead = MeshObject("Axe head",SaveMesh("Axe head",AxeHeadMesh()),new Vector3(.09f,.63f,0),AxeScale,CraftMat,belt.tool);

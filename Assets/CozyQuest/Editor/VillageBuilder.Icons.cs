@@ -13,7 +13,7 @@ namespace CozyQuest.Editor
     // hoe in the hand and a hoe in the slot are the same hoe. Also: the felled trunk and the leaf burst.
     public static partial class VillageBuilder
     {
-        static readonly string[] IconNames = { "Hoe", "Axe", "Seeds", "Turnip", "Cabbage", "Beet", "Wood", "Item" };
+        static readonly string[] IconNames = { "Hoe", "Axe", "Seeds", "Sickle", "Turnip", "Cabbage", "Beet", "Wood", "Fibre", "Item" };
         const string IconFolder = Root + "/Textures/Icons";
         static readonly Vector3 IconStudio = new Vector3(0, -300f, 0);
 
@@ -53,6 +53,8 @@ namespace CozyQuest.Editor
                     Quaternion hoe = Quaternion.AngleAxis(-45f, Vector3.forward) * Quaternion.AngleAxis(90f, Vector3.up);
                     return Quaternion.AngleAxis(-40f, hoe * Vector3.forward) * hoe;
                 case "Axe": return Quaternion.AngleAxis(-30f, Vector3.forward) * Quaternion.AngleAxis(25f, Vector3.up);
+                case "Sickle": return Quaternion.AngleAxis(-35f, Vector3.forward) * Quaternion.AngleAxis(-90f, Vector3.up);
+                case "Fibre": return Quaternion.AngleAxis(-40f, Vector3.forward) * Quaternion.AngleAxis(-20f, Vector3.right);
                 case "Seeds": case "Item": return Quaternion.AngleAxis(-8f, Vector3.forward) * Quaternion.AngleAxis(-28f, Vector3.right);
                 case "Cabbage": return Quaternion.AngleAxis(-35f, Vector3.right);
                 case "Wood": return Quaternion.AngleAxis(-12f, Vector3.right) * Quaternion.AngleAxis(30f, Vector3.up);
@@ -76,6 +78,10 @@ namespace CozyQuest.Editor
                     Part("Handle", ToolHandleMesh(), new Vector3(0, .28f, 0), HandleScale, CraftMat);
                     Part("Axe head", AxeHeadMesh(), new Vector3(.09f, .63f, 0), AxeScale, CraftMat); break;
                 case "Seeds": Part("Pouch", SeedPouchMesh(true), Vector3.zero, Vector3.one, CraftMat); break;
+                case "Sickle":
+                    Part("Sickle handle", SickleMesh(Fit(SickleHandleAt, SickleHandleScale), true, false), SickleHandleAt, SickleHandleScale, CraftMat);
+                    Part("Sickle blade", SickleMesh(Fit(SickleBladeAt, SickleBladeScale), false, true), SickleBladeAt, SickleBladeScale, CraftMat); break;
+                case "Fibre": Part("Fibre", FibreMesh(), Vector3.zero, Vector3.one, CraftMat); break;
                 case "Item": Part("Sack", SeedPouchMesh(false), Vector3.zero, Vector3.one, CraftMat); break;
                 case "Wood":
                     var logs = new Sculpt();

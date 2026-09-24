@@ -132,6 +132,21 @@ namespace CozyQuest
             new Key(.82f, LiftHand, LiftShaft, new Vector3(0, -.6f, .8f), 0, 4, .01f, .3f),
             new Key(1f, CarryHand, CarryShaft, CarryBlade, 0, 0, 0, 0),
         };
+        // The sickle: one-handed, low and sideways. Wound back to the right, the body bows and turns through a flat
+        // sweep just above the grass from right to left, the crescent leading, then comes back up to the carry.
+        static readonly Key[] SickleKeys =
+        {
+            new Key(0f, CarryHand, CarryShaft, CarryBlade, 0, 0, 0, 0),
+            new Key(.1f, new Vector3(.36f, .8f, .32f), new Vector3(.3f, .45f, .85f), new Vector3(-.4f, -.2f, .9f), 8, 6, .02f, 0),
+            new Key(.36f, new Vector3(.42f, .85f, .32f), new Vector3(.45f, -.25f, .85f), new Vector3(-.9f, 0f, .4f), 28, 18, .08f, 0),
+            // The crescent leads left and a little forward the whole way, out in front of the knees, never back
+            // towards the legs.
+            new Key(StrikeAt, new Vector3(.05f, .84f, .47f), new Vector3(-.15f, -.3f, .95f), new Vector3(-.95f, .05f, .25f), -22, 34, .15f, 0, true),
+            new Key(.68f, new Vector3(-.05f, .88f, .42f), new Vector3(-.45f, -.25f, .85f), new Vector3(-.8f, .05f, .5f), -28, 28, .12f, 0),
+            // Back up and out to the side, the way the hoe and the axe come back, so the short handle clears the shirt.
+            new Key(.84f, LiftHand, LiftShaft, new Vector3(0, -.6f, .8f), -6, 6, .02f, 0),
+            new Key(1f, CarryHand, CarryShaft, CarryBlade, 0, 0, 0, 0),
+        };
         static readonly Key[] AxeKeys =
         {
             new Key(0f, CarryHand, CarryShaft, CarryBlade, 0, 0, 0, 0),
@@ -261,7 +276,7 @@ namespace CozyQuest
             air = Mathf.MoveTowards(air, grounded ? 0f : 1f, deltaTime * (grounded ? 12f : 6f));
             landing = Mathf.MoveTowards(landing, 0f, deltaTime * 3.5f);
             if (toolClock >= 1f) usingTool = false;
-            Key action = usingTool ? Sample(toolKind == ToolKind.Axe ? AxeKeys : HoeKeys, toolClock) : Sample(HoeKeys, 0f);
+            Key action = usingTool ? Sample(toolKind == ToolKind.Axe ? AxeKeys : toolKind == ToolKind.Sickle ? SickleKeys : HoeKeys, toolClock) : Sample(HoeKeys, 0f);
             float desiredLean = Mathf.Clamp(acceleration.z * .15f, -4.5f, 4.5f) + weight * Mathf.Lerp(4f, 9f, runBlend);
             if (blocked) desiredLean = -3f;
             lean = Mathf.Lerp(lean, desiredLean, 1f - Mathf.Exp(-10f * deltaTime));
@@ -372,7 +387,7 @@ namespace CozyQuest
             return hand;
         }
         /// <summary>Turns a tool so its handle runs along shaft and its blade leads along blade.
-        /// A hoe's blade is along the tool's z; an axe's along its x.</summary>
+        /// A hoe's blade, and a sickle's crescent, are along the tool's z; an axe's along its x.</summary>
         public static Quaternion ToolRotation(ToolKind kind, Vector3 shaft, Vector3 blade)
         {
             Vector3 up = shaft.normalized;

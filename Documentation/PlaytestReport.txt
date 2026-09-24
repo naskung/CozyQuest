@@ -273,3 +273,18 @@ Farming patterns (2026-09-24, Claude Code): RESULT: PASS, 216 checks.
   PASS: Q moves on to the next pattern; the picker shows all 12 patterns and choosing 4 x 2 sets it.
   PASS: Every one of the 24 meadow plots can be placed; with all ripe, 816 renderers and 372 casters.
   NOTE: The run puts back whatever pattern and rows setting the player had saved.
+
+==============================================================================
+Grass, the sickle and fibre (2026-09-24, Claude Code): RESULT: PASS, 221 checks.
+
+  PASS: Starter hoe, axe, sickle and 24 seeds are owned.
+  PASS: The held tool never passes through the wanderer, walking or swinging, the sickle included (clear).
+  PASS: Grass stands in the way of the hoe until it is cut: the square shows terracotta.
+  PASS: The sickle is in hand, short handle and all, aimed at the square; it sweeps and the grass falls as the
+        blade passes, giving 2 fibre; then the hoe tills the cut square.
+  PASS: All 24 meadow plots ripe: 806 renderers, 373 casters.
+  NOTE: The first sickle stroke clipped the left leg and the shirt (crescent led backwards); re-keyed to lead
+        forward-left and split into handle and blade pieces for the probe. Pose review now reports no clipping.
+  NOTE: A run failed "Starter ... owned": the saved quick slots had been padded to ten, and Unity saved the empty
+        ones as hoes. Fixed in the builder; see AGENTS.md "Saved arrays of tools".
+  NOTE: One run failed "W moves correctly at walking speed" straight after a recompile; the rerun passed unchanged.

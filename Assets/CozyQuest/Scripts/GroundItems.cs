@@ -5,14 +5,14 @@ namespace CozyQuest
     /// <summary>Makes dropped things. It keeps one hidden model of each kind of item, built with the village, and copies it.</summary>
     public sealed class GroundItems : MonoBehaviour
     {
-        public GameObject hoe, axe, seeds, turnip, cabbage, beet, wood, sack;
+        public GameObject hoe, axe, seeds, turnip, cabbage, beet, wood, sack, sickle, fibre;
         public static GroundItems Active { get; private set; }
         void OnEnable() => Active = this;
         void OnDisable() { if (Active == this) Active = null; }
 
         public GroundItem DropTool(ToolStack stack, VillagePlayer by)
         {
-            GameObject template = stack.kind == ToolKind.Hoe ? hoe : stack.kind == ToolKind.Axe ? axe : seeds;
+            GameObject template = stack.kind == ToolKind.Hoe ? hoe : stack.kind == ToolKind.Axe ? axe : stack.kind == ToolKind.Sickle ? sickle : seeds;
             GroundItem dropped = Spawn(template, by);
             if (dropped) { dropped.isTool = true; dropped.tool = stack.kind; dropped.amount = stack.amount; }
             return dropped;
@@ -30,6 +30,7 @@ namespace CozyQuest
             if (lower.Contains("cabbage")) return cabbage;
             if (lower.Contains("beet")) return beet;
             if (lower.Contains("wood") || lower.Contains("log")) return wood;
+            if (lower.Contains("fibre") || lower.Contains("fiber")) return fibre ? fibre : sack;
             return sack;
         }
         // Lands a step in front of the wanderer, on whatever is there, or at their feet if a wall is in the way.

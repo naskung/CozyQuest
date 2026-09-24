@@ -10,7 +10,7 @@
 - Status: Cottage, garden, meadow tools, tool action animation, interactive inventory, the
   **golden hour art pass**, recorded sound, and the **new wanderer, wardrobe and HUD** (2026-09-24) are baked
   into `SampleScene`, plus knees, a looser walk and shown tool changes, dropping things, Settings and How to play. Latest full Unity
-  play-mode run: **216 checks, RESULT: PASS** (2026-09-24). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
+  play-mode run: **221 checks, RESULT: PASS** (2026-09-24). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
 ## Shared documentation
@@ -19,6 +19,30 @@
 - `Documentation/PlaytestReport.txt` — latest automated and live validation evidence.
 - `Documentation/ART_DIRECTION.md` — approved visual target, implementation rules, and next art-pass priorities.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## Grass, the sickle and fibre — 2026-09-24
+
+Manas: grass on the ground should stop a plot being placed until it is cleared; add a sickle to clear it, and
+clearing grass gives fibre.
+
+- [x] **The meadow is grass until it is cut** (`MeadowFarming.Grassy`, cut ground kept as 0.3 m cells, so a square
+      cut on the grid is exactly the square the hoe then tills). The hoe refuses a grassy square: its outline shows
+      terracotta and the tool line says "Grass in the way: cut it with the sickle first."
+- [x] **Sickle** (`ToolKind.Sickle`, a starter tool, slot 4): a short leather-bound handle and a thin steel crescent,
+      held one-handed. Its stroke (`VillageWalkAnimation.SickleKeys`) winds back to the right, then the body bows
+      and turns through a low, flat sweep in front from right to left, the crescent leading forward-left, clear of
+      the legs and body. The grass falls as the blade passes (not when the stroke starts), with a spray of green
+      clippings and a pluck-and-rustle sound. It uses tidy rows and the farming patterns, like the hoe.
+- [x] **Fibre**: 1 for a cut square, 2 for each tall tuft on it, 1 for each wildflower, into the bag (icon and a
+      dropped-bundle model too).
+- [x] The sickle is kept **in the bag**: too short for the back, and at the hip a swinging arm catches it. Taking
+      it out or putting it away, the hand goes to the top of the worn bag and the sickle grows out of it or shrinks
+      into it; picked up from the ground, it goes into the bag the same way.
+- [x] Fixed on the way: widening the saved quick slots to ten stored the empty ones as default hoes (Unity cannot
+      save an empty slot in that array), which gave seven hoes. The builder now saves one of each tool with no gaps.
+- [x] Full play run: **221 checks, RESULT: PASS**, including: starter sickle owned, no tool (sickle included) ever
+      passes through the wanderer, grass refuses the hoe (terracotta), the sickle cuts at the blade (2 fibre), the
+      hoe then tills. Pose review has the sickle stroke with no clipping.
 
 ## Farming patterns — 2026-09-24
 
@@ -664,6 +688,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-24 | Claude Code | Grass must be cut before tilling; sickle (low sweep, tidy rows and patterns, kept in the bag) gives fibre; fixed saved empty slots turning into hoes; 221 Unity checks passed |
 | 2026-09-24 | Claude Code | Farming patterns (1 to 12 plots, across or ahead) for the hoe and seeds, Q and a picker beside the hotbar; 24 meadow plots; 216 Unity checks passed |
 | 2026-09-24 | Claude Code | Tidy rows for the hoe (T, switch beside the hotbar); plots may touch; neighbouring soil joins into one bed (16 shapes); 210 Unity checks passed |
 | 2026-09-24 | Claude Code | Dropped things lie still once they land (no more spinning or bobbing); 205 Unity checks passed |

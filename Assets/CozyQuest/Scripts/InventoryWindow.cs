@@ -394,6 +394,7 @@ namespace CozyQuest
             if (lower.Contains("cabbage")) return "Cabbage";
             if (lower.Contains("beet")) return "Beet";
             if (lower.Contains("wood") || lower.Contains("log")) return "Wood";
+            if (lower.Contains("fibre") || lower.Contains("fiber")) return "Fibre";
             return "Item";
         }
 

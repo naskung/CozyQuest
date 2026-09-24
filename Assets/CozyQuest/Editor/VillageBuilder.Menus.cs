@@ -220,8 +220,8 @@ namespace CozyQuest.Editor
             Label("Tips heading", panel, "GOOD TO KNOW", new Vector2(second, y2), new Vector2(300, 16), 11, FontStyle.Bold).color = InkMuted;
             Text tips = Label("Tips", panel, "", new Vector2(second, y2 - 22), new Vector2(width - second - left, 110), 12, FontStyle.Normal);
             tips.color = Ink; tips.horizontalOverflow = HorizontalWrapMode.Wrap; tips.lineSpacing = 1.1f;
-            window.tipsText = "Till meadow with the hoe, plant seeds in the soil, and pick the crop with {Use} when it is ripe. "
-                + "Chop trees with the axe for wood. Tools you are not holding ride on your back and belt. A bigger bag opens more slots.";
+            window.tipsText = "Cut the grass with the sickle first (it gives fibre), then till with the hoe, plant seeds, and pick the crop "
+                + "with {Use} when it is ripe. Chop trees with the axe for wood. Tools you are not holding ride on your back and belt. A bigger bag opens more slots.";
             tips.text = VillageKeys.Say(window.tipsText);
             window.panel = panel; window.player = player; window.button = hud.transform.Find("Info button") as RectTransform;
             window.keySpecs = specs.ToArray(); window.keyLabels = labels.ToArray(); window.tips = tips;
@@ -272,6 +272,8 @@ namespace CozyQuest.Editor
             items.beet = Template("Beet", Quaternion.Euler(0, 0, 70));
             items.wood = Template("Wood", Quaternion.identity);
             items.sack = Template("Item", Quaternion.identity);
+            items.sickle = Template("Sickle", Quaternion.Euler(0, 0, 90));
+            items.fibre = Template("Fibre", Quaternion.Euler(0, 0, 80));
         }
     }
 }

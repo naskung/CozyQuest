@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using static CozyQuest.Editor.Sculpt;
@@ -30,6 +32,54 @@ namespace CozyQuest.Editor
         // play check's per-piece probe still measures exactly the envelope it did for the old boxes.
         static readonly Vector3 HandleScale = new Vector3(.065f, .85f, .065f), HoeScale = new Vector3(.24f, .09f, .34f), AxeScale = new Vector3(.33f, .25f, .08f);
         static Sculpt InUnitBox(Vector3 scale) => new Sculpt { place = Matrix4x4.Scale(new Vector3(1f / scale.x, 1f / scale.y, 1f / scale.z)) };
+        // The sickle: a short ash handle bound in leather with an iron ferrule, and a thin crescent of steel that
+        // leaves it forward and curls back over, its inner edge honed bright. Authored in the tool's own space (the
+        // fist closes at y 0.06, like the other tools); `place` puts it in a piece's unit box or leaves it as it is.
+        // Two pieces, each in its own box, so the swing check measures the short handle and the thin crescent
+        // separately rather than the empty space between them.
+        public static readonly Vector3 SickleHandleAt = new Vector3(0, .078f, 0), SickleHandleScale = new Vector3(.055f, .31f, .055f);
+        public static readonly Vector3 SickleBladeAt = new Vector3(0, .39f, .14f), SickleBladeScale = new Vector3(.03f, .36f, .3f);
+        static Mesh SickleMesh(Matrix4x4 place, bool handle, bool blade)
+        {
+            var s = new Sculpt { place = place };
+            Color ash = Hex("C48C57", .18f), grain = Hex("A06C3C", .12f), leather = Hex("6E4631", .1f), iron = Hex("555A61", .6f);
+            Color steel = Hex("9AA3AA", .8f), edge = Hex("E4EAEE", .95f);
+            if (handle)
+            {
+                s.Lathe(new[]{ V(0, -.075f), V(.02f, -.074f), V(.027f, -.06f), V(.022f, -.045f), V(.021f, .1f), V(.019f, .19f), V(0, .2f) }, 10,
+                    (t, a) => Mix(ash, grain, .5f + .5f * Mathf.Sin(a * 3f + t * 19f)));
+                for (int band = 0; band < 3; band++)
+                {
+                    float low = -.02f + band * .035f;
+                    s.Lathe(new[]{ V(.0215f, low), V(.024f, low + .004f), V(.024f, low + .026f), V(.0215f, low + .03f) }, 10, (t, a) => leather);
+                }
+                s.Lathe(new[]{ V(.02f, .18f), V(.024f, .185f), V(.024f, .222f), V(.016f, .23f), V(0, .232f) }, 10, (t, a) => iron);
+            }
+            if (blade)
+            {
+                var spine = new List<Vector3>(Curve(new Vector3(0, .22f, 0), new Vector3(0, .25f, .22f), new Vector3(0, .4f, .26f), 7));
+                spine.AddRange(Curve(new Vector3(0, .4f, .26f), new Vector3(0, .55f, .28f), new Vector3(0, .53f, .08f), 7).Skip(1));
+                s.Leaf(spine.ToArray(), Vector3.right, t => .034f * (1f - t) + .003f, 0f, (t, e) => e > .7f ? edge : steel);
+            }
+            return s.Build(handle && blade ? "Sickle" : handle ? "Sickle handle" : "Sickle blade");
+        }
+        // A bundle of cut grass, tied round the middle with twine: what the sickle gives.
+        static Mesh FibreMesh()
+        {
+            var s = new Sculpt(); var rng = new System.Random(31);
+            Color straw = Hex("B9B45A", .06f), green = Hex("7FA34A", .06f), dry = Hex("D2C27A", .06f), twine = Hex("8A6440", .1f);
+            for (int i = 0; i < 26; i++)
+            {
+                float a = (float)rng.NextDouble() * Mathf.PI * 2f, r = (float)rng.NextDouble() * .05f;
+                Vector3 mid = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
+                Vector3 splay = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (.05f + (float)rng.NextDouble() * .05f);
+                Color c = i % 3 == 0 ? dry : i % 3 == 1 ? straw : green;
+                float lift = .14f + (float)rng.NextDouble() * .04f;
+                s.Tube(Curve(mid - Vector3.up * lift + splay, mid, mid + Vector3.up * lift + splay * 1.3f, 5), t => .007f * (1f - Mathf.Abs(t - .5f)), 4, t => c, false);
+            }
+            s.Lathe(new[]{ V(.058f, -.02f), V(.064f, -.012f), V(.064f, .012f), V(.058f, .02f) }, 12, (t, a) => twine);
+            return s.Build("Fibre bundle");
+        }
         static Mesh ToolHandleMesh()
         {
             var s = InUnitBox(HandleScale);

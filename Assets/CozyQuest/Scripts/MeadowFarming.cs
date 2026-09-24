@@ -17,6 +17,11 @@ namespace CozyQuest
         public const float Reach = 2.3f;
         /// <summary>How far a pattern of plots may stretch ahead, from the square in front.</summary>
         public const float BlockReach = 9f;
+        [Tooltip("Thrown up in green bits where the sickle cuts; the felled-tree leaf burst.")] public ParticleSystem clippings;
+        /// <summary>The meadow is grass everywhere until the sickle cuts it. Cut ground is kept as small cells, so
+        /// a square cut on the grid is exactly the square the hoe then tills.</summary>
+        const float Fine = .3f;
+        readonly HashSet<Vector2Int> cut = new HashSet<Vector2Int>();
         public int Used { get; private set; }
         readonly List<Mesh> copies = new List<Mesh>();
         public FarmPlot PlotAt(Vector3 at)
@@ -26,7 +31,9 @@ namespace CozyQuest
             return null;
         }
         public bool CanTill(VillagePlayer player, Vector3 at, out string reason) => CanTill(player, at, out reason, Reach);
-        public bool CanTill(VillagePlayer player, Vector3 at, out string reason, float reach)
+        /// <summary>Whether the hoe can till this square. <paramref name="grass"/> false skips the rule that the grass
+        /// must be cut first, for checks that look at the ground alone.</summary>
+        public bool CanTill(VillagePlayer player, Vector3 at, out string reason, float reach, bool grass = true)
         {
             reason = "Find clear meadow ground.";
             if (!meadow || Vector3.ProjectOnPlane(at - player.transform.position, Vector3.up).magnitude > reach) return false;
@@ -48,6 +55,7 @@ namespace CozyQuest
                 reason = plot ? "There is already a plot here." : "Something is in the way.";
                 return false;
             }
+            if (grass && Grassy(at)) { reason = "Grass in the way: cut it with the sickle first."; return false; }
             if (!ClearReach(player, at, null)) { reason = "Something is between you and that soil."; return false; }
             if (Used >= plots.Length) { reason = "All meadow plots are in use. Replant existing soil."; return false; }
             reason = "{Tool} · Till meadow"; return true;
@@ -63,7 +71,7 @@ namespace CozyQuest
                 var plot = plots[Used++];
                 plot.transform.position = squares[i];
                 plot.gameObject.SetActive(true);
-                ClearGrass(squares[i]);
+                ClearGrass(squares[i]); MarkCut(squares[i]);
                 made++;
             }
             if (made > 0) JoinSoil();
@@ -79,10 +87,72 @@ namespace CozyQuest
             var plot = plots[Used++];
             plot.transform.position = at;
             plot.gameObject.SetActive(true);
-            ClearGrass(at);
+            ClearGrass(at); MarkCut(at);
             JoinSoil();
             message = "Soil tilled. Take out the seeds, then {Tool} to plant.";
             return plot;
+        }
+        /// <summary>Whether any grass is left standing on this square.</summary>
+        public bool Grassy(Vector3 at)
+        {
+            float half = TileSize * .5f - .1f;
+            int x0 = Mathf.FloorToInt((at.x - half) / Fine), x1 = Mathf.FloorToInt((at.x + half) / Fine);
+            int z0 = Mathf.FloorToInt((at.z - half) / Fine), z1 = Mathf.FloorToInt((at.z + half) / Fine);
+            for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++)
+            {
+                float cx = (x + .5f) * Fine, cz = (z + .5f) * Fine;
+                if (Mathf.Abs(cx - at.x) < half && Mathf.Abs(cz - at.z) < half && !cut.Contains(new Vector2Int(x, z))) return true;
+            }
+            return false;
+        }
+        void MarkCut(Vector3 at)
+        {
+            float half = TileSize * .5f + .05f;
+            for (int x = Mathf.FloorToInt((at.x - half) / Fine); x <= Mathf.FloorToInt((at.x + half) / Fine); x++)
+                for (int z = Mathf.FloorToInt((at.z - half) / Fine); z <= Mathf.FloorToInt((at.z + half) / Fine); z++)
+                    if (Mathf.Abs((x + .5f) * Fine - at.x) < half && Mathf.Abs((z + .5f) * Fine - at.z) < half) cut.Add(new Vector2Int(x, z));
+        }
+        /// <summary>Whether the sickle has anything to cut on this square: meadow ground with grass still standing,
+        /// clear of paths and buildings and not already tilled.</summary>
+        public bool CanCut(VillagePlayer player, Vector3 at, out string reason, float reach)
+        {
+            reason = "Nothing to cut here.";
+            if (!meadow || Vector3.ProjectOnPlane(at - player.transform.position, Vector3.up).magnitude > reach) { reason = "Too far to reach."; return false; }
+            if (!Physics.Raycast(at + Vector3.up * 2f, Vector3.down, out var hit, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || hit.collider != meadow) return false;
+            var footprint = new Bounds(at + Vector3.up * .5f, new Vector3(TileSize, 1f, TileSize));
+            foreach (var area in protectedGround) if (area.Intersects(footprint)) { reason = "Keep paths, buildings and plants clear."; return false; }
+            if (PlotAt(at)) { reason = "Already tilled."; return false; }
+            if (!Grassy(at)) { reason = "Already cut."; return false; }
+            return true;
+        }
+        /// <summary>Cuts the grass on one square: the blades, any tall tuft or wildflower on it. Returns the fibre it
+        /// gives: one for the grass, two for each tall tuft, one for each flower.</summary>
+        public int Cut(Vector3 at)
+        {
+            if (!Grassy(at)) return 0;
+            int fibre = 1;
+            foreach (var tuft in tufts)
+                if (tuft && tuft.gameObject.activeSelf && Contains(at, tuft.position, TileSize * .55f))
+                {
+                    fibre += tuft.name == "Grass patch" ? 2 : 1;
+                    tuft.gameObject.SetActive(false);
+                }
+            ClearGrass(at, .5f);
+            MarkCut(at);
+            if (clippings)
+            {
+                // A spray of green bits, thrown up and to the side as the blade passes.
+                var burst = new ParticleSystem.EmitParams();
+                for (int i = 0; i < 10; i++)
+                {
+                    burst.position = at + new Vector3(Random.Range(-.5f, .5f), .12f, Random.Range(-.5f, .5f));
+                    burst.velocity = new Vector3(Random.Range(-1.2f, .4f), Random.Range(.8f, 1.8f), Random.Range(-.4f, .4f));
+                    burst.startColor = Color.Lerp(new Color(.36f, .6f, .22f), new Color(.72f, .8f, .38f), Random.value);
+                    burst.startSize = Random.Range(.06f, .12f);
+                    clippings.Emit(burst, 1);
+                }
+            }
+            return fibre;
         }
         /// <summary>Tidy rows: the square to till is the one on the grid of the nearest plot (or of the meadow, when
         /// none is near) closest to where the wanderer is aiming, in front of them and not under their feet.</summary>
@@ -144,10 +214,10 @@ namespace CozyQuest
                 if (hit.collider != target && !hit.transform.IsChildOf(player.transform)) return false;
             return true;
         }
-        void ClearGrass(Vector3 at)
+        void ClearGrass(Vector3 at, float reach = .7f)
         {
             foreach (var tuft in tufts)
-                if (tuft && Contains(at, tuft.position, TileSize * .7f)) tuft.gameObject.SetActive(false);
+                if (tuft && Contains(at, tuft.position, TileSize * reach)) tuft.gameObject.SetActive(false);
             foreach (var filter in grassCarpets)
             {
                 Mesh mesh = filter.sharedMesh;

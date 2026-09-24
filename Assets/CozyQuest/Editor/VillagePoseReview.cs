@@ -63,7 +63,7 @@ namespace CozyQuest.Editor
                 if (part.name == "Sleeve" || part.name == "Tunic" || part.name == "Boot" || part.name == "Satchel") solids.Add(part);
             Vector3 spot = new Vector3(9f, .06f, -13.5f);
             const float dt = 1f / 60f;
-            foreach (ToolKind kind in new[]{ ToolKind.Hoe, ToolKind.Axe })
+            foreach (ToolKind kind in new[]{ ToolKind.Hoe, ToolKind.Axe, ToolKind.Sickle })
             {
                 player.TeleportTo(spot); player.model.rotation = Quaternion.identity; Physics.SyncTransforms();
                 belt.Select(kind); player.CarriedTool = kind; player.Carrying = true;

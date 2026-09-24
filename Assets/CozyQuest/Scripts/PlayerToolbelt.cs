@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace CozyQuest
 {
-    public enum ToolKind { Hoe, Axe, Seeds }
+    public enum ToolKind { Hoe, Axe, Seeds, Sickle }
     [System.Serializable]
     public sealed class ToolStack
     {
@@ -17,7 +17,7 @@ namespace CozyQuest
         public const int QuickSlotCount = 10;
         /// <summary>The most backpack slots any bag gives. How many are open depends on the bag worn.</summary>
         public const int MaxBackpack = 24;
-        public ToolStack[] items = { new ToolStack { kind = ToolKind.Hoe }, new ToolStack { kind = ToolKind.Axe }, new ToolStack { kind = ToolKind.Seeds, amount = 24 } };
+        public ToolStack[] items = { new ToolStack { kind = ToolKind.Hoe }, new ToolStack { kind = ToolKind.Axe }, new ToolStack { kind = ToolKind.Seeds, amount = 24 }, new ToolStack { kind = ToolKind.Sickle } };
         // Stored tools are owned, but cannot be used until moved into a quick slot at the bottom of the bag UI.
         public ToolStack[] backpackItems = new ToolStack[MaxBackpack];
         [SerializeField] int backpackSchemaVersion;
@@ -25,6 +25,8 @@ namespace CozyQuest
         public Transform tool;
         public GameObject hoeHead;
         public GameObject axeHead;
+        [Tooltip("The long shaft the hoe and the axe share; the sickle has its own short one.")] public GameObject handle;
+        public GameObject sickleHead, sickleHandle;
         public Renderer marker;
         public Material readyMaterial;
         public Material blockedMaterial;
@@ -34,7 +36,11 @@ namespace CozyQuest
         [Tooltip("The seed pouch on its shoulder strap.")] public GameObject seedHolster;
         /// <summary>Where the hand takes each tool when fetching it from the body or putting it back, in the tool's own
         /// space: the hoe high on the handle behind the right shoulder, the axe just under its head at the belt.</summary>
-        public static readonly Vector3 HoeGrab = new Vector3(0, .55f, 0), AxeGrab = new Vector3(0, .5f, 0);
+        public static readonly Vector3 HoeGrab = new Vector3(0, .55f, 0), AxeGrab = new Vector3(0, .5f, 0), SickleGrab = new Vector3(0, .06f, 0);
+        /// <summary>The sickle is too short for the back and would catch a swinging arm at the hip, so it is kept in the
+        /// bag: taken out and put away through the top of whichever bag is worn.</summary>
+        public const string FibreItem = "Fibre";
+        Transform pocket;
         /// <summary>The top of the seed pouch, in body space, where the hand goes for a handful.</summary>
         public static readonly Vector3 PouchGrab = new Vector3(.2f, .72f, .2f);
         public ToolKind Selected { get; private set; }
@@ -51,7 +57,7 @@ namespace CozyQuest
         InputAction rows;
         InputAction pattern;
         /// <summary>The hoe or the seeds are in hand: the tools the rows switch and the farming patterns apply to.</summary>
-        public bool Farming { get { ToolStack stack = StackAt(SelectedSlot); return stack != null && (stack.kind == ToolKind.Hoe || stack.kind == ToolKind.Seeds); } }
+        public bool Farming { get { ToolStack stack = StackAt(SelectedSlot); return stack != null && (stack.kind == ToolKind.Hoe || stack.kind == ToolKind.Seeds || stack.kind == ToolKind.Sickle); } }
         InputAction[] select;
         float nextUse;
         float messageUntil;
@@ -284,8 +290,27 @@ namespace CozyQuest
             Transform toAt = pouch ? seedHolster.transform : Stash(to);
             player.SwitchTool(from, Stash(from), Grab(from), to, toAt, pouch ? PouchGrab : Grab(to));
         }
-        Transform Stash(ToolKind? kind) => kind == ToolKind.Hoe && hoeHolster ? hoeHolster.transform : kind == ToolKind.Axe && axeHolster ? axeHolster.transform : null;
-        static Vector3 Grab(ToolKind? kind) => kind == ToolKind.Axe ? AxeGrab : HoeGrab;
+        Transform Stash(ToolKind? kind) => kind == ToolKind.Hoe && hoeHolster ? hoeHolster.transform : kind == ToolKind.Axe && axeHolster ? axeHolster.transform
+            : kind == ToolKind.Sickle ? Pocket() : null;
+        static Vector3 Grab(ToolKind? kind) => kind == ToolKind.Axe ? AxeGrab : kind == ToolKind.Sickle ? SickleGrab : HoeGrab;
+        // The top of the worn bag, as a place a tool can go: blade first, shrinking away as it goes in.
+        Transform Pocket()
+        {
+            Transform satchel = null;
+            if (player && player.model) foreach (Transform part in player.model.GetComponentsInChildren<Transform>(true)) if (part.name == "Satchel") { satchel = part; break; }
+            if (!satchel) return null;
+            if (!pocket)
+            {
+                pocket = new GameObject("Bag pocket").transform;
+                pocket.SetParent(satchel.parent, false);
+            }
+            var filter = satchel.GetComponent<MeshFilter>();
+            Bounds b = filter && filter.sharedMesh ? filter.sharedMesh.bounds : new Bounds(Vector3.zero, Vector3.one);
+            Vector3 mouth = satchel.TransformPoint(new Vector3(b.center.x + b.extents.x * .4f, b.max.y, b.center.z));
+            pocket.SetPositionAndRotation(mouth, satchel.parent.rotation * Quaternion.LookRotation(Vector3.forward, Vector3.down));
+            pocket.localScale = Vector3.one * .2f;
+            return pocket;
+        }
         // Shows the selected tool in the hand at once, cutting short any change in progress. Only a key press plays
         // the change; the bag, the wardrobe and the game itself select straight away.
         void SyncHand()
@@ -469,6 +494,18 @@ namespace CozyQuest
                 success = sown > 0;
                 Message = sown == 0 ? refused ?? "Face bare tilled soil." : sown == 1 ? "Turnips planted. {Use} to harvest when ripe." : sown + " plots of turnips planted. {Use} to harvest when ripe.";
             }
+            else if (selected.kind == ToolKind.Sickle)
+            {
+                // The grass falls when the blade reaches it, not when the stroke begins.
+                var squares = new List<Vector3>();
+                string refused = null;
+                for (int i = 0; i < block.Count; i++)
+                    if (field.CanCut(player, block[i], out string reason, i == 0 ? MeadowFarming.Reach : MeadowFarming.BlockReach)) squares.Add(block[i]);
+                    else refused ??= reason;
+                success = squares.Count > 0;
+                if (success) StartCoroutine(CutAtContact(squares));
+                else Message = refused ?? "Face grass to cut.";
+            }
             else if (selected.kind == ToolKind.Axe && selected.amount > 0)
             {
                 var tree = FindTree();
@@ -484,6 +521,15 @@ namespace CozyQuest
             }
             messageUntil = Time.time + 3f; return success;
         }
+        System.Collections.IEnumerator CutAtContact(List<Vector3> squares)
+        {
+            yield return new WaitForSeconds(VillageWalkAnimation.ToolTime * VillageWalkAnimation.StrikeAt);
+            int fibre = 0;
+            foreach (Vector3 square in squares) fibre += field.Cut(square);
+            int kept = fibre > 0 && player.Bag ? player.Bag.Add(FibreItem, fibre) : 0;
+            Say(squares.Count == 1 ? "Grass cut: " + kept + " fibre. The hoe can till it now." : squares.Count + " squares cut: " + kept + " fibre. The hoe can till them now.");
+            if (kept < fibre) Say("Grass cut, but your bag is full: " + (fibre - kept) + " fibre left behind.");
+        }
         System.Collections.IEnumerator PlayImpactAtContact(ToolKind kind)
         {
             // The sound lands on the frame the head meets the soil or the trunk.
@@ -496,6 +542,9 @@ namespace CozyQuest
         {
             ToolKind? hand = player ? player.InHand : Held;
             if (hoeHead) hoeHead.SetActive(hand == ToolKind.Hoe);
+            if (handle) handle.SetActive(hand != ToolKind.Sickle);
+            if (sickleHead) sickleHead.SetActive(hand == ToolKind.Sickle);
+            if (sickleHandle) sickleHandle.SetActive(hand == ToolKind.Sickle);
             if (axeHead) axeHead.SetActive(hand == ToolKind.Axe);
             if (!tool || !hand.HasValue) return;
             // The grip point slides along the handle while a tool is drawn or put away, and a tool that rides smaller on
@@ -533,13 +582,15 @@ namespace CozyQuest
             if (field && Farming)
             {
                 // One outline per square of the pattern: cream where it can be done, terracotta where it cannot.
-                bool hoe = selected.kind == ToolKind.Hoe;
+                bool hoe = selected.kind == ToolKind.Hoe, sickle = selected.kind == ToolKind.Sickle;
                 int ready = 0; string first = null;
                 ShowMarkers(block.Count);
                 for (int i = 0; i < block.Count; i++)
                 {
                     bool ok; string reason;
-                    if (hoe) ok = field.CanTill(player, block[i], out reason, i == 0 ? MeadowFarming.Reach : MeadowFarming.BlockReach);
+                    float reach = i == 0 ? MeadowFarming.Reach : MeadowFarming.BlockReach;
+                    if (hoe) ok = field.CanTill(player, block[i], out reason, reach);
+                    else if (sickle) ok = field.CanCut(player, block[i], out reason, reach);
                     else
                     {
                         var plot = field.PlotAt(block[i]);
@@ -551,9 +602,9 @@ namespace CozyQuest
                     outline.transform.position = block[i] + Vector3.up * .10f;
                     outline.sharedMaterial = ok ? readyMaterial : blockedMaterial;
                 }
-                string verb = hoe ? "Till" : "Plant";
-                if (block.Count == 1) hint = ready > 0 ? (hoe ? "{Tool} · Till meadow" : "{Tool} · Plant turnips") : first;
-                else hint = ready == 0 ? first : "{Tool} · " + verb + " " + (ready == block.Count ? block.Count + " plots" : ready + " of " + block.Count + " plots");
+                string verb = hoe ? "Till" : sickle ? "Cut grass on" : "Plant";
+                if (block.Count == 1) hint = ready > 0 ? (hoe ? "{Tool} · Till meadow" : sickle ? "{Tool} · Cut grass" : "{Tool} · Plant turnips") : first;
+                else hint = ready == 0 ? first : "{Tool} · " + verb + " " + (ready == block.Count ? block.Count : ready + " of " + block.Count) + (sickle ? " squares" : " plots");
                 hint += "   ·   " + Pattern.x + "×" + Pattern.y + " ({Pattern})   ·   rows " + (SnapRows ? "on" : "off") + " ({Rows})";
             }
             else

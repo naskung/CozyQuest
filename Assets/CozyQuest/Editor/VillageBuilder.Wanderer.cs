@@ -51,6 +51,7 @@ namespace CozyQuest.Editor
             BuildTools(player);
             PortraitLayer(player);
             BakeUiSprites();
+            BakeIcons();
             BuildHudLayout(hud, player);
             BuildWindows(hud, player);
             BuildGroundItems();

@@ -274,7 +274,7 @@ namespace CozyQuest.Editor
             {
                 foreach (FarmPlot plot in field.plots) if (plot && plot.gameObject.activeSelf && Vector3.Distance(Flat(plot.transform.position), at) < 4.5f) return false;
                 Teleport(at - Vector3.forward * 1.35f + Vector3.up * .06f);
-                return field.CanTill(player, at, out _);
+                return field.CanTill(player, at, out _, MeadowFarming.Reach, false);
             }
             Vector3 first = Vector3.zero; bool found = false;
             for (int i = 2; i < 14 && !found; i++) for (int j = -12; j < 9 && !found; j++)
@@ -290,8 +290,9 @@ namespace CozyQuest.Editor
             Check(Vector3.Distance(Flat(belt.TargetPoint), first) < .01f && hud.rowsButton && hud.rowsButton.gameObject.activeSelf,
                 "With tidy rows on, the hoe's square jumps onto the grid (" + Flat(belt.TargetPoint) + " for " + first + "), and the rows switch shows beside the hotbar");
             yield return new WaitForSeconds(.7f);
-            FarmPlot a = belt.UseSelected() ? field.PlotAt(first) : null;
             Vector3 second = first + Vector3.right * MeadowFarming.TileSize;
+            field.Cut(first); field.Cut(second);
+            FarmPlot a = belt.UseSelected() ? field.PlotAt(first) : null;
             Teleport(second + new Vector3(-.3f, 0f, .2f) - Vector3.forward * 1.35f + Vector3.up * .06f); player.model.rotation = Quaternion.identity;
             yield return new WaitForSeconds(.7f);
             FarmPlot b = belt.UseSelected() ? field.PlotAt(second) : null;
@@ -309,6 +310,49 @@ namespace CozyQuest.Editor
             belt.SetSnapRows(false, false);
             PlayerPrefs.SetInt("CozyQuest.SnapRows", savedRows); PlayerPrefs.Save();
         }
+        // The meadow is grass until the sickle cuts it: the hoe is refused on grass, the sickle sweeps it away at the
+        // moment the blade passes and gives fibre, and then the hoe tills the cut square.
+        IEnumerator SickleChecks(VillagePlayer player, PlayerToolbelt belt)
+        {
+            MeadowFarming field = belt.field;
+            int savedPattern = PlayerPrefs.GetInt("CozyQuest.Pattern", 0), savedRows = PlayerPrefs.GetInt("CozyQuest.SnapRows", 1);
+            belt.Select(ToolKind.Hoe); belt.SetSnapRows(true, false); belt.SetPattern(0, false); yield return null;
+            Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
+            Vector3 square = Vector3.zero; bool found = false;
+            for (int i = 2; i < 14 && !found; i++) for (int j = -12; j < 9 && !found; j++)
+            {
+                var at = new Vector3(i * MeadowFarming.TileSize, 0f, j * MeadowFarming.TileSize);
+                bool far = true;
+                foreach (FarmPlot plot in field.plots) if (plot && plot.gameObject.activeSelf && Vector3.Distance(Flat(plot.transform.position), at) < 4.5f) far = false;
+                if (!far || !field.Grassy(at)) continue;
+                Teleport(at - Vector3.forward * 1.35f + Vector3.up * .06f);
+                if (field.CanTill(player, at, out _, MeadowFarming.Reach, false)) { square = at; found = true; }
+            }
+            Check(found, "Open grassy meadow is there to cut");
+            Teleport(square + new Vector3(.1f, 0f, -.1f) - Vector3.forward * 1.35f + Vector3.up * .06f); player.model.rotation = Quaternion.identity;
+            yield return null; yield return null;
+            bool refused = !field.CanTill(player, square, out string reason);
+            var hud = Object.FindAnyObjectByType<VillageHud>();
+            Check(refused && reason.Contains("sickle") && belt.marker && belt.marker.sharedMaterial == belt.blockedMaterial,
+                "Grass stands in the way of the hoe until it is cut: the square shows terracotta (\"" + reason + "\")");
+            int fibre = player.Bag.Count(PlayerToolbelt.FibreItem);
+            belt.Select(ToolKind.Sickle); yield return null; yield return null;
+            Check(belt.sickleHead && belt.sickleHead.activeSelf && !belt.handle.activeSelf && Vector3.Distance(Flat(belt.TargetPoint), square) < .01f,
+                "The sickle is in hand, short handle and all, aimed at the square");
+            yield return new WaitForSeconds(.7f);
+            bool swung = belt.UseSelected();
+            yield return null;
+            bool stillStanding = field.Grassy(square);
+            yield return new WaitForSeconds(.5f);
+            int gained = player.Bag.Count(PlayerToolbelt.FibreItem) - fibre;
+            Check(swung && stillStanding && !field.Grassy(square) && gained >= 1,
+                "The sickle sweeps and the grass falls as the blade passes, giving " + gained + " fibre");
+            belt.Select(ToolKind.Hoe); yield return null; yield return null;
+            yield return new WaitForSeconds(.7f);
+            Check(belt.UseSelected() && field.PlotAt(square), "Then the hoe tills the cut square");
+            belt.SetSnapRows(false, false);
+            PlayerPrefs.SetInt("CozyQuest.Pattern", savedPattern); PlayerPrefs.SetInt("CozyQuest.SnapRows", savedRows); PlayerPrefs.Save();
+        }
         // Farming patterns: a 2 × 2 is tilled with one stroke and sown with one more, Q moves to the next pattern and the
         // picker chooses one. What Manas had saved is put back at the end.
         IEnumerator PatternChecks(VillagePlayer player, PlayerToolbelt belt)
@@ -324,7 +368,7 @@ namespace CozyQuest.Editor
             {
                 foreach (FarmPlot plot in field.plots) if (plot && plot.gameObject.activeSelf && Vector3.Distance(Flat(plot.transform.position), at) < 4.5f) return false;
                 Teleport(at - Vector3.forward * 1.35f + Vector3.up * .06f);
-                return field.CanTill(player, at, out _, MeadowFarming.BlockReach);
+                return field.CanTill(player, at, out _, MeadowFarming.BlockReach, false);
             }
             Vector3 first = Vector3.zero; bool found = false;
             for (int i = 2; i < 14 && !found; i++) for (int j = -12; j < 8 && !found; j++)
@@ -338,9 +382,10 @@ namespace CozyQuest.Editor
             Check(belt.Block.Count == 4 && Vector3.Distance(Flat(belt.Block[0]), first) < .01f && hud.patternButton && hud.patternButton.gameObject.activeSelf && hud.patternCount.text == "4",
                 "A 2 × 2 pattern lays out four squares from the one in front, and the pattern button says 4");
             int before = field.Used;
+            var squares = new[]{ first, first + Vector3.right * t, first + Vector3.forward * t, first + new Vector3(t, 0f, t) };
+            foreach (Vector3 at in squares) field.Cut(at);
             yield return new WaitForSeconds(.7f);
             belt.UseSelected(); yield return null;
-            var squares = new[]{ first, first + Vector3.right * t, first + Vector3.forward * t, first + new Vector3(t, 0f, t) };
             bool all = field.Used == before + 4;
             foreach (Vector3 at in squares) all &= field.PlotAt(at);
             Check(all && field.Neighbours(field.PlotAt(first)) == 3, "One stroke of the hoe tills all four, joined into one bed");
@@ -815,7 +860,7 @@ namespace CozyQuest.Editor
             var belt = player.GetComponent<PlayerToolbelt>();
             Check(belt && belt.field && hud.tools,"Toolbelt, meadow field and HUD are baked into the scene");
             Check(belt && belt.ToolAudio,"Tool actions have recorded swing and impact sounds");
-            Check(belt.Count(ToolKind.Hoe)==1 && belt.Count(ToolKind.Axe)==1 && belt.Count(ToolKind.Seeds)==24,"Starter hoe, axe and 24 seeds are owned");
+            Check(belt.Count(ToolKind.Hoe)==1 && belt.Count(ToolKind.Axe)==1 && belt.Count(ToolKind.Seeds)==24 && belt.Count(ToolKind.Sickle)==1,"Starter hoe, axe, sickle and 24 seeds are owned");
             foreach(var pair in new[]{(Key.Digit2,ToolKind.Axe),(Key.Digit3,ToolKind.Seeds),(Key.Digit1,ToolKind.Hoe)})
             {
                 InputSystem.QueueStateEvent(keyboard,new KeyboardState(pair.Item1)); yield return new WaitForSeconds(.1f);
@@ -881,9 +926,11 @@ namespace CozyQuest.Editor
             for(float x=3f;x<15f && !found;x+=1.6f) for(float z=-8f;z<12f && !found;z+=1.6f)
             {
                 Teleport(new Vector3(x,.06f,z-1.35f));
-                if(belt.field.CanTill(player,new Vector3(x,0,z),out _)) {fresh=new Vector3(x,0,z);found=true;}
+                if(belt.field.CanTill(player,new Vector3(x,0,z),out _,MeadowFarming.Reach,false)) {fresh=new Vector3(x,0,z);found=true;}
             }
             Check(found,"Open meadow supports a whole soil footprint");
+            // The grass is cut first, as the sickle would; the sickle itself has its own checks further on.
+            belt.field.Cut(fresh);
             Teleport(fresh-Vector3.forward*1.35f+Vector3.up*.06f); player.model.rotation=Quaternion.identity;
             yield return null;
             int hoeSwings=belt.ToolAudio.SwingCount, hoeImpacts=belt.ToolAudio.ImpactCount;
@@ -906,7 +953,7 @@ namespace CozyQuest.Editor
             foreach(Transform part in player.model.GetComponentsInChildren<Transform>())
                 if(part.name=="Sleeve"||part.name=="Tunic"||part.name=="Boot"||part.name=="Satchel") solids.Add(part);
             float gripDrift=0f, armSwing=0f; string pierced=null;
-            foreach(ToolKind kind in new[]{ToolKind.Hoe,ToolKind.Axe})
+            foreach(ToolKind kind in new[]{ToolKind.Hoe,ToolKind.Axe,ToolKind.Sickle})
             {
                 belt.Select(kind); player.PlayToolAction(kind);
                 for(int n=0;n<40 && palm;n++)
@@ -992,12 +1039,14 @@ namespace CozyQuest.Editor
             while (rowSteps.MoveNext()) yield return rowSteps.Current;
             IEnumerator patternSteps = PatternChecks(player, belt);
             while (patternSteps.MoveNext()) yield return patternSteps.Current;
+            IEnumerator sickleSteps = SickleChecks(player, belt);
+            while (sickleSteps.MoveNext()) yield return sickleSteps.Current;
             // Fill every slot with ripe crops: test the actual worst-case runtime renderer budget.
             for(float x=3f;x<16f && belt.field.Used<belt.field.plots.Length;x+=1.6f)
                 for(float z=-16f;z<12f && belt.field.Used<belt.field.plots.Length;z+=1.6f)
                 {
                     var at=new Vector3(x,0,z); Teleport(at-Vector3.forward*1.35f+Vector3.up*.06f);
-                    var filled=belt.field.Till(player,at,out _); if(filled) filled.Prime(true);
+                    belt.field.Cut(at); var filled=belt.field.Till(player,at,out _); if(filled) filled.Prime(true);
                 }
             Check(belt.field.Used==belt.field.plots.Length,"Every meadow plot slot can be placed on suitable ground");
             meadowPlot.Prime(true);

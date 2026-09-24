@@ -69,6 +69,12 @@ request waits until Unity is the front window. Do not keep pulling focus if Mana
 - The play check calls `SettingsWindow.UseDefaultsForNow()`: it presses the default keys at default volumes and never
   saves over what Manas set.
 
+## Saved arrays of tools
+
+`ToolStack` is a plain serializable class, and Unity cannot save an empty entry in a `ToolStack[]`: a null is saved
+as a default stack, which is a hoe. Never pad `PlayerToolbelt.items` or `backpackItems` in the editor; save only
+real stacks, with no gaps. The toolbelt pads the quick slots to ten, and empties the backpack, when the game starts.
+
 ## Before you say a change works
 
 Run `CozyQuest → Validate playable village` in Unity with `SampleScene` open and the Game view focused. It runs a short Play test and writes `Library/CozyQuestValidation.txt`. If you touched gameplay, append the result to `Documentation/PlaytestReport.txt`.
