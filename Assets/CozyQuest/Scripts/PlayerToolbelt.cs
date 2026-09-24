@@ -89,15 +89,25 @@ namespace CozyQuest
 
         /// <summary>Takes a tool or the seed pouch back from the ground: seeds join the seeds already carried, anything
         /// else goes in the first free quick slot, then the first free backpack slot.</summary>
-        public bool Receive(ToolStack stack)
+        public bool Receive(ToolStack stack) => Receive(stack, out _);
+        /// <summary>The same; <paramref name="onBody"/> says whether it went to a quick slot (so it rides on the body)
+        /// rather than into the backpack.</summary>
+        public bool Receive(ToolStack stack, out bool onBody)
         {
+            onBody = false;
             if (stack == null) return false;
             EnsureQuickSlots(); EnsureBackpackSlots();
             if (stack.kind == ToolKind.Seeds)
-                foreach (ToolStack item in items) if (item != null && item.kind == ToolKind.Seeds) { item.amount += stack.amount; Changed?.Invoke(); return true; }
-            for (int i = 0; i < items.Length; i++) if (items[i] == null) { items[i] = stack; Changed?.Invoke(); return true; }
+                foreach (ToolStack item in items) if (item != null && item.kind == ToolKind.Seeds) { item.amount += stack.amount; onBody = true; Changed?.Invoke(); return true; }
+            for (int i = 0; i < items.Length; i++) if (items[i] == null) { items[i] = stack; onBody = true; Changed?.Invoke(); return true; }
             for (int i = 0; i < BackpackSlots; i++) if (backpackItems[i] == null) { backpackItems[i] = stack; Changed?.Invoke(); return true; }
             return false;
+        }
+        /// <summary>Where a tool rides on the body and the point on it a hand takes; for seeds, the pouch at the hip.</summary>
+        public Transform StashFor(ToolKind kind, out Vector3 grab)
+        {
+            grab = kind == ToolKind.Seeds ? PouchGrab : Grab(kind);
+            return kind == ToolKind.Seeds ? (seedHolster ? seedHolster.transform : null) : Stash(kind);
         }
         /// <summary>Drops what is in hand in front of the wanderer (the key set for Drop, G at first).</summary>
         public bool DropSelected()
@@ -174,7 +184,7 @@ namespace CozyQuest
                 Stow(true);
                 return;
             }
-            if (player) player.FinishSwitch();
+            if (player) { player.FinishSwitch(); player.FinishPickup(); }
             ToolKind? from = player ? player.InHand : null;
             if (!SelectSlot(slot)) return;
             Animate(from, Held);
@@ -339,7 +349,8 @@ namespace CozyQuest
         {
             ToolStack selected = StackAt(SelectedSlot);
             if (selected == null || Time.time < nextUse || !field || GetComponent<InventoryWindow>()?.IsOpen == true) return false;
-            // Using a tool mid-change finishes the change first.
+            // Using a tool mid-change finishes the change first; bent down picking something up, the tool waits.
+            if (player.PickingUp) return false;
             if (player.Switching) { player.FinishSwitch(); SyncHand(); }
             nextUse = Time.time + VillageWalkAnimation.ToolTime; TargetPoint = Aim();
             bool success = false;
@@ -404,8 +415,10 @@ namespace CozyQuest
             if (holding) player.CarriedTool = hand.Value;
             if (tool) tool.gameObject.SetActive(holding);
             // Tools in the quick bar but not in hand ride on the body: long ones across the back, short ones at the belt.
-            if (hoeHolster) hoeHolster.SetActive(InQuickSlots(ToolKind.Hoe) && hand != ToolKind.Hoe);
-            if (axeHolster) axeHolster.SetActive(InQuickSlots(ToolKind.Axe) && hand != ToolKind.Axe);
+            // A tool being carried up from the ground appears where it rides only once the hand has put it there.
+            ToolKind? arriving = player.PickupKind;
+            if (hoeHolster) hoeHolster.SetActive(InQuickSlots(ToolKind.Hoe) && hand != ToolKind.Hoe && arriving != ToolKind.Hoe);
+            if (axeHolster) axeHolster.SetActive(InQuickSlots(ToolKind.Axe) && hand != ToolKind.Axe && arriving != ToolKind.Axe);
             if (seedHolster) seedHolster.SetActive(InQuickSlots(ToolKind.Seeds));
             PoseTool();
             if (selected == null)

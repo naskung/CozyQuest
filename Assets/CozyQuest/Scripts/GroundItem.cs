@@ -3,7 +3,8 @@ using UnityEngine;
 namespace CozyQuest
 {
     /// <summary>Something lying on the ground that can be picked up again: a tool, the seed pouch, or a stack from the
-    /// bag. It is tossed from the wanderer's hands, lands, and then rocks gently so it catches the eye.</summary>
+    /// bag. It is tossed from the wanderer's hands and lands, then lies still where it fell. Picked up, the
+    /// wanderer bends down for it and the hand carries it into the bag, or a tool to where it rides on the body.</summary>
     public sealed class GroundItem : MonoBehaviour, IInteractable
     {
         [Tooltip("A bag item's name. Empty for a tool.")] public string item;
@@ -12,28 +13,46 @@ namespace CozyQuest
         public int amount = 1;
         public Transform model;
         Vector3 from, to;
-        float toss = 1f, phase;
+        float toss = 1f;
         const float TossTime = .38f;
+        // Being picked up: whose hand, which pick-up, and where it is going.
+        VillagePlayer collector;
+        int ticket;
+        Transform stash, shape;
+        Vector3 groundAt, heldOffset;
+        Quaternion heldTurn;
+        bool collecting, fitsStash, grabbed, arrived;
 
         public string Name => isTool ? (tool == ToolKind.Seeds ? "turnip seeds" : tool.ToString().ToLowerInvariant()) : item.ToLowerInvariant();
         public string Prompt => "Press {Use} to pick up the " + Name + (amount > 1 ? "  ×" + amount : "");
-        public bool CanInteract(VillagePlayer player) => player && toss >= 1f;
+        public bool CanInteract(VillagePlayer player) => player && toss >= 1f && !collecting;
         public void Interact(VillagePlayer player)
         {
-            if (!player) return;
+            if (!player || collecting) return;
+            // What is picked up is counted at once; the bending down and putting away that follows is what it looks like.
             if (isTool)
             {
                 var belt = player.GetComponent<PlayerToolbelt>();
-                if (!belt || !belt.Receive(new ToolStack { kind = tool, amount = amount })) { belt?.Say("No room for the " + Name + ". Empty a slot first."); return; }
-                VillageSounds.Play(tool == ToolKind.Seeds ? Sfx.BagRustle : Sfx.Equip, .8f);
-                Destroy(gameObject);
+                if (!belt || !belt.Receive(new ToolStack { kind = tool, amount = amount }, out bool onBody)) { belt?.Say("No room for the " + Name + ". Empty a slot first."); return; }
+                Vector3 grab = Vector3.zero;
+                Transform rides = onBody ? belt.StashFor(tool, out grab) : null;
+                Collect(player, rides, grab, onBody && tool != ToolKind.Seeds);
                 return;
             }
             int taken = player.Bag ? player.Bag.Add(item, amount) : 0;
             if (taken == 0) { player.GetComponent<PlayerToolbelt>()?.Say("Your bag is full."); return; }
-            VillageSounds.Play(Sfx.BagRustle, .7f);
             amount -= taken;
-            if (amount <= 0) Destroy(gameObject);
+            // Only part of a stack fitted: the wanderer still reaches for it, and the rest stays where it lies.
+            if (amount > 0) { player.PickUp(transform.position, null, Vector3.zero, null); return; }
+            Collect(player, null, Vector3.zero, false);
+        }
+        void Collect(VillagePlayer player, Transform rides, Vector3 grab, bool fits)
+        {
+            collector = player; stash = rides; fitsStash = fits && rides;
+            ticket = player.PickUp(transform.position + Vector3.up * .06f, rides, grab, fitsStash ? tool : (ToolKind?)null);
+            collecting = true; grabbed = arrived = false;
+            groundAt = model ? model.position : transform.position;
+            shape = model && model.childCount > 0 ? model.GetChild(0) : model;
         }
 
         /// <summary>Throws the item from the hands to where it lands.</summary>
@@ -41,22 +60,49 @@ namespace CozyQuest
         {
             from = start; to = end; toss = 0f;
             transform.position = start;
-            phase = Random.value * 6f;
         }
         void Update()
         {
-            if (toss < 1f)
+            if (collecting) return;
+            if (toss >= 1f) return;
+            toss = Mathf.Min(1f, toss + Time.deltaTime / TossTime);
+            transform.position = Vector3.Lerp(from, to, toss) + Vector3.up * (Mathf.Sin(toss * Mathf.PI) * .35f);
+            if (toss >= 1f) VillageSounds.Play(Sfx.Land, .25f, 1.3f);
+        }
+        // After the hand has been posed for the frame: the thing lifts into the palm as the hand gets there, rides in it,
+        // and either shrinks into the bag or settles exactly where the tool rides on the body.
+        void LateUpdate()
+        {
+            if (!collecting) return;
+            if (!collector || !collector.PickingUp || collector.PickupTicket != ticket || !model) { Destroy(gameObject); return; }
+            float t = collector.PickupClock;
+            Vector3 palm = collector.PickupPalm;
+            if (t < VillageWalkAnimation.ReachTime)
             {
-                toss = Mathf.Min(1f, toss + Time.deltaTime / TossTime);
-                transform.position = Vector3.Lerp(from, to, toss) + Vector3.up * (Mathf.Sin(toss * Mathf.PI) * .35f);
-                if (toss >= 1f) VillageSounds.Play(Sfx.Land, .25f, 1.3f);
+                model.position = Vector3.Lerp(groundAt, palm, Mathf.SmoothStep(.55f, 1f, t / VillageWalkAnimation.ReachTime));
+                return;
             }
-            if (!model) return;
-            // A slow rock and a small lift, so a dropped thing is easy to spot in the grass.
-            phase += Time.deltaTime;
-            float settle = toss >= 1f ? 1f : 0f;
-            model.localPosition = Vector3.up * ((.02f + Mathf.Sin(phase * 2.2f) * .015f) * settle);
-            model.localRotation = Quaternion.Euler(0f, phase * 25f, Mathf.Sin(phase * 1.6f) * 4f * settle);
+            if (!grabbed)
+            {
+                grabbed = true;
+                heldOffset = shape.position - model.position; heldTurn = shape.rotation;
+                VillageSounds.Play(isTool ? Sfx.Leaves : Sfx.Harvest, .35f, 1.2f);
+            }
+            model.position = palm;
+            float u = Mathf.Clamp01((t - VillageWalkAnimation.ReachTime) / (VillageWalkAnimation.HoldTime + VillageWalkAnimation.StowAwayTime));
+            if (fitsStash)
+            {
+                float w = Mathf.SmoothStep(.3f, 1f, u);
+                shape.SetPositionAndRotation(Vector3.Lerp(palm + heldOffset * (1f - u), stash.position, w), Quaternion.Slerp(heldTurn, stash.rotation, w));
+                shape.localScale = Vector3.one * Mathf.Lerp(1f, stash.localScale.y, w);
+            }
+            else model.localScale = Vector3.one * (1f - Mathf.SmoothStep(.65f, 1f, u));
+            if (!arrived && u >= .95f)
+            {
+                arrived = true;
+                if (isTool && tool != ToolKind.Seeds) VillageSounds.Play(Sfx.Equip, .7f);
+                else VillageSounds.Play(Sfx.BagRustle, .7f);
+            }
         }
     }
 }

@@ -42,6 +42,12 @@ namespace CozyQuest
         public bool Switching => walkAnimation != null && walkAnimation.Switching;
         public Vector3 GripOnTool => walkAnimation != null ? walkAnimation.GripOnTool : VillageWalkAnimation.ToolGripPoint;
         public float ToolScale => walkAnimation != null ? walkAnimation.ToolScale : 1f;
+        public bool PickingUp => walkAnimation != null && walkAnimation.PickingUp;
+        public float PickupClock => walkAnimation != null ? walkAnimation.PickupClock : 0f;
+        public int PickupTicket => walkAnimation != null ? walkAnimation.PickupTicket : 0;
+        public Vector3 PickupPalm => walkAnimation != null ? walkAnimation.PickupPalm : transform.position;
+        public ToolKind? PickupKind => walkAnimation?.PickupKind;
+        Quaternion? turnTo;
         public bool InputLocked { get; private set; }
         public bool Grounded { get; private set; } = true;
         public float VerticalSpeed => fallSpeed;
@@ -88,8 +94,10 @@ namespace CozyQuest
         void Update()
         {
             if ((!InputLocked && reset.WasPressedThisFrame()) || transform.position.y < -5f) ReturnHome();
-            if (!InputLocked && jump.WasPressedThisFrame()) Jump();
-            Move(InputLocked ? Vector2.zero : move.ReadValue<Vector2>(), Time.deltaTime, !InputLocked && run.IsPressed());
+            // Bent down picking something up, the wanderer stays put.
+            bool still = InputLocked || PickingUp;
+            if (!still && jump.WasPressedThisFrame()) Jump();
+            Move(still ? Vector2.zero : move.ReadValue<Vector2>(), Time.deltaTime, !still && run.IsPressed());
         }
         // A second player's input source can drive its own instance of this motor later.
         public void Move(Vector2 input, float deltaTime, bool running = false)
@@ -124,8 +132,11 @@ namespace CozyQuest
             // Match internal momentum to the resolved motion, preventing a surge off obstacles.
             if (blocked) velocity = PlanarVelocity;
             Vector3 facing = direction.sqrMagnitude > .01f ? direction : velocity;
+            if (direction.sqrMagnitude > .01f) turnTo = null;
             if (model && facing.sqrMagnitude > .01f)
                 model.rotation = Quaternion.Slerp(model.rotation, Quaternion.LookRotation(facing), 1f - Mathf.Exp(-14f * deltaTime));
+            else if (model && turnTo.HasValue)
+                model.rotation = Quaternion.Slerp(model.rotation, turnTo.Value, 1f - Mathf.Exp(-14f * deltaTime));
             Vector3 localAcceleration = model ? model.InverseTransformDirection((velocity - previousVelocity) / deltaTime) : Vector3.zero;
             walkAnimation?.Tick(grounded ? PlanarVelocity.magnitude : 0f, speed, runSpeed, localAcceleration, grounded, blocked, deltaTime);
         }
@@ -156,6 +167,15 @@ namespace CozyQuest
             walkAnimation?.UseTool(kind);
         }
         public void SetInHand(ToolKind? kind) => walkAnimation?.SetInHand(kind);
+        /// <summary>Turns to face a thing on the ground and bends down for it; see VillageWalkAnimation.PickUp.
+        /// The wanderer stands still until it is done.</summary>
+        public int PickUp(Vector3 item, Transform stashAt, Vector3 grab, ToolKind? toolToStash)
+        {
+            Vector3 toward = Vector3.ProjectOnPlane(item - transform.position, Vector3.up);
+            if (toward.sqrMagnitude > .01f) turnTo = Quaternion.LookRotation(toward);
+            return walkAnimation != null ? walkAnimation.PickUp(item, stashAt, grab, toolToStash) : 0;
+        }
+        public void FinishPickup() => walkAnimation?.FinishPickup();
         public void FinishSwitch() => walkAnimation?.FinishSwitch();
         /// <summary>Puts one tool back where it rides on the body and fetches another; see VillageWalkAnimation.SwitchTool.</summary>
         public void SwitchTool(ToolKind? from, Transform fromAt, Vector3 fromGrab, ToolKind? to, Transform toAt, Vector3 toGrab)

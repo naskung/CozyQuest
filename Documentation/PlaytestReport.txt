@@ -241,3 +241,13 @@ Dropping, Settings and How to play (2026-09-24, Claude Code): RESULT: PASS, 204 
         session while Unity kept losing focus; the same build then passed twice with no change to the code.
   NOTE: The interaction prompt clipped its text after the parchment restyle (a line of Nunito is taller than its
         size); it now overflows instead, so "Press E to pick up the axe" reads in full.
+
+==============================================================================
+Picking things up by hand (2026-09-24, Claude Code): RESULT: PASS, 205 checks.
+
+  PASS: E picks the axe up: it is counted at once and the wanderer bends down for it.
+  PASS: The wanderer bends down (head 0.69 m lower, hand 0.11 m off the ground), takes the axe and tucks it in the
+        belt; the axe appears in the belt only when the hand gets there.
+  PASS: Picking up the seed pouch and a stack of cabbages puts every seed and cabbage back (each after its own
+        bend-and-stow).
+  NOTE: Pose review Pickup-* frames show the bow, the grab and the axe settling into the belt.

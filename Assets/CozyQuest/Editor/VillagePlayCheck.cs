@@ -184,8 +184,20 @@ namespace CozyQuest.Editor
             yield return new WaitForSeconds(.6f);
             Check(axe && Vector3.Distance(axe.transform.position, player.transform.position) < 1.4f && hud.interaction.gameObject.activeSelf && hud.interaction.text.Contains("pick up"),
                 "The axe lands a step ahead and offers to be picked up (\"" + hud.interaction.text + "\")");
-            yield return Tap(Key.E); yield return null;
-            Check(!axe && belt.Count(ToolKind.Axe) == 1, "E picks the axe up again, into a free quick slot");
+            Transform head = null;
+            foreach (Transform part in player.model.GetComponentsInChildren<Transform>()) if (part.name == "Head") head = part;
+            float standing = head.position.y, feet = player.transform.position.y;
+            yield return Tap(Key.E);
+            Check(belt.Count(ToolKind.Axe) == 1 && player.PickingUp && !belt.axeHolster.activeSelf, "E picks the axe up: it is counted at once and the wanderer bends down for it");
+            float lowestHead = standing, lowestPalm = 9f, waitedForPickup = 0f;
+            while (player.PickingUp && waitedForPickup < 2f)
+            {
+                lowestHead = Mathf.Min(lowestHead, head.position.y); lowestPalm = Mathf.Min(lowestPalm, player.PickupPalm.y - feet);
+                waitedForPickup += Time.deltaTime; yield return null;
+            }
+            yield return null;
+            Check(!axe && standing - lowestHead > .3f && lowestPalm < .45f && belt.axeHolster.activeSelf && player.InHand == null,
+                "The wanderer bends down (head " + (standing - lowestHead).ToString("F2") + " m lower, hand " + lowestPalm.ToString("F2") + " m off the ground), takes the axe and tucks it in the belt");
 
             int seedSlot = -1;
             for (int i = 0; i < PlayerToolbelt.QuickSlotCount; i++) if (belt.StackAt(i) != null && belt.StackAt(i).kind == ToolKind.Seeds) seedSlot = i;
@@ -201,8 +213,16 @@ namespace CozyQuest.Editor
             Check(dragged && pile && pile.amount == cropCount && player.Bag.Count(crop) == 0, "Dragging a stack out of the bag drops all of it (" + crop + " ×" + cropCount + ")");
             inventory.SetOpen(false);
             yield return new WaitForSeconds(.6f);
-            pouch.Interact(player); pile.Interact(player); yield return null;
-            Check(!pouch && !pile && belt.Count(ToolKind.Seeds) == seeds && player.Bag.Count(crop) == cropCount, "Picking them up puts every seed and every " + crop + " back");
+            IEnumerator Gather(GroundItem thing)
+            {
+                thing.Interact(player);
+                float waited = 0f;
+                while (player.PickingUp && waited < 2f) { waited += Time.deltaTime; yield return null; }
+                yield return null;
+            }
+            yield return Gather(pouch);
+            yield return Gather(pile);
+            Check(!pouch && !pile && belt.Count(ToolKind.Seeds) == seeds && player.Bag.Count(crop) == cropCount, "Picking them up puts every seed and every " + crop + " back"); 
             belt.Select(ToolKind.Hoe); yield return null;
         }
         // Settings behind the gear and How to play behind the (i): keys can be set, a taken key is swapped rather than

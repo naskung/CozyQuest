@@ -105,6 +105,22 @@ namespace CozyQuest.Editor
                 if (moment < moments.Length && clock >= moments[moment]) Render(player, "Switch-" + moment + "-at-" + moments[moment++].ToString("0.00"));
                 yield return null;
             }
+            // Picking the axe back up: bend down, take it, tuck it in the belt.
+            belt.DropSelected();
+            for (int n = 0; n < 40; n++) { player.Move(Vector2.zero, dt); belt.PoseTool(); yield return null; }
+            GroundItem dropped = FindAnyObjectByType<GroundItem>();
+            if (dropped)
+            {
+                dropped.Interact(player);
+                float bent = 0f; int shot = 0;
+                var times = new[]{ .2f, .36f, .5f, .66f, .8f, 1.0f };
+                while (player.PickingUp && bent < 2f)
+                {
+                    player.Move(Vector2.zero, dt); belt.PoseTool(); bent += dt;
+                    yield return null;
+                    if (shot < times.Length && bent >= times[shot]) Render(player, "Pickup-" + shot + "-at-" + times[shot++].ToString("0.00"));
+                }
+            }
             report.AppendLine("done");
             File.WriteAllText(Folder + "/pose-report.txt", report.ToString());
             EditorApplication.isPlaying = false;

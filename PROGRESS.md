@@ -10,7 +10,7 @@
 - Status: Cottage, garden, meadow tools, tool action animation, interactive inventory, the
   **golden hour art pass**, recorded sound, and the **new wanderer, wardrobe and HUD** (2026-09-24) are baked
   into `SampleScene`, plus knees, a looser walk and shown tool changes, dropping things, Settings and How to play. Latest full Unity
-  play-mode run: **204 checks, RESULT: PASS** (2026-09-24). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
+  play-mode run: **205 checks, RESULT: PASS** (2026-09-24). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
 ## Shared documentation
@@ -20,6 +20,24 @@
 - `Documentation/ART_DIRECTION.md` — approved visual target, implementation rules, and next art-pass priorities.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
 
+## Picking things up by hand — 2026-09-24
+
+Manas: bend down to pick things up; what goes in the bag is put in the bag by hand, and a tool is picked up and
+put on where it rides.
+
+- [x] **Pick-up gesture** (`VillageWalkAnimation.PickUp`, about 1 s): the wanderer turns to the thing, sits into
+      the knees and bows over it while a hand goes down to it (the right hand, or the left when the right holds a
+      tool), takes it, and straightens up carrying it — into the bag (the hand goes to the top of whichever bag is
+      worn and the thing shrinks into it) or, for a tool going to a quick slot, to where it rides: the hoe settles
+      across the back and the axe into the belt in exactly the pose they ride in, then the arm comes back. Seeds go
+      into the pouch at the hip. The wanderer stands still meanwhile; a number key or X cuts it short.
+- [x] What is picked up is counted the moment E is pressed; the gesture is what it looks like
+      (`GroundItem.LateUpdate` carries the thing in the palm; the toolbelt keeps the tool's place on the body empty
+      until it arrives).
+- [x] Full play run: **205 checks, RESULT: PASS**, including: E counts the axe at once and the wanderer bends down
+      (head 0.69 m lower, hand 0.11 m off the ground), takes it and tucks it in the belt. Pose review has
+      `Pickup-*` frames.
+
 ## Dropping things, Settings and How to play — 2026-09-24
 
 Manas: let things be dropped on the ground with G or by dragging them out; add a gear at the top right that opens
@@ -27,7 +45,7 @@ settings where the keys can be changed; and move the list of which key does what
 
 - [x] **Dropping** (`GroundItem`, `GroundItems`): **G** drops what is in hand, a step ahead; dragging any slot out
       of the bag window drops it (a tool, the whole seed pouch, or a whole stack of a crop or of wood). It is
-      tossed, lands, and rocks gently in the grass. Walking up to it shows "Press E to pick up the axe"; E takes
+      tossed, lands, and lies still where it fell. Walking up to it shows "Press E to pick up the axe"; E takes
       it back (tools into the first free quick slot, then the backpack; seeds join the seeds carried; produce into
       the bag as far as it has room). Each kind has a hidden model under `Ground items`, built from the icon models.
 - [x] **Settings** (`SettingsWindow`, the gear): a key for each of 13 controls — click it, press the new key; a key
@@ -606,6 +624,8 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-24 | Claude Code | Dropped things lie still once they land (no more spinning or bobbing); 205 Unity checks passed |
+| 2026-09-24 | Claude Code | Picking up is shown: bend down, take it in hand, put it in the bag or carry a tool to where it rides; 205 Unity checks passed |
 | 2026-09-24 | Claude Code | Drop with G or by dragging out of the bag, pick up with E; Settings behind a gear (key rebinding with swap, volumes); How to play behind an (i) replaces the on-screen key list; keys in every prompt follow Settings; 204 Unity checks passed |
 | 2026-09-24 | Claude Code | Knees and a looser walk and idle; arms joined at the shoulder; axe carried hatchet-sized in the back of the belt; tool changes put the old tool back and fetch the new one from where it rides; same key or X for empty hands; 188 Unity checks passed |
 | 2026-09-24 | Claude Code | Hand-modelled wanderer; tools ride on the body (hoe slung, axe in the belt, seed pouch on a strap); wardrobe of 26 items with bag-sized backpacks and face-item rules; C character window with a turning portrait; parchment, leather and brass HUD in Nunito; 182 Unity checks passed |
