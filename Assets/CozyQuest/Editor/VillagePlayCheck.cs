@@ -309,6 +309,59 @@ namespace CozyQuest.Editor
             belt.SetSnapRows(false, false);
             PlayerPrefs.SetInt("CozyQuest.SnapRows", savedRows); PlayerPrefs.Save();
         }
+        // Farming patterns: a 2 × 2 is tilled with one stroke and sown with one more, Q moves to the next pattern and the
+        // picker chooses one. What Manas had saved is put back at the end.
+        IEnumerator PatternChecks(VillagePlayer player, PlayerToolbelt belt)
+        {
+            MeadowFarming field = belt.field;
+            var hud = Object.FindAnyObjectByType<VillageHud>();
+            int savedPattern = PlayerPrefs.GetInt("CozyQuest.Pattern", 0), savedRows = PlayerPrefs.GetInt("CozyQuest.SnapRows", 1);
+            int square = System.Array.IndexOf(PlayerToolbelt.Patterns, new Vector2Int(2, 2));
+            belt.Select(ToolKind.Hoe); belt.SetSnapRows(true, false); belt.SetPattern(square, false); yield return null;
+            Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
+            float t = MeadowFarming.TileSize;
+            bool Clear(Vector3 at)
+            {
+                foreach (FarmPlot plot in field.plots) if (plot && plot.gameObject.activeSelf && Vector3.Distance(Flat(plot.transform.position), at) < 4.5f) return false;
+                Teleport(at - Vector3.forward * 1.35f + Vector3.up * .06f);
+                return field.CanTill(player, at, out _, MeadowFarming.BlockReach);
+            }
+            Vector3 first = Vector3.zero; bool found = false;
+            for (int i = 2; i < 14 && !found; i++) for (int j = -12; j < 8 && !found; j++)
+            {
+                var at = new Vector3(i * t, 0f, j * t);
+                if (Clear(at) && Clear(at + Vector3.right * t) && Clear(at + Vector3.forward * t) && Clear(at + new Vector3(t, 0f, t))) { first = at; found = true; }
+            }
+            Check(found, "Open meadow has room for a 2 × 2 block");
+            Teleport(first + new Vector3(.2f, 0f, -.15f) - Vector3.forward * 1.35f + Vector3.up * .06f); player.model.rotation = Quaternion.identity;
+            yield return null; yield return null;
+            Check(belt.Block.Count == 4 && Vector3.Distance(Flat(belt.Block[0]), first) < .01f && hud.patternButton && hud.patternButton.gameObject.activeSelf && hud.patternCount.text == "4",
+                "A 2 × 2 pattern lays out four squares from the one in front, and the pattern button says 4");
+            int before = field.Used;
+            yield return new WaitForSeconds(.7f);
+            belt.UseSelected(); yield return null;
+            var squares = new[]{ first, first + Vector3.right * t, first + Vector3.forward * t, first + new Vector3(t, 0f, t) };
+            bool all = field.Used == before + 4;
+            foreach (Vector3 at in squares) all &= field.PlotAt(at);
+            Check(all && field.Neighbours(field.PlotAt(first)) == 3, "One stroke of the hoe tills all four, joined into one bed");
+            belt.Select(ToolKind.Seeds); yield return null; yield return null;
+            int seeds = belt.Count(ToolKind.Seeds);
+            yield return new WaitForSeconds(.7f);
+            belt.UseSelected(); yield return null;
+            bool sown = true;
+            foreach (Vector3 at in squares) sown &= field.PlotAt(at).Sown;
+            Check(sown && belt.Count(ToolKind.Seeds) == seeds - 4, "One press with the seeds sows all four, a seed each");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Q)); yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
+            Check(belt.PatternIndex == square + 1, "Q moves on to the next pattern (" + PlayerToolbelt.PatternName(belt.Pattern) + ")");
+            int wide = System.Array.IndexOf(PlayerToolbelt.Patterns, new Vector2Int(4, 2));
+            hud.SetPickerOpen(true); yield return null;
+            bool shown = hud.patternPicker.gameObject.activeSelf && hud.patternCards.Length == PlayerToolbelt.Patterns.Length;
+            hud.ChoosePattern(wide); yield return null;
+            Check(shown && belt.PatternIndex == wide && !hud.patternPicker.gameObject.activeSelf, "The picker shows all " + PlayerToolbelt.Patterns.Length + " patterns and choosing 4 × 2 sets it");
+            belt.SetPattern(0, false); belt.SetSnapRows(false, false); belt.Select(ToolKind.Hoe);
+            PlayerPrefs.SetInt("CozyQuest.Pattern", savedPattern); PlayerPrefs.SetInt("CozyQuest.SnapRows", savedRows); PlayerPrefs.Save();
+        }
         // Changing tools puts the old one back where it rides before the new one comes out; the same key again, or X,
         // empties the hands.
         IEnumerator SwitchChecks(VillagePlayer player, PlayerToolbelt belt)
@@ -442,6 +495,7 @@ namespace CozyQuest.Editor
             player=Object.FindAnyObjectByType<VillagePlayer>();
             // The tilling checks aim at exact spots; tidy rows is switched on for its own checks further down.
             player?.GetComponent<PlayerToolbelt>()?.SetSnapRows(false,false);
+            player?.GetComponent<PlayerToolbelt>()?.SetPattern(0,false);
             Check(player && player.model && player.view,"Player, model and view references exist");
             Check(Object.FindObjectsByType<VillagePlayer>().Length==1,"Exactly one playable character");
             Check(Object.FindObjectsByType<AudioListener>().Length==1,"Exactly one audio listener");
@@ -936,6 +990,8 @@ namespace CozyQuest.Editor
             Check(!belt.UseSelected() && player.Bag.Count("Wood log")==logCount+2,"A stump cannot award duplicate logs");
             IEnumerator rowSteps = RowChecks(player, belt);
             while (rowSteps.MoveNext()) yield return rowSteps.Current;
+            IEnumerator patternSteps = PatternChecks(player, belt);
+            while (patternSteps.MoveNext()) yield return patternSteps.Current;
             // Fill every slot with ripe crops: test the actual worst-case runtime renderer budget.
             for(float x=3f;x<16f && belt.field.Used<belt.field.plots.Length;x+=1.6f)
                 for(float z=-16f;z<12f && belt.field.Used<belt.field.plots.Length;z+=1.6f)
@@ -948,7 +1004,7 @@ namespace CozyQuest.Editor
             var fullRenderers=Object.FindObjectsByType<MeshRenderer>(); int fullCasters=0;
             foreach(var renderer in fullRenderers) if(renderer.shadowCastingMode!=ShadowCastingMode.Off) fullCasters++;
             Check(fullRenderers.Length<900 && fullCasters<550,"All meadow crops ripe remain within budget ("+fullRenderers.Length+" renderers, "+fullCasters+" casters)");
-            Check(belt.field.Used==12,"Meadow plots persist while walking away and using other tools");
+            Check(belt.field.Used==belt.field.plots.Length,"Meadow plots persist while walking away and using other tools ("+belt.field.plots.Length+" plots)");
             loudestYet=Mathf.Max(loudestYet,audioPeak);
             Check(loudestYet<.98f,"No sound in the whole run clips the output: door, harvest, chops, a falling tree (peak "+loudestYet.ToString("F2")+")");
             player.ReturnHome(); belt.Select(ToolKind.Hoe);

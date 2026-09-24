@@ -263,7 +263,7 @@ namespace CozyQuest.Editor
                 reach.isTrigger = true; reach.center = new Vector3(0,.6f,0); reach.size = new Vector3(1.2f,1.2f,1.2f);
                 var plot = prototype.gameObject.AddComponent<FarmPlot>();
                 plot.needsSeeds = true; plot.harvest = 4; plot.plants = new[]{plant}; plot.vegetables = new[]{rootRenderer}; plot.Prime(false);
-                field.plots = new FarmPlot[12]; field.plots[0] = plot;
+                field.plots = new FarmPlot[24]; field.plots[0] = plot;
                 for(int i=1;i<field.plots.Length;i++)
                 {
                     field.plots[i] = Object.Instantiate(plot,field.transform);
@@ -272,6 +272,21 @@ namespace CozyQuest.Editor
                 foreach(var tile in field.plots) tile.gameObject.SetActive(false);
             }
             belt.field = field;
+            // Room for 24 meadow plots, so a twelve-plot pattern leaves as many again. An older scene with 12 gets
+            // copies of its first (hidden) plot; plots already tilled in it are kept as they are.
+            const int meadowPlots = 24;
+            if (field.plots.Length < meadowPlots && field.plots.Length > 0 && field.plots[0])
+            {
+                var grown = new FarmPlot[meadowPlots];
+                System.Array.Copy(field.plots, grown, field.plots.Length);
+                for (int i = field.plots.Length; i < meadowPlots; i++)
+                {
+                    grown[i] = Object.Instantiate(field.plots[0], field.transform);
+                    grown[i].name = "Meadow plot " + (i + 1);
+                    grown[i].gameObject.SetActive(false);
+                }
+                field.plots = grown;
+            }
             RefreshMeadowCrops(field);
             var excluded = new List<Bounds>();
             foreach(string name in new[]{"Stone lanes","Timber cottage","Old forest mine"})
@@ -715,6 +730,7 @@ namespace CozyQuest.Editor
             hud.rowsButton = rows; hud.rowsOn = Ui("Round button on"); hud.rowsOff = Ui("Round button");
             hud.rowsKey = rows.Find("Key/Digit")?.GetComponent<Text>();
             rows.gameObject.SetActive(false);
+            BuildPatternControls(hud, new Vector2(-width * .5f - 96f, 8 + slot * .5f + pad), 8 + slot + pad * 2f + 34f);
             hud.tools = Label("Tools", hud.transform, "", Vector2.zero, new Vector2(width, 18), 13, FontStyle.Normal);
             Anchor(hud.tools.rectTransform, new Vector2(.5f, 0), new Vector2(0, 8 + slot + pad * 2f + 8f));
             hud.tools.alignment = TextAnchor.MiddleCenter; Soften(hud.tools);

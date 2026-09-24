@@ -15,6 +15,8 @@ namespace CozyQuest
         public const float TileSize = 1.2f;
         /// <summary>How far from the wanderer a plot can be tilled.</summary>
         public const float Reach = 2.3f;
+        /// <summary>How far a pattern of plots may stretch ahead, from the square in front.</summary>
+        public const float BlockReach = 9f;
         public int Used { get; private set; }
         readonly List<Mesh> copies = new List<Mesh>();
         public FarmPlot PlotAt(Vector3 at)
@@ -23,10 +25,11 @@ namespace CozyQuest
                 if (plot.gameObject.activeSelf && Contains(plot.transform.position, at, TileSize * .6f)) return plot;
             return null;
         }
-        public bool CanTill(VillagePlayer player, Vector3 at, out string reason)
+        public bool CanTill(VillagePlayer player, Vector3 at, out string reason) => CanTill(player, at, out reason, Reach);
+        public bool CanTill(VillagePlayer player, Vector3 at, out string reason, float reach)
         {
             reason = "Find clear meadow ground.";
-            if (!meadow || Vector3.ProjectOnPlane(at - player.transform.position, Vector3.up).magnitude > Reach) return false;
+            if (!meadow || Vector3.ProjectOnPlane(at - player.transform.position, Vector3.up).magnitude > reach) return false;
             if (Mathf.Abs(at.y - meadow.bounds.max.y) > .12f) return false;
             // Check the whole footprint, including support at every corner, not just its centre.
             float half = TileSize * .5f + .08f;
@@ -48,6 +51,27 @@ namespace CozyQuest
             if (!ClearReach(player, at, null)) { reason = "Something is between you and that soil."; return false; }
             if (Used >= plots.Length) { reason = "All meadow plots are in use. Replant existing soil."; return false; }
             reason = "{Tool} · Till meadow"; return true;
+        }
+        /// <summary>Tills every square of a pattern that can be: the first (the one in front) must be within reach, the
+        /// rest may stretch further ahead. Returns how many were tilled.</summary>
+        public int TillBlock(VillagePlayer player, IReadOnlyList<Vector3> squares, out string message)
+        {
+            int made = 0; string refused = null;
+            for (int i = 0; i < squares.Count; i++)
+            {
+                if (!CanTill(player, squares[i], out string reason, i == 0 ? Reach : BlockReach)) { refused ??= reason; continue; }
+                var plot = plots[Used++];
+                plot.transform.position = squares[i];
+                plot.gameObject.SetActive(true);
+                ClearGrass(squares[i]);
+                made++;
+            }
+            if (made > 0) JoinSoil();
+            string next = "Take out the seeds, then {Tool} to plant.";
+            message = made == 0 ? refused
+                : made == squares.Count ? (made == 1 ? "Soil tilled. " + next : made + " plots tilled. " + next)
+                : made + " of " + squares.Count + " plots tilled; " + refused;
+            return made;
         }
         public FarmPlot Till(VillagePlayer player, Vector3 at, out string message)
         {

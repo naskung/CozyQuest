@@ -10,7 +10,7 @@
 - Status: Cottage, garden, meadow tools, tool action animation, interactive inventory, the
   **golden hour art pass**, recorded sound, and the **new wanderer, wardrobe and HUD** (2026-09-24) are baked
   into `SampleScene`, plus knees, a looser walk and shown tool changes, dropping things, Settings and How to play. Latest full Unity
-  play-mode run: **210 checks, RESULT: PASS** (2026-09-24). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
+  play-mode run: **216 checks, RESULT: PASS** (2026-09-24). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
 ## Shared documentation
@@ -19,6 +19,26 @@
 - `Documentation/PlaytestReport.txt` — latest automated and live validation evidence.
 - `Documentation/ART_DIRECTION.md` — approved visual target, implementation rules, and next art-pass priorities.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## Farming patterns — 2026-09-24
+
+Manas: let the number of plots made at once be chosen — 2, 4, 8, 12 — and whether they run across or ahead, in
+how many rows.
+
+- [x] **Patterns** (`PlayerToolbelt.Patterns`, kept in PlayerPrefs): 1, 2 × 1, 1 × 2, 2 × 2, 4 × 1, 1 × 4, 4 × 2,
+      2 × 4, 6 × 2, 2 × 6, 4 × 3, 3 × 4 (across × ahead). A pattern starts at the square in front and runs the grid
+      direction the wanderer faces most, centred across. The hoe tills every square that can be tilled with one
+      stroke (only the first must be within reach); the seeds sow every bare plot in it, a seed each. Each square
+      has its own cream or terracotta outline, and the tool line says "Till 6 of 8 plots · 4×2 (Q) · rows on (T)".
+- [x] **Choosing**: **Q** steps to the next pattern (a key in Settings); a round pattern button beside the rows
+      switch (shown with the hoe or the seeds) shows the current one and its count, and a click opens a picker of
+      all twelve, each drawn as its block of plots with a green marker for the wanderer.
+- [x] **24 meadow plots** instead of 12, so a twelve-plot pattern leaves as many again; with all 24 ripe the village
+      is 816 renderers (budget 900). An older scene gets the extra plots added on rebuild.
+- [x] Settings and How to play are a little taller to fit the new keys.
+- [x] Full play run: **216 checks, RESULT: PASS**, including: a 2 × 2 lays out four squares from the one in front,
+      one hoe stroke tills all four joined into one bed, one press of the seeds sows all four, Q moves on, the
+      picker shows all twelve and choosing 4 × 2 sets it, all 24 plots can be placed and stay in budget.
 
 ## Tidy rows and joined soil — 2026-09-24
 
@@ -644,6 +664,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-24 | Claude Code | Farming patterns (1 to 12 plots, across or ahead) for the hoe and seeds, Q and a picker beside the hotbar; 24 meadow plots; 216 Unity checks passed |
 | 2026-09-24 | Claude Code | Tidy rows for the hoe (T, switch beside the hotbar); plots may touch; neighbouring soil joins into one bed (16 shapes); 210 Unity checks passed |
 | 2026-09-24 | Claude Code | Dropped things lie still once they land (no more spinning or bobbing); 205 Unity checks passed |
 | 2026-09-24 | Claude Code | Picking up is shown: bend down, take it in hand, put it in the bag or carry a tool to where it rides; 205 Unity checks passed |

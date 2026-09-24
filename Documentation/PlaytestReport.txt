@@ -263,3 +263,13 @@ Tidy rows and joined soil (2026-09-24, Claude Code): RESULT: PASS, 210 checks.
   PASS: T turns tidy rows off and on again.
   NOTE: The older tilling checks aim at exact spots, so the run turns tidy rows off for them, and restores the
         player's saved setting after its own rows checks.
+
+==============================================================================
+Farming patterns (2026-09-24, Claude Code): RESULT: PASS, 216 checks.
+
+  PASS: Settings opens with a key for each of the 15 controls (Next farming pattern added, Q).
+  PASS: A 2 x 2 pattern lays out four squares from the one in front, and the pattern button says 4.
+  PASS: One stroke of the hoe tills all four, joined into one bed; one press with the seeds sows all four.
+  PASS: Q moves on to the next pattern; the picker shows all 12 patterns and choosing 4 x 2 sets it.
+  PASS: Every one of the 24 meadow plots can be placed; with all ripe, 816 renderers and 372 casters.
+  NOTE: The run puts back whatever pattern and rows setting the player had saved.

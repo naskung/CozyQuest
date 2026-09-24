@@ -59,6 +59,11 @@ namespace CozyQuest.Editor
             }
             player.Bag.Add("Golden turnip", 6); player.Bag.Add("Wood", 12); player.Bag.Add("Purple beet", 3);
             yield return Capture("hud");
+            belt.Select(ToolKind.Hoe); belt.SetPattern(6, false); yield return new WaitForSeconds(.2f);
+            yield return Capture("hud-pattern");
+            hud.SetPickerOpen(true); yield return null;
+            yield return Capture("pattern-picker");
+            hud.SetPickerOpen(false); belt.SetPattern(0, false);
             belt.SelectSlot(1); yield return new WaitForSeconds(.4f);
             yield return Capture("hud-axe");
             inventory.SetOpen(true); yield return new WaitForSeconds(.2f);

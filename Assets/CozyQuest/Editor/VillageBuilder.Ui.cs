@@ -172,6 +172,23 @@ namespace CozyQuest.Editor
                 }
                 return Color.clear;
             });
+            // One picture per farming pattern: its plots as a little block, with a marker for the wanderer below it
+            // pointing the way the rows run.
+            foreach (Vector2Int size in PlayerToolbelt.Patterns)
+            {
+                float cell = Mathf.Min(40f / size.x, 40f / size.y, 13f), gap = cell * .18f;
+                float width = size.x * cell, depth = size.y * cell, left = 32f - width * .5f, bottom = 17f;
+                Draw("Pattern " + size.x + "x" + size.y, 64, 64, Vector4.zero, p =>
+                {
+                    Vector2 marker = p - new Vector2(32f, 7f);
+                    if (marker.y > -4f && marker.y < 5f && Mathf.Abs(marker.x) < (5f - marker.y) * .75f) return C("4E8A3E");
+                    float x = p.x - left, y = p.y - bottom;
+                    if (x < 0f || y < 0f || x > width || y > depth) return Color.clear;
+                    float u = Mathf.Repeat(x, cell), v = Mathf.Repeat(y, cell);
+                    if (u > cell - gap || v > cell - gap) return Color.clear;
+                    return Mathf.Repeat(u, cell * .34f) < cell * .15f ? C("84603F") : C("5E3D24");
+                });
+            }
             Draw("Gear", 64, 64, Vector4.zero, p =>
             {
                 Vector2 q = p - new Vector2(32, 32);

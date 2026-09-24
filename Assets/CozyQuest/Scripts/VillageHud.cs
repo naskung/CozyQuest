@@ -22,6 +22,15 @@ namespace CozyQuest
         [Tooltip("The round button beside the hotbar, shown while the hoe is in hand.")] public RectTransform rowsButton;
         public Sprite rowsOn, rowsOff;
         public Text rowsKey;
+        [Header("Farming pattern")]
+        [Tooltip("Beside the rows switch: shows the current pattern; a click opens the picker.")] public RectTransform patternButton;
+        public Image patternIcon;
+        public Text patternKey, patternCount;
+        [Tooltip("One per PlayerToolbelt.Patterns entry.")] public Sprite[] patternSprites = new Sprite[0];
+        public RectTransform patternPicker;
+        public RectTransform[] patternCards = new RectTransform[0];
+        public Sprite cardSprite, cardChosen;
+        public bool PickerOpen { get; private set; }
         readonly string[] names = { "Timber cottage", "Kitchen garden", "Old forest mine" };
         bool[] visited;
         PlayerToolbelt belt;
@@ -57,6 +66,7 @@ namespace CozyQuest
         {
             ShowHotbar();
             ShowRows();
+            ShowPattern();
             if (!player || !places || !location) return;
             string nearby = "Village green";
             int count = 0;
@@ -104,7 +114,7 @@ namespace CozyQuest
         {
             if (!rowsButton) return;
             if (!belt && player) belt = player.GetComponent<PlayerToolbelt>();
-            bool show = belt && belt.Held == ToolKind.Hoe;
+            bool show = belt && belt.Farming;
             if (rowsButton.gameObject.activeSelf != show) rowsButton.gameObject.SetActive(show);
             if (!show) return;
             var face = rowsButton.GetComponent<Image>();
@@ -116,6 +126,50 @@ namespace CozyQuest
             bool over = RectTransformUtility.RectangleContainsScreenPoint(rowsButton, position, null);
             rowsButton.localScale = Vector3.one * (over ? 1.08f : 1f);
             if (over && mouse.leftButton.wasReleasedThisFrame && !VillageWindows.AnyOpen) belt.ToggleRows();
+        }
+        // The pattern button shows how many plots the hoe or the seeds do at once; a click opens a picker of every
+        // pattern, drawn as a little block of plots in front of a marker for the wanderer.
+        void ShowPattern()
+        {
+            if (!patternButton) return;
+            bool show = belt && belt.Farming && !VillageWindows.AnyOpen;
+            if (patternButton.gameObject.activeSelf != show) patternButton.gameObject.SetActive(show);
+            if (!show) { SetPickerOpen(false); return; }
+            int index = belt.PatternIndex;
+            if (patternIcon && index < patternSprites.Length) patternIcon.sprite = patternSprites[index];
+            if (patternCount) patternCount.text = (belt.Pattern.x * belt.Pattern.y).ToString();
+            if (patternKey) patternKey.text = VillageKeys.Label(Control.Pattern);
+            for (int i = 0; i < patternCards.Length; i++)
+            {
+                var face = patternCards[i] ? patternCards[i].GetComponent<Image>() : null;
+                if (face) face.sprite = i == index ? cardChosen : cardSprite;
+            }
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (mouse == null) return;
+            Vector2 position = mouse.position.ReadValue();
+            bool over = RectTransformUtility.RectangleContainsScreenPoint(patternButton, position, null);
+            patternButton.localScale = Vector3.one * (over ? 1.08f : 1f);
+            if (!mouse.leftButton.wasReleasedThisFrame) return;
+            if (over) { SetPickerOpen(!PickerOpen); return; }
+            if (!PickerOpen) return;
+            for (int i = 0; i < patternCards.Length; i++)
+                if (patternCards[i] && RectTransformUtility.RectangleContainsScreenPoint(patternCards[i], position, null)) { ChoosePattern(i); return; }
+            // A click anywhere else puts the picker away.
+            SetPickerOpen(false);
+        }
+        public void SetPickerOpen(bool open)
+        {
+            PickerOpen = open;
+            if (patternPicker && patternPicker.gameObject.activeSelf != open) patternPicker.gameObject.SetActive(open);
+        }
+        public void ChoosePattern(int index)
+        {
+            if (!belt && player) belt = player.GetComponent<PlayerToolbelt>();
+            if (!belt) return;
+            belt.SetPattern(index);
+            belt.Say(PlayerToolbelt.PatternName(belt.Pattern) + ".");
+            VillageSounds.Play(Sfx.BagRustle, .35f, 1.3f);
+            SetPickerOpen(false);
         }
         public void SetInteraction(string prompt)
         {

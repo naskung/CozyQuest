@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -48,6 +49,9 @@ namespace CozyQuest
         InputAction empty;
         InputAction drop;
         InputAction rows;
+        InputAction pattern;
+        /// <summary>The hoe or the seeds are in hand: the tools the rows switch and the farming patterns apply to.</summary>
+        public bool Farming { get { ToolStack stack = StackAt(SelectedSlot); return stack != null && (stack.kind == ToolKind.Hoe || stack.kind == ToolKind.Seeds); } }
         InputAction[] select;
         float nextUse;
         float messageUntil;
@@ -77,6 +81,72 @@ namespace CozyQuest
             SnapRows = on;
             if (save) { PlayerPrefs.SetInt("CozyQuest.SnapRows", on ? 1 : 0); PlayerPrefs.Save(); }
             Changed?.Invoke();
+        }
+        /// <summary>Farming patterns: how many plots the hoe tills, or the seeds sow, at once — so many across and so
+        /// many ahead of the wanderer.</summary>
+        public static readonly Vector2Int[] Patterns =
+        {
+            new Vector2Int(1, 1), new Vector2Int(2, 1), new Vector2Int(1, 2), new Vector2Int(2, 2), new Vector2Int(4, 1), new Vector2Int(1, 4),
+            new Vector2Int(4, 2), new Vector2Int(2, 4), new Vector2Int(6, 2), new Vector2Int(2, 6), new Vector2Int(4, 3), new Vector2Int(3, 4),
+        };
+        public int PatternIndex { get; private set; }
+        public Vector2Int Pattern => Patterns[PatternIndex];
+        /// <summary>The squares the current pattern covers, the first being the one right in front.</summary>
+        public IReadOnlyList<Vector3> Block => block;
+        readonly List<Vector3> block = new List<Vector3>();
+        readonly List<Renderer> markers = new List<Renderer>();
+        public void SetPattern(int index, bool save = true)
+        {
+            PatternIndex = (index % Patterns.Length + Patterns.Length) % Patterns.Length;
+            if (save) { PlayerPrefs.SetInt("CozyQuest.Pattern", PatternIndex); PlayerPrefs.Save(); }
+            Changed?.Invoke();
+        }
+        public void NextPattern()
+        {
+            SetPattern(PatternIndex + 1);
+            Say(PatternName(Pattern) + ".");
+            VillageSounds.Play(Sfx.BagRustle, .35f, 1.3f);
+        }
+        public static string PatternName(Vector2Int pattern)
+        {
+            int count = pattern.x * pattern.y;
+            if (count == 1) return "One plot at a time";
+            if (pattern.y == 1) return count + " plots side by side";
+            if (pattern.x == 1) return count + " plots in a line ahead";
+            return count + " plots: " + pattern.x + " across, " + pattern.y + " ahead";
+        }
+        // The pattern laid out from the square in front: rows run along whichever grid direction the wanderer faces
+        // most, and a pattern wider than one is centred on that square (leaning right when it cannot be).
+        void Lay(Vector3 anchor, Vector3 facing)
+        {
+            block.Clear();
+            Vector3 ahead = Mathf.Abs(facing.x) > Mathf.Abs(facing.z) ? new Vector3(Mathf.Sign(facing.x), 0, 0) : new Vector3(0, 0, Mathf.Sign(facing.z));
+            Vector3 right = Vector3.Cross(Vector3.up, ahead);
+            Vector2Int size = Pattern;
+            int left = (size.x - 1) / 2;
+            for (int d = 0; d < size.y; d++)
+                for (int w = 0; w < size.x; w++)
+                    block.Add(anchor + (ahead * d + right * (w - left)) * MeadowFarming.TileSize);
+            // The square right in front first, so it is the one that has to be within reach.
+            int first = left;
+            if (first > 0) { Vector3 swap = block[0]; block[0] = block[first]; block[first] = swap; }
+        }
+        Renderer Marker(int index)
+        {
+            while (markers.Count <= index)
+            {
+                if (markers.Count == 0) { markers.Add(marker); continue; }
+                var copy = Instantiate(marker.gameObject, marker.transform.parent);
+                copy.name = marker.name + " " + (markers.Count + 1);
+                markers.Add(copy.GetComponent<Renderer>());
+            }
+            return markers[index];
+        }
+        void ShowMarkers(int count)
+        {
+            if (!marker) return;
+            if (count > 0) Marker(count - 1);
+            for (int i = 0; i < markers.Count; i++) if (markers[i]) markers[i].gameObject.SetActive(i < count);
         }
         public void ToggleRows()
         {
@@ -329,6 +399,9 @@ namespace CozyQuest
                 select[i].performed += _ => { if (!VillageKeys.Listening) PressSlot(slot); };
             }
             SnapRows = PlayerPrefs.GetInt("CozyQuest.SnapRows", 1) == 1;
+            PatternIndex = Mathf.Clamp(PlayerPrefs.GetInt("CozyQuest.Pattern", 0), 0, Patterns.Length - 1);
+            pattern = VillageKeys.Button("Next pattern", Control.Pattern);
+            pattern.performed += _ => { if (!player.InputLocked && !VillageKeys.Listening && Farming) NextPattern(); };
             rows = VillageKeys.Button("Tidy rows", Control.Rows);
             rows.performed += _ => { if (!player.InputLocked && !VillageKeys.Listening) ToggleRows(); };
             empty = VillageKeys.Button("Empty hands", Control.EmptyHands);
@@ -339,18 +412,18 @@ namespace CozyQuest
                 Stow(true);
             };
         }
-        void OnEnable() { use.Enable(); empty.Enable(); drop.Enable(); rows.Enable(); foreach (var action in select) action.Enable(); }
-        void OnDisable() { use.Disable(); empty.Disable(); drop.Disable(); rows.Disable(); foreach (var action in select) action.Disable(); if (marker) marker.gameObject.SetActive(false); }
-        void OnDestroy() { use.Dispose(); empty.Dispose(); drop.Dispose(); rows.Dispose(); foreach (var action in select) action.Dispose(); }
+        void OnEnable() { use.Enable(); empty.Enable(); drop.Enable(); rows.Enable(); pattern.Enable(); foreach (var action in select) action.Enable(); }
+        void OnDisable() { use.Disable(); empty.Disable(); drop.Disable(); rows.Disable(); pattern.Disable(); foreach (var action in select) action.Disable(); ShowMarkers(0); }
+        void OnDestroy() { use.Dispose(); empty.Dispose(); drop.Dispose(); rows.Dispose(); pattern.Dispose(); foreach (var action in select) action.Dispose(); }
         void OnUse(InputAction.CallbackContext _) { if (!player.InputLocked && !VillageKeys.Listening) UseSelected(); }
         Vector3 Aim()
         {
             Vector3 facing = player.model ? Vector3.ProjectOnPlane(player.model.forward, Vector3.up).normalized : transform.forward;
             Vector3 at = transform.position + facing * 1.35f;
             at.y = field && field.meadow ? field.meadow.bounds.max.y : 0f;
-            // With the hoe and tidy rows on, the square jumps onto the grid of the plots nearby.
-            ToolStack held = StackAt(SelectedSlot);
-            if (SnapRows && field && held != null && held.kind == ToolKind.Hoe) at = field.Snap(at, transform.position, facing);
+            // With the hoe or the seeds and tidy rows on, the square jumps onto the grid of the plots nearby.
+            if (SnapRows && field && Farming) at = field.Snap(at, transform.position, facing);
+            Lay(at, facing);
             return at;
         }
         ChoppableTree FindTree()
@@ -378,16 +451,23 @@ namespace CozyQuest
             bool success = false;
             if (selected.kind == ToolKind.Hoe && selected.amount > 0)
             {
-                success = field.Till(player, TargetPoint, out string result); Message = result;
+                success = field.TillBlock(player, block, out string result) > 0; Message = result;
             }
             else if (selected.kind == ToolKind.Seeds)
             {
-                FarmPlot plot = field.PlotAt(TargetPoint);
-                if (!plot) Message = "Till this meadow with a Hoe first.";
-                else if (!MeadowFarming.ClearReach(player, TargetPoint, null)) Message = "Move closer to the soil with a clear view.";
-                else if (plot.Sown) Message = "This plot is already growing.";
-                else if (selected.amount == 0) Message = "No seeds left. Harvest a meadow crop to get one back.";
-                else { success = plot.Sow(); Give(ToolKind.Seeds, -1); Message = "Turnips planted. {Use} to harvest when ripe."; }
+                // Every bare plot the pattern covers is sown, one seed each, as far as the seeds go.
+                int sown = 0; string refused = null;
+                for (int i = 0; i < block.Count; i++)
+                {
+                    FarmPlot plot = field.PlotAt(block[i]);
+                    if (!plot) { refused ??= "Till this meadow with a Hoe first."; continue; }
+                    if (i == 0 && !MeadowFarming.ClearReach(player, block[i], null)) { refused ??= "Move closer to the soil with a clear view."; continue; }
+                    if (plot.Sown) { refused ??= "This plot is already growing."; continue; }
+                    if (selected.amount == 0) { refused = "No seeds left. Harvest a meadow crop to get one back."; break; }
+                    if (plot.Sow()) { Give(ToolKind.Seeds, -1); sown++; }
+                }
+                success = sown > 0;
+                Message = sown == 0 ? refused ?? "Face bare tilled soil." : sown == 1 ? "Turnips planted. {Use} to harvest when ripe." : sown + " plots of turnips planted. {Use} to harvest when ripe.";
             }
             else if (selected.kind == ToolKind.Axe && selected.amount > 0)
             {
@@ -445,28 +525,41 @@ namespace CozyQuest
             PoseTool();
             if (selected == null)
             {
-                if (marker) marker.gameObject.SetActive(false);
+                ShowMarkers(0);
                 if (hud && hud.tools) hud.tools.text = Time.time < messageUntil ? VillageKeys.Say(Message) : "Empty hands   ·   1–0 take out a tool";
                 return;
             }
-            string hint = ""; bool valid = false;
-            if (field && selected.kind == ToolKind.Hoe)
+            string hint = "";
+            if (field && Farming)
             {
-                valid = field.CanTill(player, TargetPoint, out hint);
-                hint += SnapRows ? "   ·   rows on ({Rows})" : "   ·   rows off ({Rows})";
+                // One outline per square of the pattern: cream where it can be done, terracotta where it cannot.
+                bool hoe = selected.kind == ToolKind.Hoe;
+                int ready = 0; string first = null;
+                ShowMarkers(block.Count);
+                for (int i = 0; i < block.Count; i++)
+                {
+                    bool ok; string reason;
+                    if (hoe) ok = field.CanTill(player, block[i], out reason, i == 0 ? MeadowFarming.Reach : MeadowFarming.BlockReach);
+                    else
+                    {
+                        var plot = field.PlotAt(block[i]);
+                        ok = plot && !plot.Sown && selected.amount > ready && (i > 0 || MeadowFarming.ClearReach(player, block[i], null));
+                        reason = "Face bare tilled soil. {Use} harvests ripe crops.";
+                    }
+                    if (ok) ready++; else first ??= reason;
+                    Renderer outline = Marker(i);
+                    outline.transform.position = block[i] + Vector3.up * .10f;
+                    outline.sharedMaterial = ok ? readyMaterial : blockedMaterial;
+                }
+                string verb = hoe ? "Till" : "Plant";
+                if (block.Count == 1) hint = ready > 0 ? (hoe ? "{Tool} · Till meadow" : "{Tool} · Plant turnips") : first;
+                else hint = ready == 0 ? first : "{Tool} · " + verb + " " + (ready == block.Count ? block.Count + " plots" : ready + " of " + block.Count + " plots");
+                hint += "   ·   " + Pattern.x + "×" + Pattern.y + " ({Pattern})   ·   rows " + (SnapRows ? "on" : "off") + " ({Rows})";
             }
-            else if (selected.kind == ToolKind.Seeds)
+            else
             {
-                var plot = field ? field.PlotAt(TargetPoint) : null;
-                valid = plot && !plot.Sown && selected.amount > 0 && MeadowFarming.ClearReach(player, TargetPoint, null);
-                hint = valid ? "{Tool} · Plant turnips" : "Face bare tilled soil. {Use} harvests ripe crops.";
-            }
-            else { var tree = FindTree(); valid = tree && !tree.IsStump; hint = valid ? "{Tool} · Chop tree" : "Face a nearby tree."; }
-            if (marker)
-            {
-                marker.gameObject.SetActive(selected.kind != ToolKind.Axe);
-                marker.transform.position = TargetPoint + Vector3.up * .10f;
-                marker.sharedMaterial = valid ? readyMaterial : blockedMaterial;
+                ShowMarkers(0);
+                if (selected.kind == ToolKind.Axe) { var tree = FindTree(); hint = tree && !tree.IsStump ? "{Tool} · Chop tree" : "Face a nearby tree."; }
             }
             if (hud && hud.tools) hud.tools.text = VillageKeys.Say("<b>" + ToolName(selected) + "</b>   " + (Time.time < messageUntil ? Message : hint));
         }
