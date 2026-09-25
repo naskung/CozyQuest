@@ -64,7 +64,7 @@ namespace CozyQuest.Editor
                 if (plot.Ripe && plot.foliage.Length > 0 && plot.foliage[0])
                 {
                     var leaves = plot.foliage[0]; var renderer = leaves.GetComponent<Renderer>();
-                    crops += "\n  " + plot.cropName + ": " + (leaves.sharedMesh ? leaves.sharedMesh.name + " " + leaves.sharedMesh.vertexCount + " verts " + leaves.sharedMesh.bounds : "no mesh")
+                    crops += "\n  " + plot.cropId + ": " + (leaves.sharedMesh ? leaves.sharedMesh.name + " " + leaves.sharedMesh.vertexCount + " verts " + leaves.sharedMesh.bounds : "no mesh")
                         + ", renderer " + (renderer && renderer.enabled) + ", active " + leaves.gameObject.activeInHierarchy + ", world " + (renderer ? renderer.bounds.ToString() : "");
                 }
             File.WriteAllText("Library/CozyQuestShots.result", "PASS: shots saved to " + Folder + " (" + renderers + " renderers, " + casters + " shadow casters while editing)" + crops + "\n");

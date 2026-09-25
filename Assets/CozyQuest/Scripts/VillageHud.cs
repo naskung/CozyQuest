@@ -14,6 +14,7 @@ namespace CozyQuest
         public Text interaction;
         public Text satchel;
         public Text tools;
+        [Tooltip("The date and the time of day, under the place card.")] public Text clock;
         public PlayerBag bag;
         public Transform[] landmarks;
         public RectTransform hotbar;
@@ -32,7 +33,7 @@ namespace CozyQuest
         public RectTransform[] patternCards = new RectTransform[0];
         public Sprite cardSprite, cardChosen;
         public bool PickerOpen { get; private set; }
-        readonly string[] names = { "Timber cottage", "Kitchen garden", "Old forest mine" };
+        static readonly string[] names = { "place.cottage", "place.garden", "place.mine" };
         bool[] visited;
         PlayerToolbelt belt;
         Wardrobe wardrobe;
@@ -46,44 +47,60 @@ namespace CozyQuest
         {
             if (bag) bag.Changed += ShowSatchel;
             if (wardrobe) wardrobe.Changed += ShowSatchel;
+            Lang.Changed += ShowSatchel;
             ShowSatchel();
         }
         void OnDisable()
         {
             if (bag) bag.Changed -= ShowSatchel;
             if (wardrobe) wardrobe.Changed -= ShowSatchel;
+            Lang.Changed -= ShowSatchel;
         }
         void ShowSatchel()
         {
             if (!satchel) return;
             bool empty = !bag || bag.Total == 0;
             Card(satchel).SetActive(!empty);
-            string title = wardrobe && wardrobe.Bag != null ? wardrobe.Bag.title : "Satchel";
-            if (empty) { satchel.text = title + " is empty"; return; }
-            satchel.text = "<b>" + title.ToUpperInvariant() + "</b>   <color=#8A6A4A>" + bag.Total + " / " + bag.capacity + "</color>";
-            foreach (string kind in bag.Kinds) satchel.text += "\n" + kind + "  <color=#B5543C>×" + bag.Count(kind) + "</color>";
+            string title = wardrobe && wardrobe.Bag != null ? Lang.T("wear." + wardrobe.Bag.id, wardrobe.Bag.title) : Lang.T("wear.satchel");
+            if (empty) { Lang.Show(satchel, Lang.F("hud.bag_empty", title)); return; }
+            string text = "<b>" + title.ToUpper() + "</b>   <color=#8A6A4A>" + bag.Total + " / " + bag.capacity + "</color>";
+            CropCatalog crops = icons ? icons.crops : null;
+            foreach (string kind in bag.Kinds) text += "\n" + Items.Label(kind, crops) + "  <color=#B5543C>×" + bag.Count(kind) + "</color>";
+            Lang.Show(satchel, text);
+        }
+        /// <summary>Which of the three places have been visited, for the save.</summary>
+        public bool[] Visited => visited;
+        public void Restore(bool[] seen) { if (visited == null || seen == null) return; for (int i = 0; i < visited.Length && i < seen.Length; i++) visited[i] = seen[i]; }
+        public static string SeasonName(Season season) => Lang.T("season." + season.ToString().ToLowerInvariant());
+        void ShowClock()
+        {
+            VillageClock time = VillageClock.Active;
+            if (!clock || !time) return;
+            Lang.Show(clock, Lang.F("clock.date", SeasonName(time.Season), time.Day, time.Year) + "\n" + time.Clock);
         }
         void Update()
         {
             ShowHotbar();
             ShowRows();
             ShowPattern();
+            ShowClock();
             if (!player || !places || !location) return;
-            string nearby = "Village green";
+            string nearby = Lang.T("place.green");
             int count = 0;
             for (int i = 0; i < landmarks.Length; i++)
             {
                 if (Vector3.Distance(player.position, landmarks[i].position) < 3.8f)
                 {
                     visited[i] = true;
-                    nearby = names[i];
+                    nearby = Lang.T(names[i]);
                 }
                 if (visited[i]) count++;
             }
-            location.text = nearby;
-            places.text = count == landmarks.Length ? "<b>Welcome home!</b>" : "<b>EXPLORE</b>   <color=#8A6A4A>" + count + " / 3</color>";
+            Lang.Show(location, nearby);
+            string explored = count == landmarks.Length ? "<b>" + Lang.T("hud.welcome") + "</b>" : "<b>" + Lang.T("hud.explore") + "</b>   <color=#8A6A4A>" + count + " / 3</color>";
             for (int i = 0; i < landmarks.Length; i++)
-                places.text += visited[i] ? "\n<color=#5E9A4A>•</color>  " + names[i] : "\n<color=#4A312077>•  " + names[i] + "</color>";
+                explored += visited[i] ? "\n<color=#5E9A4A>•</color>  " + Lang.T(names[i]) : "\n<color=#4A312077>•  " + Lang.T(names[i]) + "</color>";
+            Lang.Show(places, explored);
         }
         // The hotbar mirrors the ten quick slots. Graphic setters ignore unchanged values, so this is cheap.
         void ShowHotbar()
@@ -163,7 +180,7 @@ namespace CozyQuest
             if (!belt && player) belt = player.GetComponent<PlayerToolbelt>();
             if (!belt) return;
             belt.SetPattern(index);
-            belt.Say(PlayerToolbelt.PatternName(belt.Pattern) + ".");
+            belt.Say(PlayerToolbelt.PatternName(belt.Pattern));
             VillageSounds.Play(Sfx.BagRustle, .35f, 1.3f);
             SetPickerOpen(false);
         }
@@ -171,7 +188,7 @@ namespace CozyQuest
         {
             if (!interaction) return;
             bool show = !string.IsNullOrEmpty(prompt);
-            interaction.text = VillageKeys.Say(prompt);
+            Lang.Show(interaction, prompt);
             interaction.gameObject.SetActive(show);
             Card(interaction).SetActive(show);
         }

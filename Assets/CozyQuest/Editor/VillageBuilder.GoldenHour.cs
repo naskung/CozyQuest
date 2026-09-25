@@ -41,6 +41,7 @@ namespace CozyQuest.Editor
             if (hud && player) { BakeIcons(); BakeUiSprites(); BuildHudLayout(hud, player); BuildWindows(hud, player); }
             BuildGroundItems();
             InstallCrops(player, hud);
+            InstallTime(player, hud);
             BuildGoldenHour(player);
             BuildAudio(player);
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();

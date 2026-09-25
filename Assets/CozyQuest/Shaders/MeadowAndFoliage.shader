@@ -20,6 +20,8 @@ Shader "CozyQuest/Meadow and foliage"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
             CBUFFER_END
+            // The season's tint over the meadow, set by VillageDaylight: rgb to multiply by, a how strongly. Unset, it is zero.
+            half4 _CozySeason;
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; half4 color : COLOR; half fog : TEXCOORD2; };
             Varyings Vert(Attributes input)
@@ -39,7 +41,8 @@ Shader "CozyQuest/Meadow and foliage"
                 half wrap=saturate((dot(normal,sun.direction)+.12h)/1.12h);
                 AmbientOcclusionFactor ao=GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(input.positionCS));
                 half3 light=SampleSH(normal)*ao.indirectAmbientOcclusion+sun.color*(wrap*sun.distanceAttenuation*sun.shadowAttenuation*ao.directAmbientOcclusion);
-                return half4(MixFog(input.color.rgb*light,input.fog),1);
+                half3 albedo=lerp(input.color.rgb,input.color.rgb*_CozySeason.rgb,_CozySeason.a);
+                return half4(MixFog(albedo*light,input.fog),1);
             }
             ENDHLSL
         }

@@ -2,7 +2,7 @@
 
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
-- Last updated: 2026-09-24
+- Last updated: 2026-09-25
 - Last updated by: Claude Code
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
@@ -10,8 +10,9 @@
 - Status: Cottage, garden, meadow tools, tool action animation, interactive inventory, the
   **golden hour art pass**, recorded sound, and the **new wanderer, wardrobe and HUD** (2026-09-24) are baked
   into `SampleScene`, plus knees, a looser walk and shown tool changes, dropping things, Settings and How to play, and
-  **100 crops, a seed stall, and watering with a can filled at the well**. Latest full Unity
-  play-mode run: **246 checks, RESULT: PASS** (2026-09-24). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
+  **100 crops, a seed stall, and watering with a can filled at the well**, then **soil moisture, fertiliser, 3–5
+  growth stages, 1–5 star harvests, days, seasons, day and night, save and load, and seven languages** (2026-09-25).
+  Latest full Unity play-mode run: **292 checks, RESULT: PASS** (2026-09-25). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
 ## Shared documentation
@@ -20,6 +21,64 @@
 - `Documentation/PlaytestReport.txt` — latest automated and live validation evidence.
 - `Documentation/ART_DIRECTION.md` — approved visual target, implementation rules, and next art-pass priorities.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## Days, seasons, better farming, saving, and seven languages — 2026-09-25
+
+Manas: soil moisture that falls over time; fertiliser for speed or quality; 3–5 growth stages; harvest quality 1–5
+stars; days, seasons, day and night; saving and loading. And: should the text be in separate language files? He wants
+Thai, English, Chinese, Korean, Japanese, Russian and "Dubai" (taken as Arabic), with a setting to change language.
+
+- [x] **Time** (`VillageClock`, on the "Village clock" node): ten village minutes every seven seconds (a day is about
+      17 minutes), 28-day seasons, four seasons a year. The game starts on spring 1, year 1, at 9:00. The HUD shows the
+      date and time under the place card. Everything that grows or dries uses `VillageClock.DeltaMinutes`.
+- [x] **Day and night** (`VillageDaylight`): the sun rises at 6, is highest at noon and sets at 6; mid-afternoon is
+      the approved golden-hour pose. Dawn and dusk are warm; at night a pale blue moon lights the village, the sky and
+      fog go deep blue, a night grade cools the picture, and the lanterns and cottage lamp burn brighter. Sunbeams show
+      only while the sun is up.
+- [x] **Seasons**: the grass, the meadow and (half as much) the leaves take the season's colour through a new
+      `_Seasonal` amount on the Storybook lit shader: fresh green in spring, as painted in summer, ochre in autumn, pale
+      frosted blue-grey in winter. Summer dries soil fastest (18 h), winter slowest (34 h).
+- [x] **Sleeping**: a bed in the cottage (the bench moved to the front of the table). {Use} on it fades out, lets the
+      night pass (crops grow and soil dries as it would have), wakes at 6:00 the next day and auto-saves.
+- [x] **Soil moisture** (meadow plots): watering fills it; it drains over the day. A crop grows only while the soil
+      has water, so it is watered about once a day. The soil darkens with its moisture; the prompt shows it.
+- [x] **Fertiliser** (`ToolKind.Fertiliser`, from the seed stall's new Supplies tab): growth fertiliser makes a crop
+      grow half as fast again; quality fertiliser adds stars. One per plot, worked in with {Tool} (patterns apply),
+      lasting until the crop is picked.
+- [x] **Growth stages**: quick crops show 3 (sprout, young, ripe), roots and cabbages 4, anything that flowers first 5
+      (sprout, small, young, in flower, ripe): tomatoes and peppers flower yellow, aubergines lilac, runner beans red,
+      gourds carry big yellow blossoms, corn a tassel, the sunflower a bud.
+- [x] **Growing time in days** (1.5 to 5.5), and **seasons per crop** (shown as four coloured dots on each seed card).
+      Out of season a crop grows at half speed (a quarter in winter) and a star lower. Every season, winter too, has
+      crops of its own.
+- [x] **Quality, 1–5 stars**: one plus up to two for care (never left dry), 1.5 for quality fertiliser, half for the
+      right season (one less out of it), and a little luck. The bag keeps crops by id and stars (`carrot@4`), shows the
+      stars in the satchel card, and a slot's picture stays the crop's.
+- [x] **Save and load** (`SaveGame`, JSON in `Application.persistentDataPath/Saves`): an auto-save every morning after
+      sleeping, and three slots, from a new SAVE tab in Settings (with New game). A save keeps the date and time, where
+      the wanderer stands and faces, the bag, quick slots and backpack (with the can's water and seed crops), what is
+      worn, the meadow (cut grass, every plot with crop, growth, moisture, fertiliser and care), the kitchen garden,
+      felled trees and things left on the ground. Loading reloads the village and puts it all back.
+- [x] **Languages: yes, one file per language** (`Assets/CozyQuest/Resources/Languages/<code>.txt`, `key = text`):
+      English (the source, 376 keys), Thai, Simplified Chinese, Japanese, Korean, Russian and Arabic, every key in every
+      file. No player-facing text is written in code any more: scripts ask `Lang.T` / `Lang.F`, fixed labels carry a
+      `LocalizedText`, crops and clothes are named by id. A LANGUAGE tab in Settings lists each language in its own
+      script and switches the whole game at once; the choice is kept.
+- [x] **Typefaces**: Nunito (English, Russian), Mitr (Thai), Noto Sans SC / JP / KR (cut to Bold and to the
+      characters the languages need, 1.1 MB, 1.0 MB and 0.5 MB) and Noto Sans Arabic; every face falls back on the
+      others and on a tiny symbol face for ★. `UiFonts` swaps every label to the language's face in the same weight.
+- [x] **Arabic** (`ArabicText`): letters joined into their contextual forms (and lam-alef), each line laid out right
+      to left with numbers, key names and Latin kept in order, lines broken to the label's width before reversing,
+      rich-text tags kept, and labels aligned to the right.
+- [x] Full play run: **292 checks, RESULT: PASS**, including every language file complete with matching {…} slots, the
+      game switching to Thai, Arabic (joined letters), Chinese, Japanese, Korean and Russian and back, each in its face;
+      moisture draining and growth stopping when dry; fertiliser speed and stars; a carrot through all 4 stages to 5
+      stars; a neglected crop at 1–2 stars; out-of-season half speed; the clock rolling from winter 28 into the next
+      year; noon versus night light; sleeping to 6:00 with an auto-save; and saving, reloading the village and finding
+      the clock, the wanderer, the bag, the can, every plot and the stumps as they were.
+- Notes: legacy UI text cannot position Thai tone marks exactly (GPOS), so a tone mark over a tall vowel can sit a
+  little high; the text stays readable. The crop catalogue is now about 26 MB (more stages). Tree colours do not change
+  with the season, only their tint.
 
 ## A hundred crops, and watering — 2026-09-24
 
@@ -724,6 +783,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-25 | Claude Code | Clock, 28-day seasons, day and night, cottage bed that ends the day; soil moisture over time; growth and quality fertiliser; 3–5 growth stages with flowering; 1–5 star harvests; crop seasons; save/load (auto + 3 slots); seven languages in separate files with their own typefaces and Arabic shaping; 292 Unity checks passed |
 | 2026-09-24 | Claude Code | 100 crops in 8 kinds with their own models and icons; seed stall at the market; meadow plots need water at each stage; watering can (slot 5, 20 waterings) filled at the well; seed pouches by crop with a crop badge; 246 Unity checks passed |
 | 2026-09-24 | Claude Code | Grass must be cut before tilling; sickle (low sweep, tidy rows and patterns, kept in the bag) gives fibre; fixed saved empty slots turning into hoes; 221 Unity checks passed |
 | 2026-09-24 | Claude Code | Farming patterns (1 to 12 plots, across or ahead) for the hoe and seeds, Q and a picker beside the hotbar; 24 meadow plots; 216 Unity checks passed |

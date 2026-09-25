@@ -87,6 +87,13 @@ namespace CozyQuest.Editor
             if(type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
             {failed=true;File.AppendAllText(Report,"Runtime error: "+message+"\n"+stack+"\n");}
         }
+        /// <summary>How many of a crop are in the bag, of every quality.</summary>
+        static int CropCount(PlayerBag bag, string id)
+        {
+            int count=0;
+            foreach(string key in bag.Kinds) if(Items.IsCrop(key,out string crop,out _) && crop==id) count+=bag.Count(key);
+            return count;
+        }
         void Check(bool condition,string name)
         {
             if(!condition) throw new Exception(name);
@@ -353,37 +360,46 @@ namespace CozyQuest.Editor
             belt.SetSnapRows(false, false);
             PlayerPrefs.SetInt("CozyQuest.Pattern", savedPattern); PlayerPrefs.SetInt("CozyQuest.SnapRows", savedRows); PlayerPrefs.Save();
         }
-        // A hundred crops, the seed stall, the watering can and the well. Every crop is sown, watered and picked the same
-        // way, so the carrot stands in for them all.
+        // A hundred crops, the seed stall, fertiliser, the watering can and the well, and the stars a harvest earns. Every
+        // crop is sown, watered and picked the same way, so the carrot stands in for them all.
         IEnumerator WateringChecks(VillagePlayer player, PlayerToolbelt belt)
         {
             MeadowFarming field = belt.field;
             CropCatalog crops = field.crops;
+            VillageClock clock = VillageClock.Active;
             var hud = Object.FindAnyObjectByType<VillageHud>();
             belt.SetSnapRows(false, false); belt.SetPattern(0, false);
-            int complete = 0;
+            int complete = 0, staged = 0;
             var ids = new System.Collections.Generic.HashSet<string>(); var kinds = new System.Collections.Generic.HashSet<CropGroup>();
+            var seasons = new int[4];
             if (crops) foreach (CropType crop in crops.crops)
             {
                 ids.Add(crop.id); kinds.Add(crop.group);
-                bool stages = crop.stages != null && crop.stages.Length == 3 && System.Array.TrueForAll(crop.stages, m => m && m.vertexCount > 0);
-                if (crop.icon && stages && crop.produce && crop.produce.vertexCount > 0 && crop.growTime > 0f && crop.harvest > 0) complete++;
+                bool stages = crop.stages != null && crop.stages.Length >= 3 && crop.stages.Length <= 5 && System.Array.TrueForAll(crop.stages, m => m && m.vertexCount > 0);
+                if (crop.icon && stages && crop.produce && crop.produce.vertexCount > 0 && crop.growDays > 0f && crop.harvest > 0 && crop.seasons != Seasons.None) complete++;
+                if (crop.stages != null && crop.stages.Length == 5) staged++;
+                for (int season = 0; season < 4; season++) if (crop.InSeason((Season)season)) seasons[season]++;
             }
             Check(crops && crops.crops.Length == 100 && ids.Count == 100 && kinds.Count == 8 && complete == 100,
-                "The seed catalogue holds 100 crops in 8 kinds, each with its icon, three stages of growth and its produce (" + complete + " complete)");
+                "The seed catalogue holds 100 crops in 8 kinds, each with its icon, 3 to 5 stages of growth, its produce, days to ripen and its seasons (" + complete + " complete)");
+            Check(staged >= 30 && seasons[0] >= 15 && seasons[1] >= 15 && seasons[2] >= 15 && seasons[3] >= 10,
+                "Crops that flower first show five stages (" + staged + "), and every season has crops that grow well in it (" + string.Join(", ", seasons) + ")");
             if (!crops) yield break;
             FarmPlot plot = null;
-            foreach (FarmPlot candidate in field.plots) if (candidate && candidate.gameObject.activeSelf && !candidate.Sown) { plot = candidate; break; }
-            Check(plot, "A tilled plot is bare, ready to sow");
+            foreach (FarmPlot candidate in field.plots) if (candidate && candidate.gameObject.activeSelf && !candidate.Sown && candidate.Moisture <= 0f) { plot = candidate; break; }
+            Check(plot, "A tilled plot is bare and dry, ready to sow");
             if (!plot) yield break;
 
-            // The seed stall: {Use} at the market opens it, and a card gives a handful of that crop's seeds.
+            // The seed stall: {Use} at the market opens it; a card gives a handful of seeds, and supplies give fertiliser.
             var stall = Object.FindAnyObjectByType<SeedStall>(); var window = hud.GetComponent<SeedWindow>();
             Check(stall && window && stall.CanInteract(player) && stall.Prompt.Contains("seed"), "The market stall is the seed stall (\"" + (stall ? stall.Prompt : "none") + "\")");
             int Shown() { int n = 0; foreach (RectTransform card in window.cards) if (card.gameObject.activeSelf) n++; return n; }
             stall.Interact(player); yield return null;
-            Check(window.IsOpen && player.InputLocked && window.Group == CropGroup.Roots && Shown() == crops.Group(CropGroup.Roots).Count,
+            Check(window.IsOpen && player.InputLocked && window.Tab == 0 && Shown() == crops.Group(CropGroup.Roots).Count,
                 "{Use} at the stall opens it on the roots: " + Shown() + " cards");
+            Transform dots = window.cards[0];
+            Check(dots.Find("Season 0") && dots.Find("Season 0").gameObject.activeSelf && dots.Find("Season 0").GetComponent<UnityEngine.UI.Image>().color.a > .9f
+                && dots.Find("Season 1").GetComponent<UnityEngine.UI.Image>().color.a < .5f, "Each card shows the seasons its crop likes (the turnip: spring, not summer)");
             window.ShowGroup(CropGroup.Herbs); yield return null;
             CropType firstHerb = crops.Group(CropGroup.Herbs)[0];
             Check(Shown() == crops.Group(CropGroup.Herbs).Count && window.cards[0].Find("Icon").GetComponent<UnityEngine.UI.Image>().sprite == firstHerb.icon,
@@ -391,10 +407,15 @@ namespace CozyQuest.Editor
             CropType carrot = crops.Find("carrot");
             int carrotSeeds = belt.CountSeeds("carrot");
             Check(window.Take(carrot) && belt.CountSeeds("carrot") == carrotSeeds + SeedWindow.Handful, "A card gives a handful of " + SeedWindow.Handful + " carrot seeds");
+            window.ShowTab(SeedWindow.Supplies); yield return null;
+            Check(Shown() == 2 && window.cards[0].Find("Icon").GetComponent<UnityEngine.UI.Image>().sprite, "The supplies tab offers the two fertilisers, with their sacks");
+            Check(window.TakeFertiliser(FertiliserMix.Quality) && window.TakeFertiliser(FertiliserMix.Growth)
+                && belt.CountFertiliser(FertiliserMix.Quality) == SeedWindow.Handful && belt.CountFertiliser(FertiliserMix.Growth) == SeedWindow.Handful,
+                "Growth and quality fertiliser, five handfuls each, each in a slot of its own");
             window.SetOpen(false); yield return null;
             Check(!window.IsOpen && !player.InputLocked, "The stall closes and gives the controls back");
-            int carrotSlot = -1;
-            for (int i = 0; i < PlayerToolbelt.QuickSlotCount; i++) if (belt.StackAt(i) != null && belt.StackAt(i).kind == ToolKind.Seeds && belt.StackAt(i).crop == "carrot") carrotSlot = i;
+            int SlotOf(System.Func<ToolStack, bool> match) { for (int i = 0; i < PlayerToolbelt.QuickSlotCount; i++) if (belt.StackAt(i) != null && match(belt.StackAt(i))) return i; return -1; }
+            int carrotSlot = SlotOf(s => s.kind == ToolKind.Seeds && s.crop == "carrot"), qualitySlot = SlotOf(s => s.kind == ToolKind.Fertiliser && s.mix == FertiliserMix.Quality);
             yield return null;
             Transform badge = carrotSlot >= 0 ? hud.hotbar.GetChild(carrotSlot).Find("Icon/Badge") : null;
             Check(badge && badge.gameObject.activeSelf && badge.GetComponent<UnityEngine.UI.Image>().sprite == carrot.icon, "The carrot seeds have a slot of their own, marked with a carrot");
@@ -404,11 +425,17 @@ namespace CozyQuest.Editor
             belt.SelectSlot(carrotSlot);
             yield return new WaitForSeconds(.7f);
             bool sown = belt.UseSelected();
-            Check(sown && plot.Sown && plot.CropId == "carrot" && plot.cropName == carrot.title && plot.foliage[0].sharedMesh == carrot.stages[0]
+            Check(sown && plot.Sown && plot.CropId == "carrot" && plot.foliage[0].sharedMesh == carrot.stages[0] && plot.stages.Length == carrot.stages.Length
                 && belt.CountSeeds("carrot") == carrotSeeds + SeedWindow.Handful - 1, "Carrot seeds sow a carrot plot: its own sprouts, one seed spent");
-            plot.growTime = 1.2f;
+            Check(Mathf.Abs(plot.growTime - carrot.growDays * VillageClock.DayLength) < 1f, "It takes the carrot's own " + carrot.growDays + " days to ripen");
             yield return new WaitForSeconds(.3f);
             Check(plot.Growth == 0f && plot.Thirsty, "In dry soil the carrots do not grow");
+            // Quality fertiliser, worked in with the tool key.
+            belt.SelectSlot(qualitySlot); yield return new WaitForSeconds(.4f);
+            Check(belt.UseSelected() && plot.Fertiliser == FertiliserMix.Quality && belt.CountFertiliser(FertiliserMix.Quality) == SeedWindow.Handful - 1 && player.InHand == null,
+                "Quality fertiliser is worked into the carrots' soil by hand, a handful used");
+            yield return new WaitForSeconds(.7f);
+            Check(!belt.UseSelected() && belt.Message.Contains("already"), "A plot takes one fertiliser at a time (\"" + belt.Message + "\")");
 
             // An empty can pours nothing; the well fills it, by the tool key or by {Use}.
             belt.Select(ToolKind.WateringCan); yield return null; yield return null;
@@ -424,30 +451,53 @@ namespace CozyQuest.Editor
             well.Interact(player);
             Check(can.amount == PlayerToolbelt.CanCapacity, "{Use} at the well fills it too");
 
-            // Watered, the carrots grow a stage and drink the soil dry; watered at each stage, they ripen.
+            // Watered, and watered again before the soil runs dry, the carrots ripen with their own roots and many stars.
             Teleport(plot.transform.position - Vector3.forward * 1.35f + Vector3.up * .06f); player.model.rotation = Quaternion.identity;
             yield return new WaitForSeconds(.7f);
             bool poured = belt.UseSelected();
             float waited = 0f; bool wet = false;
             while (waited < VillageWalkAnimation.PourTime && !wet) { waited += Time.deltaTime; yield return null; wet |= plot.Watered; }
             Check(poured && wet && can.amount == PlayerToolbelt.CanCapacity - 1, "Watered from the can, the carrots start to grow");
-            waited = 0f; while (plot.Watered && waited < 3f) { waited += Time.deltaTime; yield return null; }
-            float stalled = plot.Growth; yield return new WaitForSeconds(.25f);
-            Check(!plot.Watered && plot.Growth == stalled && stalled >= .34f && stalled < .5f && plot.foliage[0].sharedMesh == carrot.stages[1],
-                "They come up as young plants, drink the soil dry and wait for water again");
-            plot.Water(); waited = 0f; while (plot.Watered && waited < 3f) { waited += Time.deltaTime; yield return null; }
-            plot.Water(); waited = 0f; while (!plot.Ripe && waited < 3f) { waited += Time.deltaTime; yield return null; }
+            float quarter = carrot.growDays * 24f * .25f;
+            clock.Skip(quarter * 60f); yield return null; yield return null;
+            Check(plot.Growth > .2f && plot.Moisture > 0f && plot.Moisture < .5f, "They grow in village time while the soil dries (a quarter grown, soil " + (plot.Moisture * 100f).ToString("F0") + "% wet)");
+            var stagesSeen = new System.Collections.Generic.HashSet<int> { 0, plot.Stage };
+            for (int round = 0; round < 4 && !plot.Ripe; round++)
+            {
+                plot.Water(); clock.Skip(quarter * 60f); yield return null; yield return null;
+                if (plot.foliage[0].sharedMesh == carrot.stages[plot.Stage]) stagesSeen.Add(plot.Stage);
+            }
             yield return null;
+            Check(stagesSeen.Count == carrot.stages.Length, "They come up through all " + carrot.stages.Length + " of their stages, sprout to ripe");
             var roots = plot.vegetables[0];
-            Check(plot.Ripe && plot.foliage[0].sharedMesh == carrot.stages[2] && roots.enabled && roots.GetComponent<MeshFilter>().sharedMesh == carrot.produce,
-                "Watered at each stage the carrots ripen, their own roots showing");
-            int picked = player.Bag.Count(carrot.title), seedsBack = belt.CountSeeds("carrot");
+            Check(plot.Ripe && plot.foliage[0].sharedMesh == carrot.stages[carrot.stages.Length - 1] && roots.enabled && roots.GetComponent<MeshFilter>().sharedMesh == carrot.produce,
+                "Kept wet, the carrots ripen, their own roots showing");
+            int picked = CropCount(player.Bag, "carrot"), seedsBack = belt.CountSeeds("carrot");
             plot.Interact(player);
-            Check(player.Bag.Count(carrot.title) == picked + carrot.harvest && belt.CountSeeds("carrot") == seedsBack + 1 && !plot.Sown,
-                "Picking gives " + carrot.harvest + " carrots and a carrot seed back");
-            GroundItem dropped = GroundItems.Active.DropMaterial(carrot.title, 1, player);
+            int stars = Items.Stars(plot.LastHarvest);
+            Check(CropCount(player.Bag, "carrot") == picked + carrot.harvest && belt.CountSeeds("carrot") == seedsBack + 1 && !plot.Sown && plot.Fertiliser == FertiliserMix.None,
+                "Picking gives " + carrot.harvest + " carrots and a carrot seed back, and uses up the fertiliser");
+            Check(stars >= 4, "Never left dry, fed quality fertiliser and in season, they are picked at " + stars + " stars " + Items.StarText(stars));
+            Check(hud.satchel.text.Contains("\u2605"), "The satchel card shows the stars");
+            GroundItem dropped = GroundItems.Active.DropMaterial(plot.LastHarvest, 1, player);
             Check(dropped && dropped.model.GetComponentInChildren<MeshFilter>().sharedMesh == carrot.single, "A dropped carrot lies on the ground as a carrot");
             if (dropped) Object.Destroy(dropped.gameObject);
+
+            // Neglect costs stars; growth fertiliser makes a crop grow half as fast again; out of season it grows at half speed.
+            CropType watermelon = crops.Find("watermelon");
+            belt.GiveSeeds("watermelon", 1);
+            plot.Sow(watermelon); plot.Water();
+            float before = plot.Growth; clock.Skip(4 * 60f); yield return null; yield return null;
+            float offSeason = plot.Growth - before, expected = 4 * 60f / (watermelon.growDays * VillageClock.DayLength) * .5f;
+            Check(!watermelon.InSeason(Season.Spring) && Mathf.Abs(offSeason - expected) < expected * .1f, "A summer crop sown in spring grows at half speed");
+            plot.Restore(true, "watermelon", .5f, 1f, FertiliserMix.Growth, 0f, 0f);
+            before = plot.Growth; clock.Skip(4 * 60f); yield return null; yield return null;
+            Check(Mathf.Abs((plot.Growth - before) - expected * 1.5f) < expected * .15f, "Growth fertiliser makes it grow half as fast again");
+            plot.Restore(true, "carrot", 1f, 0f, FertiliserMix.None, carrot.growDays * VillageClock.DayLength, 0f);
+            int worst = 5; for (int i = 0; i < 20; i++) worst = Mathf.Min(worst, plot.Quality());
+            int best = 0; for (int i = 0; i < 20; i++) best = Mathf.Max(best, plot.Quality());
+            Check(best <= 2, "A crop left dry most of the time is picked at one or two stars (at best " + best + ")");
+            plot.Prime(false);
             belt.Select(ToolKind.Hoe); yield return null;
         }
         // Farming patterns: a 2 × 2 is tilled with one stroke and sown with one more, Q moves to the next pattern and the
@@ -634,6 +684,11 @@ namespace CozyQuest.Editor
             // nothing here is saved over their choices.
             var settingsWindow=Object.FindAnyObjectByType<SettingsWindow>();
             if(settingsWindow) settingsWindow.UseDefaultsForNow(); else VillageKeys.UseDefaultsForNow();
+            // In English, on the first spring morning at nine, saving only into a folder of its own.
+            Lang.Set("en",false);
+            VillageClock.Active?.Set(1,Season.Spring,1,9*60f);
+            SaveGame.TestFolder=Path.GetFullPath("Library/CozyQuestSaveTest");
+            if(Directory.Exists(SaveGame.TestFolder)) Directory.Delete(SaveGame.TestFolder,true);
             player=Object.FindAnyObjectByType<VillagePlayer>();
             // The tilling checks aim at exact spots; tidy rows is switched on for its own checks further down.
             player?.GetComponent<PlayerToolbelt>()?.SetSnapRows(false,false);
@@ -746,20 +801,20 @@ namespace CozyQuest.Editor
             int carried=satchel.Total;
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E)); yield return new WaitForSeconds(.3f);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
-            Check(satchel.Total==carried+ripe.harvest && satchel.Count(ripe.cropName)>=ripe.harvest,"Picking a ripe bed puts "+ripe.harvest+" "+ripe.cropPlural+" in the satchel");
+            Check(satchel.Total==carried+ripe.harvest && satchel.Count(Items.Crop(ripe.CropId,1))>=ripe.harvest,"Picking a ripe bed puts "+ripe.harvest+" "+Items.CropName(ripe.CropId,ripe.catalog)+" in the satchel");
             Check(!ripe.Sown && !ripe.Ripe,"A picked bed is bare again, ready to sow");
-            Check(interactionHud.satchel && interactionHud.satchel.text.Contains(ripe.cropName),"The satchel panel lists what was picked");
+            Check(interactionHud.satchel && interactionHud.satchel.text.Contains(Items.CropName(ripe.CropId,ripe.catalog)),"The satchel panel lists what was picked");
             float patience=ripe.growTime;
             ripe.growTime=.8f;
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E)); yield return new WaitForSeconds(.25f);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
             Check(ripe.Sown && !ripe.Ripe && ripe.Growth>0f,"E sows the bare bed and the crop starts growing");
-            Check(ripe.stages.Length==3 && ripe.foliage.Length>0 && ripe.foliage[0].sharedMesh==ripe.stages[ripe.Growth<.34f?0:1],"A fresh sowing shows sprouts or young leaves, not a grown plant");
+            Check(ripe.stages.Length==3 && ripe.foliage.Length>0 && ripe.Stage<2 && ripe.foliage[0].sharedMesh==ripe.stages[ripe.Stage],"A fresh sowing shows sprouts or young leaves, not a grown plant");
             int sownCarry=satchel.Total;
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E)); yield return new WaitForSeconds(.2f);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
             Check(satchel.Total==sownCarry && ripe.Sown,"Seedlings cannot be picked before they ripen");
-            Check(interactionHud.interaction.text.Contains("growing"),"A growing bed reports how far along it is");
+            Check(interactionHud.interaction.text.Contains("% grown"),"A growing bed reports how far along it is (\""+interactionHud.interaction.text+"\")");
             yield return new WaitForSeconds(1f);
             Check(ripe.Ripe && interactionHud.interaction.text.Contains("pick"),"A sown bed ripens on its own clock");
             Check(ripe.foliage[0].sharedMesh==ripe.stages[2],"A ripe bed has its full-grown leaves");
@@ -1085,13 +1140,13 @@ namespace CozyQuest.Editor
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.F)); yield return new WaitForSeconds(.25f);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
-            // Sowing sets the crop's own time; this one is hurried along.
-            meadowPlot.growTime = 1.6f;
+            // Sowing sets the crop's own time in village minutes; this one is made a day long.
+            meadowPlot.growTime = VillageClock.DayLength;
             Check(meadowPlot.Sown && !meadowPlot.Ripe && belt.Count(ToolKind.Seeds)==23 && meadowPlot.CropId==CropCatalog.Default,"Seeds plant tilled soil with their crop and consume exactly one seed");
             Check(meadowPlot.plants[0].gameObject.activeSelf && meadowPlot.plants[0].localScale.x<.8f && !meadowPlot.vegetables[0].enabled,"Young meadow plants have a small leafy silhouette without ripe roots");
-            int beforeCrop = player.Bag.Count(meadowPlot.cropName);
+            int beforeCrop = CropCount(player.Bag, meadowPlot.CropId);
             meadowPlot.Interact(player);
-            Check(player.Bag.Count(meadowPlot.cropName)==beforeCrop && meadowPlot.Sown,"Meadow seedlings cannot be harvested early");
+            Check(CropCount(player.Bag, meadowPlot.CropId)==beforeCrop && meadowPlot.Sown,"Meadow seedlings cannot be harvested early");
             yield return new WaitForSeconds(.4f);
             belt.UseSelected();
             Check(belt.Count(ToolKind.Seeds)==23,"Planting an occupied tile does not spend another seed");
@@ -1120,21 +1175,30 @@ namespace CozyQuest.Editor
                 +", thirsty "+meadowPlot.Thirsty+", growth "+meadowPlot.Growth.ToString("F2")+", at well "+belt.field.NearWell(player)+")"));
             Check(pouring && drops>10 && roseGap<.05f && !belt.PouringWater,"Water runs from the rose while the can is tipped, and stops when it is set upright ("+drops+" drops)");
             var soilTint=new MaterialPropertyBlock(); meadowPlot.soil.GetPropertyBlock(soilTint);
+            Check(meadowPlot.Moisture>.95f && soilTint.GetColor("_BaseColor").r<.7f,"Fresh-watered soil is full of water, and drawn darker");
+            // The soil dries through the day: six hours on, it has grown a quarter and a quarter of the water is gone.
+            VillageClock clock=VillageClock.Active;
+            float grownBefore=meadowPlot.Growth;
+            clock.Skip(6*60f); yield return null; yield return null;
+            float afterSix=meadowPlot.Growth, wetAfterSix=meadowPlot.Moisture;
+            Check(afterSix-grownBefore>.2f && afterSix-grownBefore<.3f && wetAfterSix>.6f && wetAfterSix<.8f,
+                "Wet soil grows the crop in village time and dries as the hours pass (6 h: grown "+((afterSix-grownBefore)*100f).ToString("F0")+"%, soil "+(wetAfterSix*100f).ToString("F0")+"% wet)");
+            clock.Skip(20*60f); yield return null; yield return null;
             float stalledAt=meadowPlot.Growth; yield return new WaitForSeconds(.3f);
-            Check(!meadowPlot.Watered && stalledAt>=.34f && stalledAt<.5f && meadowPlot.Growth==stalledAt && soilTint.GetColor("_BaseColor").r>.99f,
-                "Each stage drinks the soil dry: the crop waits at "+(stalledAt*100f).ToString("F0")+"% for more water");
-            meadowPlot.Water(); meadowPlot.soil.GetPropertyBlock(soilTint);
-            Check(soilTint.GetColor("_BaseColor").r<.7f,"Wet soil is drawn darker");
-            float soaking=0f; while(meadowPlot.Watered && soaking<3f){soaking+=Time.deltaTime; yield return null;}
+            meadowPlot.soil.GetPropertyBlock(soilTint);
+            Check(!meadowPlot.Watered && meadowPlot.Thirsty && !meadowPlot.Ripe && Mathf.Abs(meadowPlot.Growth-stalledAt)<.001f && soilTint.GetColor("_BaseColor").r>.99f,
+                "Left a day, the soil dries out and the crop waits at "+(stalledAt*100f).ToString("F0")+"% for water");
+            Check(meadowPlot.foliage[0].sharedMesh==meadowPlot.stages[meadowPlot.Stage] && meadowPlot.Stage==1,"Part-grown, it shows its middle stage");
             meadowPlot.Water();
-            soaking=0f; while(!meadowPlot.Ripe && soaking<3f){soaking+=Time.deltaTime; yield return null;}
-            yield return null;
-            Check(meadowPlot.Ripe && meadowPlot.vegetables[0].enabled && meadowPlot.plants[0].localScale.x>.99f,"Watered at every stage, meadow turnips grow visible roots and ripen");
+            clock.Skip(4*60f); yield return null; yield return null; yield return null;
+            Check(meadowPlot.Ripe && meadowPlot.vegetables[0].enabled && meadowPlot.plants[0].localScale.x>.99f && meadowPlot.foliage[0].sharedMesh==meadowPlot.stages[meadowPlot.stages.Length-1],
+                "Watered again, meadow turnips grow on, show their roots and ripen");
             belt.Select(ToolKind.Seeds);
             Teleport(fresh+Vector3.up*.06f); yield return null;
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E)); yield return new WaitForSeconds(.15f);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
-            Check(!meadowPlot.Sown && player.Bag.Count(meadowPlot.cropName)==beforeCrop+4 && belt.Count(ToolKind.Seeds)==24,"E harvests four turnips, returns one seed, and leaves reusable soil");
+            Check(!meadowPlot.Sown && CropCount(player.Bag, CropCatalog.Default)==beforeCrop+4 && belt.Count(ToolKind.Seeds)==24 && Items.Stars(meadowPlot.LastHarvest)>=1,
+                "E harvests four turnips ("+Items.StarText(Items.Stars(meadowPlot.LastHarvest))+"), returns one seed, and leaves reusable soil");
             Teleport(fresh-Vector3.forward*1.35f+Vector3.up*.06f); player.model.rotation=Quaternion.identity;
             belt.Give(ToolKind.Seeds,-24); yield return new WaitForSeconds(.6f);
             Check(!belt.UseSelected() && !meadowPlot.Sown,"Empty seed inventory cannot plant");
@@ -1147,7 +1211,7 @@ namespace CozyQuest.Editor
             Vector3 treeBase = new Vector3(6,0,-11);
             Teleport(treeBase-Vector3.forward*1.35f+Vector3.up*.06f); player.model.rotation=Quaternion.identity;
             belt.Select(ToolKind.Axe); yield return new WaitForSeconds(.6f);
-            int logCount=player.Bag.Count("Wood log");
+            int logCount=player.Bag.Count(Items.Wood);
             int axeSwings=belt.ToolAudio.SwingCount, axeImpacts=belt.ToolAudio.ImpactCount;
             for(int hit=0;hit<3;hit++)
             {
@@ -1158,7 +1222,7 @@ namespace CozyQuest.Editor
             }
             Check(belt.ToolAudio.SwingCount==axeSwings+3 && belt.ToolAudio.ImpactCount==axeImpacts+3 && belt.ToolAudio.LastImpact==ToolKind.Axe,
                 "Axe strikes produce three whooshes and three wood impact sounds");
-            Check(chopTree.IsStump && chopTree.Felling && chopTree.crown.gameObject.activeSelf && player.Bag.Count("Wood log")==logCount+2,
+            Check(chopTree.IsStump && chopTree.Felling && chopTree.crown.gameObject.activeSelf && player.Bag.Count(Items.Wood)==logCount+2,
                 "The third chop fells the tree: it starts to topple and two logs are collected");
             Vector3 away=Vector3.ProjectOnPlane(treeBase-player.transform.position,Vector3.up).normalized;
             CaptureArt("Tree-falling");
@@ -1170,7 +1234,7 @@ namespace CozyQuest.Editor
             yield return new WaitForSeconds(chopTree.lieTime+1.2f);
             Check(!chopTree.crown.gameObject.activeSelf && !chopTree.Felling,"After lying there a moment the fallen tree clears, leaving the stump");
             Check(chopTree.GetComponent<Collider>().enabled && chopTree.transform.localScale.y<.2f,"Stump retains a small stable collider");
-            Check(!belt.UseSelected() && player.Bag.Count("Wood log")==logCount+2,"A stump cannot award duplicate logs");
+            Check(!belt.UseSelected() && player.Bag.Count(Items.Wood)==logCount+2,"A stump cannot award duplicate logs");
             IEnumerator rowSteps = RowChecks(player, belt);
             while (rowSteps.MoveNext()) yield return rowSteps.Current;
             IEnumerator patternSteps = PatternChecks(player, belt);
@@ -1210,6 +1274,127 @@ namespace CozyQuest.Editor
                 yield return new WaitForSeconds(.4f);
                 File.Delete("Library/CozyQuestArtCapture.request");
             }
+            IEnumerator timeSteps = TimeChecks(player, belt, hud);
+            while (timeSteps.MoveNext()) yield return timeSteps.Current;
+            IEnumerator languageSteps = LanguageChecks(player, belt, hud);
+            while (languageSteps.MoveNext()) yield return languageSteps.Current;
+            // Last, because loading reloads the village.
+            IEnumerator saveSteps = SaveChecks(player, belt);
+            while (saveSteps.MoveNext()) yield return saveSteps.Current;
+        }
+        // The calendar and the clock, the light over the day, the seasons, and sleeping in the cottage bed.
+        IEnumerator TimeChecks(VillagePlayer player, PlayerToolbelt belt, VillageHud hud)
+        {
+            VillageClock clock = VillageClock.Active;
+            var daylight = Object.FindAnyObjectByType<VillageDaylight>();
+            Check(clock && daylight && daylight.sun, "The village keeps a calendar and a clock, and the light follows it");
+            clock.Set(3, Season.Spring, 1, 12 * 60f); yield return null; yield return null;
+            Check(hud.clock && hud.clock.text.Contains("Spring 3") && hud.clock.text.Contains("12:00"), "The HUD shows the date and the time (\"" + (hud.clock ? hud.clock.text.Replace("\n", " · ") : "none") + "\")");
+            float noon = daylight.sun.intensity, height = daylight.sun.transform.eulerAngles.x, lampDay = daylight.lamps.Length > 0 ? daylight.lamps[0].intensity : 0f;
+            clock.Set(3, Season.Spring, 1, 23 * 60f); yield return null; yield return null;
+            float night = daylight.sun.intensity, lampNight = daylight.lamps.Length > 0 ? daylight.lamps[0].intensity : 0f;
+            Check(noon > 1.8f && height > 50f && night < noon * .35f && lampNight > lampDay * 2f,
+                "At noon the sun is high and bright (" + noon.ToString("F1") + "); at night the moon is dim (" + night.ToString("F2") + ") and the lamps burn brighter");
+            clock.Set(28, Season.Winter, 1, 23 * 60f + 55f); int dayBefore = clock.DayNumber;
+            clock.Skip(10f); yield return null; yield return null;
+            Check(clock.Day == 1 && clock.Season == Season.Spring && clock.Year == 2 && clock.DayNumber == dayBefore + 1, "After the 28th of winter comes spring 1 of the next year");
+            clock.Set(3, Season.Autumn, 1, 12 * 60f); yield return null; yield return null;
+            Vector4 autumn = Shader.GetGlobalVector("_CozySeason");
+            clock.Set(3, Season.Spring, 1, 12 * 60f); yield return null; yield return null;
+            Check(autumn.w > .3f && autumn.z < .8f, "In autumn the meadow turns golden");
+            var bed = Object.FindAnyObjectByType<CottageBed>();
+            Check(bed && bed.fade && bed.CanInteract(player) && bed.Prompt.Contains("sleep"), "The cottage has a bed to sleep in (\"" + (bed ? VillageKeys.Say(bed.Prompt) : "none") + "\")");
+            clock.Set(5, Season.Spring, 1, 21 * 60f);
+            bed.Interact(player);
+            float slept = 0f; while (bed.Sleeping && slept < 6f) { slept += Time.deltaTime; yield return null; }
+            Check(!bed.Sleeping && clock.Day == 6 && clock.Hour >= 6f && clock.Hour < 6.3f && SaveGame.Has(SaveGame.AutoSlot) && !player.InputLocked,
+                "Sleeping ends the day: it is " + clock.Clock + " on spring " + clock.Day + ", and the morning is saved");
+            player.ReturnHome();
+        }
+        // Seven languages, each a file with every key; the whole game follows a choice at once, in each language's face.
+        IEnumerator LanguageChecks(VillagePlayer player, PlayerToolbelt belt, VillageHud hud)
+        {
+            string Tokens(string text)
+            {
+                var found = new System.Collections.Generic.List<string>();
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text, @"\{[A-Za-z0-9]+\}")) found.Add(m.Value);
+                found.Sort(); return string.Join(",", found);
+            }
+            var english = Lang.Read("en");
+            foreach (string code in Lang.Codes)
+            {
+                var table = Lang.Read(code); int missing = 0, mismatched = 0;
+                foreach (var pair in english)
+                {
+                    if (!table.TryGetValue(pair.Key, out string text)) { missing++; continue; }
+                    if (Tokens(pair.Value) != Tokens(text)) mismatched++;
+                }
+                Check(table.Count > 300 && missing == 0 && mismatched == 0, "The " + code + " language file has every key, each with the same {…} slots (" + table.Count + " lines)");
+            }
+            var fonts = hud.GetComponent<UiFonts>();
+            Check(fonts && fonts.regular.Length == Lang.Codes.Length && System.Array.TrueForAll(fonts.regular, f => f) && System.Array.TrueForAll(fonts.heavy, f => f),
+                "Each language has its typeface, regular and heavy");
+            belt.Select(ToolKind.Hoe); yield return null;
+            var settings = hud.GetComponent<SettingsWindow>();
+            settings.SetOpen(true); settings.Show(SettingsWindow.Page.Language); yield return null;
+            var ribbon = settings.panel.Find("Title ribbon/Title").GetComponent<UnityEngine.UI.Text>();
+            Check(settings.languages.Length == Lang.Codes.Length && settings.languagePage.gameObject.activeSelf, "Settings lists the seven languages, each written in itself");
+            settings.ChooseLanguage(System.Array.IndexOf(Lang.Codes, "th")); yield return null; yield return null;
+            Check(Lang.Current == "th" && ribbon.text == Lang.T("ui.settings") && ribbon.font == fonts.heavy[1],
+                "Choosing ไทย turns the game Thai at once, in the Thai typeface (\"" + ribbon.text + "\")");
+            settings.SetOpen(false); yield return null; yield return null;
+            Check(hud.tools.text.Contains(Lang.T("tool.hoe")) && hud.tools.font == fonts.regular[1], "The tool line speaks Thai too (\"" + hud.tools.text + "\")");
+            Lang.Set("ar", false); yield return null; yield return null;
+            bool joined = false; foreach (char c in hud.tools.text) joined |= c >= '\uFE70' && c <= '\uFEFF';
+            Check(joined && hud.tools.font == fonts.regular[6], "Arabic is drawn with its letters joined, right to left, in the Arabic typeface");
+            foreach (string code in new[]{ "zh", "ja", "ko", "ru" })
+            {
+                Lang.Set(code, false); yield return null; yield return null;
+                Check(hud.tools.text.Contains(Lang.T("tool.hoe")) && hud.tools.font == fonts.regular[Lang.Index], code + ": the tool line reads " + Lang.T("tool.hoe"));
+            }
+            Lang.Set("en", false); yield return null; yield return null;
+            settings.SetOpen(true); yield return null;
+            Check(ribbon.text == "SETTINGS" && hud.tools.font == fonts.regular[0] && ribbon.font == fonts.heavy[0], "And back to English, in Nunito");
+            settings.SetOpen(false); yield return null;
+        }
+        // Saving and loading. Loading reloads the village, so this runs last, on a runner that outlives the reload.
+        IEnumerator SaveChecks(VillagePlayer player, PlayerToolbelt belt)
+        {
+            VillageClock clock = VillageClock.Active;
+            clock.Set(12, Season.Summer, 2, 15 * 60f + 30f);
+            player.Bag.Add(Items.Crop("carrot", 5), 3);
+            belt.Can.amount = 7;
+            Vector3 spot = new Vector3(2f, .06f, -3f); Teleport(spot); yield return null;
+            FarmPlot sown = null;
+            foreach (FarmPlot candidate in belt.field.plots) if (candidate.gameObject.activeSelf && candidate.Sown) { sown = candidate; break; }
+            string crop = sown ? sown.CropId : ""; float growth = sown ? sown.Growth : 0f; Vector3 at = sown ? sown.transform.position : Vector3.zero;
+            int used = belt.field.Used, bagTotal = player.Bag.Total, stumps = 0, carrots = player.Bag.Count(Items.Crop("carrot", 5));
+            foreach (ChoppableTree tree in Object.FindObjectsByType<ChoppableTree>()) if (tree.IsStump) stumps++;
+            Check(sown && SaveGame.Save(1) && SaveGame.Has(1), "Saving writes slot 1");
+            SaveData data = SaveGame.Read(1);
+            Check(data.day == 12 && data.season == (int)Season.Summer && data.year == 2 && data.plots.Count == used && data.bag.Contains(Items.Crop("carrot", 5)) && data.stumps.Count == stumps,
+                "The save holds the date, " + used + " plots, the bag and " + stumps + " stumps");
+            Check(SaveGame.Summary(1).Contains("Summer 12"), "Settings can say what is in a slot (\"" + SaveGame.Summary(1) + "\")");
+            DontDestroyOnLoad(gameObject);
+            SaveGame.Load(1);
+            yield return null; yield return null; yield return null;
+            yield return new WaitForSeconds(.5f);
+            var loaded = Object.FindAnyObjectByType<VillagePlayer>();
+            var loadedBelt = loaded ? loaded.GetComponent<PlayerToolbelt>() : null;
+            clock = VillageClock.Active;
+            this.player = loaded;
+            Check(loaded && loaded != player && clock && clock.Day == 12 && clock.Season == Season.Summer && clock.Year == 2 && Mathf.Abs(clock.TimeOfDay - (15 * 60 + 30)) < 5f,
+                "Loading reloads the village and puts the clock back: summer 12, year 2, " + (clock ? clock.Clock : "?"));
+            Check(Vector3.Distance(loaded.transform.position, spot) < .25f && loaded.Bag.Count(Items.Crop("carrot", 5)) == carrots && loaded.Bag.Total == bagTotal && loadedBelt.Can != null && loadedBelt.Can.amount == 7,
+                "The wanderer is back where they stood, with the same bag, and the can 7/20 full (moved " + Vector3.Distance(loaded.transform.position, spot).ToString("F2")
+                + " m, carrots " + loaded.Bag.Count(Items.Crop("carrot", 5)) + ", bag " + loaded.Bag.Total + "/" + bagTotal + " of " + loaded.Bag.capacity + ", can " + (loadedBelt.Can != null ? loadedBelt.Can.amount.ToString() : "none") + ")");
+            FarmPlot again = loadedBelt.field.PlotAt(at);
+            Check(loadedBelt.field.Used == used && again && again.Sown && again.CropId == crop && Mathf.Abs(again.Growth - growth) < .02f && !loadedBelt.field.Grassy(at),
+                "Every plot is back where it was, its crop part-grown as it was, the grass gone round it");
+            int stumpsAfter = 0;
+            foreach (ChoppableTree tree in Object.FindObjectsByType<ChoppableTree>()) if (tree.IsStump) stumpsAfter++;
+            Check(stumpsAfter == stumps, "Felled trees are still stumps (" + stumpsAfter + ")");
+            SaveGame.TestFolder = null;
         }
     }
 }

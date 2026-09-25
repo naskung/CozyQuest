@@ -7,7 +7,7 @@ namespace CozyQuest
     public sealed class SeedStall : MonoBehaviour, IInteractable
     {
         public SeedWindow window;
-        public string Prompt => "Press {Use} to browse the seed stall";
+        public string Prompt => Lang.T("stall.prompt");
         public bool CanInteract(VillagePlayer player) => player && window && !window.IsOpen;
         public void Interact(VillagePlayer player) { if (window) window.SetOpen(true); }
     }

@@ -278,7 +278,7 @@ namespace CozyQuest
             toolKind = kind;
             CarriedKind = kind;
             toolClock = 0f;
-            usingTool = kind != ToolKind.Seeds;
+            usingTool = kind != ToolKind.Seeds && kind != ToolKind.Fertiliser;
         }
 
         public void Tick(float actualSpeed, float walkingSpeed, float runningSpeed, Vector3 acceleration, bool grounded, bool blocked, float deltaTime)

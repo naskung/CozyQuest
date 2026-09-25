@@ -41,7 +41,7 @@ namespace CozyQuest
         /// must be cut first, for checks that look at the ground alone.</summary>
         public bool CanTill(VillagePlayer player, Vector3 at, out string reason, float reach, bool grass = true)
         {
-            reason = "Find clear meadow ground.";
+            reason = Lang.T("till.find");
             if (!meadow || Vector3.ProjectOnPlane(at - player.transform.position, Vector3.up).magnitude > reach) return false;
             if (Mathf.Abs(at.y - meadow.bounds.max.y) > .12f) return false;
             // Check the whole footprint, including support at every corner, not just its centre.
@@ -51,20 +51,20 @@ namespace CozyQuest
                     || hit.collider != meadow || hit.normal.y < .95f) return false;
             var footprint = new Bounds(at + Vector3.up * .5f, new Vector3(half * 2f, 1f, half * 2f));
             foreach (var area in protectedGround)
-                if (area.Intersects(footprint)) { reason = "Keep paths, buildings and plants clear."; return false; }
+                if (area.Intersects(footprint)) { reason = Lang.T("ground.keep_clear"); return false; }
             foreach (var hit in Physics.OverlapBox(footprint.center, footprint.extents, Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
             {
                 if (hit == meadow || hit.transform.IsChildOf(player.transform)) continue;
                 var plot = hit.GetComponentInParent<FarmPlot>();
                 // A meadow plot may touch this one edge to edge; only overlapping it is refused.
                 if (plot && System.Array.IndexOf(plots, plot) >= 0 && !Overlaps(plot.transform.position, at)) continue;
-                reason = plot ? "There is already a plot here." : "Something is in the way.";
+                reason = Lang.T(plot ? "till.plot_here" : "till.in_way");
                 return false;
             }
-            if (grass && Grassy(at)) { reason = "Grass in the way: cut it with the sickle first."; return false; }
-            if (!ClearReach(player, at, null)) { reason = "Something is between you and that soil."; return false; }
-            if (Used >= plots.Length) { reason = "All meadow plots are in use. Replant existing soil."; return false; }
-            reason = "{Tool} · Till meadow"; return true;
+            if (grass && Grassy(at)) { reason = Lang.T("till.grass"); return false; }
+            if (!ClearReach(player, at, null)) { reason = Lang.T("till.blocked"); return false; }
+            if (Used >= plots.Length) { reason = Lang.T("till.full"); return false; }
+            reason = Lang.T("hint.till"); return true;
         }
         /// <summary>Tills every square of a pattern that can be: the first (the one in front) must be within reach, the
         /// rest may stretch further ahead. Returns how many were tilled.</summary>
@@ -77,14 +77,11 @@ namespace CozyQuest
                 var plot = plots[Used++];
                 plot.transform.position = squares[i];
                 plot.gameObject.SetActive(true);
-                ClearGrass(squares[i]); MarkCut(squares[i]);
+                ClearGrass(squares[i]); MarkCut(squares[i]); Cleared(squares[i], .7f);
                 made++;
             }
             if (made > 0) JoinSoil();
-            string next = "Take out the seeds, then {Tool} to plant.";
-            message = made == 0 ? refused
-                : made == squares.Count ? (made == 1 ? "Soil tilled. " + next : made + " plots tilled. " + next)
-                : made + " of " + squares.Count + " plots tilled; " + refused;
+            message = made == 0 ? refused : made == squares.Count ? Lang.F("till.done", made) : Lang.F("till.partial", made, squares.Count, refused);
             return made;
         }
         public FarmPlot Till(VillagePlayer player, Vector3 at, out string message)
@@ -93,9 +90,9 @@ namespace CozyQuest
             var plot = plots[Used++];
             plot.transform.position = at;
             plot.gameObject.SetActive(true);
-            ClearGrass(at); MarkCut(at);
+            ClearGrass(at); MarkCut(at); Cleared(at, .7f);
             JoinSoil();
-            message = "Soil tilled. Take out the seeds, then {Tool} to plant.";
+            message = Lang.F("till.done", 1);
             return plot;
         }
         /// <summary>Whether any grass is left standing on this square.</summary>
@@ -122,13 +119,13 @@ namespace CozyQuest
         /// clear of paths and buildings and not already tilled.</summary>
         public bool CanCut(VillagePlayer player, Vector3 at, out string reason, float reach)
         {
-            reason = "Nothing to cut here.";
-            if (!meadow || Vector3.ProjectOnPlane(at - player.transform.position, Vector3.up).magnitude > reach) { reason = "Too far to reach."; return false; }
+            reason = Lang.T("cut.nothing");
+            if (!meadow || Vector3.ProjectOnPlane(at - player.transform.position, Vector3.up).magnitude > reach) { reason = Lang.T("cut.far"); return false; }
             if (!Physics.Raycast(at + Vector3.up * 2f, Vector3.down, out var hit, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || hit.collider != meadow) return false;
             var footprint = new Bounds(at + Vector3.up * .5f, new Vector3(TileSize, 1f, TileSize));
-            foreach (var area in protectedGround) if (area.Intersects(footprint)) { reason = "Keep paths, buildings and plants clear."; return false; }
-            if (PlotAt(at)) { reason = "Already tilled."; return false; }
-            if (!Grassy(at)) { reason = "Already cut."; return false; }
+            foreach (var area in protectedGround) if (area.Intersects(footprint)) { reason = Lang.T("ground.keep_clear"); return false; }
+            if (PlotAt(at)) { reason = Lang.T("cut.tilled"); return false; }
+            if (!Grassy(at)) { reason = Lang.T("cut.done"); return false; }
             return true;
         }
         /// <summary>Cuts the grass on one square: the blades, any tall tuft or wildflower on it. Returns the fibre it
@@ -144,7 +141,7 @@ namespace CozyQuest
                     tuft.gameObject.SetActive(false);
                 }
             ClearGrass(at, .5f);
-            MarkCut(at);
+            MarkCut(at); Cleared(at, .55f);
             if (clippings)
             {
                 // A spray of green bits, thrown up and to the side as the blade passes.
@@ -239,6 +236,39 @@ namespace CozyQuest
             }
         }
         void OnDestroy() { foreach (var mesh in copies) if (mesh) Destroy(mesh); }
+        // ---- Saving: every square cut or tilled (x, y, z, and how far round it the grass went), and the plots in use.
+        readonly List<Vector4> cleared = new List<Vector4>();
+        public IReadOnlyList<Vector4> ClearedSquares => cleared;
+        void Cleared(Vector3 at, float reach) => cleared.Add(new Vector4(at.x, at.y, at.z, reach));
+        /// <summary>Takes the grass off every saved square in one pass over the carpets, and marks them cut.</summary>
+        public void RestoreGround(IList<Vector4> squares)
+        {
+            if (squares == null || squares.Count == 0) return;
+            foreach (Vector4 s in squares)
+            {
+                var at = new Vector3(s.x, s.y, s.z);
+                foreach (var tuft in tufts) if (tuft && Contains(at, tuft.position, TileSize * Mathf.Max(s.w, .55f))) tuft.gameObject.SetActive(false);
+                MarkCut(at); cleared.Add(s);
+            }
+            foreach (var filter in grassCarpets)
+            {
+                Mesh mesh = filter.sharedMesh;
+                if (!copies.Contains(mesh)) { mesh = Instantiate(mesh); filter.sharedMesh = mesh; copies.Add(mesh); }
+                var vertices = mesh.vertices; var triangles = mesh.triangles; var kept = new List<int>(triangles.Length);
+                var world = new Vector3[vertices.Length];
+                for (int v = 0; v < vertices.Length; v++) world[v] = filter.transform.TransformPoint(vertices[v]);
+                for (int i = 0; i < triangles.Length; i += 3)
+                {
+                    bool inside = false;
+                    foreach (Vector4 s in squares)
+                        for (int j = 0; j < 3 && !inside; j++) inside |= Contains(new Vector3(s.x, 0, s.z), world[triangles[i + j]], TileSize * .55f);
+                    if (!inside) { kept.Add(triangles[i]); kept.Add(triangles[i + 1]); kept.Add(triangles[i + 2]); }
+                }
+                mesh.SetTriangles(kept, 0);
+            }
+        }
+        /// <summary>After the saved plots are put back in the first slots: how many are in use, and their joined soil.</summary>
+        public void RestorePlots(int used) { Used = Mathf.Clamp(used, 0, plots.Length); JoinSoil(); }
         static bool Contains(Vector3 centre, Vector3 at, float half) => Mathf.Abs(centre.x-at.x) < half && Mathf.Abs(centre.z-at.z) < half;
     }
 }

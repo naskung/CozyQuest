@@ -9,6 +9,7 @@ Shader "CozyQuest/Storybook lit"
         _Wrap("Soft light wrap", Range(0,1)) = .3
         _Rim("Sky rim", Range(0,1)) = .16
         _Glow("Sunlit leaf glow", Range(0,1)) = 0
+        _Seasonal("Takes the season's colour", Range(0,1)) = 0
     }
     SubShader
     {
@@ -30,8 +31,11 @@ Shader "CozyQuest/Storybook lit"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
-                half _Gloss, _Wrap, _Rim, _Glow;
+                half _Gloss, _Wrap, _Rim, _Glow, _Seasonal;
             CBUFFER_END
+            // The season's colour, set by VillageDaylight: the grass and leaves blend towards their own brightness in that
+            // colour (rgb), by a. Pale blue-grey in winter, ochre in autumn. Unset, it is zero and changes nothing.
+            half4 _CozySeason;
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; half4 color : COLOR; half fog : TEXCOORD2; };
             Varyings Vert(Attributes input)
@@ -40,7 +44,9 @@ Shader "CozyQuest/Storybook lit"
                 VertexPositionInputs p = GetVertexPositionInputs(input.positionOS.xyz);
                 output.positionCS = p.positionCS; output.positionWS = p.positionWS;
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
-                output.color = half4(input.color.rgb * _BaseColor.rgb, input.color.a);
+                half3 tinted = input.color.rgb * _BaseColor.rgb;
+                half brightness = dot(tinted, half3(.3, .59, .11));
+                output.color = half4(lerp(tinted, brightness * _CozySeason.rgb, _CozySeason.a * _Seasonal), input.color.a);
                 output.fog = ComputeFogFactor(p.positionCS.z);
                 return output;
             }

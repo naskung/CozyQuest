@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace CozyQuest
 {
-    public enum ToolKind { Hoe, Axe, Seeds, Sickle, WateringCan }
+    public enum ToolKind { Hoe, Axe, Seeds, Sickle, WateringCan, Fertiliser }
     [System.Serializable]
     public sealed class ToolStack
     {
@@ -12,6 +12,9 @@ namespace CozyQuest
         /// <summary>How many seeds, or how much water is in the can; 1 for other tools.</summary>
         public int amount = 1;
         [Tooltip("For seeds: the crop they grow (a CropCatalog id).")] public string crop;
+        [Tooltip("For fertiliser: what it does for the soil.")] public FertiliserMix mix;
+        /// <summary>Seeds of one crop, or fertiliser of one mix: things that pile up in one slot.</summary>
+        public bool Pouch => kind == ToolKind.Seeds || kind == ToolKind.Fertiliser;
     }
     [RequireComponent(typeof(VillagePlayer))]
     public sealed class PlayerToolbelt : MonoBehaviour
@@ -47,14 +50,14 @@ namespace CozyQuest
         public static readonly Vector3 HoeGrab = new Vector3(0, .55f, 0), AxeGrab = new Vector3(0, .5f, 0), SickleGrab = new Vector3(0, .06f, 0), CanGrab = new Vector3(0, .06f, 0);
         /// <summary>The sickle is too short for the back and would catch a swinging arm at the hip, so it is kept in the
         /// bag: taken out and put away through the top of whichever bag is worn.</summary>
-        public const string FibreItem = "Fibre";
+        public const string FibreItem = Items.Fibre;
         Transform pocket;
         /// <summary>The top of the seed pouch, in body space, where the hand goes for a handful.</summary>
         public static readonly Vector3 PouchGrab = new Vector3(.2f, .72f, .2f);
         public ToolKind Selected { get; private set; }
         public int SelectedSlot { get; private set; }
         public Vector3 TargetPoint { get; private set; }
-        public string Message { get; private set; } = "Face a clear patch of meadow, then use your hoe.";
+        public string Message { get; private set; } = "";
         public float Swing { get; private set; }
         public event System.Action Changed;
         VillagePlayer player;
@@ -119,16 +122,16 @@ namespace CozyQuest
         public void NextPattern()
         {
             SetPattern(PatternIndex + 1);
-            Say(PatternName(Pattern) + ".");
+            Say(PatternName(Pattern));
             VillageSounds.Play(Sfx.BagRustle, .35f, 1.3f);
         }
         public static string PatternName(Vector2Int pattern)
         {
             int count = pattern.x * pattern.y;
-            if (count == 1) return "One plot at a time";
-            if (pattern.y == 1) return count + " plots side by side";
-            if (pattern.x == 1) return count + " plots in a line ahead";
-            return count + " plots: " + pattern.x + " across, " + pattern.y + " ahead";
+            if (count == 1) return Lang.T("pattern.one");
+            if (pattern.y == 1) return Lang.F("pattern.across", count);
+            if (pattern.x == 1) return Lang.F("pattern.ahead", count);
+            return Lang.F("pattern.block", count, pattern.x, pattern.y);
         }
         // The pattern laid out from the square in front: rows run along whichever grid direction the wanderer faces
         // most, and a pattern wider than one is centred on that square (leaning right when it cannot be).
@@ -166,11 +169,11 @@ namespace CozyQuest
         public void ToggleRows()
         {
             SetSnapRows(!SnapRows);
-            Say(SnapRows ? "Tidy rows on: new soil lines up with the plots beside it." : "Tidy rows off: till anywhere.");
+            Say(Lang.T(SnapRows ? "rows.on" : "rows.off"));
             VillageSounds.Play(Sfx.Equip, .45f, SnapRows ? 1.25f : 1.05f);
         }
         /// <summary>The tool that belongs in the hand for the selected slot; seeds and an empty slot leave it empty.</summary>
-        public ToolKind? Held { get { ToolStack stack = StackAt(SelectedSlot); return stack != null && stack.kind != ToolKind.Seeds ? stack.kind : (ToolKind?)null; } }
+        public ToolKind? Held { get { ToolStack stack = StackAt(SelectedSlot); return stack != null && !stack.Pouch ? stack.kind : (ToolKind?)null; } }
         /// <summary>Backpack slots the worn bag opens.</summary>
         public int BackpackSlots => wardrobe ? Mathf.Min(MaxBackpack, wardrobe.BagSlots) : Wardrobe.DefaultSlots;
         public int StoredTools { get { int count = 0; foreach (ToolStack item in backpackItems) if (item != null) count++; return count; } }
@@ -198,8 +201,8 @@ namespace CozyQuest
             onBody = false;
             if (stack == null) return false;
             EnsureQuickSlots(); EnsureBackpackSlots();
-            if (stack.kind == ToolKind.Seeds)
-                foreach (ToolStack item in items) if (item != null && item.kind == ToolKind.Seeds && Same(item.crop, stack.crop)) { item.amount += stack.amount; onBody = true; Changed?.Invoke(); return true; }
+            if (stack.Pouch)
+                foreach (ToolStack item in items) if (Stackable(item, stack)) { item.amount += stack.amount; onBody = true; Changed?.Invoke(); return true; }
             for (int i = 0; i < items.Length; i++) if (items[i] == null) { items[i] = stack; onBody = true; Changed?.Invoke(); return true; }
             for (int i = 0; i < BackpackSlots; i++) if (backpackItems[i] == null) { backpackItems[i] = stack; Changed?.Invoke(); return true; }
             return false;
@@ -213,7 +216,7 @@ namespace CozyQuest
         /// <summary>Drops what is in hand in front of the wanderer (the key set for Drop, G at first).</summary>
         public bool DropSelected()
         {
-            if (StackAt(SelectedSlot) == null) { Say("Nothing in hand to drop."); return false; }
+            if (StackAt(SelectedSlot) == null) { Say(Lang.T("drop.nothing")); return false; }
             return DropQuick(SelectedSlot);
         }
         /// <summary>Drops a quick slot's tool or seeds on the ground.</summary>
@@ -226,7 +229,7 @@ namespace CozyQuest
             SyncHand();
             Changed?.Invoke();
             GroundItems.Active.DropTool(stack, player);
-            Say("Dropped the " + ItemLabel(stack) + ". {Use} picks it up again.");
+            Say(Lang.F("drop.done", ItemLabel(stack)));
             VillageSounds.Play(Sfx.BagRustle, .5f, .9f);
             return true;
         }
@@ -238,10 +241,29 @@ namespace CozyQuest
             backpackItems[slot] = null;
             Changed?.Invoke();
             GroundItems.Active.DropTool(stack, player);
-            Say("Dropped the " + ItemLabel(stack) + ". {Use} picks it up again.");
+            Say(Lang.F("drop.done", ItemLabel(stack)));
             VillageSounds.Play(Sfx.BagRustle, .5f, .9f);
             return true;
         }
+        /// <summary>Fertiliser of one mix: it joins a bag of the same mix, or takes a free slot of its own.</summary>
+        public bool GiveFertiliser(FertiliserMix mix, int amount)
+        {
+            if (amount <= 0 || mix == FertiliserMix.None) return false;
+            var stack = new ToolStack { kind = ToolKind.Fertiliser, amount = amount, mix = mix };
+            EnsureQuickSlots(); EnsureBackpackSlots();
+            foreach (ToolStack item in items) if (Stackable(item, stack)) { item.amount += amount; Changed?.Invoke(); return true; }
+            foreach (ToolStack item in backpackItems) if (Stackable(item, stack)) { item.amount += amount; Changed?.Invoke(); return true; }
+            return Receive(stack);
+        }
+        public int CountFertiliser(FertiliserMix mix)
+        {
+            int total = 0;
+            foreach (ToolStack item in items) if (item != null && item.kind == ToolKind.Fertiliser && item.mix == mix) total += item.amount;
+            foreach (ToolStack item in backpackItems) if (item != null && item.kind == ToolKind.Fertiliser && item.mix == mix) total += item.amount;
+            return total;
+        }
+        static bool Stackable(ToolStack item, ToolStack other) => item != null && other != null && item.kind == other.kind
+            && (item.kind == ToolKind.Seeds ? Same(item.crop, other.crop) : item.kind == ToolKind.Fertiliser && item.mix == other.mix);
         /// <summary>Seeds of one crop: they join a pouch of the same crop, or take a free slot of their own.</summary>
         public bool GiveSeeds(string crop, int amount)
         {
@@ -281,10 +303,18 @@ namespace CozyQuest
             ToolStack can = Can;
             if (can == null) return false;
             can.amount = CanCapacity;
-            Say("The watering can is full: " + CanCapacity + " waterings.");
+            Say(Lang.F("can.full", CanCapacity));
             VillageSounds.Play(Sfx.Fill, .9f);
             Changed?.Invoke();
             return true;
+        }
+        /// <summary>Puts saved quick slots, backpack and the tool in hand back, for loading a save.</summary>
+        public void Restore(ToolStack[] quick, ToolStack[] backpack, int selected)
+        {
+            items = quick ?? new ToolStack[0]; backpackItems = backpack ?? new ToolStack[0];
+            EnsureQuickSlots(); EnsureBackpackSlots();
+            if (!SelectSlot(selected)) { SelectedSlot = -1; SyncHand(); }
+            Changed?.Invoke();
         }
         public void Give(ToolKind kind, int amount)
         {
@@ -538,17 +568,32 @@ namespace CozyQuest
                 for (int i = 0; i < block.Count; i++)
                 {
                     FarmPlot plot = field.PlotAt(block[i]);
-                    if (!plot) { refused ??= "Till this meadow with a Hoe first."; continue; }
-                    if (i == 0 && !MeadowFarming.ClearReach(player, block[i], null)) { refused ??= "Move closer to the soil with a clear view."; continue; }
-                    if (plot.Sown) { refused ??= "This plot is already growing."; continue; }
-                    if (selected.amount == 0) { refused = "No seeds left. Harvest the crop to get one back, or fetch more at the seed stall."; break; }
+                    if (!plot) { refused ??= Lang.T("seeds.need_till"); continue; }
+                    if (i == 0 && !MeadowFarming.ClearReach(player, block[i], null)) { refused ??= Lang.T("reach.closer"); continue; }
+                    if (plot.Sown) { refused ??= Lang.T("seeds.occupied"); continue; }
+                    if (selected.amount == 0) { refused = Lang.T("seeds.none"); break; }
                     if (plot.Sow(Crops ? Crops.Find(selected.crop) : null)) { selected.amount--; sown++; }
                 }
-                if (sown > 0) Changed?.Invoke();
                 success = sown > 0;
-                string what = CropTitle(selected);
-                Message = sown == 0 ? refused ?? "Face bare tilled soil."
-                    : (sown == 1 ? what + " planted." : sown + " plots of " + what.ToLowerInvariant() + " planted.") + " Water them, and {Use} harvests them when ripe.";
+                Message = sown == 0 ? refused ?? Lang.T("seeds.face") : Lang.F("seeds.planted", CropTitle(selected), sown);
+                if (sown > 0) { EmptyPouch(selected); Changed?.Invoke(); }
+            }
+            else if (selected.kind == ToolKind.Fertiliser)
+            {
+                // Worked into every plot of the pattern that has none yet, sown or bare, a handful each.
+                int fed = 0; string refused = null;
+                for (int i = 0; i < block.Count; i++)
+                {
+                    FarmPlot plot = field.PlotAt(block[i]);
+                    if (!plot) { refused ??= Lang.T("fert.face"); continue; }
+                    if (i == 0 && !MeadowFarming.ClearReach(player, block[i], null)) { refused ??= Lang.T("reach.closer"); continue; }
+                    if (selected.amount == 0) { refused = Lang.T("fert.none"); break; }
+                    if (plot.Fertilise(selected.mix)) { selected.amount--; fed++; }
+                    else refused ??= Lang.T(plot.Ripe ? "can.ripe" : "fert.already");
+                }
+                success = fed > 0;
+                Message = fed == 0 ? refused ?? Lang.T("fert.face") : Lang.F("fert.done", Items.MixName(selected.mix), fed);
+                if (fed > 0) { EmptyPouch(selected); Changed?.Invoke(); }
             }
             else if (selected.kind == ToolKind.Sickle)
             {
@@ -560,7 +605,7 @@ namespace CozyQuest
                     else refused ??= reason;
                 success = squares.Count > 0;
                 if (success) StartCoroutine(CutAtContact(squares));
-                else Message = refused ?? "Face grass to cut.";
+                else Message = refused ?? Lang.T("sickle.face");
             }
             else if (selected.kind == ToolKind.WateringCan)
             {
@@ -572,20 +617,20 @@ namespace CozyQuest
                 for (int i = 0; i < block.Count && plots.Count < selected.amount; i++)
                 {
                     FarmPlot plot = field.PlotAt(block[i]);
-                    if (!plot) refused ??= "Face tilled soil to water it.";
-                    else if (!plot.Thirsty) refused ??= plot.Ripe ? "That crop is ripe: {Use} to harvest it." : "Already watered.";
-                    else if (i == 0 && !MeadowFarming.ClearReach(player, block[i], null)) refused ??= "Move closer to the soil with a clear view.";
+                    if (!plot) refused ??= Lang.T("can.face");
+                    else if (!plot.Thirsty) refused ??= Lang.T(plot.Ripe ? "can.ripe" : "can.wet");
+                    else if (i == 0 && !MeadowFarming.ClearReach(player, block[i], null)) refused ??= Lang.T("reach.closer");
                     else plots.Add(plot);
                 }
-                if (selected.amount == 0) refused = "The can is empty: fill it at the well.";
+                if (selected.amount == 0) refused = Lang.T("can.empty");
                 success = plots.Count > 0 && selected.amount > 0;
                 if (success) { selected.amount -= plots.Count; Changed?.Invoke(); StartCoroutine(WaterAtContact(plots)); }
-                else Message = refused ?? "Face tilled soil to water it.";
+                else Message = refused ?? Lang.T("can.face");
             }
             else if (selected.kind == ToolKind.Axe && selected.amount > 0)
             {
                 var tree = FindTree();
-                if (!tree) Message = "Face a nearby tree to chop it.";
+                if (!tree) Message = Lang.T("axe.face");
                 else { int before = tree.hits; Message = tree.Chop(player.Bag); success = tree.hits < before; }
             }
             if (success)
@@ -599,6 +644,13 @@ namespace CozyQuest
             else nextUse = Time.time + .25f;
             messageUntil = Time.time + 3f; return success;
         }
+        // A pouch of seeds or fertiliser that is used up leaves its slot free.
+        void EmptyPouch(ToolStack stack)
+        {
+            if (stack == null || stack.amount > 0 || !stack.Pouch) return;
+            for (int i = 0; i < items.Length; i++) if (items[i] == stack) { items[i] = null; if (SelectedSlot == i) SelectedSlot = -1; }
+            SyncHand();
+        }
         System.Collections.IEnumerator WaterAtContact(List<FarmPlot> plots)
         {
             yield return new WaitForSeconds(VillageWalkAnimation.PourTime * (VillageWalkAnimation.PourStart + .12f));
@@ -606,7 +658,7 @@ namespace CozyQuest
             foreach (FarmPlot plot in plots) if (plot && plot.Water()) watered++;
             ToolStack can = StackAt(SelectedSlot);
             int left = can != null && can.kind == ToolKind.WateringCan ? can.amount : 0;
-            Say((watered == 1 ? "Watered." : watered + " plots watered.") + " " + left + " of " + CanCapacity + " left in the can.");
+            Say(Lang.F("can.watered", watered, left, CanCapacity));
         }
         System.Collections.IEnumerator CutAtContact(List<Vector3> squares)
         {
@@ -614,8 +666,8 @@ namespace CozyQuest
             int fibre = 0;
             foreach (Vector3 square in squares) fibre += field.Cut(square);
             int kept = fibre > 0 && player.Bag ? player.Bag.Add(FibreItem, fibre) : 0;
-            Say(squares.Count == 1 ? "Grass cut: " + kept + " fibre. The hoe can till it now." : squares.Count + " squares cut: " + kept + " fibre. The hoe can till them now.");
-            if (kept < fibre) Say("Grass cut, but your bag is full: " + (fibre - kept) + " fibre left behind.");
+            Say(Lang.F("sickle.cut", squares.Count, kept));
+            if (kept < fibre) Say(Lang.F("sickle.bag_full", fibre - kept));
         }
         System.Collections.IEnumerator PlayImpactAtContact(ToolKind kind)
         {
@@ -681,14 +733,14 @@ namespace CozyQuest
             if (selected == null)
             {
                 ShowMarkers(0);
-                if (hud && hud.tools) hud.tools.text = Time.time < messageUntil ? VillageKeys.Say(Message) : "Empty hands   ·   1–0 take out a tool";
+                if (hud && hud.tools) Lang.Show(hud.tools, Time.time < messageUntil ? Message : Lang.T("hud.empty_hands"));
                 return;
             }
             string hint = "";
             if (field && Farming)
             {
                 // One outline per square of the pattern: cream where it can be done, terracotta where it cannot.
-                bool hoe = selected.kind == ToolKind.Hoe, sickle = selected.kind == ToolKind.Sickle, can = selected.kind == ToolKind.WateringCan;
+                bool hoe = selected.kind == ToolKind.Hoe, sickle = selected.kind == ToolKind.Sickle, can = selected.kind == ToolKind.WateringCan, feed = selected.kind == ToolKind.Fertiliser;
                 bool atWell = can && field.NearWell(player);
                 int ready = 0; string first = null;
                 ShowMarkers(block.Count);
@@ -702,38 +754,50 @@ namespace CozyQuest
                     {
                         var plot = field.PlotAt(block[i]);
                         ok = !atWell && plot && plot.Thirsty && selected.amount > ready;
-                        reason = selected.amount == 0 ? "The can is empty: fill it at the well." : "Face dry tilled soil to water it.";
+                        reason = Lang.T(selected.amount == 0 ? "can.empty" : "hint.dry");
+                    }
+                    else if (feed)
+                    {
+                        var plot = field.PlotAt(block[i]);
+                        ok = plot && plot.Fertiliser == FertiliserMix.None && !plot.Ripe && selected.amount > ready;
+                        reason = Lang.T(selected.amount == 0 ? "fert.none" : "hint.unfed");
                     }
                     else
                     {
                         var plot = field.PlotAt(block[i]);
                         ok = plot && !plot.Sown && selected.amount > ready && (i > 0 || MeadowFarming.ClearReach(player, block[i], null));
-                        reason = "Face bare tilled soil. {Use} harvests ripe crops.";
+                        reason = Lang.T("hint.bare");
                     }
                     if (ok) ready++; else first ??= reason;
                     Renderer outline = Marker(i);
                     outline.transform.position = block[i] + Vector3.up * .10f;
                     outline.sharedMaterial = ok ? readyMaterial : blockedMaterial;
                 }
-                string verb = hoe ? "Till" : sickle ? "Cut grass on" : can ? "Water" : "Plant";
-                if (atWell) { ShowMarkers(0); hint = "{Tool} · Fill the can at the well"; }
-                else if (block.Count == 1) hint = ready > 0 ? (hoe ? "{Tool} · Till meadow" : sickle ? "{Tool} · Cut grass" : can ? "{Tool} · Water" : "{Tool} · Plant " + CropTitle(selected).ToLowerInvariant()) : first;
-                else if (!atWell) hint = ready == 0 ? first : "{Tool} · " + verb + " " + (ready == block.Count ? block.Count : ready + " of " + block.Count) + (sickle ? " squares" : " plots");
-                hint += "   ·   " + Pattern.x + "×" + Pattern.y + " ({Pattern})   ·   rows " + (SnapRows ? "on" : "off") + " ({Rows})";
+                string action = Lang.T(hoe ? "hint.till" : sickle ? "hint.cut" : can ? "hint.water" : feed ? "hint.feed" : "hint.plant");
+                if (atWell) { ShowMarkers(0); hint = Lang.T("hint.fill"); }
+                else if (block.Count == 1) hint = ready > 0 ? action : first;
+                else hint = ready == 0 ? first : action + "  ×" + (ready == block.Count ? block.Count.ToString() : ready + " / " + block.Count);
+                hint += "   ·   " + Lang.F("hint.pattern", Pattern.x + "×" + Pattern.y, Lang.T(SnapRows ? "common.on" : "common.off"));
             }
             else
             {
                 ShowMarkers(0);
-                if (selected.kind == ToolKind.Axe) { var tree = FindTree(); hint = tree && !tree.IsStump ? "{Tool} · Chop tree" : "Face a nearby tree."; }
+                if (selected.kind == ToolKind.Axe) { var tree = FindTree(); hint = Lang.T(tree && !tree.IsStump ? "hint.chop" : "hint.face_tree"); }
             }
-            if (hud && hud.tools) hud.tools.text = VillageKeys.Say("<b>" + ToolName(selected) + "</b>   " + (Time.time < messageUntil ? Message : hint));
+            if (hud && hud.tools) Lang.Show(hud.tools, "<b>" + ToolName(selected) + "</b>   " + (Time.time < messageUntil ? Message : hint));
         }
-        string ToolName(ToolStack stack) => stack.kind == ToolKind.Seeds ? CropTitle(stack) + " seeds ×" + stack.amount
-            : stack.kind == ToolKind.WateringCan ? "Watering can " + stack.amount + "/" + CanCapacity : stack.kind.ToString();
-        /// <summary>A stack as the messages name it: "golden turnip seeds", "watering can", "hoe".</summary>
-        public string ItemLabel(ToolStack stack) => stack.kind == ToolKind.Seeds ? CropTitle(stack).ToLowerInvariant() + " seeds"
-            : stack.kind == ToolKind.WateringCan ? "watering can" : stack.kind.ToString().ToLowerInvariant();
-        /// <summary>What a seed pouch grows, as the crop is called.</summary>
-        public string CropTitle(ToolStack stack) => Crops ? Crops.Find(stack?.crop)?.title ?? "Turnip" : "Golden turnip";
+        /// <summary>A stack with how much of it there is, for the tool line: "Carrot seeds ×5", "Watering can 12/20".</summary>
+        public string ToolName(ToolStack stack) => stack.kind == ToolKind.WateringCan ? Lang.F("tool.can_count", stack.amount, CanCapacity)
+            : stack.Pouch ? ItemLabel(stack) + " ×" + stack.amount : ItemLabel(stack);
+        /// <summary>A stack as the messages name it: "Carrot seeds", "Watering can", "Hoe".</summary>
+        public string ItemLabel(ToolStack stack) => stack.kind switch
+        {
+            ToolKind.Seeds => Lang.F("tool.seeds", CropTitle(stack)),
+            ToolKind.Fertiliser => Items.MixName(stack.mix),
+            ToolKind.WateringCan => Lang.T("tool.can"),
+            _ => Lang.T("tool." + stack.kind.ToString().ToLowerInvariant()),
+        };
+        /// <summary>What a seed pouch grows, as the crop is called in the language being played.</summary>
+        public string CropTitle(ToolStack stack) => Items.CropName(string.IsNullOrEmpty(stack?.crop) ? CropCatalog.Default : stack.crop, Crops);
     }
 }

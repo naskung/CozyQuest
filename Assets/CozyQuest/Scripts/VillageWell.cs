@@ -12,9 +12,9 @@ namespace CozyQuest
             get
             {
                 ToolStack can = belt ? belt.Can : null;
-                if (can == null) return "The village well  ·  bring a watering can to fill";
-                if (can.amount >= PlayerToolbelt.CanCapacity) return "The watering can is full  ·  " + can.amount + "/" + PlayerToolbelt.CanCapacity;
-                return "Press {Use} to fill the watering can  ·  " + can.amount + "/" + PlayerToolbelt.CanCapacity;
+                if (can == null) return Lang.T("well.no_can");
+                if (can.amount >= PlayerToolbelt.CanCapacity) return Lang.F("well.full", can.amount, PlayerToolbelt.CanCapacity);
+                return Lang.F("well.fill", can.amount, PlayerToolbelt.CanCapacity);
             }
         }
         public bool CanInteract(VillagePlayer player)
@@ -26,8 +26,8 @@ namespace CozyQuest
         {
             if (!belt) belt = player ? player.GetComponent<PlayerToolbelt>() : null;
             ToolStack can = belt ? belt.Can : null;
-            if (can == null) { belt?.Say("You need a watering can to carry water."); return; }
-            if (can.amount >= PlayerToolbelt.CanCapacity) { belt.Say("The watering can is already full."); return; }
+            if (can == null) { belt?.Say(Lang.T("well.need_can")); return; }
+            if (can.amount >= PlayerToolbelt.CanCapacity) { belt.Say(Lang.T("well.already_full")); return; }
             belt.FillCan();
         }
     }

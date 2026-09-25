@@ -24,20 +24,19 @@ namespace CozyQuest
             return !string.IsNullOrEmpty(name) && lookup.TryGetValue(name, out Sprite sprite) ? sprite : null;
         }
         /// <summary>A tool in a slot; seeds show their pouch.</summary>
-        public Sprite Tool(ToolStack stack) => stack == null ? null : For(stack.kind.ToString());
+        public Sprite Tool(ToolStack stack) => stack == null ? null : stack.kind == ToolKind.Fertiliser ? For("Fertiliser" + stack.mix) : For(stack.kind.ToString());
         /// <summary>The crop a seed pouch will grow, for the badge on its corner.</summary>
         public Sprite Badge(ToolStack stack) => stack != null && stack.kind == ToolKind.Seeds && crops ? crops.Find(stack.crop)?.icon : null;
-        /// <summary>Something in the bag, by its name: a crop, wood, fibre, or a plain sack for anything else.</summary>
-        public Sprite Material(string item)
+        /// <summary>Something in the bag, by its key: a crop, wood, fibre, or a plain sack for anything else.</summary>
+        public Sprite Material(string key)
         {
-            CropType crop = crops ? crops.ByTitle(item) : null;
-            if (crop != null && crop.icon) return crop.icon;
-            string lower = (item ?? "").ToLowerInvariant();
-            if (lower.Contains("turnip")) return For("Turnip");
-            if (lower.Contains("cabbage")) return For("Cabbage");
-            if (lower.Contains("beet")) return For("Beet");
-            if (lower.Contains("wood") || lower.Contains("log")) return For("Wood");
-            if (lower.Contains("fibre") || lower.Contains("fiber")) return For("Fibre");
+            if (Items.IsCrop(key, out string id, out _) && crops)
+            {
+                CropType crop = crops.Find(id);
+                if (crop != null && crop.icon) return crop.icon;
+            }
+            if (key == Items.Wood) return For("Wood");
+            if (key == Items.Fibre) return For("Fibre");
             return For("Item");
         }
         /// <summary>Shows a stack or a bag item on a slot's icon: its picture, and the badge when it is seeds.</summary>

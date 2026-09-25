@@ -24,7 +24,7 @@ namespace CozyQuest
 
         public void PlaySwing(ToolKind kind)
         {
-            if (kind == ToolKind.Seeds || kind == ToolKind.WateringCan) return;
+            if (kind == ToolKind.Seeds || kind == ToolKind.WateringCan || kind == ToolKind.Fertiliser) return;
             SwingCount++;
             LastSwing = kind;
             // The heavier axe moves more air, so its whoosh sits a little lower; the light sickle a little higher.
@@ -33,7 +33,7 @@ namespace CozyQuest
         }
         public void PlayImpact(ToolKind kind)
         {
-            if (kind == ToolKind.Seeds) return;
+            if (kind == ToolKind.Seeds || kind == ToolKind.Fertiliser) return;
             ImpactCount++;
             LastImpact = kind;
             if (kind == ToolKind.Axe) { VillageSounds.Play(Sfx.AxeHit, Impact); VillageSounds.Play(Sfx.Leaves, Impact * .35f, .9f); }

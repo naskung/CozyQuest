@@ -5,16 +5,19 @@ using UnityEngine.UI;
 
 namespace CozyQuest
 {
-    /// <summary>Settings, behind the gear at the top right: a key for every control, and three volumes. Keys and volumes
-    /// are kept for next time. Clicks are read from the mouse directly, like the other windows.</summary>
+    /// <summary>Settings, behind the gear at the top right, in four tabs: a key for every control, three volumes, the
+    /// language, and saving and loading. Keys, volumes and the language are kept for next time. Clicks are read from the
+    /// mouse directly, like the other windows.</summary>
     public sealed class SettingsWindow : MonoBehaviour, IVillageWindow
     {
+        public enum Page { Controls, Sound, Language, Saves }
         public RectTransform panel;
         [Tooltip("The gear on the HUD.")] public RectTransform button;
         public VillagePlayer player;
         [Header("Tabs")]
         public RectTransform controlsTab;
         public RectTransform soundTab, controlsPage, soundPage;
+        public RectTransform languageTab, savesTab, languagePage, savesPage;
         [Header("Keys")]
         public Control[] rows = new Control[0];
         public RectTransform[] keys = new RectTransform[0];
@@ -26,16 +29,24 @@ namespace CozyQuest
         public RectTransform[] fills = new RectTransform[0];
         public RectTransform[] knobs = new RectTransform[0];
         public Text[] values = new Text[0];
+        [Header("Language")]
+        [Tooltip("One card per language, in Lang.Codes order.")] public RectTransform[] languages = new RectTransform[0];
+        [Header("Saves")]
+        [Tooltip("Per slot (auto, 1, 2, 3): Save (none for auto), Load, and what is in it.")] public RectTransform[] saveButtons = new RectTransform[0];
+        public RectTransform[] loadButtons = new RectTransform[0];
+        public Text[] slotSummaries = new Text[0];
+        public RectTransform newGameButton;
+        public Text savesNote;
         public Sprite keySprite, keyWaiting, tabSprite, tabActive;
         public bool IsOpen { get; private set; }
-        public bool ShowingSound { get; private set; }
+        public Page Showing { get; private set; }
+        public bool ShowingSound => Showing == Page.Sound;
         /// <summary>The control waiting for a new key, if any.</summary>
         public Control? Waiting { get; private set; }
 
         public static readonly string[] VolumeNames = { "Master", "Effects", "Ambience" };
         static readonly float[] Defaults = { 1f, .9f, 1f };
         readonly float[] volume = (float[])Defaults.Clone();
-        const string Hint = "Click a key, then press the new one. Arrow keys, 1–0, I and Esc always keep their jobs.";
         InputAction close;
         int sliding = -1;
 
@@ -48,8 +59,8 @@ namespace CozyQuest
             for (int i = 0; i < volume.Length; i++) volume[i] = PlayerPrefs.GetFloat("CozyQuest.Volume." + VolumeNames[i], Defaults[i]);
         }
         void Start() => ApplyVolumes();
-        void OnEnable() { close?.Enable(); VillageKeys.Changed += Refresh; }
-        void OnDisable() { close?.Disable(); VillageKeys.Changed -= Refresh; }
+        void OnEnable() { close?.Enable(); VillageKeys.Changed += Refresh; Lang.Changed += Refresh; }
+        void OnDisable() { close?.Disable(); VillageKeys.Changed -= Refresh; Lang.Changed -= Refresh; }
         void OnDestroy() { close?.Dispose(); VillageWindows.Unregister(this); }
 
         public void SetOpen(bool open)
@@ -62,33 +73,36 @@ namespace CozyQuest
             if (panel) panel.gameObject.SetActive(open);
             if (open || wasOpen) player?.SetInputLocked(open);
             Cursor.visible = open; Cursor.lockState = CursorLockMode.None;
-            if (note) note.text = Hint;
+            Say(note, Lang.T("settings.hint"));
+            Say(savesNote, "");
             Refresh();
         }
-        public void ShowSound(bool sound) { ShowingSound = sound; StopWaiting(null); Refresh(); }
+        public void ShowSound(bool sound) => Show(sound ? Page.Sound : Page.Controls);
+        public void Show(Page page) { Showing = page; StopWaiting(null); Refresh(); }
+        static void Say(Text label, string text) { if (label) Lang.Show(label, text); }
 
         /// <summary>Waits for the next key press to set this control.</summary>
         public void Listen(Control control)
         {
             Waiting = control;
             VillageKeys.Listening = true;
-            if (note) note.text = "Press the new key for " + VillageKeys.Title(control).ToLowerInvariant() + ".   Esc keeps the old one.";
+            Say(note, Lang.F("settings.press_new", VillageKeys.Title(control)));
             Refresh();
         }
         void StopWaiting(string message)
         {
             Waiting = null;
             VillageKeys.Listening = false;
-            if (message != null && note) note.text = message;
+            if (message != null) Say(note, message);
         }
         /// <summary>Takes a key press while a control is waiting. Returns true if it was used.</summary>
         public bool Capture(KeyControl key)
         {
             if (!Waiting.HasValue || key == null) return false;
-            if (key.keyCode == Key.Escape) { StopWaiting("Nothing changed."); Refresh(); return true; }
+            if (key.keyCode == Key.Escape) { StopWaiting(Lang.T("settings.unchanged")); Refresh(); return true; }
             if (key.keyCode >= Key.Digit1 && key.keyCode <= Key.Digit0)
             {
-                if (note) note.text = "1 to 0 choose the quick slots. Pick another key.";
+                Say(note, Lang.T("settings.digits"));
                 return true;
             }
             string message = VillageKeys.Bind(Waiting.Value, "<Keyboard>/" + key.name);
@@ -100,7 +114,7 @@ namespace CozyQuest
         public void ResetKeys()
         {
             VillageKeys.ResetAll();
-            StopWaiting("Every key is back to how it started.");
+            StopWaiting(Lang.T("settings.reset_done"));
             Refresh();
         }
         /// <summary>Default keys and volumes for this session only, leaving what the player saved alone. For play checks.</summary>
@@ -123,6 +137,28 @@ namespace CozyQuest
             AudioListener.volume = volume[0];
             if (VillageSounds.Active) { VillageSounds.Active.effectsVolume = volume[1]; VillageSounds.Active.ambienceVolume = volume[2]; }
         }
+        /// <summary>Changes the language of the whole game at once, and keeps it.</summary>
+        public void ChooseLanguage(int index)
+        {
+            if (index < 0 || index >= Lang.Codes.Length) return;
+            Lang.Set(Lang.Codes[index]);
+            VillageSounds.Play(Sfx.Equip, .45f, 1.2f);
+            Refresh();
+        }
+        public bool SaveTo(int slot)
+        {
+            bool saved = slot != SaveGame.AutoSlot && SaveGame.Save(slot);
+            Say(savesNote, saved ? Lang.F("save.done", slot) : Lang.T("save.failed"));
+            if (saved) VillageSounds.Play(Sfx.BagRustle, .6f, 1.1f);
+            Refresh();
+            return saved;
+        }
+        public bool LoadFrom(int slot)
+        {
+            if (!SaveGame.Has(slot)) { Say(savesNote, Lang.T("save.nothing")); return false; }
+            SetOpen(false);
+            return SaveGame.Load(slot);
+        }
 
         void Update()
         {
@@ -137,12 +173,26 @@ namespace CozyQuest
                     if (key != null && key.wasPressedThisFrame) { Capture(key); break; }
             if (ShowingSound) Slide(mouse, position);
             if (!mouse.leftButton.wasReleasedThisFrame) return;
-            if (Inside(controlsTab, position)) { ShowSound(false); return; }
-            if (Inside(soundTab, position)) { ShowSound(true); return; }
-            if (ShowingSound) return;
-            if (Inside(resetButton, position)) { ResetKeys(); return; }
-            for (int i = 0; i < keys.Length && i < rows.Length; i++)
-                if (Inside(keys[i], position)) { Listen(rows[i]); return; }
+            if (Inside(controlsTab, position)) { Show(Page.Controls); return; }
+            if (Inside(soundTab, position)) { Show(Page.Sound); return; }
+            if (Inside(languageTab, position)) { Show(Page.Language); return; }
+            if (Inside(savesTab, position)) { Show(Page.Saves); return; }
+            switch (Showing)
+            {
+                case Page.Controls:
+                    if (Inside(resetButton, position)) { ResetKeys(); return; }
+                    for (int i = 0; i < keys.Length && i < rows.Length; i++)
+                        if (Inside(keys[i], position)) { Listen(rows[i]); return; }
+                    break;
+                case Page.Language:
+                    for (int i = 0; i < languages.Length; i++) if (Inside(languages[i], position)) { ChooseLanguage(i); return; }
+                    break;
+                case Page.Saves:
+                    for (int i = 0; i < saveButtons.Length; i++) if (Inside(saveButtons[i], position)) { SaveTo(i); return; }
+                    for (int i = 0; i < loadButtons.Length; i++) if (Inside(loadButtons[i], position)) { LoadFrom(i); return; }
+                    if (Inside(newGameButton, position)) { SetOpen(false); SaveGame.NewGame(); }
+                    break;
+            }
         }
         // Pressing on a track takes hold of its knob; the volume follows the pointer until the button is let go.
         void Slide(Mouse mouse, Vector2 position)
@@ -169,14 +219,16 @@ namespace CozyQuest
         public void Refresh()
         {
             if (!panel || !panel.gameObject.activeInHierarchy) return;
-            if (controlsPage) controlsPage.gameObject.SetActive(!ShowingSound);
-            if (soundPage) soundPage.gameObject.SetActive(ShowingSound);
-            Paint(controlsTab, ShowingSound ? tabSprite : tabActive);
-            Paint(soundTab, ShowingSound ? tabActive : tabSprite);
+            RectTransform[] pages = { controlsPage, soundPage, languagePage, savesPage }, tabs = { controlsTab, soundTab, languageTab, savesTab };
+            for (int i = 0; i < pages.Length; i++)
+            {
+                if (pages[i]) pages[i].gameObject.SetActive(i == (int)Showing);
+                Paint(tabs[i], i == (int)Showing ? tabActive : tabSprite);
+            }
             for (int i = 0; i < rows.Length && i < keyLabels.Length; i++)
             {
                 bool waiting = Waiting == rows[i];
-                if (keyLabels[i]) keyLabels[i].text = waiting ? "press a key…" : VillageKeys.Label(rows[i]);
+                if (keyLabels[i]) Lang.Show(keyLabels[i], waiting ? Lang.T("settings.waiting") : VillageKeys.Label(rows[i]));
                 if (i < keys.Length) Paint(keys[i], waiting ? keyWaiting : keySprite);
             }
             for (int i = 0; i < volume.Length; i++)
@@ -185,6 +237,9 @@ namespace CozyQuest
                 if (i < knobs.Length && knobs[i]) { knobs[i].anchorMin = knobs[i].anchorMax = new Vector2(volume[i], .5f); knobs[i].anchoredPosition = Vector2.zero; }
                 if (i < values.Length && values[i]) values[i].text = Mathf.RoundToInt(volume[i] * 100f) + "%";
             }
+            for (int i = 0; i < languages.Length; i++) Paint(languages[i], i == Lang.Index ? tabActive : tabSprite);
+            for (int i = 0; i < slotSummaries.Length; i++) if (slotSummaries[i]) Lang.Show(slotSummaries[i], SaveGame.Summary(i));
+            for (int i = 0; i < loadButtons.Length; i++) if (loadButtons[i]) loadButtons[i].GetComponent<Image>().color = SaveGame.Has(i) ? Color.white : new Color(1f, 1f, 1f, .45f);
         }
         static void Paint(RectTransform rect, Sprite sprite)
         {

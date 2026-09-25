@@ -164,7 +164,7 @@ namespace CozyQuest
                 dragGhost.GetComponent<RectTransform>().position = screenPosition;
                 var group = dragGhost.GetComponent<CanvasGroup>(); if (group) group.alpha = outside ? .6f : .92f;
             }
-            if (outside && detail) detail.text = "Let go to drop it on the ground.";
+            if (outside && detail) Lang.Show(detail, Lang.T("bag.let_go"));
             if (SlotAt(screenPosition, out InventorySection section, out int slot) && HasSlot(section, slot)) SetHover(ButtonAt(section, slot));
             else SetHover(null);
         }
@@ -230,7 +230,7 @@ namespace CozyQuest
             }
 
             Vector2 position = mouse.position.ReadValue();
-            if (detail) detail.text = SlotAt(position, out InventorySection hovered, out int hoveredIndex) ? Describe(hovered, hoveredIndex) : "";
+            if (detail) Lang.Show(detail, SlotAt(position, out InventorySection hovered, out int hoveredIndex) ? Describe(hovered, hoveredIndex) : "");
             if (mouse.leftButton.wasPressedThisFrame)
             {
                 if (SlotAt(position, out InventorySection section, out int slot))
@@ -340,8 +340,8 @@ namespace CozyQuest
             FindReferences();
             BuildBackpackView();
             var wardrobe = player ? player.GetComponent<Wardrobe>() : null;
-            if (bagTitle) bagTitle.text = wardrobe && wardrobe.Bag != null ? wardrobe.Bag.title.ToUpperInvariant() : "SATCHEL";
-            if (summary && bag) summary.text = OpenSlots + " slots   ·   " + bag.Total + " / " + bag.capacity + " carried";
+            if (bagTitle) Lang.Show(bagTitle, (wardrobe && wardrobe.Bag != null ? Lang.T("wear." + wardrobe.Bag.id, wardrobe.Bag.title) : Lang.T("wear.satchel")).ToUpper());
+            if (summary && bag) Lang.Show(summary, Lang.F("bag.summary", OpenSlots, bag.Total, bag.capacity));
             for (int i = 0; equipmentSlots != null && i < equipmentSlots.Length; i++)
             {
                 ToolStack stack = toolbelt ? toolbelt.StackAt(i) : null;
@@ -375,8 +375,9 @@ namespace CozyQuest
             }
         }
         static string Amount(ToolStack stack) => stack != null && (stack.kind == ToolKind.Seeds || stack.kind == ToolKind.WateringCan) ? stack.amount.ToString() : "";
-        string ToolLabel(ToolStack stack) => stack.kind == ToolKind.Seeds ? (toolbelt ? toolbelt.CropTitle(stack) : "Turnip") + " seeds  ×" + stack.amount
-            : stack.kind == ToolKind.WateringCan ? "Watering can  " + stack.amount + "/" + PlayerToolbelt.CanCapacity + "  <color=#8A6A4A>fill it at the well</color>" : stack.kind.ToString();
+        string ToolLabel(ToolStack stack) => !toolbelt ? stack.kind.ToString() : stack.kind == ToolKind.WateringCan
+            ? toolbelt.ToolName(stack) + "  <color=#8A6A4A>" + Lang.T("bag.fill_at_well") + "</color>" : toolbelt.ToolName(stack);
+        CropCatalog Crops => icons ? icons.crops : null;
         Sprite Picture(ToolStack stack, string material) => !icons ? null : stack != null ? icons.Tool(stack) : material != null ? icons.Material(material) : null;
         Sprite Badge(ToolStack stack) => icons ? icons.Badge(stack) : null;
         string Describe(InventorySection section, int slot)
@@ -384,12 +385,12 @@ namespace CozyQuest
             if (section == InventorySection.Equipment)
             {
                 ToolStack stack = toolbelt ? toolbelt.StackAt(slot) : null;
-                return stack == null ? "" : ToolLabel(stack) + "   <color=#8A6A4A>key " + (slot == 9 ? 0 : slot + 1) + "  ·  drag out of the bag to drop</color>";
+                return stack == null ? "" : ToolLabel(stack) + "   <color=#8A6A4A>" + Lang.F("bag.quick_hint", slot == 9 ? 0 : slot + 1) + "</color>";
             }
-            if (slot >= OpenSlots) return "Locked   <color=#8A6A4A>a bigger bag opens this slot  ·  C  wardrobe</color>";
+            if (slot >= OpenSlots) return Lang.T("bag.locked") + "   <color=#8A6A4A>" + Lang.T("bag.locked_hint") + "</color>";
             BackpackEntry entry = backpackView[slot];
-            return entry.IsTool ? ToolLabel(entry.tool) + "   <color=#8A6A4A>drag down to hold it, or out of the bag to drop</color>"
-                : entry.IsMaterial ? entry.material + "  ×" + bag.Count(entry.material) + "   <color=#8A6A4A>drag out of the bag to drop</color>" : "";
+            return entry.IsTool ? ToolLabel(entry.tool) + "   <color=#8A6A4A>" + Lang.T("bag.tool_hint") + "</color>"
+                : entry.IsMaterial ? Items.Label(entry.material, Crops) + "  ×" + bag.Count(entry.material) + "   <color=#8A6A4A>" + Lang.T("bag.item_hint") + "</color>" : "";
         }
 
         void FindReferences()

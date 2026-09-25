@@ -29,8 +29,9 @@ namespace CozyQuest.Editor
             public Yield yield;
             public Habit habit;
             public Color main, second, leaf;
-            public float size = 1f, height = .3f, grow;
+            public float size = 1f, height = .3f, grow, days;
             public int harvest, variant, seed;
+            public Seasons seasons;
             public CropSpec Takes(float seconds, int gives) { grow = seconds; harvest = gives; return this; }
         }
 
@@ -161,27 +162,59 @@ namespace CozyQuest.Editor
             C("oregano", "Oregano", "oregano bunches", Yield.Sprigs, Habit.Herb, "6E9A4E", "E0B8D8", "6E9A4E", .9f, .2f);
             C("lavender", "Lavender", "lavender bunches", Yield.Spike, Habit.Herb, "8A6AC8", "6E54A8", "8E9E86", 1f, .36f, 1);
 
-            // How long each kind takes to ripen once watered, and how many a plot gives; a little different for each crop.
+            // How many days each kind takes to ripen in wet soil, how many a plot gives, and when it grows well; a little
+            // different for each crop. Every season, winter too, has crops of its own.
+            var seasons = new Dictionary<string, string>
+            {
+                {"turnip","SpAuWi"}, {"carrot","SpSuAu"}, {"parsnip","AuWi"}, {"potato","SpSu"}, {"sweetpotato","Su"}, {"onion","SpSu"}, {"redonion","SpSu"},
+                {"garlic","AuWi"}, {"ginger","Su"}, {"celeriac","Au"}, {"swede","AuWi"}, {"daikon","AuWi"},
+                {"spinach","SpAuWi"}, {"kale","AuWi"}, {"chard","SpSuAu"}, {"celery","SuAu"}, {"leek","AuWi"}, {"fennel","SuAu"},
+                {"cabbage","SpAuWi"}, {"savoy","AuWi"}, {"brussels","AuWi"}, {"collards","AuWi"},
+                {"strawberry","SpSu"}, {"raspberry","SuAu"}, {"pumpkin","Au"}, {"ghostpumpkin","Au"}, {"zucchini","Su"}, {"cucumber","Su"},
+                {"watermelon","Su"}, {"cantaloupe","Su"}, {"honeydew","Su"}, {"peas","Sp"}, {"snowpeas","SpAu"}, {"broadbeans","SpAu"},
+                {"peanuts","Su"}, {"edamame","Su"}, {"wheat","SpAuWi"}, {"barley","SpAu"}, {"oats","SpAu"}, {"rye","AuWi"}, {"rice","Su"},
+                {"millet","Su"}, {"sorghum","Su"}, {"buckwheat","SuAu"}, {"quinoa","SpSu"}, {"flax","SpSu"}, {"mint","SpSuAu"},
+                {"parsley","SpAu"}, {"coriander","SpAu"}, {"dill","Su"}, {"chives","SpSuAu"}, {"rosemary","SpSuAuWi"}, {"thyme","SpSuAuWi"},
+                {"sage","SpSuAu"}, {"oregano","Su"}, {"lavender","Su"},
+            };
+            string[] byGroup = { "SpAu", "SpAu", "SpAu", "Su", "SuAu", "SpSu", "SuAu", "SpSu" };
             int n = 0;
             foreach (CropSpec c in list)
             {
                 n++;
-                if (c.grow > 0f) continue;
                 int k = n % 4;
+                c.seasons = Parse(seasons.TryGetValue(c.id, out string when) ? when : byGroup[(int)c.group]);
+                if (c.id == "turnip") { c.days = 1.5f; continue; }
                 switch (c.group)
                 {
-                    case CropGroup.Roots: c.Takes(34f + 4f * k, c.size < .8f ? 6 : c.size > 1.1f ? 3 : 4); break;
-                    case CropGroup.Leafy: c.Takes(26f + 3f * k, 4); break;
-                    case CropGroup.Brassicas: c.Takes(48f + 4f * k, 3); break;
-                    case CropGroup.Fruiting: c.Takes(58f + 5f * k, c.yield == Yield.Berry ? 8 : c.yield == Yield.Cob || c.yield == Yield.Flower ? 3 : 6); break;
-                    case CropGroup.Gourds: c.Takes(72f + 6f * k, 2); break;
-                    case CropGroup.Legumes: c.Takes(44f + 3f * k, 8); break;
-                    case CropGroup.Grains: c.Takes(54f + 4f * k, 10); break;
-                    default: c.Takes(28f + 3f * k, 5); break;
+                    case CropGroup.Roots: c.Takes(0f, c.size < .8f ? 6 : c.size > 1.1f ? 3 : 4); c.days = 2f + .5f * k; break;
+                    case CropGroup.Leafy: c.Takes(0f, 4); c.days = 1.5f + .5f * (k % 3); break;
+                    case CropGroup.Brassicas: c.Takes(0f, 3); c.days = 3f + .5f * (k % 3); break;
+                    case CropGroup.Fruiting: c.Takes(0f, c.yield == Yield.Berry ? 8 : c.yield == Yield.Cob || c.yield == Yield.Flower ? 3 : 6); c.days = 3f + .5f * k; break;
+                    case CropGroup.Gourds: c.Takes(0f, 2); c.days = 4f + .5f * k; break;
+                    case CropGroup.Legumes: c.Takes(0f, 8); c.days = 3f + .5f * (k % 3); break;
+                    case CropGroup.Grains: c.Takes(0f, 10); c.days = 3f + .5f * (k % 3); break;
+                    default: c.Takes(0f, 5); c.days = 1.5f + .5f * (k % 3); break;
                 }
             }
             return list;
         }
+        static Seasons Parse(string when)
+        {
+            Seasons found = Seasons.None;
+            if (when.Contains("Sp")) found |= Seasons.Spring;
+            if (when.Contains("Su")) found |= Seasons.Summer;
+            if (when.Contains("Au")) found |= Seasons.Autumn;
+            if (when.Contains("Wi")) found |= Seasons.Winter;
+            return found;
+        }
+        /// <summary>Quick crops show three stages; roots four; anything that flowers before it fruits, five.</summary>
+        static int StageCount(CropSpec c) => c.yield switch
+        {
+            Yield.Legacy or Yield.Head or Yield.Bunch or Yield.Stalks => 3,
+            Yield.Round or Yield.Long or Yield.Tuber or Yield.Bulb or Yield.Knob or Yield.Floret or Yield.Sprouts or Yield.Sprigs or Yield.Spike => 4,
+            _ => 5,
+        };
 
         // ---- The catalogue asset, and the icons for every item.
         [MenuItem("CozyQuest/Rebuild crop catalogue")]
@@ -209,12 +242,19 @@ namespace CozyQuest.Editor
             var crops = new List<CropType>();
             foreach (CropSpec c in CropSpecs())
             {
-                var crop = new CropType { id = c.id, title = c.title, plural = c.plural, group = c.group, growTime = c.grow, harvest = c.harvest };
+                var crop = new CropType { id = c.id, title = c.title, plural = c.plural, group = c.group, growDays = c.days, harvest = c.harvest, seasons = c.seasons };
                 if (c.yield == Yield.Legacy) Legacy(c, crop);
                 else
                 {
-                    crop.stages = new Mesh[3];
-                    for (int stage = 0; stage < 3; stage++) crop.stages[stage] = Keep(c.id + " plants " + (stage + 1), TileOf(c, (s, plant, rng) => Foliage(s, c, stage, rng, plant)));
+                    int count = StageCount(c);
+                    crop.stages = new Mesh[count];
+                    for (int stage = 0; stage < count; stage++)
+                    {
+                        // Stage 0 is the sprout; the rest grow towards the ripe plant, the one before it in flower.
+                        float g = stage == 0 ? 0f : Mathf.Lerp(.42f, 1f, (stage - 1f) / Mathf.Max(1, count - 2));
+                        bool flowering = count == 5 && stage == count - 2;
+                        crop.stages[stage] = Keep(c.id + " plants " + (stage + 1), TileOf(c, (s, plant, rng) => Foliage(s, c, g, flowering, rng, plant)));
+                    }
                     crop.produce = Keep(c.id + " produce", TileOf(c, (s, plant, rng) => ProduceOn(s, c, plant, rng)));
                     var one = new Sculpt(); Single(one, c);
                     crop.single = Keep(c.id + " single", one.Build(c.id + " single"));
@@ -362,23 +402,65 @@ namespace CozyQuest.Editor
             }
             s.Leaf(Curve(head, head + Vector3.up * .04f, head + new Vector3(.015f, .075f, .02f), 5), Vector3.forward, t => .016f * Mathf.Sin(Mathf.PI * t), .2f, paint);
         }
-        static void Foliage(Sculpt s, CropSpec c, int stage, System.Random rng, int plant)
+        // g is how grown the plant is, from about 0.4 (young) to 1 (ripe); 0 is the sprout.
+        static void Foliage(Sculpt s, CropSpec c, float g, bool flowering, System.Random rng, int plant)
         {
-            if (stage == 0) { Sprout(s, c, rng); return; }
-            bool ripe = stage == 2;
-            float h = c.height * (ripe ? 1f : .62f);
+            if (g <= 0f) { Sprout(s, c, rng); return; }
+            float t = Mathf.InverseLerp(.42f, 1f, g), h = c.height * g;
+            int More(int few, int many) => Mathf.RoundToInt(Mathf.Lerp(few, many, t));
             switch (c.habit)
             {
-                case Habit.Broad: Rosette(s, rng, c, ripe ? 7 : 4, h, ripe ? .7f : .84f, ripe ? .6f : .42f, .15f, c.yield == Yield.Stalks ? .4f : .28f, 0f); break;
-                case Habit.Frilly: Rosette(s, rng, c, ripe ? 8 : 5, h, .64f, .56f, .16f, .2f, .32f); break;
-                case Habit.Feathery: Fronds(s, rng, c, ripe ? 7 : 4, h); break;
-                case Habit.Strap: Blades(s, rng, c, ripe ? 7 : 4, h, .016f, .6f); break;
-                case Habit.Quill: Quills(s, rng, c, ripe ? 7 : 4, h); break;
-                case Habit.Vine: Vine(s, rng, c, ripe ? 3 : 2, ripe ? 1f : .6f); break;
-                case Habit.Bush: Bush(s, c, h, ripe ? 7 : 4, plant); break;
-                case Habit.Tall: Stalk(s, rng, c, h, ripe ? 7 : 4); break;
-                case Habit.Herb: Mound(s, c, h, ripe, plant); break;
-                case Habit.Grass: Clump(s, rng, c, h, ripe, plant); break;
+                case Habit.Broad: Rosette(s, rng, c, More(4, 7), h, Mathf.Lerp(.84f, .7f, t), Mathf.Lerp(.42f, .6f, t), .15f, c.yield == Yield.Stalks ? .4f : .28f, 0f); break;
+                case Habit.Frilly: Rosette(s, rng, c, More(5, 8), h, .64f, .56f, .16f, .2f, .32f); break;
+                case Habit.Feathery: Fronds(s, rng, c, More(4, 7), h); break;
+                case Habit.Strap: Blades(s, rng, c, More(4, 7), h, .016f, .6f); break;
+                case Habit.Quill: Quills(s, rng, c, More(4, 7), h); break;
+                case Habit.Vine: Vine(s, rng, c, More(2, 3), Mathf.Lerp(.6f, 1f, t)); break;
+                case Habit.Bush: Bush(s, c, h, More(4, 7), plant); break;
+                case Habit.Tall: Stalk(s, rng, c, h, More(4, 7)); break;
+                case Habit.Herb: Mound(s, c, h, t, plant); break;
+                case Habit.Grass: Clump(s, rng, c, h, t, plant); break;
+            }
+            if (flowering) Flowers(s, c, h, plant, rng);
+        }
+        // The flowering stage: blossoms where the crop will come, or a tassel or a closed bud at the top of a stalk.
+        static void Flowers(Sculpt s, CropSpec c, float h, int plant, System.Random rng)
+        {
+            Color petal = c.yield switch
+            {
+                Yield.Pod => c.second, Yield.Berry => Hex("F6F2EA", .2f), Yield.Gourd or Yield.LongGourd => Hex("F2B82E", .3f),
+                _ => c.id == "eggplant" ? Hex("B9A0D8", .2f) : Hex("F2D86A", .25f),
+            };
+            Color heart = Hex("E8B830", .3f);
+            void Blossom(Vector3 at, Vector3 up, float size)
+            {
+                Vector3 side = Vector3.Cross(up, Mathf.Abs(up.y) < .9f ? Vector3.up : Vector3.right).normalized;
+                for (int i = 0; i < 5; i++) Leaflet(s, at, Quaternion.AngleAxis(i * 72f, up) * side + up * .35f, up, size, size * .5f, petal);
+                s.Blob(at + up * size * .12f, Vector3.one * size * .22f, 5, 3, rng, d => heart, .1f);
+            }
+            switch (c.habit)
+            {
+                case Habit.Bush:
+                    foreach (var (at, dir) in Branches(c, h, 5, plant)) Blossom(at + dir * (.1f + h * .16f) + Vector3.up * .06f, (Vector3.up + dir * .4f).normalized, .03f + h * .03f);
+                    break;
+                case Habit.Broad:
+                    for (int i = 0; i < 4; i++) Blossom(Around(i * 1.6f + .4f) * .09f + new Vector3(0, Soil + .09f, 0), Vector3.up, .028f);
+                    break;
+                case Habit.Vine:
+                    for (int i = 0; i < 3; i++) Blossom(Around(i * 2.1f + .8f) * .22f + new Vector3(0, Soil + .06f, 0), (Vector3.up + Around(i * 2.1f + .8f) * .3f).normalized, .07f);
+                    break;
+                case Habit.Tall:
+                    var top = new Vector3(.01f, Soil + h, .005f);
+                    if (c.yield == Yield.Flower) s.Blob(top + Vector3.up * .03f, new Vector3(.045f, .035f, .045f), 8, 5, rng, d => Hex("6E9A44", .2f), .1f);
+                    else for (int i = 0; i < 6; i++)
+                        s.Tube(new[]{ top, top + Around(i * 1.05f) * .03f + Vector3.up * .08f, top + Around(i * 1.05f) * .08f + Vector3.up * .11f }, u => .003f, 3, u => Hex("C9A86A", .2f), false);
+                    break;
+                case Habit.Grass:
+                    foreach (Vector3 tip in GrainTips(c, c.height, plant)) s.Blob(new Vector3(tip.x, Soil + (tip.y - Soil) * .95f, tip.z) + Vector3.up * .02f, new Vector3(.008f, .03f, .008f), 5, 3, rng, d => Tint(c.leaf, .2f), .1f);
+                    break;
+                case Habit.Herb:
+                    foreach (var (_, tip) in HerbStems(c, c.height, 7, plant)) s.Blob(Vector3.Lerp(new Vector3(0, Soil, 0), tip, .95f), Vector3.one * .008f, 5, 3, rng, d => Tint(c.second, .3f), .1f);
+                    break;
             }
         }
         // Leaves round the foot, rising and arching out. Frill waves the edge, for kale and endive.
@@ -535,16 +617,17 @@ namespace CozyQuest.Editor
             }
             return list;
         }
-        static void Mound(Sculpt s, CropSpec c, float h, bool ripe, int plant)
+        static void Mound(Sculpt s, CropSpec c, float h, float grown, int plant)
         {
+            bool ripe = grown >= .99f;
             Color stem = Tint(c.leaf, -.1f);
             bool needles = c.variant == 1;
             float size = .034f + h * .15f;
             var stems = HerbStems(c, h, 7, plant);
-            for (int i = 0; i < (ripe ? stems.Count : 5); i++)
+            for (int i = 0; i < Mathf.RoundToInt(Mathf.Lerp(5, stems.Count, grown)); i++)
             {
                 var (foot, tip) = stems[i];
-                if (!ripe) tip = Vector3.Lerp(foot, tip, .75f);
+                if (!ripe) tip = Vector3.Lerp(foot, tip, Mathf.Lerp(.75f, 1f, grown));
                 Vector3 dir = Vector3.ProjectOnPlane(tip - foot, Vector3.up).normalized;
                 if (dir.sqrMagnitude < .1f) dir = Vector3.forward;
                 var spine = Curve(foot, foot + Vector3.up * (tip.y - foot.y) * .55f + dir * .01f, tip, 5);
@@ -571,13 +654,14 @@ namespace CozyQuest.Editor
             }
             return tips;
         }
-        static void Clump(Sculpt s, System.Random rng, CropSpec c, float h, bool ripe, int plant)
+        static void Clump(Sculpt s, System.Random rng, CropSpec c, float h, float grown, int plant)
         {
+            bool ripe = grown >= .99f;
             Blades(s, rng, c, ripe ? 6 : 4, h * .6f, .017f, .9f);
             Color stem = ripe ? Color.Lerp(c.leaf, c.main, .45f) : Tint(c.leaf, .1f);
             foreach (Vector3 tip in GrainTips(c, c.height, plant))
             {
-                Vector3 end = new Vector3(tip.x, Soil + (tip.y - Soil) * (ripe ? 1f : .62f), tip.z);
+                Vector3 end = new Vector3(tip.x, Soil + (tip.y - Soil) * (h / c.height), tip.z);
                 Vector3 foot = new Vector3(tip.x * .2f, Soil, tip.z * .2f);
                 s.Tube(new[]{ foot, Vector3.Lerp(foot, end, .5f), end }, t => .0042f, 4, t => stem, false);
             }

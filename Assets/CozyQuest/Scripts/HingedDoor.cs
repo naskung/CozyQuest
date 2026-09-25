@@ -7,14 +7,14 @@ namespace CozyQuest
     public sealed class HingedDoor : MonoBehaviour, IInteractable
     {
         public Transform leaf;
-        [TextArea] public string openPrompt = "Press E to open the door";
-        [TextArea] public string shutPrompt = "Press E to close the door";
+        [Tooltip("Language keys for the prompts.")] public string openPrompt = "door.open";
+        public string shutPrompt = "door.close";
         public float openAngle = 96f;
         public float swingTime = .45f;
         public bool IsOpen { get; private set; }
         float swing;
         float shutYaw;
-        public string Prompt => IsOpen ? shutPrompt : openPrompt;
+        public string Prompt => Lang.T(IsOpen ? shutPrompt : openPrompt);
         public bool CanInteract(VillagePlayer player) => player;
         // The latch and creak as it opens; the thud only when the leaf actually meets the frame.
         public void Interact(VillagePlayer player)

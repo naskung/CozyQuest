@@ -37,6 +37,8 @@ namespace CozyQuest
             Changed?.Invoke();
             return amount;
         }
+        /// <summary>Empties the bag, for loading a save.</summary>
+        public void Clear() { order.Clear(); held.Clear(); Total = 0; Changed?.Invoke(); }
         public bool Take(string item, int amount)
         {
             if (amount <= 0 || Count(item) < amount) return false;

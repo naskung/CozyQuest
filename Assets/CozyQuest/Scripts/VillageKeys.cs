@@ -48,13 +48,8 @@ namespace CozyQuest
         /// <summary>The key as a person would write it: W, Left Shift, Space, Tab.</summary>
         public static string Label(Control control) => Readable(Path(control));
         public static string Readable(string path) => InputControlPath.ToHumanReadableString(path, InputControlPath.HumanReadableStringOptions.OmitDevice);
-        public static string Title(Control control) => control switch
-        {
-            Control.Forward => "Move forward", Control.Back => "Move back", Control.Left => "Move left", Control.Right => "Move right",
-            Control.Run => "Run", Control.Jump => "Jump", Control.Home => "Return home",
-            Control.Use => "Talk, open, pick up", Control.Tool => "Use the tool", Control.Drop => "Drop what's in hand",
-            Control.EmptyHands => "Put the tool away", Control.Bag => "Open the bag", Control.Wardrobe => "Wardrobe", Control.Rows => "Tidy rows on or off", _ => "Next farming pattern",
-        };
+        /// <summary>What a control does, in the language being played.</summary>
+        public static string Title(Control control) => Lang.T("control." + control);
 
         /// <summary>Writes the chosen keys into a message: {Use} becomes E (or whatever Use is set to), and so on.
         /// Older text that says "Press E" follows the Use key too.</summary>
@@ -70,13 +65,13 @@ namespace CozyQuest
         public static string Bind(Control control, string path)
         {
             string previous = Path(control);
-            if (previous == path) return Title(control) + " stays on " + Readable(path) + ".";
-            string note = Title(control) + " is now " + Readable(path) + ".";
+            if (previous == path) return Lang.F("keys.stays", Title(control), Readable(path));
+            string note = Lang.F("keys.now", Title(control), Readable(path));
             foreach (Control other in All)
                 if (other != control && Path(other) == path)
                 {
                     chosen[other] = previous; Save(other);
-                    note = Title(control) + " is now " + Readable(path) + "; " + Title(other).ToLowerInvariant() + " moved to " + Readable(previous) + ".";
+                    note = Lang.F("keys.swapped", Title(control), Readable(path), Title(other), Readable(previous));
                 }
             chosen[control] = path; Save(control);
             Changed?.Invoke();

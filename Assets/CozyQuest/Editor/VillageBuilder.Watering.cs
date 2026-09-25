@@ -153,20 +153,21 @@ namespace CozyQuest.Editor
             const float width = 900f, height = 500f, left = 36f, gap = 8f;
             RectTransform panel = Panel("Seed stall panel", hud.transform, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0, 16), new Vector2(width, height));
             Skin(panel, "Panel", 1.5f).raycastTarget = true;
-            Ribbon(panel, "SEED STALL", out _);
-            Label("Close hint", panel, "Esc   close", new Vector2(left, -40), new Vector2(200, 18), 12, FontStyle.Normal).color = InkMuted;
+            Ribbon(panel, Lang.English("ui.seed_stall"), out _);
+            Label("Close hint", panel, Lang.English("ui.esc_close"), new Vector2(left, -40), new Vector2(200, 18), 12, FontStyle.Normal).color = InkMuted;
             RectTransform close = Panel("Close button", panel, Vector2.one, new Vector2(.5f, .5f), new Vector2(-40, -40), new Vector2(40, 40));
             Image face = close.GetComponent<Image>(); face.sprite = Ui("Round button"); face.type = Image.Type.Simple; face.color = Color.white; face.raycastTarget = true;
             Text cross = Centred(close, "×", 22, true, Ink); cross.rectTransform.offsetMin = new Vector2(0, 3);
 
-            int groups = SeedWindow.GroupNames.Length;
-            float tabWidth = (width - left * 2f - gap * (groups - 1)) / groups;
+            int groups = SeedWindow.GroupKeys.Length;
+            const float tabGap = 5f;
+            float tabWidth = (width - left * 2f - tabGap * (groups - 1)) / groups;
             var tabs = new RectTransform[groups];
             for (int i = 0; i < groups; i++)
             {
-                RectTransform tab = Panel("Tab " + SeedWindow.GroupNames[i], panel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(left + i * (tabWidth + gap), -66), new Vector2(tabWidth, 36));
+                RectTransform tab = Panel("Tab " + SeedWindow.GroupKeys[i], panel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(left + i * (tabWidth + tabGap), -66), new Vector2(tabWidth, 36));
                 Skin(tab, "Card", 2.4f).raycastTarget = true;
-                Text title = Centred(tab, SeedWindow.GroupNames[i].ToUpperInvariant(), 11, true, Ink);
+                Text title = Centred(tab, Lang.English(SeedWindow.GroupKeys[i]), 11, true, Ink);
                 title.resizeTextForBestFit = true; title.resizeTextMinSize = 8; title.resizeTextMaxSize = 11;
                 tabs[i] = tab;
             }
@@ -185,6 +186,12 @@ namespace CozyQuest.Editor
                 Text carried = Label("Carried", card, "", Vector2.zero, new Vector2(44, 16), 11, FontStyle.Bold);
                 carried.rectTransform.anchorMin = carried.rectTransform.anchorMax = carried.rectTransform.pivot = Vector2.one;
                 carried.rectTransform.anchoredPosition = new Vector2(-7, -6); carried.alignment = TextAnchor.UpperRight; carried.color = InkMuted;
+                // Four dots along the bottom: spring, summer, autumn, winter, lit for the seasons the crop grows well in.
+                for (int s = 0; s < 4; s++)
+                {
+                    Image dot = Picture("Season " + s, card, new Vector2(.5f, 0), new Vector2(-21f + s * 14f, 12f), new Vector2(10, 10));
+                    dot.sprite = RoundSprite; dot.preserveAspect = true; dot.color = SeedWindow.SeasonColors[s];
+                }
                 cards[i] = card;
             }
             Text detail = Label("Detail", panel, "", new Vector2(left, -448), new Vector2(width - left * 2f, 40), 13, FontStyle.Normal);
@@ -192,6 +199,7 @@ namespace CozyQuest.Editor
 
             window.panel = panel; window.player = player; window.tabs = tabs; window.cards = cards; window.closeButton = close; window.detail = detail;
             window.catalog = AssetDatabase.LoadAssetAtPath<CropCatalog>(CatalogPath);
+            window.icons = AssetDatabase.LoadAssetAtPath<ItemIcons>(ItemIconsPath);
             window.tabSprite = Ui("Card"); window.tabActive = Ui("Card worn"); window.cardSprite = Ui("Card"); window.cardHover = Ui("Card worn");
             panel.gameObject.SetActive(false);
             EditorUtility.SetDirty(window);
@@ -221,7 +229,10 @@ namespace CozyQuest.Editor
             if (hud) { hud.icons = icons; EditorUtility.SetDirty(hud); }
             foreach (var inventory in Object.FindObjectsByType<InventoryWindow>(FindObjectsInactive.Include)) { inventory.icons = icons; EditorUtility.SetDirty(inventory); }
             var seeds = hud ? hud.GetComponent<SeedWindow>() : null;
-            if (seeds) { seeds.catalog = catalog; EditorUtility.SetDirty(seeds); }
+            if (seeds) { seeds.catalog = catalog; seeds.icons = icons; EditorUtility.SetDirty(seeds); }
+            // The kitchen garden's beds find their crops' names through the catalogue too.
+            Transform garden = parent ? parent.Find("Kitchen garden") : null;
+            if (garden) foreach (FarmPlot bed in garden.GetComponentsInChildren<FarmPlot>(true)) { bed.catalog = catalog; EditorUtility.SetDirty(bed); }
             var ground = Object.FindAnyObjectByType<GroundItems>(FindObjectsInactive.Include);
             if (ground) { ground.crops = catalog; EditorUtility.SetDirty(ground); }
             BuildWellAndStall(hud);

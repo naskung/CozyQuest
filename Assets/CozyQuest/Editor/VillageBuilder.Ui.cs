@@ -328,12 +328,12 @@ namespace CozyQuest.Editor
             const float width = 836f, height = 508f, left = 36f;
             RectTransform panel = Panel("Wardrobe panel", hud.transform, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0, 16), new Vector2(width, height));
             Skin(panel, "Panel", 1.5f).raycastTarget = true;
-            Ribbon(panel, "WARDROBE", out _);
-            var close = Label("Close hint", panel, "C  ·  Esc   close", new Vector2(left, -40), new Vector2(200, 18), 12, FontStyle.Normal); close.color = InkMuted;
+            Ribbon(panel, Lang.English("ui.wardrobe"), out _);
+            var close = Label("Close hint", panel, Lang.English("ui.wardrobe_close"), new Vector2(left, -40), new Vector2(200, 18), 12, FontStyle.Normal); close.color = InkMuted;
             var bagLine = Label("Bag", panel, "", new Vector2(width - left - 320, -40), new Vector2(320, 18), 12, FontStyle.Normal);
             bagLine.alignment = TextAnchor.UpperRight; bagLine.color = InkMuted;
 
-            string[] names = { "HAT", "GLASSES & MASKS", "SHIRT", "TROUSERS", "SHOES", "GLOVES", "BAG" };
+            string[] names = { "ui.row_hat", "ui.row_face", "ui.row_shirt", "ui.row_trousers", "ui.row_shoes", "ui.row_gloves", "ui.row_bag" };
             var rows = new RectTransform[CharacterWindow.Slots.Length];
             for (int i = 0; i < rows.Length; i++)
             {
@@ -343,7 +343,7 @@ namespace CozyQuest.Editor
                 Skin(socket, "Socket", 2.6f);
                 Picture("Icon", row, new Vector2(0, .5f), new Vector2(26, 0), new Vector2(36, 36));
                 Picture("Second icon", row, new Vector2(0, .5f), new Vector2(40, -11), new Vector2(22, 22));
-                var garment = Label("Garment", row, names[i], new Vector2(56, -8), new Vector2(172, 14), 10, FontStyle.Bold); garment.color = InkMuted;
+                var garment = Label("Garment", row, Lang.English(names[i]), new Vector2(56, -8), new Vector2(172, 14), 10, FontStyle.Bold); garment.color = InkMuted;
                 var worn = Label("Worn", row, "", new Vector2(56, -22), new Vector2(174, 20), 13, FontStyle.Bold); worn.color = Ink;
                 worn.horizontalOverflow = HorizontalWrapMode.Wrap; worn.resizeTextForBestFit = true; worn.resizeTextMinSize = 9; worn.resizeTextMaxSize = 13;
                 rows[i] = row;
@@ -356,7 +356,7 @@ namespace CozyQuest.Editor
             var portrait = portraitGo.GetComponent<RawImage>(); portrait.color = Color.white; portrait.raycastTarget = true;
             RectTransform frame = Panel("Portrait frame", panel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(284, -60), new Vector2(270, 394));
             Skin(frame, "Frame", 1.6f);
-            var turn = Label("Turn hint", frame, "drag to turn", Vector2.zero, new Vector2(200, 16), 11, FontStyle.Normal);
+            var turn = Label("Turn hint", frame, Lang.English("ui.drag_to_turn"), Vector2.zero, new Vector2(200, 16), 11, FontStyle.Normal);
             turn.rectTransform.anchorMin = turn.rectTransform.anchorMax = turn.rectTransform.pivot = new Vector2(.5f, 1);
             turn.rectTransform.anchoredPosition = new Vector2(0, -16); turn.alignment = TextAnchor.MiddleCenter; turn.color = InkMuted;
 

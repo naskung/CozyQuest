@@ -312,3 +312,32 @@ A hundred crops, and watering (2026-09-24, Claude Code): RESULT: PASS, 246 check
         1.3 s pour cooldown. A refused use now waits only 0.25 s; filling at the well 0.4 s.
   NOTE: The UI review (Library/CozyQuestUi) now also captures the seed stall, a field of 24 different crops from the
         game camera and close up, watering, and the can at the well.
+
+==============================================================================
+Days, seasons, better farming, saving, and seven languages (2026-09-25, Claude Code): RESULT: PASS, 292 checks.
+
+  PASS: Seeds plant tilled soil with their crop; fresh-watered soil is full of water and drawn darker.
+  PASS: Wet soil grows the crop in village time and dries as the hours pass (6 h: grown 25%, soil 73% wet).
+  PASS: Left a day, the soil dries out and the crop waits for water; watered again, the turnips ripen.
+  PASS: The catalogue: 100 crops, 3 to 5 stages each, days to ripen and seasons; five-stage crops flower first;
+        every season, winter too, has crops that grow well in it.
+  PASS: The seed stall's cards show each crop's seasons; the Supplies tab gives growth and quality fertiliser.
+  PASS: Quality fertiliser is worked in by hand, one per plot; carrots go through all 4 stages and are picked at 5 stars.
+  PASS: A summer crop sown in spring grows at half speed; growth fertiliser makes it half as fast again; a crop left dry
+        most of the time scores 1-2 stars.
+  PASS: The HUD shows the date and time; noon is bright with a high sun, night dim with brighter lamps.
+  PASS: After the 28th of winter comes spring 1 of the next year; in autumn the meadow turns golden.
+  PASS: Sleeping in the cottage bed ends the day at 06:00 and writes the auto-save.
+  PASS: All seven language files have every key with the same {...} slots (376 each).
+  PASS: Choosing Thai turns the game Thai in the Thai face; Arabic is drawn joined, right to left, in the Arabic face;
+        Chinese, Japanese, Korean and Russian each in their face; and back to English in Nunito.
+  PASS: Saving writes slot 1 (date, 24 plots, bag, stumps); loading reloads the village with the clock, the wanderer,
+        the bag, the can at 7/20, every plot part-grown as it was, the grass gone round it and the stumps.
+  PASS: Budgets: 764 renderers (809 with every meadow plot ripe), 375 shadow casters.
+  NOTE: First runs failed on the check's own expectations (old "growing" prompt, the old wood key, a wet plot picked
+        as dry, a tool cooldown, the stage a quarter-grown 4-stage crop shows, carrots already in the bag). One found a
+        real bug: after switching through Korean (one face for both weights) labels came back in the heavy weight;
+        `UiFonts` now remembers each label's weight.
+  NOTE: The UI review (Library/CozyQuestUi) captures the HUD and the seed stall in every language, Settings in Thai and
+        Arabic, the saves page, and the village at morning, dusk, night, in autumn and in winter. It found labels in
+        Thai and Arabic faces vanishing (legacy text drops a line that does not fit its box): labels now overflow.

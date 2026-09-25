@@ -12,7 +12,7 @@ namespace CozyQuest
         public ToolKind tool;
         public int amount = 1;
         [Tooltip("For a seed pouch: the crop it grows.")] public string crop;
-        [Tooltip("What the seeds are called, for the prompt.")] public string cropTitle;
+        [Tooltip("For fertiliser: what it does.")] public FertiliserMix mix;
         public Transform model;
         Vector3 from, to;
         float toss = 1f;
@@ -25,25 +25,32 @@ namespace CozyQuest
         Quaternion heldTurn;
         bool collecting, fitsStash, grabbed, arrived;
 
-        public string Name => isTool ? (tool == ToolKind.Seeds ? (string.IsNullOrEmpty(cropTitle) ? "turnip" : cropTitle.ToLowerInvariant()) + " seeds"
-            : tool == ToolKind.WateringCan ? "watering can" : tool.ToString().ToLowerInvariant()) : item.ToLowerInvariant();
-        public string Prompt => "Press {Use} to pick up the " + Name + (amount > 1 && !(isTool && tool == ToolKind.WateringCan) ? "  ×" + amount : "");
-        public bool CanInteract(VillagePlayer player) => player && toss >= 1f && !collecting;
+        public string Name => isTool ? (belt ? belt.ItemLabel(new ToolStack { kind = tool, crop = crop, mix = mix }) : tool.ToString())
+            : Items.Label(item, GroundItems.Active ? GroundItems.Active.crops : null);
+        public string Prompt => Lang.F("ground.pick_up", Name) + (amount > 1 && !(isTool && tool == ToolKind.WateringCan) ? "  ×" + amount : "");
+        PlayerToolbelt belt;
+        /// <summary>Landed and lying still, not being picked up: what a save keeps.</summary>
+        public bool Resting => toss >= 1f && !collecting;
+        public bool CanInteract(VillagePlayer player)
+        {
+            if (player && !belt) belt = player.GetComponent<PlayerToolbelt>();
+            return player && toss >= 1f && !collecting;
+        }
         public void Interact(VillagePlayer player)
         {
             if (!player || collecting) return;
             // What is picked up is counted at once; the bending down and putting away that follows is what it looks like.
             if (isTool)
             {
-                var belt = player.GetComponent<PlayerToolbelt>();
-                if (!belt || !belt.Receive(new ToolStack { kind = tool, amount = amount, crop = crop }, out bool onBody)) { belt?.Say("No room for the " + Name + ". Empty a slot first."); return; }
+                belt = player.GetComponent<PlayerToolbelt>();
+                if (!belt || !belt.Receive(new ToolStack { kind = tool, amount = amount, crop = crop, mix = mix }, out bool onBody)) { belt?.Say(Lang.F("ground.no_room", Name)); return; }
                 Vector3 grab = Vector3.zero;
                 Transform rides = onBody ? belt.StashFor(tool, out grab) : null;
                 Collect(player, rides, grab, onBody && tool != ToolKind.Seeds);
                 return;
             }
             int taken = player.Bag ? player.Bag.Add(item, amount) : 0;
-            if (taken == 0) { player.GetComponent<PlayerToolbelt>()?.Say("Your bag is full."); return; }
+            if (taken == 0) { player.GetComponent<PlayerToolbelt>()?.Say(Lang.T("bag.full")); return; }
             amount -= taken;
             // Only part of a stack fitted: the wanderer still reaches for it, and the rest stays where it lies.
             if (amount > 0) { player.PickUp(transform.position, null, Vector3.zero, null); return; }

@@ -28,6 +28,7 @@ Material:
     - _Gloss: 1
     - _Glow: 0
     - _Rim: 0.14
+    - _Seasonal: 0
     - _Wrap: 0.28
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}

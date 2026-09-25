@@ -37,7 +37,7 @@ namespace CozyQuest
         /// <summary>Puts an item on, or takes it off if it is already on and may come off. Returns why not, or null.</summary>
         public string Wear(WardrobeItem item)
         {
-            if (item == null) return "Nothing to put on.";
+            if (item == null) return Lang.T("wear.nothing_to_wear");
             bool worn = IsWorn(item);
             switch (item.garment)
             {
@@ -81,9 +81,9 @@ namespace CozyQuest
             int slots = next.slots > 0 ? next.slots : DefaultSlots;
             int stacks = satchel ? satchel.Kinds.Count : 0;
             if (belt && (belt.StoredBeyond(slots) || belt.StoredTools + stacks > slots))
-                return "Your things will not fit in the " + next.title.ToLowerInvariant() + ". Empty some slots first.";
+                return Lang.F("wear.no_fit", CharacterWindow.Name(next));
             if (satchel && satchel.Total > next.capacity)
-                return "You are carrying more than the " + next.title.ToLowerInvariant() + " holds.";
+                return Lang.F("wear.too_much", CharacterWindow.Name(next));
             return null;
         }
 

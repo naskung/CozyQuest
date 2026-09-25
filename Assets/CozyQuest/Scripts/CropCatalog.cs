@@ -15,12 +15,14 @@ namespace CozyQuest
         public string title;
         public string plural;
         public CropGroup group;
-        [Tooltip("Seconds of watered growth from sowing to ripe.")] public float growTime = 40f;
+        [Tooltip("Days of village time, with wet soil, from sowing to ripe.")] public float growDays = 2f;
+        [Tooltip("The seasons it grows well in. Out of season it grows at half speed, and a star lower.")] public Seasons seasons = Seasons.Spring | Seasons.Summer | Seasons.Autumn;
         [Tooltip("How many a ripe plot gives.")] public int harvest = 4;
-        [Tooltip("The plants on one plot as a sprout, young and ripe.")] public Mesh[] stages = Array.Empty<Mesh>();
+        [Tooltip("The plants on one plot from sprout to ripe: three to five stages, the last one ripe.")] public Mesh[] stages = Array.Empty<Mesh>();
         [Tooltip("What is picked, on one plot, swelling as the crop ripens.")] public Mesh produce;
         [Tooltip("One of it on its own: its icon, and how it looks dropped on the ground.")] public Mesh single;
         public Sprite icon;
+        public bool InSeason(Season season) => (seasons & VillageClock.Flag(season)) != 0;
     }
 
     /// <summary>Every crop the seed stall sells and a meadow plot can grow.</summary>

@@ -57,7 +57,9 @@ namespace CozyQuest.Editor
                 File.WriteAllText("Library/CozyQuestUi.result", "FAIL: player, toolbelt, inventory or wardrobe missing\n");
                 EditorApplication.isPlaying = false; yield break;
             }
-            player.Bag.Add("Golden turnip", 6); player.Bag.Add("Wood", 12); player.Bag.Add("Purple beet", 3);
+            Lang.Set("en", false);
+            VillageClock.Active?.Set(1, Season.Spring, 1, 10 * 60f);
+            player.Bag.Add(Items.Crop("turnip", 3), 6); player.Bag.Add(Items.Wood, 12); player.Bag.Add(Items.Crop("beet", 5), 3);
             yield return Capture("hud");
             belt.Select(ToolKind.Hoe); belt.SetPattern(6, false); yield return new WaitForSeconds(.2f);
             yield return Capture("hud-pattern");
@@ -107,6 +109,8 @@ namespace CozyQuest.Editor
                 seeds.SetOpen(false); yield return null;
                 yield return Capture("hud-seeds");
                 yield return CropField(player, belt, seeds.catalog, hud);
+                yield return Languages(player, belt, hud, seeds);
+                yield return Times(player, hud);
             }
             File.WriteAllText("Library/CozyQuestUi.result", "PASS: UI review saved to " + Folder + " (" + Screen.width + "x" + Screen.height + ")\n");
             EditorApplication.isPlaying = false;
@@ -138,7 +142,8 @@ namespace CozyQuest.Editor
                 new[]{ "wheat", "lettuce", "cauliflower", "broccoli", "chard", "leek" },
                 new[]{ "carrot", "onion", "strawberry", "lavender", "basil", "brussels" },
             };
-            float[] stage = { 1f, 1f, .55f, 1f };
+            // The fruiting row is caught in flower, the stage before the crop.
+            float[] stage = { 1f, .8f, .55f, 1f };
             for (int j = 0; j < 4; j++) for (int i = 0; i < 6; i++)
             {
                 var at = corner + new Vector3(i * t, 0, (3 - j) * t);
@@ -181,6 +186,45 @@ namespace CozyQuest.Editor
                 yield return new WaitForSeconds(.5f);
                 yield return Capture("well");
             }
+        }
+        // The HUD, the seed stall and Settings in each language.
+        static IEnumerator Languages(VillagePlayer player, PlayerToolbelt belt, VillageHud hud, SeedWindow seeds)
+        {
+            var settings = hud.GetComponent<SettingsWindow>();
+            player.ReturnHome(); player.view.GetComponent<VillageCamera>().Snap();
+            belt.Select(ToolKind.WateringCan);
+            foreach (string code in new[]{ "th", "zh", "ja", "ko", "ru", "ar" })
+            {
+                Lang.Set(code, false); yield return new WaitForSeconds(.3f);
+                yield return Capture("lang-" + code + "-hud");
+                seeds.SetOpen(true); seeds.ShowGroup(CropGroup.Fruiting); yield return new WaitForSeconds(.2f);
+                yield return Capture("lang-" + code + "-stall");
+                seeds.SetOpen(false);
+                if (settings && (code == "th" || code == "ar"))
+                {
+                    settings.SetOpen(true); settings.Show(SettingsWindow.Page.Controls); yield return new WaitForSeconds(.2f);
+                    yield return Capture("lang-" + code + "-settings");
+                    settings.Show(SettingsWindow.Page.Language); yield return null;
+                    yield return Capture("lang-" + code + "-languages");
+                    settings.SetOpen(false);
+                }
+            }
+            Lang.Set("en", false); yield return null;
+            if (settings) { settings.SetOpen(true); settings.Show(SettingsWindow.Page.Saves); yield return new WaitForSeconds(.2f); yield return Capture("settings-saves"); settings.SetOpen(false); }
+        }
+        // The same view at dusk, at night, and in autumn and winter.
+        static IEnumerator Times(VillagePlayer player, VillageHud hud)
+        {
+            VillageClock clock = VillageClock.Active;
+            if (!clock) yield break;
+            player.ReturnHome(); player.view.GetComponent<VillageCamera>().Snap();
+            (int hour, Season season, string name)[] moments = { (7, Season.Spring, "morning"), (19, Season.Spring, "dusk"), (23, Season.Spring, "night"), (13, Season.Autumn, "autumn"), (13, Season.Winter, "winter") };
+            foreach (var (hour, season, name) in moments)
+            {
+                clock.Set(3, season, 1, hour * 60f); yield return new WaitForSeconds(.3f);
+                yield return Capture("time-" + name);
+            }
+            clock.Set(1, Season.Spring, 1, 10 * 60f);
         }
         static void Shoot(Vector3 focus, Vector3 offset, string path)
         {

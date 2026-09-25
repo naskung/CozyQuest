@@ -38,16 +38,28 @@ namespace CozyQuest
         }
         public string Chop(PlayerBag bag)
         {
-            if (IsStump) return "This tree is already a stump.";
-            if (hits == 1 && (!bag || bag.Space < logs)) return "Make room in your satchel for two logs.";
+            if (IsStump) return Lang.T("tree.stump");
+            if (hits == 1 && (!bag || bag.Space < logs)) return Lang.F("tree.bag_full", logs);
             hits--; Feedback = 1f;
-            if (!IsStump) return "Chop! " + hits + " more hits to fell this tree.";
+            if (!IsStump) return Lang.F("tree.chop", hits);
             Vector3 foot = transform.position - Vector3.up * restScale.y;
             Topple(foot, bag.transform.position, bag.GetComponent<VillageToolAudio>());
             transform.localScale = new Vector3(restScale.x, StumpHeight * .5f, restScale.z);
             transform.position = foot + Vector3.up * StumpHeight * .5f;
-            bag.Add("Wood log", logs);
-            return "Timber! Two wood logs collected. A stump remains.";
+            bag.Add(Items.Wood, logs);
+            return Lang.F("tree.felled", logs);
+        }
+        /// <summary>Leaves this tree as a stump at once, with no fall: for loading a save.</summary>
+        public void MakeStump()
+        {
+            if (restScale == Vector3.zero) restScale = transform.localScale;
+            if (IsStump) return;
+            Vector3 foot = transform.position - Vector3.up * restScale.y;
+            hits = 0; fallClock = -1f;
+            transform.localScale = new Vector3(restScale.x, StumpHeight * .5f, restScale.z);
+            transform.position = foot + Vector3.up * StumpHeight * .5f;
+            if (crown) crown.gameObject.SetActive(false);
+            if (felledTrunk) felledTrunk.SetActive(false);
         }
         void Topple(Vector3 foot, Vector3 woodcutter, VillageToolAudio audio)
         {

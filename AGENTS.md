@@ -84,6 +84,28 @@ title (the name in the bag), what is picked and how it grows, and its colours. I
 those. Item pictures for the hotbar and the bag come from `ItemIcons` (`Crops/Item icons.asset`); a slot's `Icon`
 has one `Picture` and a `Badge` for the crop a seed pouch grows.
 
+## Words the player reads (seven languages)
+
+- Never write player-facing text in code. Add a key to `Assets/CozyQuest/Resources/Languages/en.txt` (`key = text`,
+  `{0}` for values, `{Use}`-style tokens for keys) and to **every** other language file (th, zh, ja, ko, ru, ar), then
+  use `Lang.T("key")` or `Lang.F("key", value…)`. The play check fails if any file misses a key or a `{…}` slot.
+- Put text on a UI label with `Lang.Show(label, text)`, not `label.text =`: it fills in keys and lays out Arabic.
+- A fixed label the builder bakes: make it with `Lang.English("ui.…")`; `LocalizeBaked` gives it a `LocalizedText` with
+  the key whose English text matches (keys starting `ui.`, `control.` or `group.`).
+- Things in the bag are keys, not names: crops `id@stars` (`Items.Crop`), `wood`, `fibre`. Show them with `Items.Label`.
+  Crops are named `crop.<id>`, clothes `wear.<id>`.
+- Faces: `UiFonts` moves every label to the language's face. A new script with characters outside the subsets needs
+  `Documentation/Tools/make_fonts.py` run again (see `Assets/CozyQuest/Imported/Fonts/README.md`).
+
+## Time and saving
+
+- Anything that grows, dries or waits uses village minutes, `VillageClock.Minutes(Time.deltaTime)`, never real seconds,
+  so sleeping and loading catch it up. A long step is taken in pieces.
+- Anything new that changes as you play and should survive a reload goes into `SaveGame` (`SaveData`), captured in
+  `Capture` and put back in `Apply`; bump `SaveGame.Version` if an old file can no longer be read as it is.
+- The play check saves only into `Library/CozyQuestSaveTest` (`SaveGame.TestFolder`) and plays in English at a set
+  date; it never touches Manas's saves or language.
+
 ## Before you say a change works
 
 Run `CozyQuest → Validate playable village` in Unity with `SampleScene` open and the Game view focused. It runs a short Play test and writes `Library/CozyQuestValidation.txt`. If you touched gameplay, append the result to `Documentation/PlaytestReport.txt`.

@@ -1,0 +1,232 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace CozyQuest
+{
+    /// <summary>Everything that changes as you play, in one file. Slot 0 is written each morning after sleeping; slots
+    /// 1 to 3 are saved by hand from Settings. Loading reloads the village as it was built, then puts the saved state
+    /// back over it: the date and time, where the wanderer stands, what they carry and wear, the meadow (cut grass,
+    /// every plot and its crop, water and fertiliser), the kitchen garden, felled trees and things left on the ground.</summary>
+    public static class SaveGame
+    {
+        public const int Slots = 4, AutoSlot = 0, Version = 1;
+        static SaveData pending;
+        public static event Action Saved;
+        public static string Folder => Path.Combine(Application.persistentDataPath, "Saves");
+        public static string PathOf(int slot) => Path.Combine(Folder, "slot" + slot + ".json");
+        public static bool Exists(int slot) => File.Exists(PathOf(slot));
+        /// <summary>Set by the checks, so they never write over Manas's saves.</summary>
+        public static string TestFolder;
+        static string Resolve(int slot) => string.IsNullOrEmpty(TestFolder) ? PathOf(slot) : Path.Combine(TestFolder, "slot" + slot + ".json");
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Reset() { pending = null; Saved = null; SceneManager.sceneLoaded -= Loaded; SceneManager.sceneLoaded += Loaded; }
+
+        public static SaveData Read(int slot)
+        {
+            string path = Resolve(slot);
+            if (!File.Exists(path)) return null;
+            try { return JsonUtility.FromJson<SaveData>(File.ReadAllText(path)); }
+            catch (Exception e) { Debug.LogWarning("CozyQuest: could not read " + path + ": " + e.Message); return null; }
+        }
+        public static bool Has(int slot) => File.Exists(Resolve(slot));
+        /// <summary>One line about a slot for the Settings list: the date and time in the village, and when it was saved.</summary>
+        public static string Summary(int slot)
+        {
+            SaveData data = Read(slot);
+            if (data == null) return Lang.T("save.empty");
+            string clock = ((int)(data.minutes / 60f)).ToString("00") + ":" + ((int)(data.minutes % 60f) / 10 * 10).ToString("00");
+            return Lang.F("clock.date", VillageHud.SeasonName((Season)data.season), data.day, data.year) + "  ·  " + clock + "  ·  " + data.saved;
+        }
+
+        public static bool Save(int slot)
+        {
+            SaveData data = Capture();
+            if (data == null) return false;
+            string path = Resolve(slot);
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.WriteAllText(path, JsonUtility.ToJson(data, true));
+            Saved?.Invoke();
+            return true;
+        }
+        /// <summary>Reloads the village and puts this slot's state back. False when the slot is empty or unreadable.</summary>
+        public static bool Load(int slot)
+        {
+            SaveData data = Read(slot);
+            if (data == null) return false;
+            pending = data;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex >= 0 ? SceneManager.GetActiveScene().name : "SampleScene");
+            return true;
+        }
+        /// <summary>Starts again from the first morning.</summary>
+        public static void NewGame() { pending = null; SceneManager.LoadScene(SceneManager.GetActiveScene().name); }
+        static void Loaded(Scene scene, LoadSceneMode mode)
+        {
+            if (pending == null) return;
+            var go = new GameObject("Save loader");
+            go.AddComponent<Loader>().data = pending;
+            pending = null;
+        }
+        // Waits for every component in the fresh village to wake, then puts the save back.
+        sealed class Loader : MonoBehaviour
+        {
+            public SaveData data;
+            IEnumerator Start() { yield return null; Apply(data); Destroy(gameObject); }
+        }
+
+        // ---- What is saved.
+        public static SaveData Capture()
+        {
+            var player = UnityEngine.Object.FindAnyObjectByType<VillagePlayer>();
+            if (!player) return null;
+            var data = new SaveData { version = Version, saved = DateTime.Now.ToString("yyyy-MM-dd HH:mm") };
+            VillageClock clock = VillageClock.Active;
+            if (clock) { data.day = clock.Day; data.season = (int)clock.Season; data.year = clock.Year; data.minutes = clock.TimeOfDay; }
+            data.position = player.transform.position;
+            data.facing = player.model ? player.model.eulerAngles.y : 0f;
+            PlayerBag bag = player.Bag;
+            if (bag) foreach (string key in bag.Kinds) { data.bag.Add(key); data.counts.Add(bag.Count(key)); }
+            var belt = player.GetComponent<PlayerToolbelt>();
+            if (belt)
+            {
+                foreach (ToolStack stack in belt.items) data.quick.Add(SavedStack.From(stack));
+                foreach (ToolStack stack in belt.backpackItems) data.backpack.Add(SavedStack.From(stack));
+                data.selected = belt.SelectedSlot;
+            }
+            var wardrobe = player.GetComponent<Wardrobe>();
+            if (wardrobe) data.worn = new[]{ wardrobe.hat, wardrobe.eyes, wardrobe.mouth, wardrobe.mask, wardrobe.shirt, wardrobe.pants, wardrobe.shoes, wardrobe.gloves, wardrobe.bag };
+            MeadowFarming field = belt ? belt.field : UnityEngine.Object.FindAnyObjectByType<MeadowFarming>();
+            if (field)
+            {
+                data.cleared.AddRange(field.ClearedSquares);
+                data.plotsUsed = field.Used;
+                for (int i = 0; i < field.Used && i < field.plots.Length; i++) data.plots.Add(SavedPlot.From(field.plots[i]));
+            }
+            foreach (FarmPlot bed in UnityEngine.Object.FindObjectsByType<FarmPlot>(FindObjectsSortMode.None))
+                if (!bed.needsWater && bed.gameObject.activeInHierarchy) data.beds.Add(SavedPlot.From(bed));
+            foreach (ChoppableTree tree in UnityEngine.Object.FindObjectsByType<ChoppableTree>(FindObjectsSortMode.None))
+                if (tree.IsStump) data.stumps.Add(tree.transform.position);
+            if (GroundItems.Active)
+                foreach (GroundItem thing in GroundItems.Active.GetComponentsInChildren<GroundItem>())
+                    if (thing.gameObject.activeInHierarchy && thing.Resting) data.ground.Add(SavedGround.From(thing));
+            var hud = UnityEngine.Object.FindAnyObjectByType<VillageHud>();
+            if (hud && hud.Visited != null) data.visited = (bool[])hud.Visited.Clone();
+            return data;
+        }
+        public static void Apply(SaveData data)
+        {
+            if (data == null) return;
+            var player = UnityEngine.Object.FindAnyObjectByType<VillagePlayer>();
+            if (!player) return;
+            VillageClock.Active?.Set(data.day, (Season)data.season, data.year, data.minutes);
+            player.TeleportTo(data.position);
+            if (player.model) player.model.rotation = Quaternion.Euler(0f, data.facing, 0f);
+            var wardrobe = player.GetComponent<Wardrobe>();
+            if (wardrobe && data.worn != null && data.worn.Length == 9)
+            {
+                wardrobe.hat = data.worn[0]; wardrobe.eyes = data.worn[1]; wardrobe.mouth = data.worn[2]; wardrobe.mask = data.worn[3];
+                wardrobe.shirt = data.worn[4]; wardrobe.pants = data.worn[5]; wardrobe.shoes = data.worn[6]; wardrobe.gloves = data.worn[7]; wardrobe.bag = data.worn[8];
+                wardrobe.Apply();
+            }
+            PlayerBag bag = player.Bag;
+            if (bag) { bag.Clear(); for (int i = 0; i < data.bag.Count && i < data.counts.Count; i++) bag.Add(data.bag[i], data.counts[i]); }
+            var belt = player.GetComponent<PlayerToolbelt>();
+            if (belt) belt.Restore(data.quick.ConvertAll(s => s.ToStack()).ToArray(), data.backpack.ConvertAll(s => s.ToStack()).ToArray(), data.selected);
+            MeadowFarming field = belt ? belt.field : UnityEngine.Object.FindAnyObjectByType<MeadowFarming>();
+            if (field)
+            {
+                field.RestoreGround(data.cleared);
+                for (int i = 0; i < data.plots.Count && i < field.plots.Length; i++)
+                {
+                    FarmPlot plot = field.plots[i];
+                    plot.transform.position = data.plots[i].position;
+                    plot.gameObject.SetActive(true);
+                    data.plots[i].Put(plot);
+                }
+                field.RestorePlots(Mathf.Min(data.plots.Count, field.plots.Length));
+            }
+            var beds = UnityEngine.Object.FindObjectsByType<FarmPlot>(FindObjectsSortMode.None);
+            foreach (SavedPlot saved in data.beds)
+                foreach (FarmPlot bed in beds)
+                    if (!bed.needsWater && Vector3.Distance(bed.transform.position, saved.position) < .05f) { saved.Put(bed); break; }
+            var trees = UnityEngine.Object.FindObjectsByType<ChoppableTree>(FindObjectsSortMode.None);
+            foreach (Vector3 stump in data.stumps)
+                foreach (ChoppableTree tree in trees)
+                    if (Vector3.Distance(Flat(tree.transform.position), Flat(stump)) < .1f) { tree.MakeStump(); break; }
+            if (GroundItems.Active) foreach (SavedGround thing in data.ground) GroundItems.Active.Place(thing);
+            var hud = UnityEngine.Object.FindAnyObjectByType<VillageHud>();
+            if (hud && data.visited != null) hud.Restore(data.visited);
+            player.GetComponent<PlayerToolbelt>()?.Say(Lang.T("save.loaded"));
+        }
+        static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
+    }
+
+    [Serializable]
+    public sealed class SaveData
+    {
+        public int version;
+        public string saved;
+        public int day = 1, season, year = 1;
+        public float minutes = VillageClock.Dawn;
+        public Vector3 position;
+        public float facing;
+        public List<string> bag = new List<string>();
+        public List<int> counts = new List<int>();
+        public List<SavedStack> quick = new List<SavedStack>(), backpack = new List<SavedStack>();
+        public int selected = -1;
+        public string[] worn;
+        public List<Vector4> cleared = new List<Vector4>();
+        public int plotsUsed;
+        public List<SavedPlot> plots = new List<SavedPlot>(), beds = new List<SavedPlot>();
+        public List<Vector3> stumps = new List<Vector3>();
+        public List<SavedGround> ground = new List<SavedGround>();
+        public bool[] visited;
+    }
+    [Serializable]
+    public sealed class SavedStack
+    {
+        public bool empty;
+        public ToolKind kind;
+        public int amount;
+        public string crop;
+        public FertiliserMix mix;
+        public static SavedStack From(ToolStack stack) => stack == null ? new SavedStack { empty = true }
+            : new SavedStack { kind = stack.kind, amount = stack.amount, crop = stack.crop, mix = stack.mix };
+        public ToolStack ToStack() => empty ? null : new ToolStack { kind = kind, amount = amount, crop = crop, mix = mix };
+    }
+    [Serializable]
+    public sealed class SavedPlot
+    {
+        public Vector3 position;
+        public bool sown;
+        public string crop;
+        public float growth, moisture, dry, grown;
+        public FertiliserMix fertiliser;
+        public static SavedPlot From(FarmPlot plot)
+        {
+            plot.Saved(out bool sown, out float growth, out float wet, out FertiliserMix mix, out float dry, out float grown);
+            return new SavedPlot { position = plot.transform.position, sown = sown, crop = plot.CropId, growth = growth, moisture = wet, fertiliser = mix, dry = dry, grown = grown };
+        }
+        public void Put(FarmPlot plot) => plot.Restore(sown, crop, growth, moisture, fertiliser, dry, grown);
+    }
+    [Serializable]
+    public sealed class SavedGround
+    {
+        public bool tool;
+        public ToolKind kind;
+        public string item, crop;
+        public FertiliserMix mix;
+        public int amount;
+        public Vector3 position;
+        public float turn;
+        public static SavedGround From(GroundItem thing) => new SavedGround
+        {
+            tool = thing.isTool, kind = thing.tool, item = thing.item, crop = thing.crop, mix = thing.mix, amount = thing.amount,
+            position = thing.transform.position, turn = thing.transform.eulerAngles.y,
+        };
+    }
+}

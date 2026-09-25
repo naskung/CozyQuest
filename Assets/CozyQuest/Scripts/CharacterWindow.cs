@@ -93,24 +93,25 @@ namespace CozyQuest
             if (item == null)
             {
                 wardrobe.TakeOff(Showing);
-                Say("Nothing worn there now.", false);
+                Say(Lang.T("wear.nothing_now"), false);
             }
             else if (wardrobe.IsWorn(item) && !Wardrobe.CanGoWithout(item.garment))
-                Say("Already wearing the " + item.title.ToLowerInvariant() + ".", false);
+                Say(Lang.F("wear.already", Name(item)), false);
             else
             {
                 bool wasWorn = wardrobe.IsWorn(item);
                 refused = wardrobe.Wear(item);
                 if (refused != null) Say(refused, true);
-                else Say(wasWorn ? "Took off the " + item.title.ToLowerInvariant() + "." : Worn(item), false);
+                else Say(wasWorn ? Lang.F("wear.took_off", Name(item)) : Worn(item), false);
             }
             if (refused == null) VillageSounds.Play(item != null && item.garment == Garment.Bag ? Sfx.BagOpen : Sfx.Equip, .8f);
             Refresh();
             return refused;
         }
         static string Worn(WardrobeItem item) => item.garment == Garment.Bag
-            ? item.title + " on: " + item.slots + " slots, holds " + item.capacity + "."
-            : "Put on the " + item.title.ToLowerInvariant() + ".";
+            ? Lang.F("wear.bag_on", Name(item), item.slots, item.capacity) : Lang.F("wear.put_on", Name(item));
+        /// <summary>An item's name in the language being played.</summary>
+        public static string Name(WardrobeItem item) => item == null ? "" : Lang.T("wear." + item.id, item.title);
         void Say(string text, bool refused) { note = text; noteRefused = refused; noteUntil = Time.unscaledTime + 3f; }
 
         void Update()
@@ -173,7 +174,7 @@ namespace CozyQuest
                 Paint(slot.GetComponent<Image>(), garment == Showing ? slotSelected : slotSprite);
                 SetIcon(slot.Find("Icon"), first?.icon);
                 SetIcon(slot.Find("Second icon"), second?.icon);
-                SetText(slot.Find("Worn"), first == null ? "nothing" : second != null ? first.title + " + " + second.title : first.title);
+                SetText(slot.Find("Worn"), first == null ? Lang.T("wear.none") : second != null ? Name(first) + " + " + Name(second) : Name(first));
             }
             listed.Clear();
             if (Wardrobe.CanGoWithout(Showing)) listed.Add(null);
@@ -190,15 +191,15 @@ namespace CozyQuest
                 Paint(card.GetComponent<Image>(), worn ? cardWorn : cardSprite);
                 SetIcon(card.Find("Icon"), item?.icon);
                 Transform none = card.Find("None"); if (none) none.gameObject.SetActive(item == null);
-                SetText(card.Find("Title"), item == null ? "Nothing" : item.title);
+                SetText(card.Find("Title"), item == null ? Lang.T("wear.nothing") : Name(item));
                 SetText(card.Find("Info"), Info(item));
                 Transform badge = card.Find("Worn"); if (badge) badge.gameObject.SetActive(worn);
             }
-            if (choicesTitle) choicesTitle.text = Title(Showing);
+            if (choicesTitle) Lang.Show(choicesTitle, Title(Showing));
             if (bagLine)
             {
                 WardrobeItem bag = wardrobe.Bag;
-                bagLine.text = (bag != null ? bag.title : "Satchel") + "   ·   " + wardrobe.BagSlots + " slots   ·   holds " + wardrobe.BagCapacity;
+                Lang.Show(bagLine, Lang.F("wear.bag_line", bag != null ? Name(bag) : Lang.T("wear.satchel"), wardrobe.BagSlots, wardrobe.BagCapacity));
             }
             Describe(null);
         }
@@ -210,40 +211,29 @@ namespace CozyQuest
         bool Nothing(Garment garment) => garment == Garment.Face
             ? string.IsNullOrEmpty(wardrobe.eyes) && string.IsNullOrEmpty(wardrobe.mouth) && string.IsNullOrEmpty(wardrobe.mask)
             : string.IsNullOrEmpty(WornId(garment));
-        static string Title(Garment garment) => garment switch
-        {
-            Garment.Hat => "HATS", Garment.Face => "GLASSES  ·  MASKS", Garment.Shirt => "SHIRTS", Garment.Pants => "TROUSERS",
-            Garment.Shoes => "SHOES", Garment.Gloves => "GLOVES", _ => "BAGS",
-        };
+        static string Title(Garment garment) => Lang.T("wear.group." + garment.ToString().ToLowerInvariant()).ToUpper();
         static string Info(WardrobeItem item)
         {
             if (item == null) return "";
-            if (item.garment == Garment.Bag) return item.slots + " slots";
+            if (item.garment == Garment.Bag) return Lang.F("wear.slots", item.slots);
             if (item.garment != Garment.Face) return "";
-            return item.face == FaceCover.Eyes ? "eyes" : item.face == FaceCover.Mouth ? "mouth" : "whole face";
+            return Lang.T(item.face == FaceCover.Eyes ? "wear.eyes" : item.face == FaceCover.Mouth ? "wear.mouth" : "wear.whole_face");
         }
         void Describe(WardrobeItem item, bool hovering = false)
         {
             if (!detail) return;
-            if (note != null) { detail.text = note; detail.color = noteRefused ? Refused : Ink; return; }
+            if (note != null) { Lang.Show(detail, note); detail.color = noteRefused ? Refused : Ink; return; }
             detail.color = Faded;
-            if (!hovering) { detail.text = Hint(Showing); return; }
-            if (item == null) { detail.text = "Take it off and go without."; return; }
-            detail.text = item.garment switch
+            if (!hovering) { Lang.Show(detail, Hint(Showing)); return; }
+            if (item == null) { Lang.Show(detail, Lang.T("wear.go_without")); return; }
+            Lang.Show(detail, item.garment switch
             {
-                Garment.Bag => item.title + ": " + item.slots + " backpack slots, holds " + item.capacity + " things.",
-                Garment.Face => item.face == FaceCover.Eyes ? item.title + ": can be worn with a mouth cover."
-                    : item.face == FaceCover.Mouth ? item.title + ": can be worn with glasses."
-                    : item.title + ": covers the whole face, so nothing else goes with it.",
-                _ => item.title,
-            };
+                Garment.Bag => Lang.F("wear.bag_detail", Name(item), item.slots, item.capacity),
+                Garment.Face => Lang.F(item.face == FaceCover.Eyes ? "wear.eyes_detail" : item.face == FaceCover.Mouth ? "wear.mouth_detail" : "wear.mask_detail", Name(item)),
+                _ => Name(item),
+            });
         }
-        static string Hint(Garment garment) => garment switch
-        {
-            Garment.Face => "Glasses and a mouth cover go together. A mask is worn on its own.",
-            Garment.Bag => "A bigger bag opens more backpack slots.",
-            _ => "Click to put it on. Drag the portrait to turn round.",
-        };
+        static string Hint(Garment garment) => Lang.T(garment == Garment.Face ? "wear.hint_face" : garment == Garment.Bag ? "wear.hint_bag" : "wear.hint");
 
         void Portrait(bool on)
         {
@@ -276,7 +266,7 @@ namespace CozyQuest
         static void SetText(Transform node, string value)
         {
             var text = node ? node.GetComponent<Text>() : null;
-            if (text) text.text = value;
+            if (text) Lang.Show(text, value);
         }
     }
 }

@@ -13,7 +13,7 @@ namespace CozyQuest.Editor
     // hoe in the hand and a hoe in the slot are the same hoe. Also: the felled trunk and the leaf burst.
     public static partial class VillageBuilder
     {
-        static readonly string[] IconNames = { "Hoe", "Axe", "Seeds", "Sickle", "WateringCan", "Turnip", "Cabbage", "Beet", "Wood", "Fibre", "Item" };
+        static readonly string[] IconNames = { "Hoe", "Axe", "Seeds", "Sickle", "WateringCan", "FertiliserGrowth", "FertiliserQuality", "Turnip", "Cabbage", "Beet", "Wood", "Fibre", "Item" };
         const string IconFolder = Root + "/Textures/Icons";
         static readonly Vector3 IconStudio = new Vector3(0, -300f, 0);
 
@@ -56,7 +56,7 @@ namespace CozyQuest.Editor
                 case "Sickle": return Quaternion.AngleAxis(-35f, Vector3.forward) * Quaternion.AngleAxis(-90f, Vector3.up);
                 case "WateringCan": return Quaternion.AngleAxis(-6f, Vector3.forward) * Quaternion.AngleAxis(-12f, Vector3.right) * Quaternion.AngleAxis(65f, Vector3.up);
                 case "Fibre": return Quaternion.AngleAxis(-40f, Vector3.forward) * Quaternion.AngleAxis(-20f, Vector3.right);
-                case "Seeds": case "Item": return Quaternion.AngleAxis(-8f, Vector3.forward) * Quaternion.AngleAxis(-28f, Vector3.right);
+                case "Seeds": case "Item": case "FertiliserGrowth": case "FertiliserQuality": return Quaternion.AngleAxis(-8f, Vector3.forward) * Quaternion.AngleAxis(-28f, Vector3.right);
                 case "Cabbage": return Quaternion.AngleAxis(-35f, Vector3.right);
                 case "Wood": return Quaternion.AngleAxis(-12f, Vector3.right) * Quaternion.AngleAxis(30f, Vector3.up);
                 default: return Quaternion.AngleAxis(-35f, Vector3.forward) * Quaternion.AngleAxis(-20f, Vector3.right);
@@ -85,6 +85,8 @@ namespace CozyQuest.Editor
                 case "Fibre": Part("Fibre", FibreMesh(), Vector3.zero, Vector3.one, CraftMat); break;
                 case "WateringCan": Part("Watering can", WateringCanMesh(Matrix4x4.identity, true, true, true, "Watering can"), Vector3.zero, Vector3.one, CraftMat); break;
                 case "Item": Part("Sack", SeedPouchMesh(false), Vector3.zero, Vector3.one, CraftMat); break;
+                case "FertiliserGrowth": Part("Fertiliser", FertiliserMesh(false), Vector3.zero, Vector3.one, CraftMat); break;
+                case "FertiliserQuality": Part("Fertiliser", FertiliserMesh(true), Vector3.zero, Vector3.one, CraftMat); break;
                 case "Wood":
                     var logs = new Sculpt();
                     Log(logs, Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(0, 0, 90f), Vector3.one), .62f, .11f, 1);
@@ -171,6 +173,36 @@ namespace CozyQuest.Editor
                 s.Leaf(Curve(new Vector3(0,.355f,0), new Vector3(side * .03f,.385f,0), new Vector3(side * .07f,.38f,0), 6), Vector3.up,
                     t => .022f * Arch(t, .6f), .3f, (t, e) => e < .2f ? vein : sprout);
             return s.Build("Seed pouch");
+        }
+        // A tall sack of fertiliser, rolled open at the top over dark granules, with a painted band: a green sprout for
+        // growth, a gold star for quality.
+        static Mesh FertiliserMesh(bool quality)
+        {
+            var s = new Sculpt(); var rng = new System.Random(quality ? 12 : 11);
+            Color cloth = Hex("D8C08E", .08f), weave = Shade(cloth, .86f), band = quality ? Hex("D9A43A", .45f) : Hex("6FA64A", .25f), emblem = quality ? Hex("FFE7A0", .6f) : Hex("E9F2C8", .2f);
+            Color granule = quality ? Hex("5A4630", .2f) : Hex("4A3A2A", .15f), fleck = quality ? Hex("E8C860", .5f) : Hex("8EBE5A", .2f);
+            var profile = new[]{ new Vector2(0,0), new Vector2(.11f,.004f), new Vector2(.15f,.04f), new Vector2(.16f,.14f), new Vector2(.155f,.26f), new Vector2(.15f,.33f),
+                new Vector2(.16f,.35f), new Vector2(.155f,.37f), new Vector2(.13f,.365f), new Vector2(0,.35f) };
+            s.Lathe(profile, 16, (t, a) =>
+            {
+                float y = profile[Mathf.RoundToInt(t * (profile.Length - 1))].y;
+                if (y > .1f && y < .22f) return band;
+                return (Mathf.FloorToInt(t * 16f) + Mathf.FloorToInt(a * 2.5f)) % 2 == 0 ? cloth : weave;
+            }, .04f, quality ? 5 : 4);
+            // The emblem on the band, facing forward.
+            if (quality)
+                for (int i = 0; i < 5; i++) Leaflet(s, new Vector3(0, .16f, -.163f), Quaternion.AngleAxis(i * 72f, Vector3.forward) * Vector3.up, Vector3.back, .04f, .016f, emblem);
+            else
+            {
+                s.Tube(new[]{ new Vector3(0, .12f, -.162f), new Vector3(0, .15f, -.165f), new Vector3(.004f, .18f, -.165f) }, t => .004f, 4, t => emblem, false);
+                foreach (float side in new[]{ -1f, 1f }) Leaflet(s, new Vector3(0, .175f, -.165f), new Vector3(side, .6f, 0), Vector3.back, .035f, .012f, emblem);
+            }
+            for (int i = 0; i < 24; i++)
+            {
+                float a = i * 2.4f, r = .02f + (i % 6) * .02f;
+                s.Blob(new Vector3(Mathf.Cos(a) * r, .352f + (i % 3) * .004f, Mathf.Sin(a) * r), Vector3.one * .012f, 5, 3, rng, d => i % 4 == 0 ? fleck : granule, .2f);
+            }
+            return s.Build(quality ? "Quality fertiliser" : "Growth fertiliser");
         }
         // A split log lying along local y: bark on the side, pale growth rings on both cut ends.
         static void Log(Sculpt s, Matrix4x4 at, float length, float radius, int seed)

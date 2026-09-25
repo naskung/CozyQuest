@@ -96,6 +96,7 @@ namespace CozyQuest.Editor
             BuildWindows(Object.FindAnyObjectByType<VillageHud>(), player);
             BuildGroundItems();
             InstallCrops(player, Object.FindAnyObjectByType<VillageHud>());
+            InstallTime(player, Object.FindAnyObjectByType<VillageHud>());
             PortraitLayer(player);
             ApplyStorybookArt();
             BuildGoldenHour(player);
@@ -502,7 +503,7 @@ namespace CozyQuest.Editor
             Box("Oak front door",new Vector3(.51f,1.05f,0),new Vector3(1.02f,2.1f,.12f),"Wood",leaf);
             Sphere("Brass doorknob",new Vector3(.88f,1f,-.1f),Vector3.one*.12f,"Flower",leaf);
             var hinged=door.gameObject.AddComponent<HingedDoor>();
-            hinged.leaf=leaf; hinged.openAngle=-104f; hinged.openPrompt="Press E to open the door"; hinged.shutPrompt="Press E to close the door";
+            hinged.leaf=leaf; hinged.openAngle=-104f; hinged.openPrompt="door.open"; hinged.shutPrompt="door.close";
         }
         // Furniture sits on the floor of the real room. There is no second copy of the cottage anywhere.
         static void BuildCottageRoom(Transform p)
@@ -529,8 +530,7 @@ namespace CozyQuest.Editor
         static void BuildGarden()
         {
             Transform p=Group("Kitchen garden");
-            string[] crops={"Golden turnip","Garden cabbage","Purple beet"};
-            string[] plural={"golden turnips","garden cabbages","purple beets"};
+            string[] crops={"Golden turnip","Garden cabbage","Purple beet"}, ids={"turnip","cabbage","beet"};
             var frames=new Mesh[3];
             for(int i=0;i<frames.Length;i++) frames[i]=SaveMesh("Raised bed "+(char)('A'+i),RaisedBedMesh(i*13+4));
             for(int row=0;row<2;row++) for(int col=0;col<3;col++)
@@ -556,7 +556,7 @@ namespace CozyQuest.Editor
                 var reach=bed.gameObject.AddComponent<BoxCollider>();
                 reach.isTrigger=true; reach.center=new Vector3(0,.8f,0); reach.size=new Vector3(2.2f,1.6f,3f);
                 var plot=bed.gameObject.AddComponent<FarmPlot>();
-                plot.cropName=crops[col]; plot.cropPlural=plural[col]; plot.seedling=.5f;
+                plot.cropId=ids[col]; plot.seedling=.5f;
                 plot.plants=plants.ToArray(); plot.vegetables=vegetables.ToArray(); plot.harvest=plants.Count;
                 plot.stages=stages; plot.foliage=foliage.ToArray();
                 // Half the garden is standing ready to pick, half is bare and waiting to be sown.
@@ -725,10 +725,11 @@ namespace CozyQuest.Editor
 
             RectTransform place = Panel("Place", hud.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -8), new Vector2(214, 72));
             Skin(place, "Panel", 2.4f);
-            Label("Title", place, "WILLOWMERE", new Vector2(22, -17), new Vector2(172, 20), 15, FontStyle.Bold).color = Ink;
+            Label("Title", place, Lang.English("ui.village"), new Vector2(22, -17), new Vector2(172, 20), 15, FontStyle.Bold).color = Ink;
             hud.location = Label("Location", place, "Village green", new Vector2(22, -37), new Vector2(172, 16), 12, FontStyle.Normal);
             hud.location.color = InkMuted;
             hud.places = Card("Exploration", HudColumn(hud), "<b>EXPLORE</b>");
+            BuildClockCard(hud);
             BuildSatchelPanel(hud, Bag(player));
 
             // The slot in hand turns gold and stands a little proud; each carries its number key on a leather disc.
@@ -827,11 +828,11 @@ namespace CozyQuest.Editor
             RectTransform panel = Panel("Inventory panel", hud.transform, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0, 24), new Vector2(gridWidth + left * 2f, 432));
             Skin(panel, "Panel", 1.5f).raycastTarget = true;
             Ribbon(panel, "SATCHEL", out Text title);
-            var close = Label("Close hint", panel, "Tab  ·  Esc   close", new Vector2(left, -40), new Vector2(200, 18), 12, FontStyle.Normal);
+            var close = Label("Close hint", panel, Lang.English("ui.bag_close"), new Vector2(left, -40), new Vector2(200, 18), 12, FontStyle.Normal);
             close.color = InkMuted;
             var summary = Label("Summary", panel, "", new Vector2(left + gridWidth - 260, -40), new Vector2(260, 18), 12, FontStyle.Normal);
             summary.alignment = TextAnchor.UpperRight; summary.color = InkMuted;
-            Label("Backpack", panel, "BACKPACK", new Vector2(left, -64), new Vector2(300, 16), 12, FontStyle.Bold).color = Ink;
+            Label("Backpack", panel, Lang.English("ui.backpack"), new Vector2(left, -64), new Vector2(300, 16), 12, FontStyle.Bold).color = Ink;
             var backpack = new Button[PlayerToolbelt.MaxBackpack];
             var backpackLabels = new Text[PlayerToolbelt.MaxBackpack];
             for (int i = 0; i < backpack.Length; i++)
@@ -840,7 +841,7 @@ namespace CozyQuest.Editor
                 Image padlock = Picture("Locked", backpack[i].transform, new Vector2(.5f, .5f), Vector2.zero, new Vector2(26, 26));
                 padlock.sprite = Ui("Padlock"); padlock.color = new Color(1f, 1f, 1f, .7f); padlock.gameObject.SetActive(false);
             }
-            Label("Equipment", panel, "IN HAND   ·   drag tools here to hold them", new Vector2(left, -306), new Vector2(400, 16), 12, FontStyle.Bold).color = Ink;
+            Label("Equipment", panel, Lang.English("ui.in_hand"), new Vector2(left, -306), new Vector2(400, 16), 12, FontStyle.Bold).color = Ink;
             var equipment = new Button[PlayerToolbelt.QuickSlotCount];
             var equipmentLabels = new Text[PlayerToolbelt.QuickSlotCount];
             for (int i = 0; i < equipment.Length; i++)
@@ -908,7 +909,7 @@ namespace CozyQuest.Editor
             // Nunito comes as separate weights, so bold is its own file rather than a synthesised style.
             Font nunito=UiFont(style==FontStyle.Bold);
             var text=go.GetComponent<Text>(); text.font=nunito ? nunito : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); text.text=value; text.fontSize=fontSize;
-            text.fontStyle=nunito ? FontStyle.Normal : style; text.color=ColorHex("FFF0CE"); text.raycastTarget=false; return text;
+            text.fontStyle=nunito ? FontStyle.Normal : style; text.color=ColorHex("FFF0CE"); text.raycastTarget=false; text.verticalOverflow=VerticalWrapMode.Overflow; return text;
         }
         static Transform Landmark(string name,Vector3 pos) {var go=new GameObject(name);go.transform.SetParent(parent);go.transform.position=pos;return go.transform;}
         static void Tree(Vector3 pos,float scale,Transform p,bool broad)

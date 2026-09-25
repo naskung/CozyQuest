@@ -25,8 +25,8 @@ namespace CozyQuest
             VillageWindows.Register(this);
             if (panel) panel.gameObject.SetActive(false);
         }
-        void OnEnable() { close?.Enable(); VillageKeys.Changed += Refresh; }
-        void OnDisable() { close?.Disable(); VillageKeys.Changed -= Refresh; }
+        void OnEnable() { close?.Enable(); VillageKeys.Changed += Refresh; Lang.Changed += Refresh; }
+        void OnDisable() { close?.Disable(); VillageKeys.Changed -= Refresh; Lang.Changed -= Refresh; }
         void OnDestroy() { close?.Dispose(); VillageWindows.Unregister(this); }
 
         public void SetOpen(bool open)
@@ -53,7 +53,7 @@ namespace CozyQuest
         {
             for (int i = 0; i < keyLabels.Length && i < keySpecs.Length; i++)
                 if (keyLabels[i]) keyLabels[i].text = Keys(keySpecs[i]);
-            if (tips) tips.text = VillageKeys.Say(tipsText);
+            if (tips) Lang.Show(tips, Lang.T("info.tips", tipsText));
         }
         /// <summary>The key cap text for a spec: "=Esc" is fixed, "Forward,Left,Back,Right" lists those controls' keys.</summary>
         public static string Keys(string spec)

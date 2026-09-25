@@ -17,6 +17,8 @@ namespace CozyQuest.Editor
             BuildSettingsWindow(hud, player);
             BuildInfoWindow(hud, player);
             BuildSeedWindow(hud, player);
+            InstallFonts(hud);
+            LocalizeBaked(hud);
         }
         // The (i) and the gear, top right, above the cards.
         static void BuildCornerButtons(VillageHud hud)
@@ -51,7 +53,7 @@ namespace CozyQuest.Editor
             float width = columns * card + (columns - 1) * cardGap + padding * 2f, height = rows * (card + 14f) + (rows - 1) * cardGap + padding * 2f + 24f;
             RectTransform picker = Panel("Pattern picker", hud.transform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, pickerBottom), new Vector2(width, height));
             Skin(picker, "Panel", 2.2f).raycastTarget = true;
-            Label("Title", picker, "FARMING PATTERN   ·   plots at once, from the square in front", new Vector2(padding + 2, -padding + 4), new Vector2(width - padding * 2f, 18), 12, FontStyle.Bold).color = InkMuted;
+            Label("Title", picker, Lang.English("ui.pattern_title"), new Vector2(padding + 2, -padding + 4), new Vector2(width - padding * 2f, 18), 12, FontStyle.Bold).color = InkMuted;
             var cards = new RectTransform[PlayerToolbelt.Patterns.Length];
             for (int i = 0; i < cards.Length; i++)
             {
@@ -81,7 +83,7 @@ namespace CozyQuest.Editor
             return text;
         }
 
-        // ---- Settings: a key for every control, and three volumes.
+        // ---- Settings: a key for every control, three volumes, the language, and the saves.
         static void BuildSettingsWindow(VillageHud hud, VillagePlayer player)
         {
             if (!hud || !player) return;
@@ -91,21 +93,31 @@ namespace CozyQuest.Editor
             const float width = 760f, height = 520f, left = 40f;
             RectTransform panel = Panel("Settings panel", hud.transform, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0, 16), new Vector2(width, height));
             Skin(panel, "Panel", 1.5f).raycastTarget = true;
-            Ribbon(panel, "SETTINGS", out _);
-            Label("Close hint", panel, "Esc   close", new Vector2(left, -40), new Vector2(200, 18), 12, FontStyle.Normal).color = InkMuted;
-            RectTransform Tab(string name, string title, float x)
+            Ribbon(panel, Lang.English("ui.settings"), out _);
+            Label("Close hint", panel, Lang.English("ui.esc_close"), new Vector2(left, -40), new Vector2(200, 18), 12, FontStyle.Normal).color = InkMuted;
+            RectTransform Tab(string name, string key, float x)
             {
-                RectTransform tab = Panel(name, panel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -66), new Vector2(150, 36));
+                RectTransform tab = Panel(name, panel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -66), new Vector2(160, 36));
                 Skin(tab, "Card", 2.4f).raycastTarget = true;
-                Centred(tab, title, 13, true, Ink);
+                Text title = Centred(tab, Lang.English(key), 13, true, Ink);
+                title.resizeTextForBestFit = true; title.resizeTextMinSize = 9; title.resizeTextMaxSize = 13;
                 return tab;
             }
-            RectTransform controlsTab = Tab("Controls tab", "CONTROLS", left), soundTab = Tab("Sound tab", "SOUND", left + 160);
+            RectTransform controlsTab = Tab("Controls tab", "ui.tab_controls", left), soundTab = Tab("Sound tab", "ui.tab_sound", left + 170);
+            RectTransform languageTab = Tab("Language tab", "ui.tab_language", left + 340), savesTab = Tab("Saves tab", "ui.tab_saves", left + 510);
             RectTransform Page(string name)
             {
                 var go = new GameObject(name, typeof(RectTransform)); go.transform.SetParent(panel, false);
                 var rect = (RectTransform)go.transform; Stretch(rect, 0f);
                 return rect;
+            }
+            RectTransform Button(string name, Transform parent, string key, Vector2 at, Vector2 size)
+            {
+                RectTransform button = Panel(name, parent, new Vector2(0, 1), new Vector2(0, 1), at, size);
+                Skin(button, "Card", 2.4f).raycastTarget = true;
+                Text label = Centred(button, Lang.English(key), 13, true, Ink);
+                label.resizeTextForBestFit = true; label.resizeTextMinSize = 9; label.resizeTextMaxSize = 13;
+                return button;
             }
 
             RectTransform controls = Page("Controls page");
@@ -114,17 +126,18 @@ namespace CozyQuest.Editor
                 new[]{ Control.Forward, Control.Back, Control.Left, Control.Right, Control.Run, Control.Jump, Control.Home },
                 new[]{ Control.Use, Control.Tool, Control.Drop, Control.EmptyHands, Control.Rows, Control.Pattern, Control.Bag, Control.Wardrobe },
             };
-            string[] headings = { "GETTING ABOUT", "HANDS AND BAG" };
+            string[] headings = { "ui.getting_about", "ui.hands_and_bag" };
             var rows = new List<Control>(); var keys = new List<RectTransform>(); var labels = new List<Text>();
             for (int c = 0; c < columns.Length; c++)
             {
                 float x = left + c * 352f;
-                Label("Heading", controls, headings[c], new Vector2(x, -120), new Vector2(300, 16), 11, FontStyle.Bold).color = InkMuted;
+                Label("Heading", controls, Lang.English(headings[c]), new Vector2(x, -120), new Vector2(300, 16), 11, FontStyle.Bold).color = InkMuted;
                 for (int r = 0; r < columns[c].Length; r++)
                 {
                     Control control = columns[c][r];
                     float y = -142 - r * 38f;
-                    Label(control + " title", controls, VillageKeys.Title(control), new Vector2(x, y - 8), new Vector2(190, 20), 13, FontStyle.Normal).color = Ink;
+                    Text title = Label(control + " title", controls, Lang.English("control." + control), new Vector2(x, y - 8), new Vector2(190, 20), 13, FontStyle.Normal);
+                    title.color = Ink; title.resizeTextForBestFit = true; title.resizeTextMinSize = 9; title.resizeTextMaxSize = 13;
                     RectTransform key = Panel("Key " + control, controls, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x + 192, y), new Vector2(128, 34));
                     Skin(key, "Key", 2f).raycastTarget = true;
                     Text label = Centred(key, VillageKeys.Readable(VillageKeys.Default(control)), 13, true, Ink);
@@ -134,17 +147,15 @@ namespace CozyQuest.Editor
             }
             Text note = Label("Note", controls, "", new Vector2(left, -470), new Vector2(470, 36), 12, FontStyle.Normal);
             note.color = InkMuted; note.horizontalOverflow = HorizontalWrapMode.Wrap;
-            RectTransform reset = Panel("Reset keys", controls, new Vector2(0, 1), new Vector2(0, 1), new Vector2(width - left - 170, -462), new Vector2(170, 38));
-            Skin(reset, "Card", 2.4f).raycastTarget = true;
-            Centred(reset, "Reset to defaults", 13, true, Ink);
+            RectTransform reset = Button("Reset keys", controls, "ui.reset_keys", new Vector2(width - left - 170, -462), new Vector2(170, 38));
 
             RectTransform sound = Page("Sound page");
-            string[] titles = { "Master volume", "Effects", "Meadow and breeze" };
+            string[] titles = { "ui.master", "ui.effects", "ui.ambience" };
             var tracks = new RectTransform[3]; var fills = new RectTransform[3]; var knobs = new RectTransform[3]; var values = new Text[3];
             for (int i = 0; i < 3; i++)
             {
                 float y = -150 - i * 64f;
-                Label(SettingsWindow.VolumeNames[i] + " title", sound, titles[i], new Vector2(left, y - 2), new Vector2(200, 22), 14, FontStyle.Bold).color = Ink;
+                Label(SettingsWindow.VolumeNames[i] + " title", sound, Lang.English(titles[i]), new Vector2(left, y - 2), new Vector2(200, 22), 14, FontStyle.Bold).color = Ink;
                 RectTransform track = Panel(SettingsWindow.VolumeNames[i] + " track", sound, new Vector2(0, 1), new Vector2(0, 1), new Vector2(left + 210, y - 4), new Vector2(380, 18));
                 Skin(track, "Slider track", 1.6f).raycastTarget = true;
                 var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image)); fillGo.transform.SetParent(track, false);
@@ -155,13 +166,53 @@ namespace CozyQuest.Editor
                 value.color = InkMuted; value.alignment = TextAnchor.UpperRight;
                 tracks[i] = track; fills[i] = fill; knobs[i] = knob.rectTransform; values[i] = value;
             }
-            Label("Sound note", sound, "Drag a slider to change it. Everything here is kept for next time.", new Vector2(left, -470), new Vector2(560, 20), 12, FontStyle.Normal).color = InkMuted;
+            Label("Sound note", sound, Lang.English("ui.sound_note"), new Vector2(left, -470), new Vector2(560, 20), 12, FontStyle.Normal).color = InkMuted;
             sound.gameObject.SetActive(false);
+
+            // Each language is written in itself, in its own face, whatever language the game is in.
+            RectTransform language = Page("Language page");
+            Label("Heading", language, Lang.English("ui.choose_language"), new Vector2(left, -120), new Vector2(560, 16), 11, FontStyle.Bold).color = InkMuted;
+            var cards = new RectTransform[Lang.Codes.Length];
+            Font[] faces = LanguageFaces(false);
+            for (int i = 0; i < cards.Length; i++)
+            {
+                RectTransform card = Panel("Language " + Lang.Codes[i], language, new Vector2(0, 1), new Vector2(0, 1), new Vector2(left + i % 4 * 172f, -146 - i / 4 * 70f), new Vector2(160, 58));
+                Skin(card, "Card", 2.4f).raycastTarget = true;
+                Text name = Centred(card, Lang.Names[i], 17, true, Ink);
+                if (faces != null && i < faces.Length && faces[i]) name.font = faces[i];
+                name.gameObject.AddComponent<KeepFont>();
+                cards[i] = card;
+            }
+            Text languageNote = Label("Language note", language, Lang.English("ui.language_note"), new Vector2(left, -310), new Vector2(620, 40), 12, FontStyle.Normal);
+            languageNote.color = InkMuted; languageNote.horizontalOverflow = HorizontalWrapMode.Wrap;
+            language.gameObject.SetActive(false);
+
+            RectTransform saves = Page("Saves page");
+            string[] slotKeys = { "ui.slot_auto", "ui.slot_1", "ui.slot_2", "ui.slot_3" };
+            var saveButtons = new RectTransform[SaveGame.Slots]; var loadButtons = new RectTransform[SaveGame.Slots]; var summaries = new Text[SaveGame.Slots];
+            for (int i = 0; i < SaveGame.Slots; i++)
+            {
+                float y = -118 - i * 66f;
+                RectTransform row = Panel("Slot " + i, saves, new Vector2(0, 1), new Vector2(0, 1), new Vector2(left, y), new Vector2(width - left * 2f, 58));
+                Skin(row, "Card", 2.2f);
+                Text title = Label("Title", row, Lang.English(slotKeys[i]), new Vector2(16, -9), new Vector2(360, 18), 13, FontStyle.Bold); title.color = Ink;
+                Text summary = Label("Summary", row, "", new Vector2(16, -31), new Vector2(400, 18), 12, FontStyle.Normal); summary.color = InkMuted;
+                if (i != SaveGame.AutoSlot) saveButtons[i] = Button("Save " + i, row, "ui.save", new Vector2(width - left * 2f - 232, -10), new Vector2(104, 38));
+                loadButtons[i] = Button("Load " + i, row, "ui.load", new Vector2(width - left * 2f - 118, -10), new Vector2(104, 38));
+                summaries[i] = summary;
+            }
+            Text savesNote = Label("Saves note", saves, "", new Vector2(left, -390), new Vector2(460, 20), 12, FontStyle.Normal); savesNote.color = Ink;
+            Label("Saves hint", saves, Lang.English("ui.saves_note"), new Vector2(left, -470), new Vector2(460, 36), 12, FontStyle.Normal).color = InkMuted;
+            RectTransform newGame = Button("New game", saves, "ui.new_game", new Vector2(width - left - 170, -462), new Vector2(170, 38));
+            saves.gameObject.SetActive(false);
 
             window.panel = panel; window.player = player; window.button = hud.transform.Find("Settings button") as RectTransform;
             window.controlsTab = controlsTab; window.soundTab = soundTab; window.controlsPage = controls; window.soundPage = sound;
+            window.languageTab = languageTab; window.savesTab = savesTab; window.languagePage = language; window.savesPage = saves;
             window.rows = rows.ToArray(); window.keys = keys.ToArray(); window.keyLabels = labels.ToArray(); window.resetButton = reset; window.note = note;
             window.tracks = tracks; window.fills = fills; window.knobs = knobs; window.values = values;
+            window.languages = cards;
+            window.saveButtons = saveButtons; window.loadButtons = loadButtons; window.slotSummaries = summaries; window.newGameButton = newGame; window.savesNote = savesNote;
             window.keySprite = Ui("Key"); window.keyWaiting = Ui("Key waiting"); window.tabSprite = Ui("Card"); window.tabActive = Ui("Card worn");
             panel.gameObject.SetActive(false);
             EditorUtility.SetDirty(window);
@@ -177,12 +228,12 @@ namespace CozyQuest.Editor
             const float width = 760f, height = 520f, left = 40f, second = 404f;
             RectTransform panel = Panel("Info panel", hud.transform, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0, 16), new Vector2(width, height));
             Skin(panel, "Panel", 1.5f).raycastTarget = true;
-            Ribbon(panel, "HOW TO PLAY", out _);
-            Label("Close hint", panel, "Esc   close   ·   keys can be changed in Settings", new Vector2(left, -40), new Vector2(420, 18), 12, FontStyle.Normal).color = InkMuted;
+            Ribbon(panel, Lang.English("ui.how_to_play"), out _);
+            Label("Close hint", panel, Lang.English("ui.info_close"), new Vector2(left, -40), new Vector2(420, 18), 12, FontStyle.Normal).color = InkMuted;
             var specs = new List<string>(); var labels = new List<Text>();
             float Section(string title, float x, float y, (string keys, string what)[] rows)
             {
-                Label(title, panel, title, new Vector2(x, y), new Vector2(300, 16), 11, FontStyle.Bold).color = InkMuted;
+                Label(title, panel, Lang.English(title), new Vector2(x, y), new Vector2(300, 16), 11, FontStyle.Bold).color = InkMuted;
                 y -= 24;
                 foreach (var (keysSpec, what) in rows)
                 {
@@ -197,32 +248,32 @@ namespace CozyQuest.Editor
                     var fitter = cap.GetComponent<ContentSizeFitter>(); fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
                     Text key = Label("Key", cap.transform, InfoWindow.Keys(keysSpec), Vector2.zero, new Vector2(20, 18), 13, FontStyle.Bold);
                     key.color = Ink; key.alignment = TextAnchor.MiddleCenter;
-                    Label("What", panel, what, new Vector2(x + 118, y - 7), new Vector2(236, 20), 13, FontStyle.Normal).color = Ink;
+                    Text doing = Label("What", panel, Lang.English(what), new Vector2(x + 118, y - 7), new Vector2(236, 20), 13, FontStyle.Normal);
+                    doing.color = Ink; doing.resizeTextForBestFit = true; doing.resizeTextMinSize = 9; doing.resizeTextMaxSize = 13;
                     specs.Add(keysSpec); labels.Add(key);
                     y -= 38;
                 }
                 return y - 14;
             }
-            float y1 = Section("GETTING ABOUT", left, -74, new[]
+            float y1 = Section("ui.getting_about", left, -74, new[]
             {
-                ("Forward,Left,Back,Right", "Walk (the arrow keys too)"), ("Run", "Run while held"),
-                ("Jump", "Jump; again in the air, higher"), ("Home", "Back to the start of the path"),
+                ("Forward,Left,Back,Right", "ui.info_walk"), ("Run", "ui.info_run"),
+                ("Jump", "ui.info_jump"), ("Home", "ui.info_home"),
             });
-            Section("THE BAG AND WARDROBE", left, y1, new[]
+            Section("ui.bag_and_wardrobe", left, y1, new[]
             {
-                ("Bag", "Bag; drag things to sort them"), ("Wardrobe", "Clothes, hats and bags"), ("=Esc", "Close a window"),
+                ("Bag", "ui.info_bag"), ("Wardrobe", "ui.info_wardrobe"), ("=Esc", "ui.info_close_window"),
             });
-            float y2 = Section("HANDS AND TOOLS", second, -74, new[]
+            float y2 = Section("ui.hands_and_tools", second, -74, new[]
             {
-                ("=1 – 0", "Take out what is in that slot"), ("Tool", "Use it: till, plant, chop"),
-                ("EmptyHands", "Put it away (or its number again)"), ("Drop", "Drop it, or drag it out of the bag"),
-                ("Use", "Talk, open, harvest, pick up"), ("Rows", "Tidy rows on or off for the hoe"), ("Pattern", "How many plots at once (hoe, seeds)"),
+                ("=1 – 0", "ui.info_slots"), ("Tool", "ui.info_tool"),
+                ("EmptyHands", "ui.info_empty"), ("Drop", "ui.info_drop"),
+                ("Use", "ui.info_use"), ("Rows", "ui.info_rows"), ("Pattern", "ui.info_pattern"),
             });
-            Label("Tips heading", panel, "GOOD TO KNOW", new Vector2(second, y2), new Vector2(300, 16), 11, FontStyle.Bold).color = InkMuted;
+            Label("Tips heading", panel, Lang.English("ui.good_to_know"), new Vector2(second, y2), new Vector2(300, 16), 11, FontStyle.Bold).color = InkMuted;
             Text tips = Label("Tips", panel, "", new Vector2(second, y2 - 22), new Vector2(width - second - left, 110), 12, FontStyle.Normal);
             tips.color = Ink; tips.horizontalOverflow = HorizontalWrapMode.Wrap; tips.lineSpacing = 1.1f;
-            window.tipsText = "Cut the grass with the sickle first (it gives fibre), then till with the hoe, plant seeds, and pick the crop "
-                + "with {Use} when it is ripe. Chop trees with the axe for wood. Tools you are not holding ride on your back and belt. A bigger bag opens more slots.";
+            window.tipsText = Lang.English("info.tips");
             tips.text = VillageKeys.Say(window.tipsText);
             window.panel = panel; window.player = player; window.button = hud.transform.Find("Info button") as RectTransform;
             window.keySpecs = specs.ToArray(); window.keyLabels = labels.ToArray(); window.tips = tips;
@@ -276,6 +327,8 @@ namespace CozyQuest.Editor
             items.sickle = Template("Sickle", Quaternion.Euler(0, 0, 90));
             items.fibre = Template("Fibre", Quaternion.Euler(0, 0, 80));
             items.can = Template("WateringCan", Quaternion.identity);
+            items.growthFertiliser = Template("FertiliserGrowth", Quaternion.identity);
+            items.qualityFertiliser = Template("FertiliserQuality", Quaternion.identity);
             // Any crop from the catalogue: its own model is put in when it is dropped.
             var produce = new GameObject("Dropped produce template"); produce.transform.SetParent(root, false);
             Transform model = Node("Model", Vector3.zero, produce.transform);

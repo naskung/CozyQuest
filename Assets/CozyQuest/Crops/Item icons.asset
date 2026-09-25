@@ -18,6 +18,8 @@ MonoBehaviour:
   - Seeds
   - Sickle
   - WateringCan
+  - FertiliserGrowth
+  - FertiliserQuality
   - Turnip
   - Cabbage
   - Beet
@@ -30,6 +32,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: f02a46e98fc8141f3b6295ef79dc1d21, type: 3}
   - {fileID: 21300000, guid: 2df7b4d5836a44f99a7bc2d72b95c13d, type: 3}
   - {fileID: 21300000, guid: abe47cd3d7d6444479ff70163ec5e1f5, type: 3}
+  - {fileID: 21300000, guid: d652dd1cd20a04726873409916e6b9fc, type: 3}
+  - {fileID: 21300000, guid: 7773a3764875e4a07bad54997451b628, type: 3}
   - {fileID: 21300000, guid: 554263d08b9494695b7f2eca82175d69, type: 3}
   - {fileID: 21300000, guid: 8b80e511b1db4479cbefa9277c96dec1, type: 3}
   - {fileID: 21300000, guid: dd351d3ec969347978c911f156f9b810, type: 3}
