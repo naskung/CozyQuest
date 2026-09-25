@@ -13,7 +13,7 @@ namespace CozyQuest
     /// every plot and its crop, water and fertiliser), the kitchen garden, felled trees and things left on the ground.</summary>
     public static class SaveGame
     {
-        public const int Slots = 4, AutoSlot = 0, Version = 1;
+        public const int Slots = 4, AutoSlot = 0, Version = 2;
         static SaveData pending;
         public static event Action Saved;
         public static string Folder => Path.Combine(Application.persistentDataPath, "Saves");
@@ -88,6 +88,8 @@ namespace CozyQuest
             if (clock) { data.day = clock.Day; data.season = (int)clock.Season; data.year = clock.Year; data.minutes = clock.TimeOfDay; }
             data.position = player.transform.position;
             data.facing = player.model ? player.model.eulerAngles.y : 0f;
+            PlayerWallet wallet = player.Wallet ? player.Wallet : player.GetComponent<PlayerWallet>();
+            if (wallet) data.coins = wallet.Coins;
             PlayerBag bag = player.Bag;
             if (bag) foreach (string key in bag.Kinds) { data.bag.Add(key); data.counts.Add(bag.Count(key)); }
             var belt = player.GetComponent<PlayerToolbelt>();
@@ -109,10 +111,17 @@ namespace CozyQuest
             foreach (FarmPlot bed in UnityEngine.Object.FindObjectsByType<FarmPlot>(FindObjectsSortMode.None))
                 if (!bed.needsWater && bed.gameObject.activeInHierarchy) data.beds.Add(SavedPlot.From(bed));
             foreach (ChoppableTree tree in UnityEngine.Object.FindObjectsByType<ChoppableTree>(FindObjectsSortMode.None))
-                if (tree.IsStump) { data.stumps.Add(tree.transform.position); data.stumpDays.Add(tree.FelledOn); }
+                if (tree.IsStump) { data.stumps.Add(tree.transform.position); data.stumpDays.Add(tree.FelledOn); data.stumpIds.Add(PersistentWorldId.Of(tree)); }
             foreach (BreakableRock rock in UnityEngine.Object.FindObjectsByType<BreakableRock>(FindObjectsSortMode.None))
-                if (rock.Broken) { data.rocks.Add(rock.transform.position); data.rockDays.Add(rock.BrokenOn); }
-            if (BuildWorld.Active) data.blocks = BuildWorld.Active.Saved();
+                if (rock.Broken) { data.rocks.Add(rock.transform.position); data.rockDays.Add(rock.BrokenOn); data.rockIds.Add(PersistentWorldId.Of(rock)); }
+            if (BuildWorld.Active)
+            {
+                data.blocks = BuildWorld.Active.Saved();
+                data.hasHome = BuildWorld.Active.HasHome;
+                data.homeCell = BuildWorld.Active.HomeCell;
+            }
+            MarketOrders market = MarketOrders.Active;
+            if (market) { data.marketCompleted = market.Completed; data.marketItem = market.RequiredItem; data.marketCrop = market.RequiresCrop; data.marketAmount = market.Amount; data.marketReward = market.Reward; }
             var rod = player.GetComponent<FishingRod>();
             if (rod) data.bait = rod.bait;
             if (GroundItems.Active)
@@ -130,6 +139,8 @@ namespace CozyQuest
             VillageClock.Active?.Set(data.day, (Season)data.season, data.year, data.minutes);
             player.TeleportTo(data.position);
             if (player.model) player.model.rotation = Quaternion.Euler(0f, data.facing, 0f);
+            PlayerWallet wallet = player.Wallet ? player.Wallet : player.GetComponent<PlayerWallet>();
+            if (wallet) wallet.Set(data.version >= 2 ? data.coins : PlayerWallet.StartingCoins);
             var wardrobe = player.GetComponent<Wardrobe>();
             if (wardrobe && data.worn != null && data.worn.Length == 9)
             {
@@ -160,13 +171,23 @@ namespace CozyQuest
                     if (!bed.needsWater && Vector3.Distance(bed.transform.position, saved.position) < .05f) { saved.Put(bed); break; }
             var trees = UnityEngine.Object.FindObjectsByType<ChoppableTree>(FindObjectsSortMode.None);
             for (int i = 0; i < data.stumps.Count; i++)
-                foreach (ChoppableTree tree in trees)
-                    if (Vector3.Distance(Flat(tree.transform.position), Flat(data.stumps[i])) < .1f) { tree.MakeStump(i < data.stumpDays.Count ? data.stumpDays[i] : -1); break; }
+            {
+                ChoppableTree tree = FindById(trees, i < data.stumpIds.Count ? data.stumpIds[i] : null);
+                if (!tree) foreach (ChoppableTree candidate in trees)
+                    if (Vector3.Distance(Flat(candidate.transform.position), Flat(data.stumps[i])) < .1f) { tree = candidate; break; }
+                if (tree) tree.MakeStump(i < data.stumpDays.Count ? data.stumpDays[i] : -1);
+            }
             var rocks = UnityEngine.Object.FindObjectsByType<BreakableRock>(FindObjectsSortMode.None);
             for (int i = 0; i < data.rocks.Count; i++)
-                foreach (BreakableRock rock in rocks)
-                    if (Vector3.Distance(Flat(rock.transform.position), Flat(data.rocks[i])) < .1f) { rock.Break(i < data.rockDays.Count ? data.rockDays[i] : 0); break; }
-            if (BuildWorld.Active) BuildWorld.Active.Restore(data.blocks);
+            {
+                BreakableRock rock = FindById(rocks, i < data.rockIds.Count ? data.rockIds[i] : null);
+                if (!rock) foreach (BreakableRock candidate in rocks)
+                    if (Vector3.Distance(Flat(candidate.transform.position), Flat(data.rocks[i])) < .1f) { rock = candidate; break; }
+                if (rock) rock.Break(i < data.rockDays.Count ? data.rockDays[i] : 0);
+            }
+            if (BuildWorld.Active) { BuildWorld.Active.Restore(data.blocks); BuildWorld.Active.RestoreHome(data.hasHome, data.homeCell); }
+            MarketOrders market = MarketOrders.Active;
+            if (market && data.version >= 2) market.Restore(data.marketCompleted, data.marketItem, data.marketCrop, data.marketAmount, data.marketReward);
             var rod = player.GetComponent<FishingRod>();
             if (rod && !string.IsNullOrEmpty(data.bait)) rod.bait = data.bait;
             if (GroundItems.Active) foreach (SavedGround thing in data.ground) GroundItems.Active.Place(thing);
@@ -175,6 +196,12 @@ namespace CozyQuest
             player.GetComponent<PlayerToolbelt>()?.Say(Lang.T("save.loaded"));
         }
         static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
+        static T FindById<T>(IEnumerable<T> things, string id) where T : Component
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            foreach (T thing in things) if (PersistentWorldId.Of(thing) == id) return thing;
+            return null;
+        }
     }
 
     [Serializable]
@@ -186,6 +213,7 @@ namespace CozyQuest
         public float minutes = VillageClock.Dawn;
         public Vector3 position;
         public float facing;
+        public int coins = PlayerWallet.StartingCoins;
         public List<string> bag = new List<string>();
         public List<int> counts = new List<int>();
         public List<SavedStack> quick = new List<SavedStack>(), backpack = new List<SavedStack>();
@@ -196,9 +224,17 @@ namespace CozyQuest
         public List<SavedPlot> plots = new List<SavedPlot>(), beds = new List<SavedPlot>();
         public List<Vector3> stumps = new List<Vector3>();
         public List<int> stumpDays = new List<int>();
+        public List<string> stumpIds = new List<string>();
         public List<Vector3> rocks = new List<Vector3>();
         public List<int> rockDays = new List<int>();
+        public List<string> rockIds = new List<string>();
         public List<SavedBlock> blocks = new List<SavedBlock>();
+        public bool hasHome;
+        public Vector3Int homeCell;
+        public int marketCompleted;
+        public string marketItem;
+        public bool marketCrop;
+        public int marketAmount, marketReward;
         public string bait;
         public List<SavedGround> ground = new List<SavedGround>();
         public bool[] visited;

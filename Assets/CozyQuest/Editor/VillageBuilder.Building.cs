@@ -36,6 +36,7 @@ namespace CozyQuest.Editor
             ("fence", BlockShape.Fence, 1, new[]{ Items.Wood }, new[]{ 1 }),
             ("post", BlockShape.Post, 1, new[]{ Items.Wood }, new[]{ 1 }),
             ("lantern", BlockShape.Lantern, 1, new[]{ Items.Wood, Items.Fibre }, new[]{ 1, 1 }),
+            ("homestead_flag", BlockShape.Post, 1, new[]{ Items.Wood, Items.Stone, Items.Fibre }, new[]{ 6, 2, 2 }),
         };
 
         // ---- The blocks. Each sits in its one-metre cell with its origin at the middle of the cell's floor, facing +z.
@@ -189,6 +190,15 @@ namespace CozyQuest.Editor
                 case "post":
                     s.Block(new Vector3(0, .47f, 0), new Vector3(.22f, .94f, .22f), Beam);
                     s.Pillow(new Vector3(0, .96f, 0), new Vector3(.14f, .04f, .14f), 3f, 8, 4, d => Shade(Beam, 1.15f));
+                    break;
+                case "homestead_flag":
+                    s.Pillow(new Vector3(0, .07f, 0), new Vector3(.3f, .11f, .3f), 4f, 10, 5, d => StoneA);
+                    s.Block(new Vector3(0, .68f, 0), new Vector3(.12f, 1.25f, .12f), Beam);
+                    s.Pillow(new Vector3(0, 1.32f, 0), new Vector3(.12f, .05f, .12f), 3f, 8, 4, d => Shade(Beam, 1.2f));
+                    // A sewn pennant gives a claimed spot a readable silhouette from the elevated camera.
+                    s.Facet(new Vector3(.05f, 1.17f, 0), new Vector3(.05f, .72f, 0), new Vector3(.53f, 1.04f, 0), TileA);
+                    s.Facet(new Vector3(-.05f, 1.17f, 0), new Vector3(-.53f, 1.04f, 0), new Vector3(-.05f, .72f, 0), TileB);
+                    s.Block(new Vector3(.25f, 1.04f, .005f), new Vector3(.035f, .035f, .08f), Straw);
                     break;
                 default: // lantern
                     s.Block(new Vector3(0, .02f, 0), new Vector3(.3f, .04f, .3f), Beam);
@@ -610,6 +620,7 @@ namespace CozyQuest.Editor
                 var model = MeshObject("Rock", SaveMesh("Meadow rock " + (made + 1), s.Build("Meadow rock")), Vector3.zero, Vector3.one, CraftMat, rock.transform);
                 var solid = rock.AddComponent<SphereCollider>(); solid.center = new Vector3(0, .35f, 0); solid.radius = .72f;
                 var breakable = rock.AddComponent<BreakableRock>(); breakable.chips = chips;
+                SetWorldId(breakable, "rock", at);
                 _ = model;
                 made++;
             }

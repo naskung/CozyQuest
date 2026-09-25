@@ -64,6 +64,10 @@ namespace CozyQuest.Editor
         }
         IEnumerator Start()
         {
+            // A paused editor or a zero time scale makes WaitForSeconds stall forever before the first assertion.
+            // Validation owns this temporary play session, so it can safely start from real time.
+            EditorApplication.isPaused = false;
+            Time.timeScale = 1f;
             File.WriteAllText(Report, "CozyQuest Unity play-mode validation\nUnity " + Application.unityVersion + "\n");
             Application.logMessageReceived += Log;
             IEnumerator tests = Tests();
@@ -1279,6 +1283,8 @@ namespace CozyQuest.Editor
             }
             IEnumerator craftSteps = CraftChecks(player, belt, hud);
             while (craftSteps.MoveNext()) yield return craftSteps.Current;
+            IEnumerator economySteps = EconomyAndSettlementChecks(player, belt, hud);
+            while (economySteps.MoveNext()) yield return economySteps.Current;
             IEnumerator timeSteps = TimeChecks(player, belt, hud);
             while (timeSteps.MoveNext()) yield return timeSteps.Current;
             IEnumerator languageSteps = LanguageChecks(player, belt, hud);
@@ -1515,6 +1521,47 @@ namespace CozyQuest.Editor
             Check(ribbon.text == "SETTINGS" && hud.tools.font == fonts.regular[0] && ribbon.font == fonts.heavy[0], "And back to English, in Nunito");
             settings.SetOpen(false); yield return null;
         }
+        // The first economy loop: a delivery order gives coins, and a player-placed homestead flag becomes Return Home.
+        IEnumerator EconomyAndSettlementChecks(VillagePlayer player, PlayerToolbelt belt, VillageHud hud)
+        {
+            PlayerBag bag = player.Bag;
+            PlayerWallet wallet = player.GetComponent<PlayerWallet>();
+            MarketOrders market = MarketOrders.Active;
+            BuildWorld world = BuildWorld.Active;
+            BlockType flag = world != null && world.catalog != null ? world.catalog.Find("homestead_flag") : null;
+            Check(wallet && market && world && flag != null && hud.coins && hud.order,
+                "The village has a coin purse, an active market order, and a buildable homestead flag");
+            if (!wallet || !market || !world || flag == null) yield break;
+
+            // Give the order its exact stack without relying on a particular crop being ready during this run.
+            int originalCapacity = bag.capacity;
+            bag.capacity += market.Amount + 4;
+            string requested = market.RequiresCrop ? Items.Crop(market.RequiredItem, 1) : market.RequiredItem;
+            bag.Add(requested, market.Amount);
+            int completed = market.Completed, coins = wallet.Coins, reward = market.Reward;
+            market.Interact(player); yield return null;
+            Check(market.Completed == completed + 1 && wallet.Coins == coins + reward,
+                "Delivering the active order removes its items and pays " + reward + " coins");
+            bag.capacity = originalCapacity;
+
+            Vector3Int home = default;
+            bool found = false;
+            // A broad scan intentionally avoids the authored village and finds an arbitrary open meadow cell. This is
+            // the test for player-chosen settlement placement, rather than a pre-authored home position.
+            for (int x = -22; x <= 22 && !found; x++)
+                for (int z = -22; z <= 22 && !found; z++)
+                {
+                    Vector3Int cell = world.Top(x, z);
+                    if (cell.y != 0 || world.Blocked(cell, flag, null) != null) continue;
+                    home = cell;
+                    found = true;
+                }
+            Check(found && world.Place(home, flag, 0) && world.SetHome(home),
+                "A homestead flag can be placed and claimed on an open meadow tile");
+            player.ReturnHome(); yield return null;
+            Check(world.HasHome && world.HomeCell == home && Vector3.Distance(player.transform.position, world.HomeSpawn) < .25f,
+                "Return Home goes to the player's claimed settlement, not the starter village");
+        }
         // Saving and loading. Loading reloads the village, so this runs last, on a runner that outlives the reload.
         IEnumerator SaveChecks(VillagePlayer player, PlayerToolbelt belt)
         {
@@ -1528,13 +1575,18 @@ namespace CozyQuest.Editor
             string crop = sown ? sown.CropId : ""; float growth = sown ? sown.Growth : 0f; Vector3 at = sown ? sown.transform.position : Vector3.zero;
             int used = belt.field.Used, bagTotal = player.Bag.Total, stumps = 0, carrots = player.Bag.Count(Items.Crop("carrot", 5));
             int built = BuildWorld.Active ? BuildWorld.Active.Count : 0;
+            int coins = player.GetComponent<PlayerWallet>() ? player.GetComponent<PlayerWallet>().Coins : -1;
+            MarketOrders market = MarketOrders.Active;
+            int completedOrders = market ? market.Completed : -1;
+            bool hasHome = BuildWorld.Active && BuildWorld.Active.HasHome;
+            Vector3Int homeCell = BuildWorld.Active ? BuildWorld.Active.HomeCell : default;
             var brokenRock = Object.FindAnyObjectByType<BreakableRock>();
             if (brokenRock) brokenRock.Break(clock.DayNumber);
             foreach (ChoppableTree tree in Object.FindObjectsByType<ChoppableTree>()) if (tree.IsStump) stumps++;
             Check(sown && SaveGame.Save(1) && SaveGame.Has(1), "Saving writes slot 1");
             SaveData data = SaveGame.Read(1);
-            Check(data.day == 12 && data.season == (int)Season.Summer && data.year == 2 && data.plots.Count == used && data.bag.Contains(Items.Crop("carrot", 5)) && data.stumps.Count == stumps,
-                "The save holds the date, " + used + " plots, the bag and " + stumps + " stumps");
+            Check(data.version == SaveGame.Version && data.day == 12 && data.season == (int)Season.Summer && data.year == 2 && data.plots.Count == used && data.bag.Contains(Items.Crop("carrot", 5)) && data.stumps.Count == stumps && data.coins == coins && data.marketCompleted == completedOrders && data.hasHome == hasHome && data.homeCell.x == homeCell.x && data.homeCell.z == homeCell.z,
+                "The save holds the date, " + used + " plots, the bag, " + stumps + " stumps, coins, orders and the claimed home");
             Check(SaveGame.Summary(1).Contains("Summer 12"), "Settings can say what is in a slot (\"" + SaveGame.Summary(1) + "\")");
             DontDestroyOnLoad(gameObject);
             SaveGame.Load(1);
@@ -1558,6 +1610,10 @@ namespace CozyQuest.Editor
             int builtAfter = BuildWorld.Active ? BuildWorld.Active.Count : -1, brokenAfter = 0;
             foreach (BreakableRock rock in Object.FindObjectsByType<BreakableRock>()) if (rock.Broken) brokenAfter++;
             Check(built > 0 && builtAfter == built && brokenAfter == 1, "What was built is standing again (" + builtAfter + " pieces), and the broken rock is still gone");
+            PlayerWallet loadedWallet = loaded ? loaded.GetComponent<PlayerWallet>() : null;
+            MarketOrders loadedMarket = MarketOrders.Active;
+            Check(loadedWallet && loadedWallet.Coins == coins && loadedMarket && loadedMarket.Completed == completedOrders && BuildWorld.Active && BuildWorld.Active.HasHome == hasHome && BuildWorld.Active.HomeCell == homeCell,
+                "Coins, delivery progress and the claimed settlement return with the loaded world");
             SaveGame.TestFolder = null;
         }
     }

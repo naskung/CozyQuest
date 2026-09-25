@@ -15,6 +15,8 @@ namespace CozyQuest
         public Text satchel;
         public Text tools;
         [Tooltip("The date and the time of day, under the place card.")] public Text clock;
+        [Header("Economy")]
+        [Tooltip("The player's coin purse and the current delivery order, shown in the right-hand card column.")] public Text coins, order;
         public PlayerBag bag;
         public Transform[] landmarks;
         public RectTransform hotbar;
@@ -37,11 +39,15 @@ namespace CozyQuest
         bool[] visited;
         PlayerToolbelt belt;
         Wardrobe wardrobe;
+        PlayerWallet wallet;
+        MarketOrders market;
         void Awake()
         {
             visited = new bool[landmarks.Length];
             if (icons) { Items.Crops = icons.crops; Items.Fish = icons.fish; }
             wardrobe = player ? player.GetComponent<Wardrobe>() : null;
+            wallet = player ? player.GetComponent<PlayerWallet>() : null;
+            market = FindAnyObjectByType<MarketOrders>();
         }
         // The card follows the bag as well as what is in it: a new bag changes its name and how much it holds.
         void OnEnable()
@@ -85,6 +91,7 @@ namespace CozyQuest
             ShowRows();
             ShowPattern();
             ShowClock();
+            ShowEconomy();
             if (!player || !places || !location) return;
             string nearby = Lang.T("place.green");
             int count = 0;
@@ -102,6 +109,24 @@ namespace CozyQuest
             for (int i = 0; i < landmarks.Length; i++)
                 explored += visited[i] ? "\n<color=#5E9A4A>•</color>  " + Lang.T(names[i]) : "\n<color=#4A312077>•  " + Lang.T(names[i]) + "</color>";
             Lang.Show(places, explored);
+        }
+
+        void ShowEconomy()
+        {
+            if (!wallet && player) wallet = player.GetComponent<PlayerWallet>();
+            if (!market) market = FindAnyObjectByType<MarketOrders>();
+            if (coins)
+            {
+                bool show = wallet != null;
+                Card(coins).SetActive(show);
+                if (show) Lang.Show(coins, Lang.F("wallet.coins", wallet.Coins));
+            }
+            if (order)
+            {
+                bool show = market != null;
+                Card(order).SetActive(show);
+                if (show) Lang.Show(order, market.Summary);
+            }
         }
         // The hotbar mirrors the ten quick slots. Graphic setters ignore unchanged values, so this is cheap.
         void ShowHotbar()

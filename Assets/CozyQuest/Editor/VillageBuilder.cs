@@ -178,6 +178,14 @@ namespace CozyQuest.Editor
             var bag = player.GetComponent<PlayerBag>();
             return bag ? bag : player.gameObject.AddComponent<PlayerBag>();
         }
+        // Generated trees and rocks receive a deterministic identity at bake time. SaveGame uses this rather than
+        // nearest-position matching, so a later art pass can move scenery without corrupting a player's world state.
+        static void SetWorldId(Component target, string kind, Vector3 position)
+        {
+            var marker = target.GetComponent<PersistentWorldId>() ?? target.gameObject.AddComponent<PersistentWorldId>();
+            marker.Set(kind + ":" + Mathf.RoundToInt(position.x * 100f) + ":" + Mathf.RoundToInt(position.z * 100f));
+            EditorUtility.SetDirty(marker);
+        }
         [MenuItem("CozyQuest/Install meadow tools")]
         public static void InstallTools()
         {
@@ -315,6 +323,7 @@ namespace CozyQuest.Editor
                 if (node.name != "Tree trunk") continue;
                 var tree = node.GetComponent<ChoppableTree>();
                 if (!tree) tree = node.gameObject.AddComponent<ChoppableTree>();
+                SetWorldId(tree, "tree", node.position);
                 foreach(Transform sibling in node.parent)
                     if (sibling.name == "Tree crown" && Vector3.ProjectOnPlane(sibling.position-node.position,Vector3.up).sqrMagnitude < .01f)
                         tree.crown = sibling;
@@ -668,7 +677,8 @@ namespace CozyQuest.Editor
                 NoShadow(Box("Market crate",new Vector3(x,.42f,-.04f),new Vector3(.86f,.72f,.74f),"Wood",stall,false));
                 for(int i=0;i<3;i++) NoShadow(Sphere("Market produce",new Vector3(x-.2f+i*.2f,1.1f,-.55f),Vector3.one*.22f,i%2==0?"Carrot":"Leaves light",stall));
             }
-            NoShadow(Box("Market chalkboard",new Vector3(-1.18f,1.58f,-.48f),new Vector3(.76f,.52f,.055f),"Dark",stall,false));
+            var orders = NoShadow(Box("Market order board",new Vector3(-1.18f,1.58f,-.48f),new Vector3(.76f,.52f,.055f),"Dark",stall,false));
+            orders.AddComponent<MarketOrders>();
             NoShadow(Box("Market sign trim",new Vector3(-1.18f,1.88f,-.48f),new Vector3(.9f,.08f,.08f),"Wood",stall,false));
         }
         static void BuildLantern(Vector3 at,Transform p)
@@ -685,7 +695,7 @@ namespace CozyQuest.Editor
             var go=new GameObject("Player 1 • Wanderer"); go.transform.SetParent(parent); go.transform.position=new Vector3(0,.12f,-6);
             var cc=go.AddComponent<CharacterController>(); cc.height=1.8f; cc.radius=.3f; cc.center=new Vector3(0,.9f,0); cc.stepOffset=.3f; cc.slopeLimit=45; cc.skinWidth=.035f; cc.minMoveDistance=0;
             Transform m=new GameObject("Character model").transform; m.SetParent(go.transform,false);
-            var player=go.AddComponent<VillagePlayer>(); go.AddComponent<PlayerInteractor>(); go.AddComponent<PlayerBag>(); player.model=m;
+            var player=go.AddComponent<VillagePlayer>(); go.AddComponent<PlayerInteractor>(); go.AddComponent<PlayerBag>(); go.AddComponent<PlayerWallet>(); player.model=m;
             // Model parts use local coordinates; the motor rotates only this visual child.
             BuildWandererModel(player, BuildWardrobeCatalog());
             return player;
@@ -721,7 +731,7 @@ namespace CozyQuest.Editor
             var stale = new List<GameObject>();
             foreach (Transform child in hud.transform) stale.Add(child.gameObject);
             foreach (GameObject child in stale) Object.DestroyImmediate(child);
-            hud.places = hud.location = hud.interaction = hud.satchel = hud.tools = null; hud.hotbar = null;
+            hud.places = hud.location = hud.interaction = hud.satchel = hud.tools = hud.coins = hud.order = null; hud.hotbar = null;
             hud.player = player.transform;
             hud.slotSprite = Ui("Socket"); hud.slotSelected = Ui("Socket gold");
 
@@ -733,6 +743,8 @@ namespace CozyQuest.Editor
             hud.places = Card("Exploration", HudColumn(hud), "<b>EXPLORE</b>");
             BuildClockCard(hud);
             BuildSatchelPanel(hud, Bag(player));
+            hud.coins = Card("Coin purse", HudColumn(hud), "");
+            hud.order = Card("Market order", HudColumn(hud), "");
 
             // The slot in hand turns gold and stands a little proud; each carries its number key on a leather disc.
             const float slot = 48f, gap = 6f, pad = 14f;

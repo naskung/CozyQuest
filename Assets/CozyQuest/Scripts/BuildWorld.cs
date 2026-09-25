@@ -37,6 +37,11 @@ namespace CozyQuest
         /// <summary>How many blocks stand, counting a door once.</summary>
         public int Count { get { int n = 0; foreach (var pair in cells) if (pair.Key == pair.Value.origin) n++; return n; } }
         public bool Inside { get; private set; }
+        bool hasHome;
+        Vector3Int homeCell;
+        /// <summary>Whether the player has claimed one of their buildable homestead flags as their active home.</summary>
+        public bool HasHome => hasHome;
+        public Vector3Int HomeCell => homeCell;
 
         void OnEnable() { Active = this; root = transform; }
         void OnDisable() { if (Active == this) Active = null; }
@@ -126,6 +131,7 @@ namespace CozyQuest
             BlockType block = At(cell, out Vector3Int origin, out _);
             if (block == null) return null;
             for (int up = 0; up < block.height; up++) cells.Remove(origin + Vector3Int.up * up);
+            if (hasHome && origin == homeCell) { hasHome = false; Changed?.Invoke(); }
             if (solids.TryGetValue(origin, out GameObject solid)) { if (solid) Destroy(solid); solids.Remove(origin); }
             // A bush that gave way comes back once nothing stands on it.
             foreach (Transform plant in new List<Transform>(tucked))
@@ -133,6 +139,30 @@ namespace CozyQuest
             Dirty(origin);
             Changed?.Invoke();
             return block;
+        }
+
+        /// <summary>Marks a built homestead flag as the player's current settlement. The original village remains part
+        /// of the map; this only decides where Return Home places the player.</summary>
+        public bool SetHome(Vector3Int cell)
+        {
+            BlockType block = At(cell, out Vector3Int origin, out _);
+            if (block == null || block.id != "homestead_flag") return false;
+            hasHome = true;
+            homeCell = origin;
+            Changed?.Invoke();
+            return true;
+        }
+
+        public bool IsHome(Vector3Int cell) => hasHome && homeCell == cell;
+
+        /// <summary>The clear square directly south of the claimed flag, a little above the meadow.</summary>
+        public Vector3 HomeSpawn => Base(homeCell) + new Vector3(0f, .12f, -1.1f);
+
+        /// <summary>Restores the selected homestead after its blocks have been restored from a save.</summary>
+        public void RestoreHome(bool savedHasHome, Vector3Int savedCell)
+        {
+            hasHome = false;
+            if (savedHasHome) SetHome(savedCell);
         }
         void Dirty(Vector3Int cell) => dirty.Add(PatchOf(cell));
         // Building on the meadow clears the grass under the block, the way the sickle does, and tucks away a bush.
@@ -191,6 +221,12 @@ namespace CozyQuest
                     break;
             }
             solids[cell] = go;
+            if (block.id == "homestead_flag")
+            {
+                var marker = go.AddComponent<SettlementMarker>();
+                marker.world = this;
+                marker.cell = cell;
+            }
         }
 
         void LateUpdate()

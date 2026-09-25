@@ -5,8 +5,9 @@ using UnityEngine.UI;
 namespace CozyQuest
 {
     /// <summary>The seed stall: a tab for each kind of crop and one for supplies, and a card for each thing on it.
-    /// A card shows which seasons the crop grows well in (four dots, lit for its seasons). Clicking a card takes a
-    /// handful of its seeds, or a bag of fertiliser. Clicks are read from the mouse directly, like the other windows.</summary>
+    /// A card shows which seasons the crop grows well in (four dots, lit for its seasons). Clicking a card buys a
+    /// handful of seeds, bait, or fertiliser with coins earned from market orders. Clicks are read from the mouse
+    /// directly, like the other windows.</summary>
     public sealed class SeedWindow : MonoBehaviour, IVillageWindow
     {
         public const int Handful = 5;
@@ -123,32 +124,47 @@ namespace CozyQuest
             if (!carried || !Belt) return;
             int count = Tab != Supplies ? Belt.CountSeeds(shown[index].id) : index < Mixes.Length ? Belt.CountFertiliser(Mixes[index])
                 : player.Bag ? player.Bag.Count(Items.Bait(Baits[index - Mixes.Length])) : 0;
-            carried.text = count > 0 ? "×" + count : "";
+            int price = Tab != Supplies ? SeedPrice(shown[index]) : index < Mixes.Length ? FertiliserPrice(Mixes[index]) : BaitPrice(Baits[index - Mixes.Length]);
+            carried.text = (count > 0 ? "×" + count + "  " : "") + Lang.F("wallet.price", price);
         }
         PlayerToolbelt Belt => belt ? belt : belt = player ? player.GetComponent<PlayerToolbelt>() : null;
-        /// <summary>Takes a handful of this crop's seeds. False when there is no free slot for a new pouch.</summary>
+        PlayerWallet Wallet => player ? player.GetComponent<PlayerWallet>() : null;
+        int SeedPrice(CropType crop) => Mathf.Clamp(3 + Mathf.CeilToInt((crop != null ? crop.growDays : 2f) * 1.5f), 5, 12);
+        int FertiliserPrice(FertiliserMix mix) => mix == FertiliserMix.Quality ? 14 : 10;
+        int BaitPrice(string id) => id == "cricket" ? 4 : 3;
+
+        /// <summary>Buys a handful of this crop's seeds. A failed inventory insertion refunds the coins immediately.</summary>
         public bool Take(CropType crop)
         {
             if (crop == null || !Belt) return false;
+            int price = SeedPrice(crop);
+            if (!Wallet || !Wallet.Spend(price)) { Taken(false, Lang.F("wallet.not_enough", price)); return false; }
             bool taken = Belt.GiveSeeds(crop.id, Handful);
-            Taken(taken, taken ? Lang.F("stall.took_seeds", Handful, Items.CropName(crop.id, catalog), Belt.CountSeeds(crop.id)) : null);
+            if (!taken) Wallet.Earn(price);
+            Taken(taken, taken ? Lang.F("stall.took_seeds_paid", Handful, Items.CropName(crop.id, catalog), Belt.CountSeeds(crop.id), price) : null);
             return taken;
         }
-        /// <summary>Takes a bag of fertiliser: five handfuls.</summary>
+        /// <summary>Buys a bag of fertiliser: five handfuls.</summary>
         public bool TakeFertiliser(FertiliserMix mix)
         {
             if (!Belt) return false;
+            int price = FertiliserPrice(mix);
+            if (!Wallet || !Wallet.Spend(price)) { Taken(false, Lang.F("wallet.not_enough", price)); return false; }
             bool taken = Belt.GiveFertiliser(mix, Handful);
-            Taken(taken, taken ? Lang.F("stall.took_fertiliser", Handful, Items.MixName(mix), Belt.CountFertiliser(mix)) : null);
+            if (!taken) Wallet.Earn(price);
+            Taken(taken, taken ? Lang.F("stall.took_fertiliser_paid", Handful, Items.MixName(mix), Belt.CountFertiliser(mix), price) : null);
             return taken;
         }
-        /// <summary>Takes a tub of bait into the bag.</summary>
+        /// <summary>Buys a tub of bait into the bag.</summary>
         public bool TakeBait(string id)
         {
             if (!player || !player.Bag) return false;
+            int price = BaitPrice(id);
+            if (!Wallet || !Wallet.Spend(price)) { Taken(false, Lang.F("wallet.not_enough", price)); return false; }
             string key = Items.Bait(id);
             int kept = player.Bag.Add(key, Handful);
-            note = kept > 0 ? Lang.F("stall.took_bait", kept, Items.Name(key, null), player.Bag.Count(key)) : Lang.T("bag.full");
+            if (kept == 0) Wallet.Earn(price);
+            note = kept > 0 ? Lang.F("stall.took_bait_paid", kept, Items.Name(key, null), player.Bag.Count(key), price) : Lang.T("bag.full");
             Taken(kept > 0, note);
             return kept > 0;
         }

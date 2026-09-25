@@ -3,17 +3,19 @@
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
 - Last updated: 2026-09-25
-- Last updated by: Claude Code
+- Last updated by: Codex
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
-- Current milestone: **M2 — First farming loop** (M1 is feature-complete, pending one validation run)
+- Current milestone: **M3 — Economy and player-settled homesteads** (implementation complete; Unity refresh and validation queued)
 - Status: Cottage, garden, meadow tools, tool action animation, interactive inventory, the
   **golden hour art pass**, recorded sound, and the **new wanderer, wardrobe and HUD** (2026-09-24) are baked
   into `SampleScene`, plus knees, a looser walk and shown tool changes, dropping things, Settings and How to play, and
   **100 crops, a seed stall, and watering with a can filled at the well**, then **soil moisture, fertiliser, 3–5
   growth stages, 1–5 star harvests, days, seasons, day and night, save and load, and seven languages**, then
   **building with a hammer (blocks and house plans), a CRAFT tab, fishing with baits and 25 fish, a pond and a
-  rebuilt well** (2026-09-25). Latest full Unity play-mode run: **321 checks, RESULT: PASS** (2026-09-25). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
+  rebuilt well** (2026-09-25). The next pass adds a coin economy, market orders, paid supplies, persistent world ids,
+  and a player-chosen homestead. Latest full Unity play-mode run before M3: **321 checks, RESULT: PASS** (2026-09-25).
+  Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
 ## Shared documentation
@@ -21,7 +23,33 @@
 - `START_HERE.md` — beginner play and scene-editing instructions.
 - `Documentation/PlaytestReport.txt` — latest automated and live validation evidence.
 - `Documentation/ART_DIRECTION.md` — approved visual target, implementation rules, and next art-pass priorities.
+- `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## M3 — Economy and player-settled homesteads — 2026-09-25
+
+Manas: the starter village must not be the only place a player can settle. Players should be able to build and farm
+throughout open meadow, choose their own home point, and have a reason to use crops, timber, fibre and later fish.
+
+- [x] **Coins and market orders** (`PlayerWallet`, `MarketOrders`): a coin purse starts at 40 coins and does not use a
+      bag slot. The market order board at Willowmere asks for one crop or basic material at a time; deliver the full
+      order with {Use} to earn coins and post the next order. The first order is turnips, so the loop is readable on a
+      fresh save. Orders later rotate across the crop catalogue and wood/fibre.
+- [x] **Paid supplies** (`SeedWindow`): seed handfuls, bait and fertiliser now show their price and charge coins. A
+      failed purchase because there is no tool slot or bag room refunds the price. An older save receives the starter
+      purse during migration.
+- [x] **Homestead flag** (`homestead_flag`, `SettlementMarker`, `BuildWorld`): build the flag on any legal open meadow
+      cell, then use it to make it the active homestead. {Home} returns beside that flag; the village remains a place
+      to visit, not a forced permanent base. Removing the active flag falls back to the original arrival point.
+- [x] **Expandable meadow plots** (`MeadowFarming`): the 24 baked plot objects are only the initial pool. It grows in
+      batches as fields expand, so a player is not limited to a single garden patch.
+- [x] **Stable resource identities** (`PersistentWorldId`, `SaveGame` version 2): trees and rocks save by authored id,
+      with position matching retained solely for loading old version-1 saves. Moving scenery in an art pass therefore
+      no longer risks restoring a stump or broken rock to a nearby wrong object.
+- [ ] **Validation queued:** `VillagePlayCheck` now covers a completed market order, a freely chosen homestead tile,
+      return-home behaviour, and save/load of coins, delivery progress, and the homestead. `CozyQuestBuild.request`
+      and `CozyQuestCheck.request` are waiting for the currently open Unity editor to leave its paused Play session and
+      refresh its assets. Do not mark M3 validated until `Library/CozyQuestValidation.txt` records the new result.
 
 ## Building, crafting, fishing, and a new well — 2026-09-25
 

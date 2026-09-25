@@ -72,12 +72,14 @@ namespace CozyQuest
         VillageCamera follow;
         public PlayerInteractor Interactor { get; private set; }
         public PlayerBag Bag { get; private set; }
+        public PlayerWallet Wallet { get; private set; }
 
         void Awake()
         {
             controller = GetComponent<CharacterController>();
             Interactor = GetComponent<PlayerInteractor>();
             Bag = GetComponent<PlayerBag>();
+            Wallet = GetComponent<PlayerWallet>();
             spawn = transform.position;
             follow = view ? view.GetComponent<VillageCamera>() : null;
             walkAnimation = new VillageWalkAnimation(model, transform, footstepSound, () => { if (follow) follow.Footfall(RunAmount); });
@@ -165,7 +167,8 @@ namespace CozyQuest
         }
         public void ReturnHome()
         {
-            TeleportTo(spawn);
+            BuildWorld world = BuildWorld.Active;
+            TeleportTo(world != null && world.HasHome ? world.HomeSpawn : spawn);
         }
         public void PlayToolAction(ToolKind kind)
         {

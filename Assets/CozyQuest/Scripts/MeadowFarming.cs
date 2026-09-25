@@ -63,8 +63,29 @@ namespace CozyQuest
             }
             if (grass && Grassy(at)) { reason = Lang.T("till.grass"); return false; }
             if (!ClearReach(player, at, null)) { reason = Lang.T("till.blocked"); return false; }
-            if (Used >= plots.Length) { reason = Lang.T("till.full"); return false; }
+            if (!CanGrowPlots) { reason = Lang.T("till.full"); return false; }
             reason = Lang.T("hint.till"); return true;
+        }
+
+        // The scene keeps one hidden, fully dressed plot as a prototype. Grow the pool only when a player actually
+        // needs it, so a homestead can have as many fields as its chosen part of the meadow allows without paying to
+        // render hundreds of empty plot objects from the start.
+        bool CanGrowPlots => plots != null && plots.Length > 0 && plots[0] != null;
+        bool EnsurePlotCapacity(int needed)
+        {
+            if (needed <= (plots == null ? 0 : plots.Length)) return true;
+            if (!CanGrowPlots) return false;
+            int oldLength = plots.Length;
+            int newLength = Mathf.Max(needed, oldLength + 24);
+            System.Array.Resize(ref plots, newLength);
+            FarmPlot prototype = plots[0];
+            for (int i = oldLength; i < newLength; i++)
+            {
+                plots[i] = Instantiate(prototype, transform);
+                plots[i].name = "Meadow plot " + (i + 1);
+                plots[i].gameObject.SetActive(false);
+            }
+            return true;
         }
         /// <summary>Tills every square of a pattern that can be: the first (the one in front) must be within reach, the
         /// rest may stretch further ahead. Returns how many were tilled.</summary>
@@ -74,6 +95,7 @@ namespace CozyQuest
             for (int i = 0; i < squares.Count; i++)
             {
                 if (!CanTill(player, squares[i], out string reason, i == 0 ? Reach : BlockReach)) { refused ??= reason; continue; }
+                if (!EnsurePlotCapacity(Used + 1)) { refused ??= Lang.T("till.full"); continue; }
                 var plot = plots[Used++];
                 plot.transform.position = squares[i];
                 plot.gameObject.SetActive(true);
@@ -87,6 +109,7 @@ namespace CozyQuest
         public FarmPlot Till(VillagePlayer player, Vector3 at, out string message)
         {
             if (!CanTill(player, at, out message)) return null;
+            if (!EnsurePlotCapacity(Used + 1)) { message = Lang.T("till.full"); return null; }
             var plot = plots[Used++];
             plot.transform.position = at;
             plot.gameObject.SetActive(true);
