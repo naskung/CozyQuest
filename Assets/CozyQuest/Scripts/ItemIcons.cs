@@ -52,6 +52,11 @@ namespace CozyQuest
                 CreatureType type = creatures.Find(bug);
                 if (type != null && type.icon) return type.icon;
             }
+            if (Items.IsFurniture(key, out string furniture))
+            {
+                FurnitureDefinition definition = Furnishings.Find(furniture);
+                if (definition != null) return For("Furniture" + definition.form);
+            }
             if (key == Items.Wood) return For("Wood");
             if (key == Items.Fibre) return For("Fibre");
             if (key == Items.Stone) return For("Stone");

@@ -15,7 +15,7 @@ namespace CozyQuest
     /// by id); the chunks themselves grow from their seeds. Version 3 added those; older saves load with none.</summary>
     public static class SaveGame
     {
-        public const int Slots = 4, AutoSlot = 0, Version = 3;
+        public const int Slots = 4, AutoSlot = 0, Version = 4;
         static SaveData pending;
         public static event Action Saved;
         public static string Folder => Path.Combine(Application.persistentDataPath, "Saves");
@@ -124,6 +124,7 @@ namespace CozyQuest
                 data.hasHome = BuildWorld.Active.HasHome;
                 data.homeCell = BuildWorld.Active.HomeCell;
             }
+            if (FurnitureWorld.Active) data.furnishings = FurnitureWorld.Active.Saved();
             MarketOrders market = MarketOrders.Active;
             if (market) { data.marketCompleted = market.Completed; data.marketItem = market.RequiredItem; data.marketCrop = market.RequiresCrop; data.marketAmount = market.Amount; data.marketReward = market.Reward; }
             var rod = player.GetComponent<FishingRod>();
@@ -197,6 +198,7 @@ namespace CozyQuest
                 if (rock) rock.Break(i < data.rockDays.Count ? data.rockDays[i] : 0);
             }
             if (BuildWorld.Active) { BuildWorld.Active.Restore(data.blocks); BuildWorld.Active.RestoreHome(data.hasHome, data.homeCell); }
+            if (data.version >= 4 && data.furnishings != null) FurnitureWorld.Ensure().Restore(data.furnishings);
             MarketOrders market = MarketOrders.Active;
             if (market && data.version >= 2) market.Restore(data.marketCompleted, data.marketItem, data.marketCrop, data.marketAmount, data.marketReward);
             var rod = player.GetComponent<FishingRod>();
@@ -242,6 +244,8 @@ namespace CozyQuest
         public List<int> rockDays = new List<int>();
         public List<string> rockIds = new List<string>();
         public List<SavedBlock> blocks = new List<SavedBlock>();
+        [Tooltip("Version 4: crafted furnishings placed anywhere in loaded world space.")]
+        public List<SavedFurniture> furnishings = new List<SavedFurniture>();
         public bool hasHome;
         public Vector3Int homeCell;
         public int marketCompleted;

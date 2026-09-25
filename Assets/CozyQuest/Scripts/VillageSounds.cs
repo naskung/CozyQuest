@@ -71,6 +71,10 @@ namespace CozyQuest
 
         public static bool Play(Sfx sfx, float gain = 1f, float pitch = 1f) => active && active.bank && active.PlayOne(active.bank.Get(sfx), gain, pitch);
         public static bool Play(VillageSoundBank.Sound sound, float gain = 1f, float pitch = 1f) => active && active.PlayOne(sound, gain, pitch);
+        /// <summary>Plays a small real-world call from its creature rather than the centre of the camera. The voice pool
+        /// remains shared, so a busy meadow never creates one AudioSource per animal.</summary>
+        public static bool PlayAt(VillageSoundBank.Sound sound, Vector3 position, float gain = 1f, float pitch = 1f)
+            => active && active.PlayOne(sound, gain, pitch, position);
         public static void PlayLater(Sfx sfx, float delay, float gain = 1f)
         {
             if (active) active.StartCoroutine(active.After(delay, sfx, gain));
@@ -80,7 +84,7 @@ namespace CozyQuest
             yield return new WaitForSeconds(delay);
             Play(sfx, gain);
         }
-        bool PlayOne(VillageSoundBank.Sound sound, float gain, float pitch)
+        bool PlayOne(VillageSoundBank.Sound sound, float gain, float pitch, Vector3? position = null)
         {
             if (sound == null || sound.Empty) return false;
             // A free voice if there is one; otherwise the one closest to finishing, so a falling tree is never cut short by footsteps.
@@ -96,6 +100,14 @@ namespace CozyQuest
             if (sound.clips.Length > 1 && lastTake.TryGetValue(sound, out int previous) && take == previous) take = (take + 1 + random.Next(sound.clips.Length - 1)) % sound.clips.Length;
             lastTake[sound] = take;
             voice.clip = sound.clips[take];
+            voice.spatialBlend = position.HasValue ? 1f : 0f;
+            if (position.HasValue)
+            {
+                voice.transform.position = position.Value;
+                voice.rolloffMode = AudioRolloffMode.Linear;
+                voice.minDistance = 2f;
+                voice.maxDistance = 18f;
+            }
             voice.pitch = Mathf.Lerp(sound.pitch.x, sound.pitch.y, (float)random.NextDouble()) * pitch;
             voice.volume = Mathf.Clamp01(sound.volume * gain * effectsVolume * Mathf.Lerp(.9f, 1f, (float)random.NextDouble()));
             voice.Play();

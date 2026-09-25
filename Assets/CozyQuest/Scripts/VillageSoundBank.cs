@@ -34,6 +34,12 @@ namespace CozyQuest
         public Sound doorOpen = new Sound(), doorClose = new Sound(), bagOpen = new Sound(), bagRustle = new Sound(), equip = new Sound();
         [Header("Body")]
         public Sound land = new Sound(), jump = new Sound(), bump = new Sound();
+        [Header("Wildlife")]
+        [Tooltip("Short calls played from individual perched and ground songbirds.")] public Sound songbird = new Sound();
+        [Tooltip("Pond-side croaks, used only by frogs and toads after dusk.")] public Sound frog = new Sound();
+        [Tooltip("Rare, distant calls from a roaming fox.")] public Sound fox = new Sound();
+        [Tooltip("A rare owl call from a nocturnal bird.")] public Sound owl = new Sound();
+        [Tooltip("A brief wing rush when a nearby bird is startled.")] public Sound wings = new Sound();
         [Header("Ambience")]
         public AudioClip meadow;
         [Range(0f, 1f)] public float meadowVolume = .45f;

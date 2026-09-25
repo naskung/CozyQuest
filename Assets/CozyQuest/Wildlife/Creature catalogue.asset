@@ -21555,6 +21555,7 @@ MonoBehaviour:
     title: Minnow
     group: 0
     move: 0
+    instinct: 0
     time: 0
     seasons: 15
     weight: 6
@@ -21567,6 +21568,7 @@ MonoBehaviour:
     title: Bleak
     group: 0
     move: 0
+    instinct: 0
     time: 1
     seasons: 15
     weight: 4
@@ -21579,6 +21581,7 @@ MonoBehaviour:
     title: Stone loach
     group: 0
     move: 0
+    instinct: 0
     time: 0
     seasons: 15
     weight: 4
@@ -21591,6 +21594,7 @@ MonoBehaviour:
     title: Catfish
     group: 0
     move: 0
+    instinct: 0
     time: 2
     seasons: 6
     weight: 1.2
@@ -21603,6 +21607,7 @@ MonoBehaviour:
     title: Bullhead
     group: 0
     move: 0
+    instinct: 0
     time: 0
     seasons: 15
     weight: 2
@@ -21615,6 +21620,7 @@ MonoBehaviour:
     title: Tench
     group: 0
     move: 0
+    instinct: 0
     time: 3
     seasons: 3
     weight: 1.5
@@ -21627,6 +21633,7 @@ MonoBehaviour:
     title: Crayfish
     group: 0
     move: 0
+    instinct: 0
     time: 0
     seasons: 6
     weight: 2.5
@@ -21639,6 +21646,7 @@ MonoBehaviour:
     title: Common carp
     group: 0
     move: 0
+    instinct: 0
     time: 0
     seasons: 15
     weight: 3
@@ -21651,6 +21659,7 @@ MonoBehaviour:
     title: Crucian carp
     group: 0
     move: 0
+    instinct: 0
     time: 0
     seasons: 15
     weight: 3
@@ -21663,6 +21672,7 @@ MonoBehaviour:
     title: Bream
     group: 0
     move: 0
+    instinct: 0
     time: 0
     seasons: 15
     weight: 2.5
@@ -21675,6 +21685,7 @@ MonoBehaviour:
     title: Koi
     group: 0
     move: 0
+    instinct: 0
     time: 1
     seasons: 3
     weight: 0.8
@@ -21687,6 +21698,7 @@ MonoBehaviour:
     title: Golden carp
     group: 0
     move: 0
+    instinct: 0
     time: 1
     seasons: 15
     weight: 0.4
@@ -21699,6 +21711,7 @@ MonoBehaviour:
     title: Brown trout
     group: 0
     move: 0
+    instinct: 0
     time: 0
     seasons: 5
     weight: 1.5
@@ -21711,6 +21724,7 @@ MonoBehaviour:
     title: Rudd
     group: 0
     move: 0
+    instinct: 0
     time: 0
     seasons: 2
     weight: 2
@@ -21723,6 +21737,7 @@ MonoBehaviour:
     title: Dace
     group: 0
     move: 0
+    instinct: 0
     time: 0
     seasons: 15
     weight: 4
@@ -21735,6 +21750,7 @@ MonoBehaviour:
     title: Rainbow trout
     group: 0
     move: 0
+    instinct: 0
     time: 0
     seasons: 5
     weight: 1
@@ -21747,6 +21763,7 @@ MonoBehaviour:
     title: Sunfish
     group: 0
     move: 0
+    instinct: 0
     time: 1
     seasons: 2
     weight: 2
@@ -21759,6 +21776,7 @@ MonoBehaviour:
     title: Perch
     group: 0
     move: 0
+    instinct: 0
     time: 0
     seasons: 15
     weight: 3
@@ -21771,6 +21789,7 @@ MonoBehaviour:
     title: Pike
     group: 0
     move: 0
+    instinct: 0
     time: 0
     seasons: 12
     weight: 1
@@ -21783,6 +21802,7 @@ MonoBehaviour:
     title: Zander
     group: 0
     move: 0
+    instinct: 0
     time: 3
     seasons: 15
     weight: 1.2
@@ -21795,6 +21815,7 @@ MonoBehaviour:
     title: Bass
     group: 0
     move: 0
+    instinct: 0
     time: 0
     seasons: 2
     weight: 1.5
@@ -21807,6 +21828,7 @@ MonoBehaviour:
     title: Eel
     group: 0
     move: 0
+    instinct: 0
     time: 2
     seasons: 15
     weight: 1
@@ -21819,6 +21841,7 @@ MonoBehaviour:
     title: Moonfish
     group: 0
     move: 0
+    instinct: 0
     time: 2
     seasons: 15
     weight: 1
@@ -21831,6 +21854,7 @@ MonoBehaviour:
     title: Sturgeon
     group: 0
     move: 0
+    instinct: 0
     time: 0
     seasons: 9
     weight: 0.6
@@ -21843,6 +21867,7 @@ MonoBehaviour:
     title: Starfin
     group: 0
     move: 0
+    instinct: 0
     time: 1
     seasons: 15
     weight: 0.5
@@ -21855,6 +21880,7 @@ MonoBehaviour:
     title: House sparrow
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 15
     weight: 3
@@ -21870,6 +21896,7 @@ MonoBehaviour:
     title: Robin
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 15
     weight: 2.5
@@ -21885,6 +21912,7 @@ MonoBehaviour:
     title: Blue tit
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 15
     weight: 2
@@ -21900,6 +21928,7 @@ MonoBehaviour:
     title: Great tit
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 15
     weight: 2
@@ -21915,6 +21944,7 @@ MonoBehaviour:
     title: Goldfinch
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 15
     weight: 1.5
@@ -21930,6 +21960,7 @@ MonoBehaviour:
     title: Chaffinch
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 15
     weight: 2
@@ -21945,6 +21976,7 @@ MonoBehaviour:
     title: Blackbird
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 15
     weight: 2
@@ -21960,6 +21992,7 @@ MonoBehaviour:
     title: Starling
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 15
     weight: 2
@@ -21975,6 +22008,7 @@ MonoBehaviour:
     title: Wren
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 15
     weight: 1.5
@@ -21990,6 +22024,7 @@ MonoBehaviour:
     title: Bluebird
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 7
     weight: 1
@@ -22005,6 +22040,7 @@ MonoBehaviour:
     title: Cardinal
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 15
     weight: 0.8
@@ -22020,6 +22056,7 @@ MonoBehaviour:
     title: Magpie
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 15
     weight: 1.2
@@ -22035,6 +22072,7 @@ MonoBehaviour:
     title: Crow
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 15
     weight: 1.5
@@ -22050,6 +22088,7 @@ MonoBehaviour:
     title: Jay
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 15
     weight: 0.8
@@ -22065,6 +22104,7 @@ MonoBehaviour:
     title: Woodpecker
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 15
     weight: 0.7
@@ -22080,6 +22120,7 @@ MonoBehaviour:
     title: Wood pigeon
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 15
     weight: 2
@@ -22095,6 +22136,7 @@ MonoBehaviour:
     title: Turtle dove
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 3
     weight: 0.8
@@ -22110,6 +22152,7 @@ MonoBehaviour:
     title: Bullfinch
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 13
     weight: 1
@@ -22125,6 +22168,7 @@ MonoBehaviour:
     title: Nuthatch
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 15
     weight: 1
@@ -22140,6 +22184,7 @@ MonoBehaviour:
     title: Song thrush
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 15
     weight: 1.5
@@ -22155,6 +22200,7 @@ MonoBehaviour:
     title: Swallow
     group: 1
     move: 5
+    instinct: 0
     time: 1
     seasons: 3
     weight: 1.5
@@ -22170,6 +22216,7 @@ MonoBehaviour:
     title: Swift
     group: 1
     move: 5
+    instinct: 0
     time: 1
     seasons: 2
     weight: 1
@@ -22185,6 +22232,7 @@ MonoBehaviour:
     title: Kestrel
     group: 1
     move: 5
+    instinct: 0
     time: 1
     seasons: 15
     weight: 0.6
@@ -22200,6 +22248,7 @@ MonoBehaviour:
     title: Hummingbird
     group: 1
     move: 2
+    instinct: 0
     time: 1
     seasons: 2
     weight: 0.5
@@ -22215,6 +22264,7 @@ MonoBehaviour:
     title: Tawny owl
     group: 1
     move: 4
+    instinct: 0
     time: 2
     seasons: 15
     weight: 1
@@ -22230,6 +22280,7 @@ MonoBehaviour:
     title: Barn owl
     group: 1
     move: 4
+    instinct: 0
     time: 2
     seasons: 15
     weight: 0.6
@@ -22245,6 +22296,7 @@ MonoBehaviour:
     title: Mallard
     group: 1
     move: 6
+    instinct: 0
     time: 0
     seasons: 15
     weight: 2
@@ -22257,6 +22309,7 @@ MonoBehaviour:
     title: Swan
     group: 1
     move: 6
+    instinct: 0
     time: 0
     seasons: 15
     weight: 0.5
@@ -22269,6 +22322,7 @@ MonoBehaviour:
     title: Grey heron
     group: 1
     move: 7
+    instinct: 0
     time: 1
     seasons: 15
     weight: 0.6
@@ -22281,6 +22335,7 @@ MonoBehaviour:
     title: Kingfisher
     group: 1
     move: 4
+    instinct: 0
     time: 1
     seasons: 15
     weight: 0.6
@@ -22296,6 +22351,7 @@ MonoBehaviour:
     title: Cabbage white
     group: 2
     move: 1
+    instinct: 0
     time: 1
     seasons: 7
     weight: 3
@@ -22311,6 +22367,7 @@ MonoBehaviour:
     title: Brimstone
     group: 2
     move: 1
+    instinct: 0
     time: 1
     seasons: 7
     weight: 2
@@ -22326,6 +22383,7 @@ MonoBehaviour:
     title: Orange tip
     group: 2
     move: 1
+    instinct: 0
     time: 1
     seasons: 1
     weight: 2
@@ -22341,6 +22399,7 @@ MonoBehaviour:
     title: Peacock butterfly
     group: 2
     move: 1
+    instinct: 0
     time: 1
     seasons: 7
     weight: 1.5
@@ -22356,6 +22415,7 @@ MonoBehaviour:
     title: Red admiral
     group: 2
     move: 1
+    instinct: 0
     time: 1
     seasons: 6
     weight: 1.5
@@ -22371,6 +22431,7 @@ MonoBehaviour:
     title: Painted lady
     group: 2
     move: 1
+    instinct: 0
     time: 1
     seasons: 6
     weight: 1.5
@@ -22386,6 +22447,7 @@ MonoBehaviour:
     title: Swallowtail
     group: 2
     move: 1
+    instinct: 0
     time: 1
     seasons: 2
     weight: 0.8
@@ -22401,6 +22463,7 @@ MonoBehaviour:
     title: Monarch
     group: 2
     move: 1
+    instinct: 0
     time: 1
     seasons: 6
     weight: 1
@@ -22416,6 +22479,7 @@ MonoBehaviour:
     title: Common blue
     group: 2
     move: 1
+    instinct: 0
     time: 1
     seasons: 3
     weight: 2
@@ -22431,6 +22495,7 @@ MonoBehaviour:
     title: Small copper
     group: 2
     move: 1
+    instinct: 0
     time: 1
     seasons: 7
     weight: 1.5
@@ -22446,6 +22511,7 @@ MonoBehaviour:
     title: Comma
     group: 2
     move: 1
+    instinct: 0
     time: 1
     seasons: 7
     weight: 1
@@ -22461,6 +22527,7 @@ MonoBehaviour:
     title: Blue morpho
     group: 2
     move: 1
+    instinct: 0
     time: 1
     seasons: 2
     weight: 0.3
@@ -22476,6 +22543,7 @@ MonoBehaviour:
     title: Luna moth
     group: 2
     move: 1
+    instinct: 0
     time: 2
     seasons: 7
     weight: 0.6
@@ -22491,6 +22559,7 @@ MonoBehaviour:
     title: Tiger moth
     group: 2
     move: 1
+    instinct: 0
     time: 2
     seasons: 6
     weight: 1
@@ -22506,6 +22575,7 @@ MonoBehaviour:
     title: Hawk moth
     group: 2
     move: 2
+    instinct: 0
     time: 2
     seasons: 2
     weight: 0.8
@@ -22521,6 +22591,7 @@ MonoBehaviour:
     title: Honeybee
     group: 2
     move: 2
+    instinct: 0
     time: 1
     seasons: 7
     weight: 3
@@ -22535,6 +22606,7 @@ MonoBehaviour:
     title: Bumblebee
     group: 2
     move: 2
+    instinct: 0
     time: 1
     seasons: 7
     weight: 2.5
@@ -22549,6 +22621,7 @@ MonoBehaviour:
     title: Carpenter bee
     group: 2
     move: 2
+    instinct: 0
     time: 1
     seasons: 2
     weight: 1
@@ -22563,6 +22636,7 @@ MonoBehaviour:
     title: Hoverfly
     group: 2
     move: 2
+    instinct: 0
     time: 1
     seasons: 7
     weight: 2
@@ -22577,6 +22651,7 @@ MonoBehaviour:
     title: Emperor dragonfly
     group: 2
     move: 3
+    instinct: 0
     time: 1
     seasons: 2
     weight: 1.5
@@ -22591,6 +22666,7 @@ MonoBehaviour:
     title: Red darter
     group: 2
     move: 3
+    instinct: 0
     time: 1
     seasons: 6
     weight: 1.5
@@ -22605,6 +22681,7 @@ MonoBehaviour:
     title: Green hawker
     group: 2
     move: 3
+    instinct: 0
     time: 1
     seasons: 2
     weight: 1
@@ -22619,6 +22696,7 @@ MonoBehaviour:
     title: Banded demoiselle
     group: 2
     move: 3
+    instinct: 0
     time: 1
     seasons: 2
     weight: 1
@@ -22633,6 +22711,7 @@ MonoBehaviour:
     title: Azure damselfly
     group: 2
     move: 3
+    instinct: 0
     time: 1
     seasons: 3
     weight: 1.5
@@ -22647,6 +22726,7 @@ MonoBehaviour:
     title: Ladybird
     group: 2
     move: 10
+    instinct: 0
     time: 1
     seasons: 7
     weight: 2.5
@@ -22659,6 +22739,7 @@ MonoBehaviour:
     title: Stag beetle
     group: 2
     move: 10
+    instinct: 0
     time: 3
     seasons: 2
     weight: 0.8
@@ -22671,6 +22752,7 @@ MonoBehaviour:
     title: Rose chafer
     group: 2
     move: 2
+    instinct: 0
     time: 1
     seasons: 2
     weight: 1
@@ -22685,6 +22767,7 @@ MonoBehaviour:
     title: Firefly
     group: 2
     move: 12
+    instinct: 0
     time: 2
     seasons: 2
     weight: 3
@@ -22699,6 +22782,7 @@ MonoBehaviour:
     title: Grasshopper
     group: 2
     move: 8
+    instinct: 0
     time: 1
     seasons: 6
     weight: 2
@@ -22712,6 +22796,7 @@ MonoBehaviour:
     title: Field cricket
     group: 2
     move: 8
+    instinct: 0
     time: 3
     seasons: 6
     weight: 1.5
@@ -22725,6 +22810,7 @@ MonoBehaviour:
     title: Cicada
     group: 2
     move: 1
+    instinct: 0
     time: 1
     seasons: 2
     weight: 1
@@ -22739,6 +22825,7 @@ MonoBehaviour:
     title: Water strider
     group: 2
     move: 11
+    instinct: 0
     time: 1
     seasons: 7
     weight: 2
@@ -22751,6 +22838,7 @@ MonoBehaviour:
     title: Mayfly
     group: 2
     move: 3
+    instinct: 0
     time: 3
     seasons: 1
     weight: 1.2
@@ -22765,6 +22853,7 @@ MonoBehaviour:
     title: Garden snail
     group: 2
     move: 10
+    instinct: 0
     time: 0
     seasons: 7
     weight: 1.5
@@ -22777,6 +22866,7 @@ MonoBehaviour:
     title: Caterpillar
     group: 2
     move: 10
+    instinct: 0
     time: 1
     seasons: 3
     weight: 1.5
@@ -22790,6 +22880,7 @@ MonoBehaviour:
     title: Rabbit
     group: 3
     move: 8
+    instinct: 3
     time: 0
     seasons: 15
     weight: 3
@@ -22803,6 +22894,7 @@ MonoBehaviour:
     title: Red squirrel
     group: 3
     move: 9
+    instinct: 3
     time: 1
     seasons: 15
     weight: 2
@@ -22816,6 +22908,7 @@ MonoBehaviour:
     title: Hedgehog
     group: 3
     move: 9
+    instinct: 2
     time: 2
     seasons: 7
     weight: 1.5
@@ -22828,6 +22921,7 @@ MonoBehaviour:
     title: Frog
     group: 3
     move: 8
+    instinct: 3
     time: 0
     seasons: 7
     weight: 2.5
@@ -22841,6 +22935,7 @@ MonoBehaviour:
     title: Toad
     group: 3
     move: 8
+    instinct: 3
     time: 3
     seasons: 7
     weight: 1
@@ -22854,6 +22949,7 @@ MonoBehaviour:
     title: Pond turtle
     group: 3
     move: 6
+    instinct: 2
     time: 1
     seasons: 2
     weight: 1
@@ -22866,6 +22962,7 @@ MonoBehaviour:
     title: Field mouse
     group: 3
     move: 9
+    instinct: 3
     time: 0
     seasons: 15
     weight: 2
@@ -22879,6 +22976,7 @@ MonoBehaviour:
     title: Red fox
     group: 3
     move: 9
+    instinct: 4
     time: 3
     seasons: 15
     weight: 0.7
@@ -22892,6 +22990,7 @@ MonoBehaviour:
     title: Bat
     group: 3
     move: 3
+    instinct: 0
     time: 2
     seasons: 7
     weight: 2
@@ -22906,6 +23005,7 @@ MonoBehaviour:
     title: Common lizard
     group: 3
     move: 9
+    instinct: 0
     time: 1
     seasons: 3
     weight: 1.5

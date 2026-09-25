@@ -67,6 +67,11 @@ namespace CozyQuest.Editor
             bank.bagOpen = Set("Bag open", .7f, .95f, 1.05f); bank.bagRustle = Set("Bag rustle", .6f, .95f, 1.1f);
             bank.land = Set("Land", .75f, .9f, 1.05f);
             bank.jump = Set("Bag rustle", .35f, 1.1f, 1.25f); bank.bump = Set("Land", .5f, .78f, .9f);
+            bank.songbird = Set("Wildlife songbird", .65f, .94f, 1.06f);
+            bank.frog = Set("Wildlife frog", .65f, .92f, 1.05f);
+            bank.fox = Set("Wildlife fox", .5f, .94f, 1.04f);
+            bank.owl = Set("Wildlife owl", .55f, .94f, 1.05f);
+            bank.wings = Set("Wildlife wings", .5f, .92f, 1.08f);
             bank.meadowVolume = .45f; bank.breezeVolume = .3f;
             var equip = new List<AudioClip>();
             foreach (string name in new[]{ "beltHandle1", "beltHandle2" })

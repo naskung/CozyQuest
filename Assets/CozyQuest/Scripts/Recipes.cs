@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CozyQuest
 {
-    public enum RecipeGroup { Tools, Fishing, Farming }
+    public enum RecipeGroup { Tools, Fishing, Farming, Furniture }
 
     /// <summary>What a recipe asks for: so many of any of these (a crop or fish of any quality; "fish.*" is any fish).</summary>
     public readonly struct Ingredient
@@ -27,16 +27,17 @@ namespace CozyQuest
         public RecipeGroup group;
         public ToolKind? tool;
         public FertiliserMix mix;
+        [Tooltip("A placeable homestead item, or empty for the older tool, bait and fertiliser recipes.")] public string furniture;
         public string item;
         public int amount = 1;
         public Ingredient[] needs;
-        public string NameKey => "recipe." + id;
+        public string NameKey => furniture != null ? "furniture." + furniture : "recipe." + id;
     }
 
     /// <summary>Every recipe, and making them from what is in the bag.</summary>
     public static class Recipes
     {
-        public static readonly Recipe[] All =
+        static readonly Recipe[] core =
         {
             new Recipe { id = "rod", group = RecipeGroup.Tools, tool = ToolKind.FishingRod, needs = new[]{ new Ingredient(4, Items.Wood), new Ingredient(6, Items.Fibre) } },
             new Recipe { id = "hammer", group = RecipeGroup.Tools, tool = ToolKind.Hammer, needs = new[]{ new Ingredient(3, Items.Wood), new Ingredient(3, Items.Stone) } },
@@ -57,6 +58,21 @@ namespace CozyQuest
             new Recipe { id = "growth", group = RecipeGroup.Farming, mix = FertiliserMix.Growth, amount = 5, needs = new[]{ new Ingredient(8, Items.Fibre) } },
             new Recipe { id = "quality", group = RecipeGroup.Farming, mix = FertiliserMix.Quality, amount = 5, needs = new[]{ new Ingredient(1, "fish.*"), new Ingredient(4, Items.Fibre) } },
         };
+        static Recipe[] all;
+        /// <summary>The original tools plus the settlement catalogue. The furniture comes through the same recipe
+        /// path, but is selected from the bag and placed in the world after it is crafted.</summary>
+        public static Recipe[] All
+        {
+            get
+            {
+                if (all != null) return all;
+                var combined = new List<Recipe>(core.Length + Furnishings.Recipes.Count);
+                combined.AddRange(core);
+                foreach (Recipe recipe in Furnishings.Recipes) combined.Add(recipe);
+                all = combined.ToArray();
+                return all;
+            }
+        }
         public static Recipe Find(string id) { foreach (Recipe r in All) if (r.id == id) return r; return null; }
         /// <summary>How many of this the bag holds, any quality.</summary>
         public static int Have(PlayerBag bag, Ingredient need)

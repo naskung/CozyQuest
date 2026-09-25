@@ -18,6 +18,9 @@ namespace CozyQuest
         public Sprite cardSprite, cardChosen;
         public VillagePlayer player;
         public int Chosen { get; private set; }
+        public int Page { get; private set; }
+        public RectTransform previousPage, nextPage;
+        public Text pageLabel;
         float noteUntil;
         PlayerBag Bag => player ? player.Bag : null;
         PlayerToolbelt Belt => player ? player.GetComponent<PlayerToolbelt>() : null;
@@ -33,13 +36,23 @@ namespace CozyQuest
             if (recipe.mix != FertiliserMix.None) return icons.For("Fertiliser" + recipe.mix);
             return icons.Material(recipe.item);
         }
-        public void Choose(int index) { Chosen = Mathf.Clamp(index, 0, Recipes.All.Length - 1); Refresh(); }
+        public void Choose(int index) { Chosen = Mathf.Clamp(index, 0, Recipes.All.Length - 1); Page = Chosen / Mathf.Max(1, cards.Length); Refresh(); }
+        public void TurnPage(int amount)
+        {
+            int pages = Mathf.Max(1, Mathf.CeilToInt(Recipes.All.Length / (float)Mathf.Max(1, cards.Length)));
+            Page = Mathf.Clamp(Page + amount, 0, pages - 1);
+            if (Chosen / Mathf.Max(1, cards.Length) != Page) Chosen = Page * cards.Length;
+            VillageSounds.Play(Sfx.BagRustle, .3f, 1.15f);
+            Refresh();
+        }
+        string Name(Recipe recipe) => recipe.furniture != null ? Furnishings.Name(recipe.furniture) : Lang.T(recipe.NameKey);
+        string About(Recipe recipe) => recipe.furniture != null ? Furnishings.Description(recipe.furniture) : Lang.T(recipe.NameKey + ".about");
         /// <summary>Makes the chosen recipe. The reason it could not, or null.</summary>
         public string Craft()
         {
             Recipe recipe = Recipes.All[Chosen];
             string refused = Recipes.Make(Bag, Belt, recipe);
-            Say(refused ?? Lang.F("craft.made", Lang.T(recipe.NameKey), recipe.amount));
+            Say(refused ?? Lang.F("craft.made", Name(recipe), recipe.amount));
             VillageSounds.Play(refused == null ? Sfx.Logs : Sfx.Bump, refused == null ? .55f : .3f, refused == null ? 1.25f : 1f);
             Refresh();
             return refused;
@@ -60,23 +73,24 @@ namespace CozyQuest
             {
                 RectTransform card = cards[i];
                 if (!card) continue;
-                bool used = i < Recipes.All.Length;
+                int index = Page * cards.Length + i;
+                bool used = index < Recipes.All.Length;
                 card.gameObject.SetActive(used);
                 if (!used) continue;
-                Recipe recipe = Recipes.All[i];
+                Recipe recipe = Recipes.All[index];
                 bool can = Recipes.CanMake(Bag, recipe);
                 var face = card.GetComponent<Image>();
                 if (face) face.sprite = i == Chosen ? cardChosen : cardSprite;
                 var icon = card.Find("Icon")?.GetComponent<Image>();
                 if (icon) { icon.sprite = Picture(recipe); icon.color = can ? Color.white : new Color(1f, 1f, 1f, .45f); }
-                Lang.Show(card.Find("Title")?.GetComponent<Text>(), Lang.T(recipe.NameKey));
+                Lang.Show(card.Find("Title")?.GetComponent<Text>(), Name(recipe));
                 var count = card.Find("Count")?.GetComponent<Text>();
                 if (count) count.text = recipe.amount > 1 ? "×" + recipe.amount : "";
             }
             Recipe chosen = Recipes.All[Chosen];
             if (resultIcon) resultIcon.sprite = Picture(chosen);
-            Lang.Show(title, Lang.T(chosen.NameKey) + (chosen.amount > 1 ? "  ×" + chosen.amount : ""));
-            Lang.Show(description, Lang.T(chosen.NameKey + ".about"));
+            Lang.Show(title, Name(chosen) + (chosen.amount > 1 ? "  ×" + chosen.amount : ""));
+            Lang.Show(description, About(chosen));
             string list = "";
             foreach (Ingredient need in chosen.needs)
             {
@@ -88,6 +102,10 @@ namespace CozyQuest
             Lang.Show(needs, list);
             var button = craftButton ? craftButton.GetComponent<Image>() : null;
             if (button) button.color = Recipes.CanMake(Bag, chosen) ? Color.white : new Color(1f, 1f, 1f, .45f);
+            int pages = Mathf.Max(1, Mathf.CeilToInt(Recipes.All.Length / (float)Mathf.Max(1, cards.Length)));
+            if (pageLabel) pageLabel.text = (Page + 1) + " / " + pages;
+            if (previousPage) previousPage.gameObject.SetActive(Page > 0);
+            if (nextPage) nextPage.gameObject.SetActive(Page + 1 < pages);
             if (note && Time.unscaledTime > noteUntil) Lang.Show(note, "");
         }
         void Update()
@@ -99,8 +117,13 @@ namespace CozyQuest
             Vector2 at = mouse.position.ReadValue();
             bool Over(RectTransform rect) => rect && rect.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(rect, at, null);
             if (Over(craftButton)) { Craft(); return; }
-            for (int i = 0; i < cards.Length && i < Recipes.All.Length; i++)
-                if (Over(cards[i])) { if (i == Chosen) Craft(); else { Choose(i); VillageSounds.Play(Sfx.BagRustle, .3f, 1.3f); } return; }
+            if (Over(previousPage)) { TurnPage(-1); return; }
+            if (Over(nextPage)) { TurnPage(1); return; }
+            for (int i = 0; i < cards.Length; i++)
+            {
+                int index = Page * cards.Length + i;
+                if (index < Recipes.All.Length && Over(cards[i])) { if (index == Chosen) Craft(); else { Choose(index); VillageSounds.Play(Sfx.BagRustle, .3f, 1.3f); } return; }
+            }
         }
     }
 }

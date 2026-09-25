@@ -865,6 +865,14 @@ namespace CozyQuest.Editor
             window.equipmentLabels = equipmentLabels; window.backpackLabels = backpackLabels;
             window.bagTitle = title;
             window.slotSprite = Ui("Socket"); window.slotSelected = Ui("Socket gold"); window.slotTarget = Ui("Socket target"); window.slotLocked = Ui("Socket locked");
+            // Furniture is its own placed-world layer, independent from hammer blocks. It can therefore live at a
+            // player's remote settlement as well as inside the starting village.
+            var furnishings = parent.GetComponent<FurnitureWorld>();
+            if (!furnishings) furnishings = parent.gameObject.AddComponent<FurnitureWorld>();
+            FurniturePlacement.Ensure(player);
+            // Rebind the craft page every time the inventory is rebuilt. Without this, an older scene can keep
+            // the backpack grid but lose the paged furniture catalogue and its previous/next controls.
+            BuildCraftTab(hud, player);
             panel.gameObject.SetActive(false);
             window.Refresh();
         }

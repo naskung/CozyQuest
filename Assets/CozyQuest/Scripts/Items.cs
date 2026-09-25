@@ -12,7 +12,7 @@ namespace CozyQuest
     public static class Items
     {
         public const string Wood = "wood", Fibre = "fibre", Stone = "stone";
-        public const string FishPrefix = "fish.", BaitPrefix = "bait.", BugPrefix = "bug.";
+        public const string FishPrefix = "fish.", BaitPrefix = "bait.", BugPrefix = "bug.", FurniturePrefix = "furniture.";
         /// <summary>The wild creatures, for the names and pictures of bugs caught in the net.</summary>
         public static CreatureCatalog Creatures { get; set; }
         public static string Bug(string id) => BugPrefix + id;
@@ -60,6 +60,7 @@ namespace CozyQuest
             kind = key != null && key.StartsWith(BaitPrefix) ? key.Substring(BaitPrefix.Length) : null;
             return kind != null;
         }
+        public static bool IsFurniture(string key, out string id) => Furnishings.IsItem(key, out id);
         /// <summary>The key without its stars: what a recipe asks for.</summary>
         public static string Plain(string key) => Graded(key, out string id, out _) ? id : key;
         public static int Stars(string key) => Graded(key, out _, out int stars) ? stars : 0;
@@ -71,6 +72,7 @@ namespace CozyQuest
             if (IsCrop(key, out string id, out _)) return CropName(id, crops ? crops : Crops);
             if (IsBait(key, out string bait)) return Lang.T("bait." + bait);
             if (IsBug(key, out string bug)) return CreatureName(bug);
+            if (IsFurniture(key, out string furniture)) return Furnishings.Name(furniture);
             if (key == Wood) return Lang.T("item.wood");
             if (key == Fibre) return Lang.T("item.fibre");
             if (key == Stone) return Lang.T("item.stone");

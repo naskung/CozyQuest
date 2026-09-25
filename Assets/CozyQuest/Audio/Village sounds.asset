@@ -205,6 +205,26 @@ MonoBehaviour:
     - {fileID: 8300000, guid: f689781bf7f3f48f1884d60c36dbde77, type: 3}
     volume: 0.5
     pitch: {x: 0.78, y: 0.9}
+  songbird:
+    clips: []
+    volume: 0.65
+    pitch: {x: 0.94, y: 1.06}
+  frog:
+    clips: []
+    volume: 0.65
+    pitch: {x: 0.92, y: 1.05}
+  fox:
+    clips: []
+    volume: 0.5
+    pitch: {x: 0.94, y: 1.04}
+  owl:
+    clips: []
+    volume: 0.55
+    pitch: {x: 0.94, y: 1.05}
+  wings:
+    clips: []
+    volume: 0.5
+    pitch: {x: 0.92, y: 1.08}
   meadow: {fileID: 8300000, guid: 2e0868702840a495e9b518ed3109e780, type: 3}
   meadowVolume: 0.45
   breeze: {fileID: 8300000, guid: 686992b6d0bed474982e223eb084aaa7, type: 3}

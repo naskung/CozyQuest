@@ -134,6 +134,18 @@ namespace CozyQuest
             if (movingSlot < 0)
             {
                 if (!Occupied(section, slot)) return;
+                // Furniture stays in the upper backpack, rather than pretending it can be held like an axe. A click
+                // selects one for placement; the stack is only reduced after it is set down on valid ground.
+                if (section == InventorySection.Backpack)
+                {
+                    BuildBackpackView();
+                    BackpackEntry entry = backpackView[slot];
+                    if (entry.IsMaterial && Items.IsFurniture(entry.material, out _) && FurniturePlacement.Ensure(player)?.Select(entry.material) == true)
+                    {
+                        SetOpen(false);
+                        return;
+                    }
+                }
                 movingSection = section;
                 movingSlot = slot;
                 if (section == InventorySection.Equipment) toolbelt?.SelectSlot(slot);

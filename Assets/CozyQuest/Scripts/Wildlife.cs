@@ -49,7 +49,7 @@ namespace CozyQuest
             public CreatureType type;
             public Vector3 pos, from, goal, centre;
             public Vector3 perchLocal, danger;
-            public float yaw, pitch, clock, wait, grow, t, span, arc, radius, phase, hopEnd, life = 60f, frightened, huntRest;
+            public float yaw, pitch, clock, wait, grow, t, span, arc, radius, phase, hopEnd, life = 60f, frightened, huntRest, nextCall;
             public int state;
             public bool leaving;
             public Transform perch;
@@ -98,11 +98,12 @@ namespace CozyQuest
             if (!catalog || !player) return;
             float dt = Time.deltaTime;
             Vector3 me = player.transform.position;
+            VillageClock clock = VillageClock.Active;
+            float hour = clock ? clock.Hour : 12f;
             if (Time.time >= nextThink)
             {
                 nextThink = Time.time + .4f;
-                VillageClock clock = VillageClock.Active;
-                float hour = clock ? clock.Hour : 12f; Season season = clock ? clock.Season : Season.Spring;
+                Season season = clock ? clock.Season : Season.Spring;
                 // Those out of their hour or season, or left far behind, go; then any group short of its number gains one.
                 // Each also moves on after a while, so who is about keeps changing.
                 foreach (Critter c in live) if (!c.leaving && (!c.type.About(hour, season) || Flat(c.pos - me) > Far || c.clock > c.life)) c.leaving = true;
@@ -116,6 +117,7 @@ namespace CozyQuest
                 c.grow = Mathf.MoveTowards(c.grow, c.leaving ? 0f : 1f, dt / .6f);
                 if (c.leaving && c.grow <= 0f) { live.RemoveAt(i); continue; }
                 Step(c, dt, me);
+                AnimalCall(c, hour);
                 if (!c.leaving && c.grow > .9f && !seen.Contains(c.type.id) && Flat(c.pos - me) < SpotRange && Mathf.Abs(c.pos.y - me.y) < 4f)
                 {
                     seen.Add(c.type.id);
@@ -176,6 +178,40 @@ namespace CozyQuest
             if (pick.move == CreatureMove.Songbird) { c.state = 1; c.from = at + new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized * 14f + Vector3.up * 7f; c.pos = c.from; c.goal = at; Fly(c, at); }
             if (pick.move == CreatureMove.Soar) c.radius = Random.Range(4f, 8f);
             live.Add(c);
+        }
+
+        // Calls belong to the creatures that make them, with a cooldown per creature. The scene's meadow loop fills
+        // the broad ambience; these are the occasional nearby details a player notices while exploring.
+        void AnimalCall(Critter c, float hour)
+        {
+            if (Time.time < c.nextCall || c.leaving || c.frightened > 0f) return;
+            VillageSoundBank bank = VillageSounds.Bank;
+            if (bank == null) return;
+            VillageSoundBank.Sound sound = null;
+            float wait = 0f, gain = .7f;
+            if (c.type.id == "frog" || c.type.id == "toad")
+            {
+                if (hour >= 5f && hour < 18f) return;
+                sound = bank.frog; wait = UnityEngine.Random.Range(8f, 18f);
+            }
+            else if (c.type.id == "owl")
+            {
+                if (hour >= 6f && hour < 20f) return;
+                sound = bank.owl; wait = UnityEngine.Random.Range(42f, 86f); gain = .5f;
+            }
+            else if (c.type.id == "fox")
+            {
+                if (hour >= 7f && hour < 18f) return;
+                sound = bank.fox; wait = UnityEngine.Random.Range(55f, 105f); gain = .42f;
+            }
+            else if (c.type.move == CreatureMove.Songbird)
+            {
+                if (hour < 5f || hour >= 19f) return;
+                sound = bank.songbird; wait = UnityEngine.Random.Range(12f, 30f); gain = c.state == 2 ? .75f : .55f;
+            }
+            else return;
+            c.nextCall = Time.time + wait;
+            if (sound != null && !sound.Empty) VillageSounds.PlayAt(sound, c.pos, gain, UnityEngine.Random.Range(.94f, 1.07f));
         }
         // Whether this kind has somewhere to be: the pond for pond things, lamps for moths at night.
         bool Lives(CreatureType type, float hour)
@@ -491,7 +527,12 @@ namespace CozyQuest
         void Frighten(Critter c, Vector3 threat, float duration)
         {
             c.danger = threat; c.frightened = Mathf.Max(c.frightened, duration); AlertCount++;
-            if (c.type.move == CreatureMove.Songbird && c.state != 1) FlyAway(c, threat);
+            if (c.type.move == CreatureMove.Songbird && c.state != 1)
+            {
+                VillageSoundBank bank = VillageSounds.Bank;
+                if (bank != null && bank.wings != null && !bank.wings.Empty) VillageSounds.PlayAt(bank.wings, c.pos, .48f, UnityEngine.Random.Range(.95f, 1.08f));
+                FlyAway(c, threat);
+            }
             else if (c.type.move is CreatureMove.Flutter or CreatureMove.Hover or CreatureMove.Dart)
                 c.goal = FleePoint(c, threat, 7f) + Vector3.up * Mathf.Max(.5f, c.pos.y - Ground);
             else if (c.type.move == CreatureMove.Soar)

@@ -1294,6 +1294,8 @@ namespace CozyQuest.Editor
             while (mapSteps.MoveNext()) yield return mapSteps.Current;
             IEnumerator craftSteps = CraftChecks(player, belt, hud);
             while (craftSteps.MoveNext()) yield return craftSteps.Current;
+            IEnumerator furnitureSteps = FurnitureChecks(player, belt, hud);
+            while (furnitureSteps.MoveNext()) yield return furnitureSteps.Current;
             IEnumerator wildSteps = WildChecks(player, belt, hud);
             while (wildSteps.MoveNext()) yield return wildSteps.Current;
             IEnumerator economySteps = EconomyAndSettlementChecks(player, belt, hud);
@@ -1438,6 +1440,60 @@ namespace CozyQuest.Editor
             Check(!map.IsOpen && !player.InputLocked, "Esc closes the map too");
             player.ReturnHome(); yield return null;
         }
+        // The 200 placeables use the same game loop as a normal crafted item: make it, select it from the bag,
+        // place it on loaded ground, then pick it back up. SaveGame has its own reload test later.
+        IEnumerator FurnitureChecks(VillagePlayer player, PlayerToolbelt belt, VillageHud hud)
+        {
+            PlayerBag bag = player.Bag;
+            var inventory = hud.GetComponent<InventoryWindow>();
+            FurnitureDefinition chest = Furnishings.Find("small_chest");
+            Check(Furnishings.All.Count == 200 && Furnishings.Recipes.Count == 200 && chest != null,
+                "The settlement catalogue contains 200 stable furniture definitions and recipes");
+            int furnitureRecipes = 0;
+            foreach (Recipe recipe in Recipes.All) if (recipe.group == RecipeGroup.Furniture && Furnishings.Find(recipe.furniture) != null) furnitureRecipes++;
+            Check(furnitureRecipes == 200 && Recipes.All.Length >= 200, "All 200 furnishings appear in the shared craft recipe list");
+
+            string item = Furnishings.Item(chest.id);
+            int count = bag.Count(item);
+            Check(count > 0, "Crafting made a Small Chest backpack item ready to place");
+            FurniturePlacement placement = FurniturePlacement.Ensure(player);
+            Check(placement && placement.Select(item) && placement.Selected == chest.id, "Selecting a crafted furnishing from the bag enters placement mode");
+            placement.Cancel();
+
+            FurnitureWorld world = FurnitureWorld.Ensure();
+            Vector3 at = Vector3.zero;
+            bool found = false;
+            Vector3[] directions = { Vector3.forward, Vector3.right, Vector3.back, Vector3.left };
+            for (int ring = 2; ring <= 5 && !found; ring++) foreach (Vector3 direction in directions)
+            {
+                Vector3 candidate = FurnitureWorld.Snap(player.transform.position + direction * ring);
+                string reason;
+                if (world.CanPlace(chest.id, candidate, 1, player, out reason)) { at = candidate; found = true; break; }
+            }
+            Check(found, "There is clear loaded ground where a settlement furnishing may be placed");
+            if (!found) yield break;
+            FurnitureInstance placed = world.Place(chest.id, at, 1);
+            Check(placed && bag.Take(item, 1) && world.Placed.Count > 0 && placed.GetComponent<Collider>() && !world.CanPlace(chest.id, at, 1, player, out _),
+                "A placed chest is solid and rejects overlapping furniture");
+            Check(placed.CanInteract(player), "A placed furnishing offers a pickup interaction while the backpack has room");
+            int beforePickup = bag.Count(item);
+            placed.Interact(player);
+            yield return null;
+            Check(bag.Count(item) == beforePickup + 1 && world.Placed.Count == 0,
+                "E returns a furnishing to the backpack so it can be moved to another settlement");
+
+            FurnitureInstance saved = world.Place(chest.id, at, 3);
+            bag.Take(item, 1);
+            List<SavedFurniture> snapshot = world.Saved();
+            world.Restore(snapshot);
+            yield return null;
+            FurnitureInstance restored = world.Placed.Count == 1 ? world.Placed[0] : null;
+            Check(saved && snapshot.Count == 1 && restored && restored.id == chest.id && restored.turn == 3 && Vector3.Distance(restored.transform.position, at) < .01f,
+                "Placed furnishing state records its id, rotation and world position for save/load");
+            world.Remove(restored);
+            if (inventory) inventory.Refresh();
+        }
+
         // The CRAFT tab of the bag; rocks broken for stone; building with the hammer, a block and a whole plan; the fish,
         // the baits and a catch on the dock; and the can filled at the pond.
         IEnumerator CraftChecks(VillagePlayer player, PlayerToolbelt belt, VillageHud hud)
@@ -1445,8 +1501,8 @@ namespace CozyQuest.Editor
             PlayerBag bag = player.Bag;
             var inventory = hud.GetComponent<InventoryWindow>();
             var craft = hud.GetComponent<CraftPanel>();
-            Check(inventory.bagTab && inventory.craftTab && craft && craft.page && craft.cards.Length >= Recipes.All.Length,
-                "The bag has BAG and CRAFT tabs, and a card for each of the " + Recipes.All.Length + " recipes");
+            Check(inventory.bagTab && inventory.craftTab && craft && craft.page && craft.cards.Length > 0 && craft.previousPage && craft.nextPage && craft.pageLabel,
+                "The bag has BAG and CRAFT tabs, with paged cards for all " + Recipes.All.Length + " recipes");
             inventory.SetOpen(true); inventory.ShowCraft(true); yield return null;
             Check(craft.Showing && !inventory.bagPage.gameObject.activeSelf, "The CRAFT tab shows the recipes in place of the bag");
             int Index(string id) => Array.FindIndex(Recipes.All, r => r.id == id);
@@ -1469,6 +1525,24 @@ namespace CozyQuest.Editor
             Check(belt.HasRoom() || refused != null, "A tool is only made with room for it");
             Check(refused == null && Hammers() == hammers + 1 && bag.Count(Items.Wood) == wood - 3 && bag.Count(Items.Stone) == stone - 3,
                 "A hammer is made from 3 wood and 3 stone (" + (refused ?? "made") + ")");
+            Recipe furnishing = Array.Find(Recipes.All, recipe => recipe.furniture == "small_chest");
+            Check(furnishing != null, "The Small Chest is a furniture recipe, not a menu-only entry");
+            int usualCapacity = bag.capacity;
+            bag.capacity = Mathf.Max(usualCapacity, bag.Total + 40);
+            foreach (Ingredient need in furnishing.needs) bag.Add(need.ids[0], need.count);
+            int chest = bag.Count(furnishing.item);
+            craft.Choose(Index(furnishing.id));
+            refused = craft.Craft();
+            Check(refused == null && bag.Count(furnishing.item) == chest + 1,
+                "The first furniture recipe makes a Small Chest and puts it in the backpack");
+            Recipe laterFurnishing = Array.Find(Recipes.All, recipe => recipe.furniture == "large_chest");
+            foreach (Ingredient need in laterFurnishing.needs) bag.Add(need.ids[0], need.count);
+            int largeChest = bag.Count(laterFurnishing.item);
+            craft.Choose(Index(laterFurnishing.id));
+            refused = craft.Craft();
+            Check(craft.Page > 0 && refused == null && bag.Count(laterFurnishing.item) == largeChest + 1,
+                "A later craft page makes a Large Chest and puts it in the backpack");
+            bag.capacity = usualCapacity;
             inventory.ShowCraft(false); inventory.SetOpen(false); yield return null;
             Check(!inventory.IsOpen && !player.InputLocked, "The bag closes from the CRAFT tab and gives the controls back");
 
@@ -1974,6 +2048,10 @@ namespace CozyQuest.Editor
                 }
             }
             Vector3 spot = new Vector3(2f, .06f, -3f); Teleport(spot); yield return null;
+            FurnitureWorld furnitureWorld = FurnitureWorld.Ensure();
+            furnitureWorld.Restore(null);
+            FurnitureInstance savedChest = furnitureWorld.Place("small_chest", FurnitureWorld.Snap(spot + Vector3.right * 4f), 2);
+            Check(savedChest, "A Small Chest can be placed at a settlement before saving");
             FarmPlot sown = null;
             foreach (FarmPlot candidate in belt.field.plots) if (candidate.gameObject.activeSelf && candidate.Sown) { sown = candidate; break; }
             string crop = sown ? sown.CropId : ""; float growth = sown ? sown.Growth : 0f; Vector3 at = sown ? sown.transform.position : Vector3.zero;
@@ -1991,8 +2069,8 @@ namespace CozyQuest.Editor
             foreach (ChoppableTree tree in Object.FindObjectsByType<ChoppableTree>()) if (tree.IsStump) stumps++;
             Check(sown && SaveGame.Save(1) && SaveGame.Has(1), "Saving writes slot 1");
             SaveData data = SaveGame.Read(1);
-            Check(data.version == SaveGame.Version && data.day == 12 && data.season == (int)Season.Summer && data.year == 2 && data.plots.Count == used && data.bag.Contains(Items.Crop("carrot", 5)) && data.stumps.Count == stumps && data.coins == coins && data.marketCompleted == completedOrders && data.hasHome == hasHome && data.homeCell.x == homeCell.x && data.homeCell.z == homeCell.z,
-                "The save holds the date, " + used + " plots, the bag, " + stumps + " stumps, coins, orders and the claimed home");
+            Check(data.version == SaveGame.Version && data.day == 12 && data.season == (int)Season.Summer && data.year == 2 && data.plots.Count == used && data.bag.Contains(Items.Crop("carrot", 5)) && data.stumps.Count == stumps && data.coins == coins && data.marketCompleted == completedOrders && data.hasHome == hasHome && data.homeCell.x == homeCell.x && data.homeCell.z == homeCell.z && data.furnishings.Count == 1 && data.furnishings[0].id == "small_chest",
+                "The save holds the date, " + used + " plots, the bag, furniture, " + stumps + " stumps, coins, orders and the claimed home");
             Check(SaveGame.Summary(1).Contains("Summer 12"), "Settings can say what is in a slot (\"" + SaveGame.Summary(1) + "\")");
             DontDestroyOnLoad(gameObject);
             SaveGame.Load(1);
@@ -2022,6 +2100,9 @@ namespace CozyQuest.Editor
             MarketOrders loadedMarket = MarketOrders.Active;
             Check(loadedWallet && loadedWallet.Coins == coins && loadedMarket && loadedMarket.Completed == completedOrders && BuildWorld.Active && BuildWorld.Active.HasHome == hasHome && BuildWorld.Active.HomeCell == homeCell,
                 "Coins, delivery progress and the claimed settlement return with the loaded world");
+            FurnitureWorld loadedFurniture = FurnitureWorld.Active;
+            Check(loadedFurniture && loadedFurniture.Placed.Count == 1 && loadedFurniture.Placed[0].id == "small_chest" && loadedFurniture.Placed[0].turn == 2,
+                "The placed Small Chest returns with the loaded settlement");
             WorldStreamer streamer = WorldStreamer.Active;
             Check(streamer && farTree != null && farRock != null && data.worldIds.Contains(farTree) && data.worldIds.Contains(farRock) && data.worldLayout == WorldStreamer.LayoutVersion
                 && streamer.ChangedOn(farTree) == today && streamer.ChangedOn(farRock) == today,
@@ -2041,6 +2122,7 @@ namespace CozyQuest.Editor
             string old = File.ReadAllText(Path.Combine(SaveGame.TestFolder, "slot1.json"));
             old = System.Text.RegularExpressions.Regex.Replace(old, @",\s*""world(Ids|Days)"":\s*\[[^\]]*\]", "");
             old = System.Text.RegularExpressions.Regex.Replace(old, @",\s*""worldLayout"":\s*\d+", "");
+            old = System.Text.RegularExpressions.Regex.Replace(old, @",\s*""furnishings"":\s*\[[^\]]*\]", "");
             old = old.Replace("\"version\": " + SaveGame.Version, "\"version\": 2");
             File.WriteAllText(Path.Combine(SaveGame.TestFolder, "slot2.json"), old);
             Check(!old.Contains("world") && old.Contains("\"version\": 2") && SaveGame.Read(2) != null && SaveGame.Read(2).worldIds.Count == 0, "A version 2 save, with no world changes in it, reads");

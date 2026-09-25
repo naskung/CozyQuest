@@ -129,6 +129,22 @@ birds, "a hundred kinds to start"; whether AGENTS.md says what has been built, f
 - [x] **Validation:** full Unity play-mode run: **401 checks, RESULT: PASS**. It includes the current wildlife roles
       and a nearby tool-impact alert, as well as the existing village, farming, economy and streamed-world checks.
 
+## Homestead crafting and wildlife audio plan — 2026-09-25
+
+Manas: the craft menu must eventually make real settlement furniture -- storage chests and cupboards, cooking stations,
+fuel stacks, utilities and decorations -- and animals should eventually sound alive.
+
+- [x] **100-item crafting catalogue:** `Documentation/HOMESTEAD_CRAFTING_CATALOGUE.md` defines the original CozyQuest
+      furniture/utility backlog, grouped by function and unlock order. It records the required data, placement,
+      streaming, save, menu and validation foundation, and a 12-item vertical slice to make first. Furniture must be
+      placeable at any legal settlement location, not only by the village cottage or active return-home flag.
+- [x] **Wildlife sound handoff:** current sound remains meadow/breeze ambience only; there are no individual animal
+      calls yet. The catalogue documents a low-cost positional system for eight animal sound groups, appropriate to
+      the `Graphics.RenderMesh` wildlife renderer. `WILDLIFE_BEHAVIOUR.md` links to it.
+- [ ] **Next implementation:** fix backpack-to-hand transfer, then build the delivery crate, small chest, simple
+      workbench and campfire as the first storage/placement/crafting slice. Do not attempt all 100 recipes in one UI
+      pass.
+
 ## The map: minimap and M — 2026-09-25
 
 Manas: add a minimap, and M to show the map on screen.
@@ -991,6 +1007,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-25 | Codex | Added the 100-item homestead crafting catalogue and first-slice plan; documented current wildlife-audio gap and the light-weight positional audio design; linked both handoffs from AGENTS and the wildlife documentation |
 | 2026-09-25 | Codex | Reactive wildlife: shared alerts from axe blows and falling village or streamed trees; birds perch at a local crown point and sway with the wind; prey flee and foxes hunt with data-backed creature instincts; added wildlife handoff documentation; 401 Unity checks passed |
 | 2026-09-25 | Claude Code | Streamed world: 512 × 512 m in 8 × 8 chunks of 64 m round the village (3 × 3 loaded, 5 × 5 drawn from afar, pooled, one chunk a frame); farming, felling, mining, building and homesteads anywhere; stable chunk and resource ids; save v3 keeps only world changes, old saves load; see-through wild foliage; fixed cloned plots coming up sown and saves losing plots past 24; handoff `Documentation/WORLD_STREAMING.md`; 399 Unity checks passed |
 | 2026-09-25 | Claude Code | 100 kinds of wildlife (25 fish, 30 birds, 35 insects, 10 animals) about the village by hour and season; pickaxe (rocks), shovel, bug net, hand lantern; minimap side in Settings (DISPLAY, left by default); deeper pond; AGENTS.md systems map; 357 Unity checks passed |

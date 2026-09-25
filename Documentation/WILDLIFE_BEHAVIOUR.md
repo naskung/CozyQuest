@@ -41,6 +41,9 @@ for play while allowing future game systems to use the same alert API.
   radius, a territory/home point, hunger cooldown, and an authored prey list rather than hard-coded species names.
 - AI actors and multiplayer can call `Wildlife.Alert` exactly as tools do. The reaction is position based, so it works
   for any settler, player or falling prop.
+- Wildlife currently uses only the general meadow and breeze ambience. It does not yet play bird calls, frog croaks,
+  fox calls, insect beds, or animal rustles. The planned light-weight, positional audio design is in
+  `Documentation/HOMESTEAD_CRAFTING_CATALOGUE.md`; do not add one `AudioSource` per rendered creature.
 
 ## Validation
 
