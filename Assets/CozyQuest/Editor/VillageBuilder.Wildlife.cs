@@ -26,6 +26,7 @@ namespace CozyQuest.Editor
             public string id, title;
             public CreatureGroup group;
             public CreatureMove move;
+            public CreatureInstinct instinct;
             public Plan plan;
             public FishTime time = FishTime.Day;
             public Seasons seasons = Seasons.All;
@@ -35,10 +36,11 @@ namespace CozyQuest.Editor
             public Look look;
         }
         static WildSpec Wild(string id, string title, CreatureGroup group, CreatureMove move, Plan plan, float size, string a, string b, string c, string d,
-            Look look = Look.None, FishTime time = FishTime.Day, Seasons seasons = Seasons.All, float weight = 1f, float speed = 1f) => new WildSpec
+            Look look = Look.None, FishTime time = FishTime.Day, Seasons seasons = Seasons.All, float weight = 1f, float speed = 1f,
+            CreatureInstinct instinct = CreatureInstinct.Ambient) => new WildSpec
         {
             id = id, title = title, group = group, move = move, plan = plan, size = size, a = Hex(a, .12f), b = Hex(b, .1f), c = Hex(c, .15f), d = Hex(d, .3f),
-            look = look, time = time, seasons = seasons, weight = weight, speed = speed,
+            look = look, time = time, seasons = seasons, weight = weight, speed = speed, instinct = instinct,
         };
 
         static List<WildSpec> WildSpecs()
@@ -118,14 +120,14 @@ namespace CozyQuest.Editor
                 Wild("snail", "Garden snail", I, CreatureMove.Crawl, Plan.Snail, .16f, "B8905A", "7A5A3A", "A89A88", "5A4A3A", time: FishTime.Any, seasons: Warm, weight: 1.5f),
                 Wild("caterpillar", "Caterpillar", I, CreatureMove.Crawl, Plan.Caterpillar, .16f, "7AB84A", "F2D860", "5A8A3A", "1E1E22", Look.Spots, seasons: Sp | Su, weight: 1.5f),
                 // Small animals: fur, belly or second, accent, eye/nose.
-                Wild("rabbit", "Rabbit", A, CreatureMove.Hop, Plan.Rabbit, .5f, "9A7A5A", "E8DCC8", "D89A9A", "2A2018", time: FishTime.Any, weight: 3f, speed: 1.4f),
-                Wild("squirrel", "Red squirrel", A, CreatureMove.Scurry, Plan.Squirrel, .42f, "C8642A", "F0E0C8", "D8743A", "1E1A18", weight: 2f, speed: 1.2f),
-                Wild("hedgehog", "Hedgehog", A, CreatureMove.Scurry, Plan.Hedgehog, .32f, "6A5040", "D8C0A0", "A08868", "1E1A18", time: FishTime.Night, seasons: Warm, weight: 1.5f, speed: .35f),
-                Wild("frog", "Frog", A, CreatureMove.Hop, Plan.Frog, .2f, "6AA84A", "E8E0A0", "3A6A2A", "1E1A18", Look.Spots, FishTime.Any, Warm, 2.5f, 1.2f),
-                Wild("toad", "Toad", A, CreatureMove.Hop, Plan.Frog, .22f, "8A7A4A", "D8C8A0", "6A5A34", "C8802A", Look.Fuzzy, FishTime.Twilight, Warm, 1f, .8f),
-                Wild("turtle", "Pond turtle", A, CreatureMove.Paddle, Plan.Turtle, .36f, "4A5A34", "6A7A44", "7A8A5A", "1E1A18", Look.Bands, FishTime.Day, Su, 1f),
-                Wild("mouse", "Field mouse", A, CreatureMove.Scurry, Plan.Mouse, .16f, "9A7A5A", "E8DCC8", "E0A8A0", "1E1A18", time: FishTime.Any, weight: 2f, speed: 1.3f),
-                Wild("fox", "Red fox", A, CreatureMove.Scurry, Plan.Fox, .85f, "D8702A", "F4EEE4", "2A2220", "1E1A18", time: FishTime.Twilight, weight: .7f, speed: .8f),
+                Wild("rabbit", "Rabbit", A, CreatureMove.Hop, Plan.Rabbit, .5f, "9A7A5A", "E8DCC8", "D89A9A", "2A2018", time: FishTime.Any, weight: 3f, speed: 1.4f, instinct: CreatureInstinct.Prey),
+                Wild("squirrel", "Red squirrel", A, CreatureMove.Scurry, Plan.Squirrel, .42f, "C8642A", "F0E0C8", "D8743A", "1E1A18", weight: 2f, speed: 1.2f, instinct: CreatureInstinct.Prey),
+                Wild("hedgehog", "Hedgehog", A, CreatureMove.Scurry, Plan.Hedgehog, .32f, "6A5040", "D8C0A0", "A08868", "1E1A18", time: FishTime.Night, seasons: Warm, weight: 1.5f, speed: .35f, instinct: CreatureInstinct.Forager),
+                Wild("frog", "Frog", A, CreatureMove.Hop, Plan.Frog, .2f, "6AA84A", "E8E0A0", "3A6A2A", "1E1A18", Look.Spots, FishTime.Any, Warm, 2.5f, 1.2f, CreatureInstinct.Prey),
+                Wild("toad", "Toad", A, CreatureMove.Hop, Plan.Frog, .22f, "8A7A4A", "D8C8A0", "6A5A34", "C8802A", Look.Fuzzy, FishTime.Twilight, Warm, 1f, .8f, CreatureInstinct.Prey),
+                Wild("turtle", "Pond turtle", A, CreatureMove.Paddle, Plan.Turtle, .36f, "4A5A34", "6A7A44", "7A8A5A", "1E1A18", Look.Bands, FishTime.Day, Su, 1f, instinct: CreatureInstinct.Forager),
+                Wild("mouse", "Field mouse", A, CreatureMove.Scurry, Plan.Mouse, .16f, "9A7A5A", "E8DCC8", "E0A8A0", "1E1A18", time: FishTime.Any, weight: 2f, speed: 1.3f, instinct: CreatureInstinct.Prey),
+                Wild("fox", "Red fox", A, CreatureMove.Scurry, Plan.Fox, .85f, "D8702A", "F4EEE4", "2A2220", "1E1A18", time: FishTime.Twilight, weight: .7f, speed: .8f, instinct: CreatureInstinct.Predator),
                 Wild("bat", "Bat", A, CreatureMove.Dart, Plan.Bat, .36f, "4A3A30", "6A5040", "3A2E26", "1E1A18", time: FishTime.Night, seasons: Warm, weight: 2f, speed: .9f),
                 Wild("lizard", "Common lizard", A, CreatureMove.Scurry, Plan.Lizard, .26f, "7A7A4A", "C8B880", "4A5A2A", "1E1A18", Look.Stripes, seasons: Sp | Su, weight: 1.5f, speed: 1.5f),
             };
@@ -164,7 +166,7 @@ namespace CozyQuest.Editor
                 for (int i = 0; i < frames.Length; i++) frames[i] = Keep(w.id + " " + i, frames[i]);
                 // Drawn larger than life, as the village camera is far off: insects most of all.
                 float scale = w.group == CreatureGroup.Insect ? 1.8f : w.group == CreatureGroup.Bird ? 1.3f : 1.2f;
-                creatures.Add(new CreatureType { id = w.id, title = w.title, group = w.group, move = w.move, time = w.time, seasons = w.seasons, weight = w.weight,
+                creatures.Add(new CreatureType { id = w.id, title = w.title, group = w.group, move = w.move, instinct = w.instinct, time = w.time, seasons = w.seasons, weight = w.weight,
                     scale = scale, speed = w.speed, frames = frames });
                 Quaternion pose = w.group == CreatureGroup.Insect && (w.plan == Plan.Butterfly || w.plan == Plan.Moth)
                     ? Quaternion.AngleAxis(-55f, Vector3.right) * Quaternion.AngleAxis(20f, Vector3.up)

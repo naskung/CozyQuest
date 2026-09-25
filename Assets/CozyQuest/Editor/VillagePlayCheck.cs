@@ -1362,6 +1362,13 @@ namespace CozyQuest.Editor
             Check(catalog.creatures.Length == 100 && catalog.Count(CreatureGroup.Fish) == 25 && catalog.Count(CreatureGroup.Bird) == 30 && catalog.Count(CreatureGroup.Insect) == 35
                 && catalog.Count(CreatureGroup.Animal) == 10 && complete,
                 "A hundred kinds of creature: 25 fish, 30 birds, 35 insects and 10 small animals, each with its model and picture");
+            Check(Wildlife.InstinctOf(catalog.Find("fox")) == CreatureInstinct.Predator && Wildlife.InstinctOf(catalog.Find("rabbit")) == CreatureInstinct.Prey
+                && Wildlife.InstinctOf(catalog.Find("hedgehog")) == CreatureInstinct.Forager,
+                "Wildlife roles identify a fox as a predator, a rabbit as prey and a hedgehog as a forager");
+            int alerts = wild.AlertCount;
+            wild.Release(catalog.Find("sparrow"), player.transform.position + Vector3.forward * 1.5f + Vector3.up * .06f);
+            Wildlife.Alert(player.transform.position, 4f, WildlifeStimulus.ToolImpact); yield return null;
+            Check(wild.AlertCount > alerts, "A nearby tool impact alerts wildlife so it can flee the disturbance");
             // The bug net catches the insect in front, into the bag, and it is noted as seen (on a summer morning, when
             // the butterflies are out).
             VillageClock.Active.Set(VillageClock.Active.Day, Season.Summer, VillageClock.Active.Year, 11 * 60f);

@@ -3,7 +3,7 @@
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
 - Last updated: 2026-09-25
-- Last updated by: Claude Code
+- Last updated by: Codex
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M3 — Economy and player-settled homesteads** (implemented and validated 2026-09-25)
@@ -115,6 +115,19 @@ birds, "a hundred kinds to start"; whether AGENTS.md says what has been built, f
       shovel and net.
 - Notes: creatures do not collide with anything and walk under roofs; a bug in the bag is a keepsake for now (no shop
   buys it yet). The net's sweep is the sickle's, so its handle is short below the fist.
+
+## Reactive wildlife — 2026-09-25
+
+- [x] **Shared disturbances:** tools and falling trees call `Wildlife.Alert`, so nearby birds, insects and small
+      animals react to an axe blow or a tree toppling without either the tree or a future NPC needing species-specific
+      code. Fish are deliberately left to their water behaviour.
+- [x] **Perching follows the branch:** a songbird retains a local point on its chosen village-tree crown. The crown's
+      wind sway now carries the bird with it; if that crown disappears while the bird is perched, the bird flies away.
+- [x] **Instincts:** the creature catalogue has `CreatureInstinct`. Rabbits, squirrels, mice, frogs and toads are prey;
+      hedgehogs and turtles forage; foxes hunt nearby prey unless the player is too close, then flee. Old catalogue
+      assets use an id-based fallback until the next creature-catalogue rebuild. See `Documentation/WILDLIFE_BEHAVIOUR.md`.
+- [x] **Validation:** full Unity play-mode run: **401 checks, RESULT: PASS**. It includes the current wildlife roles
+      and a nearby tool-impact alert, as well as the existing village, farming, economy and streamed-world checks.
 
 ## The map: minimap and M — 2026-09-25
 
@@ -978,6 +991,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-25 | Codex | Reactive wildlife: shared alerts from axe blows and falling village or streamed trees; birds perch at a local crown point and sway with the wind; prey flee and foxes hunt with data-backed creature instincts; added wildlife handoff documentation; 401 Unity checks passed |
 | 2026-09-25 | Claude Code | Streamed world: 512 × 512 m in 8 × 8 chunks of 64 m round the village (3 × 3 loaded, 5 × 5 drawn from afar, pooled, one chunk a frame); farming, felling, mining, building and homesteads anywhere; stable chunk and resource ids; save v3 keeps only world changes, old saves load; see-through wild foliage; fixed cloned plots coming up sown and saves losing plots past 24; handoff `Documentation/WORLD_STREAMING.md`; 399 Unity checks passed |
 | 2026-09-25 | Claude Code | 100 kinds of wildlife (25 fish, 30 birds, 35 insects, 10 animals) about the village by hour and season; pickaxe (rocks), shovel, bug net, hand lantern; minimap side in Settings (DISPLAY, left by default); deeper pond; AGENTS.md systems map; 357 Unity checks passed |
 | 2026-09-25 | Claude Code | Minimap in the corner and a whole-village map on M (map camera drawn twice a second while shown, named places, home flag, facing arrow); 7 languages; coin purse and order board installed in place; 334 Unity checks passed |

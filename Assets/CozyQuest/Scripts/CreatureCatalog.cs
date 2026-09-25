@@ -5,6 +5,8 @@ namespace CozyQuest
 {
     /// <summary>What kind of creature it is.</summary>
     public enum CreatureGroup { Fish, Bird, Insect, Animal }
+    /// <summary>The simple survival drive a creature uses when something disturbs the world around it.</summary>
+    public enum CreatureInstinct { Ambient, Skittish, Forager, Prey, Predator }
     /// <summary>How it gets about, which is also where it lives.</summary>
     public enum CreatureMove
     {
@@ -44,6 +46,7 @@ namespace CozyQuest
         public string id, title;
         public CreatureGroup group;
         public CreatureMove move;
+        [Tooltip("How this creature responds to danger and other creatures.")] public CreatureInstinct instinct;
         public FishTime time = FishTime.Any;
         public Seasons seasons = Seasons.All;
         [Tooltip("How often it turns up, against the others that could.")] public float weight = 1f;

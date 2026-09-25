@@ -40,7 +40,7 @@ this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/`, builders in
 | Crafting: 18 recipes (tools, baits, fertiliser) | `Recipes`, `CraftPanel` | code (`Recipes.All`) | `VillageBuilder.Building.cs` (`BuildCraftTab`) |
 | Building with the hammer: 15 blocks, 4 house plans, the homestead flag | `BuildTool`, `BuildWorld`, `BuildPanel`, `BlockCatalog`, `SettlementMarker` | `Building/Block catalogue.asset` | `VillageBuilder.Building.cs` |
 | Fishing: the pond, rod, 8 baits, 25 fish, the reeling bar | `FishingRod`, `ReelGame`, `ReelPanel`, `FishingWater`, `FishCatalog` | `Fishing/Fish catalogue.asset` | `VillageBuilder.Fishing.cs` |
-| Wildlife: 100 kinds (25 fish, 30 birds, 35 insects, 10 small animals) | `Wildlife`, `CreatureCatalog` | `Wildlife/Creature catalogue.asset` | `VillageBuilder.Wildlife.cs` (species), `.Creatures.cs` (models) |
+| Wildlife: 100 kinds (25 fish, 30 birds, 35 insects, 10 small animals), alerts and instincts | `Wildlife`, `CreatureCatalog` | `Wildlife/Creature catalogue.asset` | `VillageBuilder.Wildlife.cs` (species), `.Creatures.cs` (models); see `Documentation/WILDLIFE_BEHAVIOUR.md` |
 | Economy and homesteads (M3): coins, market orders, paid stall | `PlayerWallet`, `MarketOrders`, `SeedWindow` | | `VillageBuilder.cs`, `.Building.cs` (`InstallEconomyParts`) |
 | Map: minimap (either bottom corner) and the land round the player on {Map} (centred on their chunk, 192 m across) | `WorldMap` | | `VillageBuilder.Map.cs` |
 | Time, seasons, day and night, sleeping | `VillageClock`, `VillageDaylight`, `CottageBed` | | `VillageBuilder.Time.cs` |

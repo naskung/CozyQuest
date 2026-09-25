@@ -6,6 +6,9 @@ using Random = UnityEngine.Random;
 
 namespace CozyQuest
 {
+    /// <summary>A noisy or threatening event that nearby wildlife can notice.</summary>
+    public enum WildlifeStimulus { PlayerApproach, ToolImpact, TreeFall }
+
     /// <summary>The village's wild things: fish in the pond, birds, insects and small animals, a hundred kinds in all.
     /// A handful of each is about near the wanderer at once, chosen from the kinds that are out at this hour and in this
     /// season, and each keeps to its habits: fish swim under the pond's surface, butterflies drift from flower to flower,
@@ -34,6 +37,8 @@ namespace CozyQuest
         /// <summary>For the checks: note sightings without saying so on the tool line.</summary>
         public bool Quiet { get; set; }
         public int Alive => live.Count;
+        /// <summary>How many creatures have been alerted since this wildlife keeper started. Useful for play checks and tuning.</summary>
+        public int AlertCount { get; private set; }
         public IReadOnlyCollection<string> Seen => seen;
         public bool HasSeen(string id) => seen.Contains(id);
         /// <summary>For the checks: every creature about now.</summary>
@@ -43,9 +48,11 @@ namespace CozyQuest
         {
             public CreatureType type;
             public Vector3 pos, from, goal, centre;
-            public float yaw, pitch, clock, wait, grow, t, span, arc, radius, phase, hopEnd, life = 60f;
+            public Vector3 perchLocal, danger;
+            public float yaw, pitch, clock, wait, grow, t, span, arc, radius, phase, hopEnd, life = 60f, frightened, huntRest;
             public int state;
             public bool leaving;
+            public Transform perch;
         }
         readonly List<Critter> live = new List<Critter>();
         readonly HashSet<string> seen = new HashSet<string>();
@@ -65,6 +72,24 @@ namespace CozyQuest
             view = player && player.view ? player.view.GetComponent<Camera>() : Camera.main;
             draw = new RenderParams(material) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, camera = view, layer = gameObject.layer };
             glow = new RenderParams(glowMaterial) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false, camera = view, layer = gameObject.layer };
+        }
+
+        /// <summary>Lets tools, falling trees and future NPCs make nearby creatures react without knowing their species.</summary>
+        public static void Alert(Vector3 at, float radius, WildlifeStimulus stimulus = WildlifeStimulus.PlayerApproach)
+        {
+            if (Active) Active.Startle(at, radius, stimulus);
+        }
+        void Startle(Vector3 at, float radius, WildlifeStimulus stimulus)
+        {
+            if (radius <= 0f) return;
+            foreach (Critter c in live)
+            {
+                if (c.leaving || c.type.group == CreatureGroup.Fish) continue;
+                float distance = Flat(c.pos - at);
+                if (distance > radius) continue;
+                float duration = Mathf.Lerp(1.6f, 5.2f, 1f - distance / radius);
+                Frighten(c, at, duration);
+            }
         }
 
         // ---- Who is about.
@@ -97,6 +122,20 @@ namespace CozyQuest
                     Spotted?.Invoke(c.type);
                 }
             }
+        }
+
+        /// <summary>Returns a creature's current role, including compatibility defaults for older catalogue assets.</summary>
+        public static CreatureInstinct InstinctOf(CreatureType type)
+        {
+            if (type == null) return CreatureInstinct.Ambient;
+            if (type.instinct != CreatureInstinct.Ambient) return type.instinct;
+            return type.id switch
+            {
+                "fox" => CreatureInstinct.Predator,
+                "rabbit" or "squirrel" or "mouse" or "frog" or "toad" => CreatureInstinct.Prey,
+                "hedgehog" or "turtle" => CreatureInstinct.Forager,
+                _ => CreatureInstinct.Ambient,
+            };
         }
         int Count(CreatureGroup group) { int n = 0; foreach (Critter c in live) if (c.type.group == group && !c.leaving) n++; return n; }
         int Wanted(CreatureGroup group, float hour, Season season)
@@ -217,10 +256,10 @@ namespace CozyQuest
             }
             return Ring(me, 6f, Near);
         }
-        // A treetop to perch on: the top of a standing crown.
-        bool Perch(Vector3 near, out Vector3 at)
+        // A treetop to perch on: the top of a standing crown. The local point keeps a perched bird on its branch while it sways.
+        bool Perch(Vector3 near, out Transform branch, out Vector3 at)
         {
-            at = default;
+            branch = null; at = default;
             float best = float.MaxValue;
             for (int i = 0; i < 6 && trees.Length > 0; i++)
             {
@@ -231,7 +270,7 @@ namespace CozyQuest
                 Bounds b = crown.bounds;
                 var top = new Vector3(b.center.x + Random.Range(-.3f, .3f) * b.extents.x, b.max.y - .1f, b.center.z + Random.Range(-.3f, .3f) * b.extents.z);
                 float d = Flat(top - near);
-                if (d < best && d < Near) { best = d; at = top; }
+                if (d < best && d < Near) { best = d; branch = tree; at = top; }
             }
             return best < float.MaxValue;
         }
@@ -267,6 +306,7 @@ namespace CozyQuest
         // ---- How things move.
         void Step(Critter c, float dt, Vector3 me)
         {
+            c.frightened = Mathf.Max(0f, c.frightened - dt);
             float speed = c.type.speed;
             float away = Flat(c.pos - me);
             switch (c.type.move)
@@ -354,10 +394,11 @@ namespace CozyQuest
                         break;
                     }
                     c.wait -= dt;
-                    bool scared = away < 3f;
+                    bool scared = c.frightened > 0f || away < 3f;
                     if (c.wait <= 0f || scared)
                     {
-                        Vector3 dir = scared ? (c.pos - me).normalized : Quaternion.Euler(0f, Random.Range(-90f, 90f), 0f) * Quaternion.Euler(0f, c.yaw, 0f) * Vector3.forward;
+                        Vector3 threat = c.frightened > 0f ? c.danger : me;
+                        Vector3 dir = scared ? (c.pos - threat).normalized : Quaternion.Euler(0f, Random.Range(-90f, 90f), 0f) * Quaternion.Euler(0f, c.yaw, 0f) * Vector3.forward;
                         dir.y = 0f;
                         float length = (c.type.group == CreatureGroup.Insect ? .7f : .9f) * speed * (scared ? 1.6f : 1f);
                         Vector3 to = c.pos + dir.normalized * length; to.y = Ground;
@@ -369,11 +410,13 @@ namespace CozyQuest
                 case CreatureMove.Scurry: case CreatureMove.Crawl:
                 {
                     bool crawl = c.type.move == CreatureMove.Crawl;
-                    if (c.wait > 0f && !(away < 3f && !crawl)) { c.wait -= dt; break; }
-                    if (!crawl && away < 3f && Flat(c.goal - me) < 4f)
+                    if (!crawl && InstinctOf(c.type) == CreatureInstinct.Predator && away >= 3.5f && Hunt(c, dt)) break;
+                    bool scurryingScared = c.frightened > 0f || away < 3f;
+                    if (c.wait > 0f && !(scurryingScared && !crawl)) { c.wait -= dt; break; }
+                    if (!crawl && scurryingScared && Flat(c.goal - c.pos) < 1f)
                     {
-                        Vector3 flee = c.pos + (c.pos - me).normalized * 5f; flee.y = Ground;
-                        c.goal = flee;
+                        Vector3 threat = c.frightened > 0f ? c.danger : me;
+                        c.goal = FleePoint(c, threat, 5f);
                         if (away < 2f) Leave(c);
                     }
                     if (Seek(c, speed * (crawl ? .08f : 2.2f), dt, .1f))
@@ -390,6 +433,7 @@ namespace CozyQuest
         }
         void Songbird(Critter c, float dt, Vector3 me, float away)
         {
+            if (c.frightened > 0f && c.state != 1) { FlyAway(c, c.danger); return; }
             switch (c.state)
             {
                 case 1: // flying from `from` to `goal` in an arc
@@ -402,18 +446,24 @@ namespace CozyQuest
                     if (u >= 1f) { c.state = c.goal.y > Ground + .5f ? 2 : 0; c.wait = Random.Range(2f, c.state == 2 ? 9f : 5f); }
                     break;
                 case 2: // perched
+                    if (!c.perch || !c.perch.gameObject.activeInHierarchy) { Fly(c, Ring(c.pos, 4f, 12f)); break; }
+                    c.pos = c.perch.TransformPoint(c.perchLocal);
                     c.wait -= dt;
                     if (Random.value < dt * .6f) c.yaw += Random.Range(-70f, 70f);
-                    if (c.wait <= 0f) { Vector3 to = c.type.time == FishTime.Night || Random.value < .4f ? PerchOr(c.pos) : Ring(me, 3f, 14f); Fly(c, to); }
+                    if (c.wait <= 0f)
+                    {
+                        if (c.type.time == FishTime.Night || Random.value < .4f) FlyToPerch(c, c.pos);
+                        else Fly(c, Ring(me, 3f, 14f));
+                    }
                     break;
                 default: // on the ground: hop about and peck, fly off if the wanderer comes close
-                    if (away < 3.2f) { Fly(c, Random.value < .6f ? PerchOr(c.pos) : Ring(me, 9f, 16f)); break; }
+                    if (away < 3.2f) { if (Random.value < .6f) FlyToPerch(c, c.pos); else Fly(c, Ring(me, 9f, 16f)); break; }
                     c.wait -= dt;
                     c.pitch = Mathf.MoveTowards(c.pitch, Mathf.Sin(c.clock * 5f) > .85f ? 35f : 0f, dt * 220f);
                     if (c.hopEnd > 0f) { c.hopEnd -= dt; c.pos = Vector3.Lerp(c.goal, c.from, c.hopEnd / .18f) + Vector3.up * Mathf.Sin(c.hopEnd / .18f * Mathf.PI) * .05f; break; }
                     if (c.wait <= 0f)
                     {
-                        if (Random.value < .2f) { Fly(c, Random.value < .5f ? PerchOr(c.pos) : Ring(c.pos, 3f, 10f)); break; }
+                        if (Random.value < .2f) { if (Random.value < .5f) FlyToPerch(c, c.pos); else Fly(c, Ring(c.pos, 3f, 10f)); break; }
                         Vector3 to = c.pos + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * .25f; to.y = Ground;
                         if (!Blocked(c.pos, to)) { c.from = c.pos; c.goal = to; c.hopEnd = .18f; c.yaw = Mathf.Atan2(to.x - c.pos.x, to.z - c.pos.z) * Mathf.Rad2Deg; }
                         c.wait = Random.Range(.3f, 1.2f);
@@ -421,13 +471,53 @@ namespace CozyQuest
                     break;
             }
         }
-        Vector3 PerchOr(Vector3 near) => Perch(near, out Vector3 at) ? at : Ring(near, 4f, 12f);
-        void Fly(Critter c, Vector3 to)
+        void FlyToPerch(Critter c, Vector3 near)
+        {
+            if (Perch(near, out Transform branch, out Vector3 at)) Fly(c, at, branch, branch.InverseTransformPoint(at));
+            else Fly(c, Ring(near, 4f, 12f));
+        }
+        void FlyAway(Critter c, Vector3 threat)
+        {
+            Vector3 to = FleePoint(c, threat, 11f) + Vector3.up * Mathf.Max(2.5f, c.pos.y - Ground + 1.5f);
+            Fly(c, to);
+        }
+        void Fly(Critter c, Vector3 to, Transform branch = null, Vector3 perchLocal = default)
         {
             if (to.x > 9000f) { Leave(c); return; }
-            c.state = 1; c.t = 0f; c.from = c.pos; c.goal = to;
+            c.state = 1; c.t = 0f; c.from = c.pos; c.goal = to; c.perch = branch; c.perchLocal = perchLocal;
             float distance = Vector3.Distance(c.from, c.goal);
             c.span = Mathf.Max(.5f, distance / (3.2f * c.type.speed)); c.arc = Mathf.Min(2.5f, distance * .25f);
+        }
+        void Frighten(Critter c, Vector3 threat, float duration)
+        {
+            c.danger = threat; c.frightened = Mathf.Max(c.frightened, duration); AlertCount++;
+            if (c.type.move == CreatureMove.Songbird && c.state != 1) FlyAway(c, threat);
+            else if (c.type.move is CreatureMove.Flutter or CreatureMove.Hover or CreatureMove.Dart)
+                c.goal = FleePoint(c, threat, 7f) + Vector3.up * Mathf.Max(.5f, c.pos.y - Ground);
+            else if (c.type.move == CreatureMove.Soar)
+                c.centre = FleePoint(c, threat, 8f) + Vector3.up * Mathf.Max(2f, c.centre.y - Ground);
+        }
+        Vector3 FleePoint(Critter c, Vector3 threat, float distance)
+        {
+            Vector3 direction = Vector3.ProjectOnPlane(c.pos - threat, Vector3.up);
+            if (direction.sqrMagnitude < .01f) direction = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
+            Vector3 at = c.pos + direction.normalized * distance; at.y = Ground;
+            return Roams(at, 0f) && !Blocked(c.pos, at) ? at : Ring(c.pos, 3f, 8f);
+        }
+        bool Hunt(Critter hunter, float dt)
+        {
+            if (hunter.huntRest > 0f) { hunter.huntRest -= dt; return false; }
+            Critter prey = null; float best = 8f;
+            foreach (Critter c in live)
+            {
+                if (c.leaving || InstinctOf(c.type) != CreatureInstinct.Prey) continue;
+                float distance = Flat(c.pos - hunter.pos);
+                if (distance < best) { best = distance; prey = c; }
+            }
+            if (prey == null) return false;
+            Frighten(prey, hunter.pos, 3.5f);
+            if (best < .55f) { prey.leaving = true; hunter.huntRest = Random.Range(5f, 9f); hunter.wait = 1f; return true; }
+            hunter.goal = prey.pos; Seek(hunter, hunter.type.speed * 1.65f, dt, .2f); return true;
         }
         void Hop(Critter c, Vector3 to, float arc, float span)
         {

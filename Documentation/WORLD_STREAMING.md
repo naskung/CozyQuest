@@ -118,7 +118,7 @@ check writes a real version-2 file and loads it.
 
 ## Checks and review
 
-- `VillagePlayCheck.WorldChecks` (42 checks), plus world parts of `SaveChecks`, cover the following. Grid maths and
+- `VillagePlayCheck.WorldChecks` (38 checks), plus 4 world checks in `SaveChecks`, cover the following. Grid maths and
   ids; a chunk growing the same from its seed; 3 × 3 loaded and the 5 × 5 ring drawn; walking east over x = 32 with
   the next chunks loading one a frame and the old ones unloading after the delay; a far teleport loading ground
   first. Far from the village (chunk 2, 1): cutting, tilling and sowing; felling a wild tree with the axe; breaking a

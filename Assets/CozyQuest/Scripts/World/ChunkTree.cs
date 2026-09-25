@@ -61,6 +61,7 @@ namespace CozyQuest
             if (IsStump) return Lang.T("tree.stump");
             if (hits == 1 && (!bag || bag.Space < logs)) return Lang.F("tree.bag_full", logs);
             if (!Lifted) Lift();
+            Wildlife.Alert(foot, 10f, WildlifeStimulus.ToolImpact);
             hits--; feedback = 1f;
             if (!IsStump) return Lang.F("tree.chop", hits);
             bag.Add(Items.Wood, logs);
@@ -114,6 +115,7 @@ namespace CozyQuest
             model.localScale = Vector3.one * scale;
             sound = audio;
             if (sound) sound.PlayTreeCreak();
+            Wildlife.Alert(foot, 16f, WildlifeStimulus.TreeFall);
             fallClock = 0f; landed = clearing = false;
         }
         void Fall(float deltaTime)
