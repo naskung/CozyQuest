@@ -22,7 +22,7 @@ namespace CozyQuest
         [Tooltip("Tree crowns birds perch on.")] public Transform[] trees = new Transform[0];
         [Tooltip("Where moths gather at night.")] public Transform[] lamps = new Transform[0];
         public ParticleSystem splash;
-        [Tooltip("Creatures keep inside this half-width of the meadow.")] public float meadowHalf = 20.5f;
+        [Tooltip("Without a streamed world, creatures keep inside this half-width of the meadow.")] public float meadowHalf = 20.5f;
         [Header("How many at once")]
         public int fish = 9, birds = 9, insects = 16, animals = 5;
         public static Wildlife Active { get; private set; }
@@ -167,18 +167,24 @@ namespace CozyQuest
                     case CreatureMove.Scurry: at = type.id == "squirrel" ? TreeFoot(me) : Ring(me, 8f, Near); break;
                     default: at = type.group == CreatureGroup.Bird ? Ring(me, 6f, Near * .8f) : Flower(me); break;
                 }
-                if (at.x < 9000f && Mathf.Abs(at.x) < meadowHalf + 2f && Mathf.Abs(at.z) < meadowHalf + 2f) return true;
+                if (at.x < 9000f && Roams(at, 2f)) return true;
             }
             at = default; return false;
         }
         static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
+        // Loaded ground anywhere in the world, clear of its edge; without the streamer, the village meadow.
+        bool Roams(Vector3 at, float slack)
+        {
+            if (WorldStreamer.Active) return WorldStreamer.Active.Roams(at, 3f - slack);
+            return Mathf.Abs(at.x) <= meadowHalf + slack && Mathf.Abs(at.z) <= meadowHalf + slack;
+        }
         Vector3 Ring(Vector3 me, float min, float max)
         {
             for (int i = 0; i < 10; i++)
             {
                 Vector2 dir = Random.insideUnitCircle.normalized;
                 var at = new Vector3(me.x + dir.x * Random.Range(min, max), Ground, me.z + dir.y * Random.Range(min, max));
-                if (Mathf.Abs(at.x) > meadowHalf || Mathf.Abs(at.z) > meadowHalf) continue;
+                if (!Roams(at, 0f)) continue;
                 if (Pond && Pond.Contains(at)) continue;
                 if (Physics.CheckSphere(at + Vector3.up * .35f, .3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
                 return at;

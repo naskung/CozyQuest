@@ -15,6 +15,8 @@ namespace CozyQuest
         /// <summary>Blows still needed to split it.</summary>
         public int Left => left < 0 ? hits : left;
         public int BrokenOn => brokenOn;
+        /// <summary>A blow landed (before it is counted): a streamed chunk lifts the rock out of its combined mesh to shake it.</summary>
+        public event System.Action<BreakableRock> Struck;
         void Awake() { rest = transform.localPosition; if (left < 0) left = hits; }
         /// <summary>One blow of the hammer. Returns what to say.</summary>
         public string Strike(PlayerBag bag)
@@ -22,6 +24,7 @@ namespace CozyQuest
             if (Broken) return Lang.T("rock.gone");
             if (left < 0) left = hits;
             if (left == 1 && (!bag || bag.Space < stone)) return Lang.F("rock.bag_full", stone);
+            Struck?.Invoke(this);
             left--; shake = 1f;
             Chips(left == 0 ? 16 : 6);
             if (left > 0) return Lang.F("rock.hit", left);
@@ -36,6 +39,8 @@ namespace CozyQuest
             foreach (Renderer part in GetComponentsInChildren<Renderer>()) part.enabled = false;
             foreach (Collider part in GetComponentsInChildren<Collider>()) part.enabled = false;
         }
+        /// <summary>Whole again where it stands now: for a pooled rock moved to a new chunk.</summary>
+        public void Respawn() { rest = transform.localPosition; shake = 0f; Regrow(); }
         void Regrow()
         {
             brokenOn = -1; left = hits;

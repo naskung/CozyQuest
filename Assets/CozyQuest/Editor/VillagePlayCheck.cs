@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -717,7 +718,8 @@ namespace CozyQuest.Editor
                 var volume=GameObject.Find("Storybook post processing").GetComponent<Volume>();
                 Check(volume.sharedProfile && volume.sharedProfile.components.Count==7,"Golden hour tonemapping, grading, white balance, split tone, bloom, vignette and focus are persisted as volume subassets");
                 Check(volume.sharedProfile.TryGet<ColorAdjustments>(out var grade) && grade.colorFilter.value==Color.white,"Daylight keeps a neutral overall color filter");
-                Check(GameObject.Find("Golden hour") && GameObject.Find("Outer woodland near") && GameObject.Find("Sunbeams"),"Golden hour dressing, outer woodland and sunbeams are baked into the scene");
+                Check(GameObject.Find("Golden hour") && Object.FindAnyObjectByType<WorldStreamer>() && GameObject.Find("Sunbeams") && !GameObject.Find("Outer woodland near") && !GameObject.Find("Meadow boundary"),
+                    "Golden hour dressing and sunbeams are baked into the scene, and the meadow opens onto the streamed world (no walls, no painted backdrop)");
                 Check(Camera.main && !Camera.main.orthographic,"The village is seen through a perspective diorama camera");
             }
             // Every surface and every action has recorded takes, and the ground under the feet is recognised.
@@ -962,9 +964,15 @@ namespace CozyQuest.Editor
             Teleport(new Vector3(7,.06f,1));
             for(int n=0;n<120;n++) player.Move(north,1f/60);
             Check(player.transform.position.z<3.7f,"Tree trunk blocks movement");
-            Teleport(new Vector3(22,.06f,0));
-            for(int n=0;n<120;n++) player.Move(east,1f/60);
-            Check(player.transform.position.x<23.4f,"Meadow boundary keeps the player on the map");
+            // The meadow is no longer walled in: walking east off it carries on onto the wild ground of its chunk.
+            {
+                float lane=0f;
+                for(float z=-18f;z<=18f;z+=1f)
+                    if(!Physics.SphereCast(new Vector3(21f,1f,z),.5f,Vector3.right,out _,9f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) {lane=z;break;}
+                Teleport(new Vector3(22,.06f,lane));
+                for(int n=0;n<120;n++) player.Move(east,1f/60);
+                Check(player.transform.position.x>24.5f && player.transform.position.y>-.2f,"Walking east off the meadow carries on onto the wild ground past it (x "+player.transform.position.x.ToString("F1")+")");
+            }
             Teleport(new Vector3(8,.06f,13));
             for(int n=0;n<55;n++) player.Move(north,1f/60);
             Check(player.transform.position.z>16 && player.transform.position.y>-.2f,"Cave entrance is reachable and has a walkable floor");
@@ -1290,6 +1298,8 @@ namespace CozyQuest.Editor
             while (wildSteps.MoveNext()) yield return wildSteps.Current;
             IEnumerator economySteps = EconomyAndSettlementChecks(player, belt, hud);
             while (economySteps.MoveNext()) yield return economySteps.Current;
+            IEnumerator worldSteps = WorldChecks(player, belt);
+            while (worldSteps.MoveNext()) yield return worldSteps.Current;
             IEnumerator timeSteps = TimeChecks(player, belt, hud);
             while (timeSteps.MoveNext()) yield return timeSteps.Current;
             IEnumerator languageSteps = LanguageChecks(player, belt, hud);
@@ -1400,7 +1410,7 @@ namespace CozyQuest.Editor
             Vector2 before = map.miniImage.uvRect.center;
             Teleport(new Vector3(-6f, .06f, -12f)); player.model.rotation = Quaternion.Euler(0f, 90f, 0f); yield return null; yield return null;
             Vector2 after = map.miniImage.uvRect.center, expected = new Vector2((-6f + WorldMap.Half) / (2f * WorldMap.Half), (-12f + WorldMap.Half) / (2f * WorldMap.Half));
-            Check(Vector2.Distance(after, expected) < .01f && Vector2.Distance(before, after) > .05f && map.miniArrow.anchoredPosition.magnitude < 1f,
+            Check(Vector2.Distance(after, expected) < .01f && Vector2.Distance(before, after) > .02f && map.miniArrow.anchoredPosition.magnitude < 1f,
                 "The minimap follows the wanderer, north up, with the arrow in the middle");
             Check(Mathf.Abs(Mathf.DeltaAngle(map.miniArrow.localEulerAngles.z, -90f)) < 1f, "The arrow points the way the wanderer faces (east)");
             var keyboard = Keyboard.current;
@@ -1458,7 +1468,7 @@ namespace CozyQuest.Editor
             // Rocks: the hammer will not break them; three blows of the pickaxe do, for stone; the rock is back two days later.
             var build = player.GetComponent<BuildTool>();
             BuildWorld world = BuildWorld.Active;
-            var rocks = Object.FindObjectsByType<BreakableRock>();
+            var rocks = Array.FindAll(Object.FindObjectsByType<BreakableRock>(), r => !r.GetComponent<ChunkResource>());
             Check(build && world && world.catalog && rocks.Length >= 4, "The hammer builds into the village's build grid; " + rocks.Length + " rocks stand about the meadow");
             build.IgnorePointer = true;
             BreakableRock rock = rocks[0];
@@ -1696,6 +1706,245 @@ namespace CozyQuest.Editor
             Check(world.HasHome && world.HomeCell == home && Vector3.Distance(player.transform.position, world.HomeSpawn) < .25f,
                 "Return Home goes to the player's claimed settlement, not the starter village");
         }
+        // The streamed world: 8 x 8 chunks of 64 m round the village, the 3 x 3 round the wanderer loaded whole and the
+        // ring past them drawn from afar; walking over a border; farming, felling, breaking rock, building and settling
+        // far from the village; and what was changed out there kept through unloading. (Saving it is in SaveChecks.)
+        IEnumerator WorldChecks(VillagePlayer player, PlayerToolbelt belt)
+        {
+            WorldStreamer streamer = WorldStreamer.Active;
+            MeadowFarming field = belt.field;
+            BuildWorld world = BuildWorld.Active;
+            ChunkKit kit = streamer ? streamer.kit : null;
+            Check(streamer && kit && kit.trees.Length >= 6 && kit.farTrees.Length == kit.trees.Length && kit.stump && kit.bushes.Length > 0 && kit.flowers.Length > 0 && kit.rocks.Length > 0 && kit.grassTiles.Length > 0
+                && kit.flora && kit.flora.shader.name == "CozyQuest/Wild foliage" && kit.ground && kit.grass && kit.stone,
+                "The streamed world is installed, with its storybook chunk kit (" + (kit ? kit.trees.Length : 0) + " trees, " + (kit ? kit.flowers.Length : 0) + " wildflowers, " + (kit ? kit.grassTiles.Length : 0) + " grass tiles)");
+            if (!streamer || !kit) yield break;
+            Check(WorldGrid.Count == 8 && Mathf.Approximately(WorldGrid.High - WorldGrid.Low, 512f) && WorldGrid.ChunkOf(Vector3.zero) == WorldGrid.Village
+                && WorldGrid.ChunkOf(new Vector3(31.9f, 0f, -31.9f)) == Vector2Int.zero && WorldGrid.ChunkOf(new Vector3(32.1f, 0f, 0f)) == new Vector2Int(1, 0)
+                && WorldGrid.ChunkOf(new Vector3(-32.1f, 0f, 0f)) == new Vector2Int(-1, 0) && WorldGrid.Centre(new Vector2Int(2, 1)) == new Vector3(128f, 0f, 64f)
+                && WorldGrid.Exists(new Vector2Int(-4, 3)) && !WorldGrid.Exists(new Vector2Int(4, 0)) && !WorldGrid.Exists(new Vector2Int(0, -5))
+                && WorldGrid.Id(new Vector2Int(2, -1)) == "chunk_2_-1" && WorldGrid.ResourceId(new Vector2Int(2, 1), "tree", 40) == "chunk_2_1/tree_40",
+                "8 x 8 chunks of 64 m make a 512 m world with the village as chunk (0, 0); every chunk and every tree in it has a fixed id");
+            ChunkLayout first = ChunkLayout.Grow(new Vector2Int(2, 1), kit.trees.Length, kit.bushes.Length, kit.rocks.Length, kit.flowers.Length, kit.grassTiles.Length, null);
+            ChunkLayout again = ChunkLayout.Grow(new Vector2Int(2, 1), kit.trees.Length, kit.bushes.Length, kit.rocks.Length, kit.flowers.Length, kit.grassTiles.Length, null);
+            ChunkLayout other = ChunkLayout.Grow(new Vector2Int(-3, 2), kit.trees.Length, kit.bushes.Length, kit.rocks.Length, kit.flowers.Length, kit.grassTiles.Length, null);
+            Check(first.trees.Count == again.trees.Count && first.trees.Count > 0 && first.trees[0].at == again.trees[0].at && first.flowers.Count == again.flowers.Count
+                && (other.trees.Count != first.trees.Count || other.trees[0].at != first.trees[0].at),
+                "A chunk grows the same from its seed on every visit, and differently from the next (" + first.trees.Count + " trees, " + first.rocks.Count + " rocks, " + first.flowers.Count + " wildflower patches)");
+
+            // Round the village.
+            player.TeleportTo(new Vector3(2f, .06f, -3f)); yield return null;
+            for (int n = 0; n < 30 && streamer.FarCount < 16; n++) yield return null;
+            Check(streamer.NearCount == 9 && streamer.IsLoaded(Vector2Int.zero) && streamer.IsLoaded(new Vector2Int(1, 1)) && streamer.IsLoaded(new Vector2Int(-1, -1)) && !streamer.IsLoaded(new Vector2Int(2, 0)),
+                "The 3 x 3 chunks round the village are loaded whole");
+            Check(streamer.FarCount == 16 && streamer.IsDrawnFar(new Vector2Int(2, 2)) && streamer.IsDrawnFar(new Vector2Int(-2, 0)) && !streamer.IsDrawnFar(new Vector2Int(1, 0)),
+                "The ring past them, out to 5 x 5, is drawn from afar, never where a chunk is loaded");
+
+            // Over a border, on foot.
+            Transform view = Camera.main.transform;
+            Vector3 ahead = Vector3.ProjectOnPlane(view.forward, Vector3.up).normalized, side = Vector3.Cross(Vector3.up, ahead);
+            Vector2 east = new Vector2(Vector3.Dot(Vector3.right, side), Vector3.Dot(Vector3.right, ahead));
+            float lane = float.NaN;
+            for (float z = -20f; z <= 20f && float.IsNaN(lane); z += 1f)
+                if (!Physics.SphereCast(new Vector3(26f, 1f, z), .55f, Vector3.right, out _, 13f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) lane = z;
+            Check(!float.IsNaN(lane), "There is an open way east out of the village into chunk (1, 0) (at z " + lane + ")");
+            player.TeleportTo(new Vector3(27f, .06f, lane)); yield return null;
+            int loads = streamer.Loads;
+            for (int n = 0; n < 400 && player.transform.position.x < 35f; n++) { player.Move(east, 1f / 60f); yield return null; }
+            Vector3 p = player.transform.position;
+            Check(WorldGrid.ChunkOf(p) == new Vector2Int(1, 0) && p.y > -.2f && p.y < .3f && player.Grounded,
+                "Walking east over the border at x = 32 carries the wanderer seamlessly into chunk (1, 0), feet on the ground (" + p.x.ToString("F1") + ", " + p.y.ToString("F2") + ")");
+            for (int n = 0; n < 10; n++) yield return null;
+            Check(streamer.Centre == new Vector2Int(1, 0) && streamer.IsLoaded(new Vector2Int(2, -1)) && streamer.IsLoaded(new Vector2Int(2, 0)) && streamer.IsLoaded(new Vector2Int(2, 1)) && streamer.Loads == loads + 3,
+                "The three chunks ahead load, one a frame, as they come into range");
+            Check(streamer.IsLoaded(new Vector2Int(-1, 0)), "The ones left behind wait a moment, in case the wanderer steps back");
+            yield return new WaitForSeconds(streamer.unloadDelay + .5f);
+            Check(!streamer.IsLoaded(new Vector2Int(-1, 0)) && !streamer.IsLoaded(new Vector2Int(-1, 1)) && streamer.NearCount == 9 && streamer.IsDrawnFar(new Vector2Int(-1, 0)),
+                "...then go back to the pool, drawn from afar again");
+
+            // Far out, chunk (2, 1): a teleport loads the ground first.
+            Vector2Int farChunk = new Vector2Int(2, 1);
+            Vector3 farCentre = WorldGrid.Centre(farChunk);
+            player.TeleportTo(farCentre + Vector3.up * .06f); yield return null;
+            Check(streamer.IsLoaded(farChunk) && streamer.Centre == farChunk && streamer.NearCount == 9, "A teleport far out loads the chunks round it before the wanderer lands");
+            yield return new WaitForSeconds(.3f);
+            Check(player.transform.position.y > -.2f && player.Grounded, "...and the wanderer stands on its ground");
+
+            // Farming out there: cut, till and sow, exactly as on the meadow.
+            belt.SetSnapRows(false, false); belt.SetPattern(0, false);
+            Vector3 square = Vector3.zero; bool found = false;
+            for (int r = 0; r < 12 && !found; r++) for (int i = -r; i <= r && !found; i++) for (int j = -r; j <= r && !found; j++)
+            {
+                if (Mathf.Max(Mathf.Abs(i), Mathf.Abs(j)) != r) continue;
+                var at = new Vector3(Mathf.Round((farCentre.x + i * 2.4f) / MeadowFarming.TileSize) * MeadowFarming.TileSize, 0f, Mathf.Round((farCentre.z + j * 2.4f) / MeadowFarming.TileSize) * MeadowFarming.TileSize);
+                if (!field.Grassy(at) || BladesAt(streamer.ChunkAt(at), at, .5f) <= 0) continue;
+                player.TeleportTo(at - Vector3.forward * 1.35f + Vector3.up * .06f); Physics.SyncTransforms();
+                if (field.CanTill(player, at, out _, MeadowFarming.Reach, false)) { square = at; found = true; }
+            }
+            Check(found, "There is open grassland far from the village to farm (" + square + ")");
+            WorldChunk farmed = streamer.ChunkAt(square);
+            int blades = BladesAt(farmed, square, .5f);
+            player.model.rotation = Quaternion.identity;
+            Check(Hold(belt, ToolKind.Sickle), "The sickle goes in hand"); yield return new WaitForSeconds(.7f);
+            player.model.rotation = Quaternion.identity;
+            bool cut = belt.UseSelected(); yield return new WaitForSeconds(.6f);
+            Check(cut && !field.Grassy(square) && blades > 0 && BladesAt(farmed, square, .5f) == 0,
+                "The sickle cuts the wild grass there too: " + blades + " blades gone from the chunk's carpet");
+            Check(Hold(belt, ToolKind.Hoe), "The hoe goes in hand"); yield return new WaitForSeconds(.7f);
+            player.model.rotation = Quaternion.identity;
+            bool tilled = belt.UseSelected(); yield return new WaitForSeconds(.3f);
+            FarmPlot farPlot = field.PlotAt(square);
+            Check(tilled && farPlot, "The hoe tills it into a plot (\"" + belt.Message + "\")");
+            belt.GiveSeeds(CropCatalog.Default, 3);
+            int pouch = Array.FindIndex(belt.items, stack => stack != null && stack.kind == ToolKind.Seeds && stack.amount > 0);
+            Check(pouch >= 0 && belt.SelectSlot(pouch), "A pouch of seeds goes in hand"); yield return new WaitForSeconds(.7f);
+            player.model.rotation = Quaternion.identity;
+            bool sowed = belt.UseSelected(); yield return new WaitForSeconds(.3f);
+            Check(sowed && farPlot && farPlot.Sown, "...and seeds are sown in it, " + Mathf.RoundToInt(Vector3.Distance(square, Vector3.zero)) + " m from the village (\"" + belt.Message + "\")");
+
+            // Felling a chunk tree with the axe.
+            PlayerBag bag = player.Bag;
+            ChunkTree felled = null;
+            Check(Hold(belt, ToolKind.Axe), "The axe goes in hand"); yield return new WaitForSeconds(.7f);
+            foreach (Vector2Int c in new List<Vector2Int>(streamer.Loaded))
+            {
+                WorldChunk chunk = streamer.ChunkAt(WorldGrid.Centre(c));
+                // Two chunks or more from the village, so going home lets it go.
+                if (felled || !chunk || WorldGrid.Distance(c, WorldGrid.Village) < 2) continue;
+                foreach (ChunkTree tree in chunk.Trees)
+                {
+                    if (felled || tree.IsStump) continue;
+                    Vector3 stand = tree.transform.position - Vector3.forward * 1.35f;
+                    bool clear = WorldGrid.Inside(stand, 2f);
+                    foreach (Collider hit in Physics.OverlapSphere(stand + Vector3.up * .9f, 1.2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                        if (hit.gameObject != tree.gameObject && !field.IsGround(hit) && !hit.GetComponentInParent<VillagePlayer>()) clear = false;
+                    if (!clear) continue;
+                    player.TeleportTo(stand + Vector3.up * .06f); player.model.rotation = Quaternion.identity; Physics.SyncTransforms();
+                    yield return new WaitForSeconds(.1f);
+                    int logs = bag.Count(Items.Wood);
+                    player.model.rotation = Quaternion.identity;
+                    if (!belt.UseSelected() || tree.Hits != ChunkTree.Blows - 1) { yield return new WaitForSeconds(.7f); continue; }
+                    Check(tree.Lifted, "The first blow lifts the tree out of its chunk's flora mesh so it can shake (\"" + belt.Message + "\")");
+                    for (int blow = 1; blow < ChunkTree.Blows; blow++) { yield return new WaitForSeconds(.75f); player.model.rotation = Quaternion.identity; belt.UseSelected(); }
+                    yield return new WaitForSeconds(.2f);
+                    Check(tree.IsStump && tree.Felling && bag.Count(Items.Wood) == logs + tree.logs && streamer.ChangedOn(tree.Id) == WorldStreamer.Today,
+                        "Three blows fell a wild tree: it topples, two logs go in the bag, and the chunk notes the day (" + tree.Id + ")");
+                    felled = tree;
+                }
+            }
+            Check(felled, "A wild tree could be reached and felled");
+            if (!felled) yield break;
+            string treeId = felled.Id;
+            Vector2Int treeChunk = WorldGrid.ChunkOf(felled.transform.position);
+            yield return new WaitForSeconds(ChunkTree.FallTime + .5f);
+            Check(felled.FallAngle > 60f, "It falls over, away from the woodcutter (" + felled.FallAngle.ToString("F0") + "\u00b0)");
+            yield return new WaitForSeconds(ChunkTree.LieTime + 1.2f);
+            Check(!felled.Lifted && felled.IsStump && felled.GetComponent<Collider>().enabled, "Then it clears, leaving a stump in the flora mesh with a small collider");
+
+            // Breaking a chunk rock with the pickaxe.
+            BreakableRock broken = null;
+            Check(Hold(belt, ToolKind.Pickaxe), "The pickaxe goes in hand"); yield return new WaitForSeconds(.7f);
+            foreach (Vector2Int c in new List<Vector2Int>(streamer.Loaded))
+            {
+                WorldChunk chunk = streamer.ChunkAt(WorldGrid.Centre(c));
+                if (broken || !chunk || WorldGrid.Distance(c, WorldGrid.Village) < 2) continue;
+                foreach (BreakableRock rock in chunk.Rocks)
+                {
+                    if (broken || rock.Broken) continue;
+                    Vector3 stand = rock.transform.position - Vector3.forward * 1.5f;
+                    bool clear = WorldGrid.Inside(stand, 2f);
+                    foreach (Collider hit in Physics.OverlapSphere(stand + Vector3.up * .9f, .6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                        if (!hit.transform.IsChildOf(rock.transform) && !field.IsGround(hit) && !hit.GetComponentInParent<VillagePlayer>()) clear = false;
+                    if (!clear) continue;
+                    player.TeleportTo(stand + Vector3.up * .06f); player.model.rotation = Quaternion.identity; Physics.SyncTransforms();
+                    yield return new WaitForSeconds(.1f);
+                    int stone = bag.Count(Items.Stone);
+                    for (int blow = 0; blow < rock.hits; blow++) { player.model.rotation = Quaternion.identity; belt.UseSelected(); yield return new WaitForSeconds(.75f); }
+                    if (!rock.Broken) continue;
+                    Check(bag.Count(Items.Stone) == stone + rock.stone, "Three blows of the pickaxe break a wild rock for " + rock.stone + " stone");
+                    broken = rock;
+                }
+            }
+            Check(broken, "A wild rock could be reached and broken");
+            if (!broken) yield break;
+            string rockId = broken.GetComponent<ChunkResource>().Id;
+            Vector2Int rockChunk = WorldGrid.ChunkOf(broken.transform.position);
+
+            // Building and settling out there.
+            BlockType flag = world.catalog.Find("homestead_flag");
+            bool hadHome = world.HasHome; Vector3Int villageHome = world.HomeCell;
+            Vector3Int homeCell = default; bool room = false;
+            for (int x = -2; x <= 6 && !room; x++) for (int z = 2; z <= 8 && !room; z++)
+            {
+                var cell = new Vector3Int(Mathf.FloorToInt(square.x) + x, 0, Mathf.FloorToInt(square.z) + z);
+                if (world.Blocked(cell, flag, null) == null) { homeCell = cell; room = true; }
+            }
+            Check(room && world.Place(homeCell, flag, 0) && world.SetHome(homeCell), "A homestead flag is built and claimed out in chunk " + WorldGrid.ChunkOf(world.Base(homeCell)) + ", far from the village");
+            Check(world.Blocked(new Vector3Int(Mathf.CeilToInt(WorldGrid.High) + 2, 0, 0), flag, null) == Lang.T("build.off_meadow"), "Nothing can be built past the edge of the world");
+
+            // Away, then back: the chunk goes, and comes back as it was left.
+            player.TeleportTo(new Vector3(2f, .06f, -3f)); yield return null;
+            Check(!streamer.IsLoaded(farChunk) && !streamer.IsLoaded(rockChunk) && !streamer.IsLoaded(treeChunk), "Back in the village, the far chunks are let go");
+            player.ReturnHome(); yield return null;
+            Check(Vector3.Distance(player.transform.position, world.HomeSpawn) < .25f && streamer.IsLoaded(WorldGrid.ChunkOf(world.HomeSpawn)),
+                "Return Home takes the wanderer to the flag in the far chunk, loading it first");
+            yield return new WaitForSeconds(.3f);
+            Check(player.transform.position.y > -.2f && player.Grounded, "...where they land on its ground");
+            ChunkTree stump = null; BreakableRock gone = null;
+            foreach (Vector2Int c in streamer.Loaded)
+            {
+                WorldChunk chunk = streamer.ChunkAt(WorldGrid.Centre(c));
+                foreach (ChunkTree tree in chunk.Trees) if (tree.Id == treeId) stump = tree;
+                foreach (BreakableRock rock in chunk.Rocks) if (rock.GetComponent<ChunkResource>().Id == rockId) gone = rock;
+            }
+            Check(stump && stump.IsStump && stump != null && gone && gone.Broken && streamer.ChangedOn(rockId) >= 0,
+                "Reloaded, the chunk grows as it was left: the felled tree a stump, the broken rock gone");
+            WorldChunk farmedAgain = streamer.ChunkAt(square);
+            Check(farmedAgain && BladesAt(farmedAgain, square, .5f) == 0 && field.PlotAt(square) && field.PlotAt(square).Sown && world.Has(homeCell),
+                "...and the grass cut there stays cut, the plot and its seeds and the flag stand where they were");
+
+            // Things grow back: a stump in three days, a rock in two.
+            VillageClock clock = VillageClock.Active;
+            int day = clock.Day; Season season = clock.Season; int year = clock.Year; float time = clock.TimeOfDay;
+            clock.Set(day, season, year, time);
+            int felledOn = streamer.ChangedOn(treeId);
+            clock.Set(1, Season.Spring, year + 1, 9 * 60f);
+            yield return new WaitForSeconds(.7f);
+            Check(felledOn >= 0 && !stump.IsStump && streamer.ChangedOn(treeId) < 0 && !gone.Broken && streamer.ChangedOn(rockId) < 0,
+                "Days later the stump has grown back into a tree and the rock has pushed up again; the chunk forgets both");
+            clock.Set(day, season, year, time);
+
+            // The edge of the world.
+            player.TeleportTo(new Vector3(WorldGrid.High - 8f, .06f, 0f)); yield return null;
+            Vector3 edge = Vector3.zero; bool open = false;
+            for (float z = -90f; z <= 90f && !open; z += 2f)
+            {
+                var at = new Vector3(WorldGrid.High - .8f, .06f, z);
+                if (!Physics.CheckCapsule(at + Vector3.up * .5f, at + Vector3.up * 1.4f, .45f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) { edge = at; open = true; }
+            }
+            Check(open, "There is a spot by the world's edge to stand on");
+            player.TeleportTo(edge); Physics.SyncTransforms(); yield return null;
+            player.GetComponent<CharacterController>().Move(Vector3.right * 4f);
+            Check(player.transform.position.x < WorldGrid.High, "The edge of the world stops the wanderer (" + player.transform.position.x.ToString("F1") + " of " + WorldGrid.High + ")");
+
+            // Back to the village's own flag, for the checks that follow.
+            if (hadHome) world.SetHome(villageHome);
+            player.TeleportTo(new Vector3(2f, .06f, -3f)); yield return null;
+            belt.Select(ToolKind.Hoe); yield return new WaitForSeconds(.5f);
+        }
+        // How many grass triangles of a chunk's carpet stand on a square.
+        static int BladesAt(WorldChunk chunk, Vector3 at, float half)
+        {
+            if (!chunk) return -1;
+            Mesh mesh = chunk.Grass.sharedMesh; Vector3[] points = mesh.vertices; int[] corners = mesh.triangles; Vector3 origin = chunk.Grass.transform.position;
+            int count = 0;
+            for (int i = 0; i < corners.Length; i += 3)
+            {
+                Vector3 point = points[corners[i]] + origin;
+                if (Mathf.Abs(point.x - at.x) < half && Mathf.Abs(point.z - at.z) < half) count++;
+            }
+            return count;
+        }
         // Saving and loading. Loading reloads the village, so this runs last, on a runner that outlives the reload.
         IEnumerator SaveChecks(VillagePlayer player, PlayerToolbelt belt)
         {
@@ -1703,6 +1952,20 @@ namespace CozyQuest.Editor
             clock.Set(12, Season.Summer, 2, 15 * 60f + 30f);
             player.Bag.Add(Items.Crop("carrot", 5), 3);
             belt.Can.amount = 7;
+            // Out in the world: a tree felled and a rock broken today, kept by id alone.
+            string farTree = null, farRock = null; int today = clock.DayNumber;
+            Vector3 farCentre = WorldGrid.Centre(new Vector2Int(2, 1)) + Vector3.up * .06f;
+            if (WorldStreamer.Active)
+            {
+                player.TeleportTo(farCentre); yield return null;
+                foreach (Vector2Int c in WorldStreamer.Active.Loaded)
+                {
+                    WorldChunk chunk = WorldStreamer.Active.ChunkAt(WorldGrid.Centre(c));
+                    if (!chunk || c == WorldGrid.Village) continue;
+                    foreach (ChunkTree tree in chunk.Trees) if (farTree == null && !tree.IsStump) { for (int hit = 0; hit < 3; hit++) tree.Chop(player.Bag); if (tree.IsStump) farTree = tree.Id; }
+                    foreach (BreakableRock rock in chunk.Rocks) if (farRock == null && !rock.Broken) { rock.Break(today); farRock = rock.GetComponent<ChunkResource>().Id; }
+                }
+            }
             Vector3 spot = new Vector3(2f, .06f, -3f); Teleport(spot); yield return null;
             FarmPlot sown = null;
             foreach (FarmPlot candidate in belt.field.plots) if (candidate.gameObject.activeSelf && candidate.Sown) { sown = candidate; break; }
@@ -1715,7 +1978,8 @@ namespace CozyQuest.Editor
             int completedOrders = market ? market.Completed : -1;
             bool hasHome = BuildWorld.Active && BuildWorld.Active.HasHome;
             Vector3Int homeCell = BuildWorld.Active ? BuildWorld.Active.HomeCell : default;
-            var brokenRock = Object.FindAnyObjectByType<BreakableRock>();
+            BreakableRock brokenRock = null;
+            foreach (BreakableRock candidate in Object.FindObjectsByType<BreakableRock>()) if (!candidate.GetComponent<ChunkResource>()) { brokenRock = candidate; break; }
             if (brokenRock) brokenRock.Break(clock.DayNumber);
             foreach (ChoppableTree tree in Object.FindObjectsByType<ChoppableTree>()) if (tree.IsStump) stumps++;
             Check(sown && SaveGame.Save(1) && SaveGame.Has(1), "Saving writes slot 1");
@@ -1743,7 +2007,7 @@ namespace CozyQuest.Editor
             foreach (ChoppableTree tree in Object.FindObjectsByType<ChoppableTree>()) if (tree.IsStump) stumpsAfter++;
             Check(stumpsAfter == stumps, "Felled trees are still stumps (" + stumpsAfter + ")");
             int builtAfter = BuildWorld.Active ? BuildWorld.Active.Count : -1, brokenAfter = 0;
-            foreach (BreakableRock rock in Object.FindObjectsByType<BreakableRock>()) if (rock.Broken) brokenAfter++;
+            foreach (BreakableRock rock in Object.FindObjectsByType<BreakableRock>()) if (rock.Broken && !rock.GetComponent<ChunkResource>()) brokenAfter++;
             Check(built > 0 && builtAfter == built && brokenAfter == 1, "What was built is standing again (" + builtAfter + " pieces), and the broken rock is still gone");
             Check(seenBefore > 0 && Wildlife.Active && Wildlife.Active.Seen.Count >= seenBefore && loadedBelt.Dug.Count == dugBefore,
                 "The creatures seen (" + seenBefore + ") and the squares dug today (" + dugBefore + ") are remembered"); 
@@ -1751,6 +2015,36 @@ namespace CozyQuest.Editor
             MarketOrders loadedMarket = MarketOrders.Active;
             Check(loadedWallet && loadedWallet.Coins == coins && loadedMarket && loadedMarket.Completed == completedOrders && BuildWorld.Active && BuildWorld.Active.HasHome == hasHome && BuildWorld.Active.HomeCell == homeCell,
                 "Coins, delivery progress and the claimed settlement return with the loaded world");
+            WorldStreamer streamer = WorldStreamer.Active;
+            Check(streamer && farTree != null && farRock != null && data.worldIds.Contains(farTree) && data.worldIds.Contains(farRock) && data.worldLayout == WorldStreamer.LayoutVersion
+                && streamer.ChangedOn(farTree) == today && streamer.ChangedOn(farRock) == today,
+                "The save keeps only what was changed out in the world, by id (" + data.worldIds.Count + " changes: " + farTree + ", " + farRock + "), and loading puts them back");
+            loaded.TeleportTo(farCentre); yield return null;
+            bool stump = false, gone = false;
+            foreach (Vector2Int c in streamer.Loaded)
+            {
+                WorldChunk chunk = streamer.ChunkAt(WorldGrid.Centre(c));
+                foreach (ChunkTree tree in chunk.Trees) if (tree.Id == farTree) stump = tree.IsStump;
+                foreach (BreakableRock rock in chunk.Rocks) if (rock.GetComponent<ChunkResource>().Id == farRock) gone = rock.Broken;
+            }
+            Check(stump && gone, "Out there the felled tree is a stump and the broken rock is gone, grown from the chunk's seed with the saved changes over it");
+            loaded.TeleportTo(spot); yield return null;
+
+            // A save from before the streamed world (version 2, with no world changes in it) still loads.
+            string old = File.ReadAllText(Path.Combine(SaveGame.TestFolder, "slot1.json"));
+            old = System.Text.RegularExpressions.Regex.Replace(old, @",\s*""world(Ids|Days)"":\s*\[[^\]]*\]", "");
+            old = System.Text.RegularExpressions.Regex.Replace(old, @",\s*""worldLayout"":\s*\d+", "");
+            old = old.Replace("\"version\": " + SaveGame.Version, "\"version\": 2");
+            File.WriteAllText(Path.Combine(SaveGame.TestFolder, "slot2.json"), old);
+            Check(!old.Contains("world") && old.Contains("\"version\": 2") && SaveGame.Read(2) != null && SaveGame.Read(2).worldIds.Count == 0, "A version 2 save, with no world changes in it, reads");
+            SaveGame.Load(2);
+            yield return null; yield return null; yield return null;
+            yield return new WaitForSeconds(.5f);
+            var older = Object.FindAnyObjectByType<VillagePlayer>();
+            this.player = older;
+            Check(older && older != loaded && VillageClock.Active && VillageClock.Active.Day == 12 && Vector3.Distance(older.transform.position, spot) < .25f
+                && WorldStreamer.Active && WorldStreamer.Active.Changes.Count == 0 && WorldStreamer.Active.NearCount == 9,
+                "…and loads: the village as it was saved, and the world grown fresh round it with nothing changed");
             SaveGame.TestFolder = null;
         }
     }

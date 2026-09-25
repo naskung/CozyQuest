@@ -5,7 +5,7 @@ namespace CozyQuest
     // Three chops fell a tree. The crown and the trunk above the cut topple away from the woodcutter,
     // gather speed, land with a bounce and a burst of leaves, lie on the meadow a moment, then clear
     // and leave the stump.
-    public sealed class ChoppableTree : MonoBehaviour
+    public sealed class ChoppableTree : MonoBehaviour, IChoppable
     {
         public Transform crown;
         [Tooltip("The trunk above the cut. Hidden while the tree stands; it rides with the crown as it falls.")]
@@ -19,6 +19,7 @@ namespace CozyQuest
         [Range(40f, 90f)] public float landAngle = 80f;
         public const float StumpHeight = .36f;
         public bool IsStump => hits <= 0;
+        public int Hits => hits;
         public bool Felling => fallClock >= 0f;
         public float FallAngle { get; private set; }
         public float Feedback { get; private set; }

@@ -16,10 +16,11 @@ namespace CozyQuest.Editor
             EditorApplication.playModeStateChanged += state =>
             {
                 if (state != PlayModeStateChange.EnteredPlayMode) return;
-                bool craft = SessionState.GetBool("CozyQuest.UiCraft", false);
-                if (!SessionState.GetBool("CozyQuest.Ui", false) && !craft) return;
-                SessionState.SetBool("CozyQuest.Ui", false); SessionState.SetBool("CozyQuest.UiCraft", false);
-                new GameObject("Temporary UI review").AddComponent<VillageUiReviewRunner>().craftOnly = craft;
+                bool craft = SessionState.GetBool("CozyQuest.UiCraft", false), world = SessionState.GetBool("CozyQuest.UiWorld", false);
+                if (!SessionState.GetBool("CozyQuest.Ui", false) && !craft && !world) return;
+                SessionState.SetBool("CozyQuest.Ui", false); SessionState.SetBool("CozyQuest.UiCraft", false); SessionState.SetBool("CozyQuest.UiWorld", false);
+                var runner = new GameObject("Temporary UI review").AddComponent<VillageUiReviewRunner>();
+                runner.craftOnly = craft; runner.worldOnly = world;
             };
             EditorApplication.update += Watch;
         }
@@ -28,11 +29,12 @@ namespace CozyQuest.Editor
             if (EditorApplication.timeSinceStartup < nextWatch) return;
             nextWatch = EditorApplication.timeSinceStartup + 1d;
             if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
-            bool craft = File.Exists("Library/CozyQuestUiCraft.request");
-            if (!File.Exists("Library/CozyQuestUi.request") && !craft) return;
+            bool craft = File.Exists("Library/CozyQuestUiCraft.request"), world = File.Exists("Library/CozyQuestUiWorld.request");
+            if (!File.Exists("Library/CozyQuestUi.request") && !craft && !world) return;
             foreach (string pending in new[]{ "Build", "Cottage", "Garden", "Tools", "Inventory", "Art", "Hud", "Look", "Audio", "Wanderer", "Check" })
                 if (File.Exists("Library/CozyQuest" + pending + ".request")) return;
             if (craft) { File.Delete("Library/CozyQuestUiCraft.request"); SessionState.SetBool("CozyQuest.UiCraft", true); EditorApplication.isPlaying = true; return; }
+            if (world) { File.Delete("Library/CozyQuestUiWorld.request"); SessionState.SetBool("CozyQuest.UiWorld", true); EditorApplication.isPlaying = true; return; }
             File.Delete("Library/CozyQuestUi.request");
             Run();
         }
@@ -49,6 +51,8 @@ namespace CozyQuest.Editor
         const string Folder = "Library/CozyQuestUi";
         /// <summary>Only the crafting, building and fishing views (Library/CozyQuestUiCraft.request).</summary>
         public bool craftOnly;
+        /// <summary>Only the streamed world past the village (Library/CozyQuestUiWorld.request).</summary>
+        public bool worldOnly;
         IEnumerator Start()
         {
             Directory.CreateDirectory(Folder);
@@ -66,6 +70,12 @@ namespace CozyQuest.Editor
             Lang.Set("en", false);
             VillageClock.Active?.Set(1, Season.Spring, 1, 10 * 60f);
             player.Bag.Add(Items.Crop("turnip", 3), 6); player.Bag.Add(Items.Wood, 12); player.Bag.Add(Items.Crop("beet", 5), 3);
+            if (worldOnly)
+            {
+                yield return World(player, hud);
+                File.WriteAllText("Library/CozyQuestUiWorld.result", "PASS: world review saved to " + Folder + "\n");
+                EditorApplication.isPlaying = false; yield break;
+            }
             if (craftOnly)
             {
                 yield return Wild(player, hud);
@@ -237,6 +247,47 @@ namespace CozyQuest.Editor
                 yield return new WaitForSeconds(6f);
                 yield return Capture(name);
             }
+            clock.Set(1, Season.Spring, 1, 10 * 60f);
+        }
+        // The streamed world: the village's edge, open meadow and deep woods far out, the edge of the world, the
+        // map out there, and the land from above.
+        static IEnumerator World(VillagePlayer player, VillageHud hud)
+        {
+            VillageClock clock = VillageClock.Active;
+            var view = player.view.GetComponent<VillageCamera>();
+            clock.Set(3, Season.Summer, 1, 10.5f * 60f);
+            // The deepest wood within reach, and the most open meadow, a few chunks out.
+            Vector3 woods = new Vector3(96f, 0f, -96f), meadow = new Vector3(128f, 0f, 64f); float most = 0f, least = 1f;
+            for (float x = -200f; x <= 180f; x += 12f) for (float z = -200f; z <= 180f; z += 12f)
+            {
+                if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) < 70f) continue;
+                float wood = ChunkLayout.Wood(x, z);
+                if (wood > most) { most = wood; woods = new Vector3(x, 0f, z); }
+                if (wood < least) { least = wood; meadow = new Vector3(x, 0f, z); }
+            }
+            (string name, Vector3 at)[] shots = { ("world-edge-of-village", new Vector3(21f, .06f, -8f)), ("world-meadow", meadow + Vector3.up * .06f),
+                ("world-woods", woods + Vector3.up * .06f), ("world-edge", new Vector3(WorldGrid.High - 7f, .06f, 20f)) };
+            foreach (var (name, at) in shots)
+            {
+                player.TeleportTo(at); view.Snap();
+                yield return new WaitForSeconds(2.5f);
+                yield return Capture(name);
+            }
+            var map = hud.GetComponent<WorldMap>();
+            player.TeleportTo(meadow + Vector3.up * .06f); view.Snap();
+            yield return new WaitForSeconds(1.2f);
+            if (map) { map.SetOpen(true); yield return new WaitForSeconds(.8f); yield return Capture("world-map"); map.SetOpen(false); yield return null; }
+            // Close up: a drift of wildflowers in the grass of the meadow chunk.
+            WorldChunk here = WorldStreamer.Active ? WorldStreamer.Active.ChunkAt(meadow) : null;
+            if (here && here.Layout.flowers.Count > 0)
+            {
+                ChunkLayout.Plant flower = here.Layout.flowers[here.Layout.flowers.Count / 2];
+                Shoot(flower.at + Vector3.up * .2f, new Vector3(1.4f, 1.1f, -2f), Folder + "/world-flowers-close.png");
+                if (here.Layout.tufts.Count > 0) Shoot(here.Layout.tufts[0].at + Vector3.up * .3f, new Vector3(1.6f, 1.2f, -2.4f), Folder + "/world-tuft-close.png");
+            }
+            player.ReturnHome(); view.Snap(); yield return new WaitForSeconds(1.5f);
+            Shoot(new Vector3(20f, 0f, 20f), new Vector3(40f, 55f, -75f), Folder + "/world-from-above.png");
+            Shoot(new Vector3(0f, 2f, 40f), new Vector3(0f, 14f, -70f), Folder + "/world-looking-out.png");
             clock.Set(1, Season.Spring, 1, 10 * 60f);
         }
         // The minimap in the corner, and the whole map open, in English and in Thai.

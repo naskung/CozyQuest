@@ -35,22 +35,34 @@ this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/`, builders in
 | Windows: bag (BAG / CRAFT tabs), Settings (controls, sound, language, saves, display), How to play, seed stall, map | `InventoryWindow`, `CraftPanel`, `SettingsWindow`, `InfoWindow`, `SeedWindow`, `WorldMap` | | `VillageBuilder.Menus.cs`, `.Building.cs` (craft tab), `.Map.cs` |
 | Tools in hand (`ToolKind`): hoe, axe, seeds, sickle, watering can, fertiliser, fishing rod, hammer, pickaxe, shovel, bug net, hand lantern | `PlayerToolbelt` (use, hints, pieces), `VillageToolAudio`, `GroundItems` | `Textures/Icons/`, `Crops/Item icons.asset` | `VillageBuilder.cs` (`BuildTools`), `.Crafted.cs`, `.Watering.cs`, `.Fishing.cs`, `.Tools.cs`, `.Icons.cs` |
 | Farming: meadow plots, cutting grass, tilling, 100 crops, watering, fertiliser, stars | `MeadowFarming`, `FarmPlot`, `CropCatalog`, `Items` | `Crops/Crop catalogue.asset` | `VillageBuilder.Crops.cs`, `.Watering.cs` |
-| Trees and rocks: felled trees and broken rocks come back after days | `ChoppableTree`, `BreakableRock` | | `VillageBuilder.cs`, `.Building.cs` (`BuildRocks`) |
+| Trees and rocks: felled trees and broken rocks come back after days | `ChoppableTree`, `BreakableRock`, `IChoppable` (what the axe needs) | | `VillageBuilder.cs`, `.Building.cs` (`BuildRocks`) |
+| The streamed world: 512 × 512 m in 8 × 8 chunks of 64 m round the village (3 × 3 loaded, 5 × 5 drawn from afar); wild trees, rocks, flowers; the world's edge | `World/`: `WorldGrid`, `WorldStreamer`, `WorldChunk`, `ChunkLayout`, `ChunkTree`, `ChunkResource`, `GroundTile`, `ChunkKit`; `Shaders/WildFoliage.shader` | `World/Chunk kit.asset`, `Meshes/Wild *` | `VillageBuilder.World.cs` (`InstallWorld`) — see `Documentation/WORLD_STREAMING.md` |
 | Crafting: 18 recipes (tools, baits, fertiliser) | `Recipes`, `CraftPanel` | code (`Recipes.All`) | `VillageBuilder.Building.cs` (`BuildCraftTab`) |
 | Building with the hammer: 15 blocks, 4 house plans, the homestead flag | `BuildTool`, `BuildWorld`, `BuildPanel`, `BlockCatalog`, `SettlementMarker` | `Building/Block catalogue.asset` | `VillageBuilder.Building.cs` |
 | Fishing: the pond, rod, 8 baits, 25 fish, the reeling bar | `FishingRod`, `ReelGame`, `ReelPanel`, `FishingWater`, `FishCatalog` | `Fishing/Fish catalogue.asset` | `VillageBuilder.Fishing.cs` |
 | Wildlife: 100 kinds (25 fish, 30 birds, 35 insects, 10 small animals) | `Wildlife`, `CreatureCatalog` | `Wildlife/Creature catalogue.asset` | `VillageBuilder.Wildlife.cs` (species), `.Creatures.cs` (models) |
 | Economy and homesteads (M3): coins, market orders, paid stall | `PlayerWallet`, `MarketOrders`, `SeedWindow` | | `VillageBuilder.cs`, `.Building.cs` (`InstallEconomyParts`) |
-| Map: minimap (either bottom corner) and the whole village on {Map} | `WorldMap` | | `VillageBuilder.Map.cs` |
+| Map: minimap (either bottom corner) and the land round the player on {Map} (centred on their chunk, 192 m across) | `WorldMap` | | `VillageBuilder.Map.cs` |
 | Time, seasons, day and night, sleeping | `VillageClock`, `VillageDaylight`, `CottageBed` | | `VillageBuilder.Time.cs` |
-| Saving and loading | `SaveGame` (`SaveData`), `PersistentWorldId` | JSON in `persistentDataPath/Saves` | |
+| Saving and loading (version 3: the world's changes by id) | `SaveGame` (`SaveData`), `PersistentWorldId`, `WorldStreamer` (`Saved`, `Restore`) | JSON in `persistentDataPath/Saves` | |
 | Seven languages | `Lang`, `ArabicText`, `LocalizedText`, `UiFonts` | `Resources/Languages/*.txt`, `Imported/Fonts/` | `Documentation/Tools/make_fonts.py` |
 | Sound | `VillageSounds`, `VillageSoundBank`, `VillageFootstepAudio` | `Imported/Freesound/`, `Imported/Kenney/` | `VillageBuilder.Audio.cs` |
 | Checks and reviews | | `Library/CozyQuestValidation.txt`, `Library/CozyQuestUi/`, `Library/CozyQuestPoses/`, `Library/CozyQuestMap.png` | `VillagePlayCheck.cs`, `VillageUiReview.cs`, `VillagePoseReview.cs`, `VillageMap.cs` |
 
 Every rebuild path (`Build`, the wanderer rebuild, the golden-hour pass) ends with the same install steps, in order:
 `InstallCrops`, `InstallTime`, `InstallCraft` (catalogues, pond, well, build world, rocks, palette, craft tab, starter
-tools, purse and order board), `InstallMap`, `InstallWildlife`. A new system adds its install step there.
+tools, purse and order board), `InstallMap`, `InstallWildlife`, then `InstallWorld` (last: after the golden-hour art
+in `Build` and the golden-hour pass, which no longer paint land past the meadow). A new system adds its install step
+there.
+
+### The world past the village
+
+The village is chunk (0, 0) of a streamed 512 m world; nothing out there is in the scene. Before changing where the
+player may farm, build or settle, or anything that grows out there, read `Documentation/WORLD_STREAMING.md`. In short:
+ground is `MeadowFarming.IsGround` (the meadow or a `GroundTile`), not the meadow collider; a teleport goes through
+`VillagePlayer.TeleportTo` (it loads the ground first); chunk contents come from their seed and are never saved, only
+the player's changes by id (`WorldGrid.ResourceId`); change how chunks grow and you bump
+`WorldStreamer.LayoutVersion`; a chunk is three renderers, so never give wild things a renderer each.
 
 ### Adding a tool
 

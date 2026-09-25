@@ -94,15 +94,16 @@ namespace CozyQuest
             var box = new Bounds(centre, new Vector3(.9f, .9f, .9f));
             if (field)
             {
-                if (cell.y == 0 && field.meadow && !field.meadow.bounds.Contains(new Vector3(centre.x, field.meadow.bounds.center.y, centre.z))) return Lang.T("build.off_meadow");
+                if (cell.y == 0 && field.meadow && !OnGround(centre)) return Lang.T("build.off_meadow");
                 foreach (FarmPlot plot in field.plots)
                     if (plot && plot.gameObject.activeSelf && Mathf.Abs(plot.transform.position.x - centre.x) < .5f + MeadowFarming.TileSize * .5f
                         && Mathf.Abs(plot.transform.position.z - centre.z) < .5f + MeadowFarming.TileSize * .5f && cell.y < 2) return Lang.T("build.on_plot");
             }
             foreach (Bounds area in keepClear) if (area.Intersects(box)) return Lang.T("build.keep_clear");
+            if (cell.y < 2 && WorldStreamer.Active && WorldStreamer.Active.Undergrowth(centre, .45f)) return Lang.T("till.in_way");
             foreach (Collider hit in Physics.OverlapBox(centre, box.extents, Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             {
-                if (field && hit == field.meadow) continue;
+                if (field && field.IsGround(hit)) continue;
                 if (hit.GetComponentInParent<BuiltBlock>() || hit.GetComponentInParent<VillagePlayer>()) continue;
                 return Lang.T("till.in_way");
             }
@@ -113,6 +114,14 @@ namespace CozyQuest
                     return Lang.T("build.step_aside");
             }
             return null;
+        }
+
+        // The village meadow, or loaded ground anywhere in the world clear of its edge.
+        bool OnGround(Vector3 centre)
+        {
+            Bounds meadow = field.meadow.bounds;
+            if (meadow.Contains(new Vector3(centre.x, meadow.center.y, centre.z))) return true;
+            return WorldStreamer.Active && WorldStreamer.Active.Roams(centre, 1f);
         }
 
         public bool Place(Vector3Int cell, BlockType block, int turn)

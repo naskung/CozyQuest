@@ -46,6 +46,7 @@ namespace CozyQuest.Editor
             InstallMap(player, hud);
             InstallWildlife(player);
             BuildGoldenHour(player);
+            InstallWorld(player);
             BuildAudio(player);
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
             File.WriteAllText("Library/CozyQuestLook.result", "PASS: Golden hour art applied to SampleScene.\n");
@@ -54,7 +55,6 @@ namespace CozyQuest.Editor
         static void BuildGoldenHour(VillagePlayer player)
         {
             Transform root = FreshArt(parent, GoldenGroup);
-            BuildOuterLand(root);
             BuildHedgerows(root);
             BuildGardenDressing(root);
             BuildTulipBed(root);
@@ -80,88 +80,18 @@ namespace CozyQuest.Editor
             node.gameObject.AddComponent<BoxCollider>().size = size;
         }
 
-        // ---- The world past the meadow, so the camera never looks off the edge of the map.
+        // ---- The meadow's colour; the chunks of the streamed world past it use the same tones (WorldChunk.Tone).
         static Color MeadowTone(float x, float z)
         {
             float cloud = Mathf.PerlinNoise(x * .13f + 28, z * .13f + 39), small = Mathf.PerlinNoise(x * .69f + 10, z * .69f + 18);
             Color color = Color.Lerp(ColorHex("5C963E"), ColorHex("95BF4E"), Mathf.SmoothStep(0, 1, cloud));
             return Color.Lerp(color, ColorHex("C2D46E"), small * .2f);
         }
-        static void BuildOuterLand(Transform root)
-        {
-            var ground = new Sculpt();
-            const float step = 3f, reach = 114f;
-            int cells = Mathf.RoundToInt(reach * 2 / step);
-            var ids = new int[cells + 1, cells + 1];
-            for (int i = 0; i <= cells; i++) for (int j = 0; j <= cells; j++)
-            {
-                float x = -reach + i * step, z = -reach + j * step;
-                float outside = Mathf.Max(0, Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) - 24f);
-                float hills = Mathf.SmoothStep(0, 1, outside / 45f) * (1.5f + 5f * Mathf.PerlinNoise(x * .03f + 7, z * .03f + 3));
-                Color tone = Color.Lerp(MeadowTone(x, z), ColorHex("A5A55A"), Mathf.Clamp01(outside / 70f) * .5f);
-                ids[i, j] = ground.Point(new Vector3(x, -.01f + hills, z), tone);
-            }
-            for (int i = 0; i < cells; i++) for (int j = 0; j < cells; j++)
-            {
-                float x = -reach + (i + .5f) * step, z = -reach + (j + .5f) * step;
-                if (Mathf.Abs(x) < 24f && Mathf.Abs(z) < 24f) continue;
-                ground.Quad(ids[i, j], ids[i, j + 1], ids[i + 1, j + 1], ids[i + 1, j]);
-            }
-            // Same matte material as the meadow inside, so the edge of the map has no seam.
-            CraftObject("Outer meadow", ground, root, palette.ContainsKey("Meadow weave") ? "Meadow weave" : CraftMat, false);
-            // Woodland all round, thinning with distance. The camera side starts further out so it never hides the wanderer.
-            var rng = new System.Random(2718);
-            var near = new Sculpt(); var far = new Sculpt();
-            // Past about 80 m the haze has swallowed everything, so the ring stops there.
-            for (int i = 0; i < 1000; i++)
-            {
-                float x = Range(rng, -80f, 80f), z = Range(rng, -80f, 80f);
-                float edge = Mathf.Max(Mathf.Abs(x), Mathf.Abs(z));
-                if (edge < 25.5f || (z < -24f && z > -31f) || (x > 24f && x < 28f && z < 0f)) continue;
-                if (rng.NextDouble() > Mathf.Lerp(.95f, .4f, Mathf.InverseLerp(26f, 80f, edge))) continue;
-                float outside = edge - 24f;
-                float y = -.01f + Mathf.SmoothStep(0, 1, outside / 45f) * (1.5f + 5f * Mathf.PerlinNoise(x * .03f + 7, z * .03f + 3));
-                ForestTree(edge < 40f ? near : far, new Vector3(x, y - .1f, z), Range(rng, .85f, 1.35f), rng, edge < 40f);
-            }
-            CraftObject("Outer woodland near", near, root, FoliageMat, true);
-            CraftObject("Outer woodland far", far, root, FoliageMat, false);
-        }
         static readonly string[][] Canopies =
         {
             new[]{"2F6A36","5E9A3E","9CC45A"}, new[]{"3E7A35","79A843","B6D163"}, new[]{"587F2E","9AAE42","CFD06A"},
             new[]{"A2461B","DD7A2A","F4B04A"}, new[]{"8E2E1E","C9502A","EC8544"}, new[]{"B47E1F","E2B53F","F6DB78"},
         };
-        static void ForestTree(Sculpt s, Vector3 at, float scale, System.Random rng, bool detailed)
-        {
-            int kind = rng.Next(100);
-            Color bark = Hex("6E4B34"), barkLight = Hex("8A6444");
-            s.At(Matrix4x4.TRS(at, Quaternion.Euler(0, Range(rng, 0, 360), 0), Vector3.one * scale));
-            if (kind < 16)
-            {
-                // A fir: a short trunk and four stacked, drooping tiers.
-                s.Lathe(new[]{ new Vector2(.2f,0), new Vector2(.16f,1f), new Vector2(0,1.3f) }, 6, (t, a) => bark);
-                Color deep = Hex("26513A"), light = Hex("4F8454");
-                for (int tier = 0; tier < 4; tier++)
-                {
-                    float y = 1f + tier * 1.05f, r = 1.7f - tier * .36f;
-                    s.Lathe(new[]{ new Vector2(0, y - .1f), new Vector2(r, y), new Vector2(r * .72f, y + .3f), new Vector2(0, y + 1.5f) }, detailed ? 9 : 7,
-                        (t, a) => Mix(deep, light, t * .8f + .1f * Mathf.Sin(a * 3)), .12f, rng.Next());
-                }
-                return;
-            }
-            string[] palette = Canopies[kind < 52 ? rng.Next(3) : kind < 78 ? 3 + rng.Next(3) : rng.Next(2)];
-            Color shade = Hex(palette[0]), body = Hex(palette[1]), tip = Hex(palette[2]);
-            s.Lathe(new[]{ new Vector2(.3f,0), new Vector2(.2f,.6f), new Vector2(.17f,2f), new Vector2(.08f,2.9f) }, 7, (t, a) => Mix(bark, barkLight, t));
-            int lobes = detailed ? 7 : 4;
-            for (int i = 0; i < lobes; i++)
-            {
-                float angle = i * 2.4f, spread = i == 0 ? 0 : Range(rng, .6f, 1.2f);
-                var centre = new Vector3(Mathf.Cos(angle) * spread, 3.1f + Range(rng, -.3f, .9f) + (i == 0 ? .6f : 0), Mathf.Sin(angle) * spread);
-                var radius = new Vector3(Range(rng, 1f, 1.4f), Range(rng, .9f, 1.2f), Range(rng, 1f, 1.4f));
-                s.Blob(centre, radius, detailed ? 12 : 8, detailed ? 7 : 5, rng, d => d.y > .35f ? Mix(body, tip, (d.y - .35f) * 1.2f) : Mix(shade, body, d.y + .65f), .1f);
-            }
-        }
-
         // ---- Hedgerows behind the fences: one autumn run, the rest in two greens.
         static void BuildHedgerows(Transform root)
         {

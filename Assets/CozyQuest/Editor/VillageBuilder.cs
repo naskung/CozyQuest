@@ -75,12 +75,7 @@ namespace CozyQuest.Editor
             Transform world = Group("Landscape");
             Box("Village meadow", new Vector3(0,-.45f,0), new Vector3(48,.9f,48), "Meadow", world);
             Box("Soil foundation", new Vector3(0,-1.05f,0), new Vector3(48, .45f,48), "Earth", world);
-            // Discreet collision boundary beyond the grove; the player cannot fall off the map.
-            foreach (float side in new[] {-1f,1f})
-            {
-                InvisibleWall(new Vector3(side*23.7f,2,0), new Vector3(.4f,4,48), world);
-                InvisibleWall(new Vector3(0,2,side*23.7f), new Vector3(48,4,.4f), world);
-            }
+            // The meadow opens onto the streamed world (InstallWorld); its edge is the world's, 512 metres across.
             BuildGroundCover(); BuildPaths(); BuildHouse(); BuildGarden(); BuildForest(); BuildCave(); BuildDetails(); BuildUndergrowth();
             var player = BuildPlayer();
             BuildWeather(player);
@@ -103,6 +98,7 @@ namespace CozyQuest.Editor
             PortraitLayer(player);
             ApplyStorybookArt();
             BuildGoldenHour(player);
+            InstallWorld(player);
             BuildAudio(player);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -967,7 +963,6 @@ namespace CozyQuest.Editor
             }
         }
         static Transform Group(string name) {var go=new GameObject(name);go.transform.SetParent(parent);return go.transform;}
-        static void InvisibleWall(Vector3 pos,Vector3 size,Transform p) {var go=new GameObject("Meadow boundary");go.transform.SetParent(p);go.transform.position=pos;go.AddComponent<BoxCollider>().size=size;}
         // Shared rounded geometry removes the hard primitive-cube look while the BoxCollider preserves
         // the exact old gameplay footprint for paths, walls, furniture and trees.
         static GameObject Box(string n,Vector3 pos,Vector3 size,string mat,Transform p,bool solid=true)

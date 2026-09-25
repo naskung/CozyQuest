@@ -15,8 +15,9 @@
   **building with a hammer (blocks and house plans), a CRAFT tab, fishing with baits and 25 fish, a pond and a
   rebuilt well** (2026-09-25). The next pass adds a coin economy, market orders, paid supplies, persistent world ids,
   and a player-chosen homestead, then a **minimap and a whole-village map on M**, then **100 kinds of wildlife, a
-  pickaxe, shovel, bug net and hand lantern, and the minimap's side in Settings**. Latest full Unity play-mode run:
-  **357 checks, RESULT: PASS** (2026-09-25), M3 included.
+  pickaxe, shovel, bug net and hand lantern, and the minimap's side in Settings**, then **a streamed 512 × 512 m world
+  of 64 m chunks round the village**, where the player can farm, fell, mine, build and settle anywhere. Latest full
+  Unity play-mode run: **399 checks, RESULT: PASS** (2026-09-25), M3 and the streamed world included.
   Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
@@ -26,7 +27,54 @@
 - `Documentation/PlaytestReport.txt` — latest automated and live validation evidence.
 - `Documentation/ART_DIRECTION.md` — approved visual target, implementation rules, and next art-pass priorities.
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
+- `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## The streamed world: 512 m of chunks round the village — 2026-09-25
+
+Manas (spec, in Thai): chunk streaming. The world is 512 × 512 m in 8 × 8 chunks of 64 m. The player crosses them
+seamlessly, and only the 3 × 3 round them is loaded. Every chunk supports farming, felling, rock breaking, building
+and the homestead flag, so the player can settle anywhere, not only in the village. Nothing that exists may break.
+Avoid masses of GameObjects. Save only the player's changes. Old saves must load. Chunk ids must be stable. R goes to
+the claimed flag even in another chunk. Keep the storybook art direction.
+
+Handoff: **`Documentation/WORLD_STREAMING.md`**.
+
+- [x] **The grid** (`WorldGrid`): the village is chunk (0, 0); chunks −4…3 each way; world x and z −288…224. Ids are
+      `chunk_{x}_{z}`, and resources inside are `chunk_{x}_{z}/tree_{cell}` or `/rock_{cell}`, fixed by coordinates,
+      so the world can grow by zones later.
+- [x] **Streaming** (`WorldStreamer`, `WorldChunk`): the 3 × 3 round the player loaded whole, one chunk built a frame,
+      those left behind released after 3 s into a pool. The ring out to 5 × 5 is drawn from afar in **one renderer**
+      (ground and low-poly trees), so the land never ends. A teleport (`Prepare`) loads the ground first.
+- [x] **What grows** (`ChunkLayout`, from each chunk's seed): drifts of woodland that open into meadow round the
+      village and close into forest at the world's edge; broadleaves in the village's three greens and three autumn
+      crowns, and firs; bushes (one with berries); rocks; drifts of daisies, pink campion, cornflowers and buttercups;
+      tall grass tufts; pebbles; patches of clover and sun-dried grass. Past the edge, wooded hills, behind a wall.
+      The meadow's walls and the old painted "outer meadow / woodland" are gone. The ground matches the meadow exactly
+      at its edge.
+- [x] **Cheap to draw**: a near chunk is 3 renderers (ground, grass, one flora mesh with trees, stumps, bushes and
+      rocks); trees and rocks are pooled colliders. A tree or rock being struck is lifted into its own model to shake
+      and fall. Village renderers 787 (was 762), 827 with every crop ripe (was 802), 388 shadow casters.
+- [x] **The woods never hide the wanderer**: the wild trees' shader (`Wild foliage`) thins them out in a soft dither
+      between the camera and the player.
+- [x] **Everything works out there**: the sickle, hoe, seeds and can on wild ground (`GroundTile`); the axe on wild
+      trees (`IChoppable`, `ChunkTree`: shakes, topples, stump, regrows in 3 days); the pickaxe on wild rocks (regrow
+      in 2); building and the homestead flag on any loaded ground; R to a flag in a far chunk; wildlife anywhere on
+      loaded ground; the map centred on the player's chunk, covering the loaded 3 × 3.
+- [x] **Saving** (version 3): only the player's changes out there, by id (`worldIds`, `worldDays`, `worldLayout`),
+      and only until they grow back. Cut grass, plots, blocks and the home are saved as before, in world space. They
+      are restored before the player is placed, so the chunks grow as they were left. **Version 1 and 2 saves load.**
+- [x] Two old bugs the open world exposed are fixed. When the plot pool grew past 24, the new plots were copies of a
+      sown plot, so they came up already growing. And loading a save with more plots than the scene starts with
+      dropped the extra ones.
+- [x] Full play run: **399 checks, RESULT: PASS** (42 new). They cover walking over a border with the next chunks
+      loading and the old ones unloading; farming, felling, mining, building and claiming a flag 143 m from the
+      village; R taking the player there; the chunk grown back as it was left after going away; regrowth; the world's
+      edge; world changes saved by id and loaded; a real version-2 save loading. The meadow-boundary check became
+      "walking east off the meadow carries on onto the wild ground".
+- Limits (see the handoff): flat ground inside the world; no water out there; bushes cannot be removed; birds perch
+  only on village trees; the map shows the loaded 3 × 3, not the whole world; the village's own orchard trees do not
+  thin out.
 
 ## Wildlife, more tools, and the minimap's side — 2026-09-25
 
@@ -910,7 +958,7 @@ sleeve starts 6 cm above the palm, so clearing it by leaning alone needs about 6
 - Farming is sow-and-pick only. No seeds to buy, no watering, no soil quality, and nowhere to put the crop down.
 - The satchel empties every Play session along with everything else. No save system yet.
 - Single player. `VillagePlayer` is per-character with its own camera and model, so a second input source can drive a second instance later, but no co-op wiring exists.
-- Jumping over fences is allowed; only the 4 m meadow boundary keeps the player in.
+- Jumping over fences is allowed. (Since 2026-09-25 the meadow is open; the wall is at the edge of the 512 m world.)
 - No crafting, construction, combat, NPCs, dialogue, or day/night cycle.
 - The wind is decorative. It bends plants and carries leaves but does not affect the player or gameplay.
 - There is no wind ambience sound yet. Footsteps are still the only audio.
@@ -930,6 +978,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-25 | Claude Code | Streamed world: 512 × 512 m in 8 × 8 chunks of 64 m round the village (3 × 3 loaded, 5 × 5 drawn from afar, pooled, one chunk a frame); farming, felling, mining, building and homesteads anywhere; stable chunk and resource ids; save v3 keeps only world changes, old saves load; see-through wild foliage; fixed cloned plots coming up sown and saves losing plots past 24; handoff `Documentation/WORLD_STREAMING.md`; 399 Unity checks passed |
 | 2026-09-25 | Claude Code | 100 kinds of wildlife (25 fish, 30 birds, 35 insects, 10 animals) about the village by hour and season; pickaxe (rocks), shovel, bug net, hand lantern; minimap side in Settings (DISPLAY, left by default); deeper pond; AGENTS.md systems map; 357 Unity checks passed |
 | 2026-09-25 | Claude Code | Minimap in the corner and a whole-village map on M (map camera drawn twice a second while shown, named places, home flag, facing arrow); 7 languages; coin purse and order board installed in place; 334 Unity checks passed |
 | 2026-09-25 | Claude Code | Hammer building (14 blocks, 4 house plans, ghost, palette), rocks for stone, trees that regrow; CRAFT tab with 14 recipes; fishing with a rod, 8 baits and 25 fish in 6 families, 1–5 stars, reeling bar; a pond with a dock; the well rebuilt; 321 Unity checks passed |

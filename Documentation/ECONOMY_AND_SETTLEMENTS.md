@@ -22,23 +22,29 @@ boxes, or dozens of recipes before this loop feels good.
 The original cottage is a landmark, bed, and place to visit. It is not the player's only home.
 
 - `homestead_flag` is a hammer block, not a separate menu action. Its cost is 6 wood, 2 stone, and 2 fibre.
-- It can be built on any legal open meadow grid cell. Existing lanes, authored buildings, the pond, rocks, and tilled
-  soil remain protected.
+- It can be built on any legal open grid cell: on the village meadow or anywhere on loaded ground in the streamed
+  512 m world (see `WORLD_STREAMING.md`). Existing lanes, authored buildings, the pond, rocks, trees, bushes and
+  tilled soil remain protected.
 - Press `{Use}` near a placed flag to claim it. `BuildWorld` stores exactly one active home cell.
-- `{Home}` returns beside the claimed flag. Removing that active flag clears the claim and restores the original spawn.
+- `{Home}` returns beside the claimed flag, loading its chunk first when it is far out. Removing that active flag
+  clears the claim and restores the original spawn.
 - Meadow farm plots now allocate in groups of 24 when the existing pool runs out. This supports a farm around any
-  chosen flag without pre-instantiating hundreds of inactive plot objects.
+  chosen flag without pre-instantiating hundreds of inactive plot objects. New plots start bare, and a save restores
+  however many plots it holds (`MeadowFarming.Reserve`).
 
 Do not turn the flag into a teleport network yet. Multiple settlements, fast travel, shared claims, and co-op
 permissions are separate design decisions for a later milestone.
 
 ## Persistence
 
-`SaveGame.Version` is 2. It saves:
+`SaveGame.Version` is 3. It saves:
 
 - coin purse and exact active market-order state;
-- active homestead cell and all built blocks;
-- tree stumps and broken rocks by `PersistentWorldId`.
+- active homestead cell and all built blocks (in world space, wherever they are);
+- the village's tree stumps and broken rocks by `PersistentWorldId`;
+- (version 3) felled trees and broken rocks out in the streamed world, by chunk resource id, until they grow back.
+
+Version-2 saves load with no world changes.
 
 Version-1 saves still load. They receive the 40-coin starter purse and use the former position matching only for their
 tree and rock entries. New authored trees and rocks must be given an id by `VillageBuilder.SetWorldId`; never add a

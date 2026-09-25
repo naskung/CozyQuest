@@ -10,10 +10,12 @@ namespace CozyQuest
     /// <summary>Everything that changes as you play, in one file. Slot 0 is written each morning after sleeping; slots
     /// 1 to 3 are saved by hand from Settings. Loading reloads the village as it was built, then puts the saved state
     /// back over it: the date and time, where the wanderer stands, what they carry and wear, the meadow (cut grass,
-    /// every plot and its crop, water and fertiliser), the kitchen garden, felled trees and things left on the ground.</summary>
+    /// every plot and its crop, water and fertiliser), the kitchen garden, felled trees and things left on the ground.
+    /// Out in the streamed world only the player's changes are kept (the day each chunk tree was felled or rock broken,
+    /// by id); the chunks themselves grow from their seeds. Version 3 added those; older saves load with none.</summary>
     public static class SaveGame
     {
-        public const int Slots = 4, AutoSlot = 0, Version = 2;
+        public const int Slots = 4, AutoSlot = 0, Version = 3;
         static SaveData pending;
         public static event Action Saved;
         public static string Folder => Path.Combine(Application.persistentDataPath, "Saves");
@@ -112,8 +114,10 @@ namespace CozyQuest
                 if (!bed.needsWater && bed.gameObject.activeInHierarchy) data.beds.Add(SavedPlot.From(bed));
             foreach (ChoppableTree tree in UnityEngine.Object.FindObjectsByType<ChoppableTree>(FindObjectsSortMode.None))
                 if (tree.IsStump) { data.stumps.Add(tree.transform.position); data.stumpDays.Add(tree.FelledOn); data.stumpIds.Add(PersistentWorldId.Of(tree)); }
+            // The village's own rocks; a chunk's rocks are among the world changes below.
             foreach (BreakableRock rock in UnityEngine.Object.FindObjectsByType<BreakableRock>(FindObjectsSortMode.None))
-                if (rock.Broken) { data.rocks.Add(rock.transform.position); data.rockDays.Add(rock.BrokenOn); data.rockIds.Add(PersistentWorldId.Of(rock)); }
+                if (rock.Broken && !rock.GetComponent<ChunkResource>()) { data.rocks.Add(rock.transform.position); data.rockDays.Add(rock.BrokenOn); data.rockIds.Add(PersistentWorldId.Of(rock)); }
+            if (WorldStreamer.Active) { WorldStreamer.Active.Saved(data.worldIds, data.worldDays); data.worldLayout = WorldStreamer.LayoutVersion; }
             if (BuildWorld.Active)
             {
                 data.blocks = BuildWorld.Active.Saved();
@@ -139,6 +143,12 @@ namespace CozyQuest
             var player = UnityEngine.Object.FindAnyObjectByType<VillagePlayer>();
             if (!player) return;
             VillageClock.Active?.Set(data.day, (Season)data.season, data.year, data.minutes);
+            // The world's changes and the cut grass go back before the wanderer is put down, so the chunks round
+            // them are grown as they were left.
+            var belt = player.GetComponent<PlayerToolbelt>();
+            MeadowFarming field = belt ? belt.field : UnityEngine.Object.FindAnyObjectByType<MeadowFarming>();
+            if (WorldStreamer.Active) WorldStreamer.Active.Restore(data.worldIds, data.worldDays, data.worldLayout);
+            if (field) field.RestoreGround(data.cleared);
             player.TeleportTo(data.position);
             if (player.model) player.model.rotation = Quaternion.Euler(0f, data.facing, 0f);
             PlayerWallet wallet = player.Wallet ? player.Wallet : player.GetComponent<PlayerWallet>();
@@ -152,12 +162,11 @@ namespace CozyQuest
             }
             PlayerBag bag = player.Bag;
             if (bag) { bag.Clear(); for (int i = 0; i < data.bag.Count && i < data.counts.Count; i++) bag.Add(data.bag[i], data.counts[i]); }
-            var belt = player.GetComponent<PlayerToolbelt>();
             if (belt) belt.Restore(data.quick.ConvertAll(s => s.ToStack()).ToArray(), data.backpack.ConvertAll(s => s.ToStack()).ToArray(), data.selected);
-            MeadowFarming field = belt ? belt.field : UnityEngine.Object.FindAnyObjectByType<MeadowFarming>();
             if (field)
             {
-                field.RestoreGround(data.cleared);
+                // A homestead can have more plots than the village starts with.
+                field.Reserve(data.plots.Count);
                 for (int i = 0; i < data.plots.Count && i < field.plots.Length; i++)
                 {
                     FarmPlot plot = field.plots[i];
@@ -179,7 +188,7 @@ namespace CozyQuest
                     if (Vector3.Distance(Flat(candidate.transform.position), Flat(data.stumps[i])) < .1f) { tree = candidate; break; }
                 if (tree) tree.MakeStump(i < data.stumpDays.Count ? data.stumpDays[i] : -1);
             }
-            var rocks = UnityEngine.Object.FindObjectsByType<BreakableRock>(FindObjectsSortMode.None);
+            var rocks = Array.FindAll(UnityEngine.Object.FindObjectsByType<BreakableRock>(FindObjectsSortMode.None), r => !r.GetComponent<ChunkResource>());
             for (int i = 0; i < data.rocks.Count; i++)
             {
                 BreakableRock rock = FindById(rocks, i < data.rockIds.Count ? data.rockIds[i] : null);
@@ -244,6 +253,11 @@ namespace CozyQuest
         [Tooltip("Squares dug with the shovel: x, z, and the day.")] public List<Vector3Int> dug = new List<Vector3Int>();
         public List<SavedGround> ground = new List<SavedGround>();
         public bool[] visited;
+        [Tooltip("Version 3: what the player changed out in the streamed world. Each id is a chunk and a tree or rock in it " +
+            "(chunk_2_-1/tree_40); with it, the day it was felled or broken. Kept only until it has grown back.")]
+        public List<string> worldIds = new List<string>();
+        public List<int> worldDays = new List<int>();
+        [Tooltip("How the chunks were grown when this was saved (WorldStreamer.LayoutVersion).")] public int worldLayout = WorldStreamer.LayoutVersion;
     }
     [Serializable]
     public sealed class SavedStack

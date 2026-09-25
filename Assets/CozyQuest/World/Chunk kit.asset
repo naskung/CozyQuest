@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15e1e5734681a439692e6dcb239af63f, type: 3}
+  m_Name: Chunk kit
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.ChunkKit
+  trees:
+  - {fileID: 4300000, guid: 26dec470cb3a146f98a060822d2fde55, type: 2}
+  - {fileID: 4300000, guid: a24573c291791420a9a9ced5b4b8b916, type: 2}
+  - {fileID: 4300000, guid: c7c5fae68d82745edbfbd135508ce051, type: 2}
+  - {fileID: 4300000, guid: 86d4dd434cbf34b4785b17884092041e, type: 2}
+  - {fileID: 4300000, guid: 32e4f4d69309c40e8b6713b161deb8dc, type: 2}
+  - {fileID: 4300000, guid: 8b01e3aca0136435fbdc9ed57370c4fe, type: 2}
+  - {fileID: 4300000, guid: 500264b82ea7f4e33bd8f93c54e7e26e, type: 2}
+  - {fileID: 4300000, guid: 82218c79340074c2ca56be7450670f04, type: 2}
+  treeHeights:
+  - 5.1088448
+  - 4.9941893
+  - 4.856686
+  - 5.0395803
+  - 5.7731915
+  - 5.5955067
+  - 5.65
+  - 6.4975
+  stump: {fileID: 4300000, guid: ff70cd0975d3e4205b3674f57fa1dd06, type: 2}
+  farTrees:
+  - {fileID: 4300000, guid: e3aa7d5a4e99640e0bd56b8b36c30885, type: 2}
+  - {fileID: 4300000, guid: 8b6253a3c47de4b5f85963b84bb243ef, type: 2}
+  - {fileID: 4300000, guid: 4c60585c281454ff7a893e2f5f19246d, type: 2}
+  - {fileID: 4300000, guid: d35700cf87e52422a99ac79715f496ac, type: 2}
+  - {fileID: 4300000, guid: 0892589f72c8e4d3e9226736076c73cf, type: 2}
+  - {fileID: 4300000, guid: d11c04877acf64fd0b31f57564523b36, type: 2}
+  - {fileID: 4300000, guid: cb45e74d30eb741f8a4c0a6bbf5bee4d, type: 2}
+  - {fileID: 4300000, guid: d598ce7948e464dfda98c9956474b505, type: 2}
+  bushes:
+  - {fileID: 4300000, guid: ed55d3d83f5084f0394e229064b8d253, type: 2}
+  - {fileID: 4300000, guid: 0e5f199d0da9a477c8d7f9eb2ebd5ad8, type: 2}
+  - {fileID: 4300000, guid: 250a9a1ce8b52470a802e3496cbb17e2, type: 2}
+  flowers:
+  - {fileID: 4300000, guid: 938988f3940984ce598e10c4e3f18b74, type: 2}
+  - {fileID: 4300000, guid: 5f53e55713eaf4a6ab2ad54f2dcbad7e, type: 2}
+  - {fileID: 4300000, guid: c595bbf44c4be41a49985a5000044c05, type: 2}
+  - {fileID: 4300000, guid: 86bc83df60ab04b1e9c23623f07fa0b7, type: 2}
+  tufts:
+  - {fileID: 4300000, guid: 78626da7030c44fbaa4eeeaecf9a0765, type: 2}
+  - {fileID: 4300000, guid: 20135e3e0ae8b4747b350c5cd3dcff6f, type: 2}
+  - {fileID: 4300000, guid: fc1c478df876643b29ae46efa34c47da, type: 2}
+  pebbles:
+  - {fileID: 4300000, guid: 30dace0a340f4416aad109dc0dd0d247, type: 2}
+  - {fileID: 4300000, guid: b5c2d59fbadad48ea98793c88c42e180, type: 2}
+  rocks:
+  - {fileID: 4300000, guid: b8332b86c86a14a12ab640a1c616156c, type: 2}
+  - {fileID: 4300000, guid: d2908cda17db6463a8020414d3c43565, type: 2}
+  - {fileID: 4300000, guid: 19c160e05d70a4a28afb5a591c51ab43, type: 2}
+  grassTiles:
+  - {fileID: 4300000, guid: b553adedc6bc74d20b9792fcf2d4fe76, type: 2}
+  - {fileID: 4300000, guid: 4c2dbbf933d62434ca31cc03221c4315, type: 2}
+  - {fileID: 4300000, guid: 0fd94d61cc43f4f28a2e474345bee259, type: 2}
+  - {fileID: 4300000, guid: 2a9c808d0ee0c4096a4c15395ed1b5e0, type: 2}
+  ground: {fileID: 2100000, guid: 8191ddc68b6644e50b1c18c8333abdc2, type: 2}
+  grass: {fileID: 2100000, guid: 231a8ac5fb1d84d0087c85aa459539d3, type: 2}
+  flora: {fileID: 2100000, guid: 0e85f84b20bde4fc1b567a07e935f7ee, type: 2}
+  stone: {fileID: 2100000, guid: 87b200b0df53a403f9c292589431002a, type: 2}

@@ -195,6 +195,8 @@ namespace CozyQuest
         }
         public void TeleportTo(Vector3 position)
         {
+            // The ground there is loaded first, wherever in the world it is.
+            WorldStreamer.Active?.Prepare(position);
             controller.enabled = false;
             transform.position = position;
             controller.enabled = true;

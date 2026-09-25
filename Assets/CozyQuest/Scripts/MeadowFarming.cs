@@ -24,6 +24,10 @@ namespace CozyQuest
         public const float WellReach = 2.1f;
         public bool NearWell(VillagePlayer player) => well && player
             && Vector3.ProjectOnPlane(player.transform.position - well.position, Vector3.up).magnitude < WellReach;
+        /// <summary>Whether a collider is ground that can be farmed: the village meadow, or a streamed chunk's floor.</summary>
+        public bool IsGround(Collider collider) => collider && (collider == meadow || GroundTile.Is(collider));
+        /// <summary>The height of the ground, the meadow's and every chunk's alike.</summary>
+        public float GroundLevel => meadow ? meadow.bounds.max.y : 0f;
         /// <summary>The meadow is grass everywhere until the sickle cuts it. Cut ground is kept as small cells, so
         /// a square cut on the grid is exactly the square the hoe then tills.</summary>
         const float Fine = .3f;
@@ -43,18 +47,19 @@ namespace CozyQuest
         {
             reason = Lang.T("till.find");
             if (!meadow || Vector3.ProjectOnPlane(at - player.transform.position, Vector3.up).magnitude > reach) return false;
-            if (Mathf.Abs(at.y - meadow.bounds.max.y) > .12f) return false;
+            if (Mathf.Abs(at.y - GroundLevel) > .12f) return false;
             // Check the whole footprint, including support at every corner, not just its centre.
             float half = TileSize * .5f + .08f;
             foreach (var offset in new[]{Vector3.zero, new Vector3(-half,0,-half), new Vector3(half,0,-half), new Vector3(-half,0,half), new Vector3(half,0,half)})
                 if (!Physics.Raycast(at + offset + Vector3.up * 2f, Vector3.down, out var hit, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
-                    || hit.collider != meadow || hit.normal.y < .95f) return false;
+                    || !IsGround(hit.collider) || hit.normal.y < .95f) return false;
             var footprint = new Bounds(at + Vector3.up * .5f, new Vector3(half * 2f, 1f, half * 2f));
             foreach (var area in protectedGround)
                 if (area.Intersects(footprint)) { reason = Lang.T("ground.keep_clear"); return false; }
+            if (WorldStreamer.Active && WorldStreamer.Active.Undergrowth(at, half)) { reason = Lang.T("till.in_way"); return false; }
             foreach (var hit in Physics.OverlapBox(footprint.center, footprint.extents, Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
             {
-                if (hit == meadow || hit.transform.IsChildOf(player.transform)) continue;
+                if (IsGround(hit) || hit.transform.IsChildOf(player.transform)) continue;
                 var plot = hit.GetComponentInParent<FarmPlot>();
                 // A meadow plot may touch this one edge to edge; only overlapping it is refused.
                 if (plot && System.Array.IndexOf(plots, plot) >= 0 && !Overlaps(plot.transform.position, at)) continue;
@@ -71,6 +76,8 @@ namespace CozyQuest
         // needs it, so a homestead can have as many fields as its chosen part of the meadow allows without paying to
         // render hundreds of empty plot objects from the start.
         bool CanGrowPlots => plots != null && plots.Length > 0 && plots[0] != null;
+        /// <summary>Makes room for this many plots at once: for a save with more plots than the scene starts with.</summary>
+        public bool Reserve(int count) => EnsurePlotCapacity(count);
         bool EnsurePlotCapacity(int needed)
         {
             if (needed <= (plots == null ? 0 : plots.Length)) return true;
@@ -84,6 +91,8 @@ namespace CozyQuest
                 plots[i] = Instantiate(prototype, transform);
                 plots[i].name = "Meadow plot " + (i + 1);
                 plots[i].gameObject.SetActive(false);
+                // The first plot is in use by now, often sown: a copy of it starts as bare soil.
+                plots[i].Restore(false, null, 0f, 0f, default, 0f, 0f);
             }
             return true;
         }
@@ -131,6 +140,15 @@ namespace CozyQuest
             }
             return false;
         }
+        /// <summary>Whether the grass at this point has been cut (or built over): for a chunk growing its carpet again.</summary>
+        public bool IsCut(Vector3 at) => cut.Count > 0 && cut.Contains(new Vector2Int(Mathf.FloorToInt(at.x / Fine), Mathf.FloorToInt(at.z / Fine)));
+        /// <summary>Whether any square inside this area has been cut.</summary>
+        public bool AnyCut(Bounds area)
+        {
+            foreach (Vector4 s in cleared)
+                if (s.x > area.min.x - TileSize && s.x < area.max.x + TileSize && s.z > area.min.z - TileSize && s.z < area.max.z + TileSize) return true;
+            return false;
+        }
         void MarkCut(Vector3 at)
         {
             float half = TileSize * .5f + .05f;
@@ -144,7 +162,7 @@ namespace CozyQuest
         {
             reason = Lang.T("cut.nothing");
             if (!meadow || Vector3.ProjectOnPlane(at - player.transform.position, Vector3.up).magnitude > reach) { reason = Lang.T("cut.far"); return false; }
-            if (!Physics.Raycast(at + Vector3.up * 2f, Vector3.down, out var hit, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || hit.collider != meadow) return false;
+            if (!Physics.Raycast(at + Vector3.up * 2f, Vector3.down, out var hit, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || !IsGround(hit.collider)) return false;
             var footprint = new Bounds(at + Vector3.up * .5f, new Vector3(TileSize, 1f, TileSize));
             foreach (var area in protectedGround) if (area.Intersects(footprint)) { reason = Lang.T("ground.keep_clear"); return false; }
             if (PlotAt(at)) { reason = Lang.T("cut.tilled"); return false; }
@@ -248,14 +266,28 @@ namespace CozyQuest
                 if (hit.collider != target && !hit.transform.IsChildOf(player.transform)) return false;
             return true;
         }
+        // Grass carpets of the streamed chunks loaded now. Their meshes belong to their chunk, so they are cut in place.
+        readonly List<MeshFilter> streamed = new List<MeshFilter>();
+        public IReadOnlyList<MeshFilter> StreamedCarpets => streamed;
+        public void AddCarpet(MeshFilter carpet) { if (carpet && !streamed.Contains(carpet)) streamed.Add(carpet); }
+        public void RemoveCarpet(MeshFilter carpet) => streamed.Remove(carpet);
+        IEnumerable<MeshFilter> Carpets()
+        {
+            foreach (var filter in grassCarpets) if (filter) yield return filter;
+            foreach (var filter in streamed) if (filter) yield return filter;
+        }
         void ClearGrass(Vector3 at, float reach = .7f)
         {
             foreach (var tuft in tufts)
                 if (tuft && Contains(at, tuft.position, TileSize * reach)) tuft.gameObject.SetActive(false);
-            foreach (var filter in grassCarpets)
+            foreach (var filter in Carpets())
             {
                 Mesh mesh = filter.sharedMesh;
-                if (!copies.Contains(mesh)) { mesh = Instantiate(mesh); filter.sharedMesh = mesh; copies.Add(mesh); }
+                if (!mesh) continue;
+                // Only carpets that reach this square.
+                var carpet = filter.GetComponent<Renderer>();
+                if (carpet && !Contains(carpet.bounds.center, at, Mathf.Max(carpet.bounds.extents.x, carpet.bounds.extents.z) + TileSize)) continue;
+                if (!streamed.Contains(filter) && !copies.Contains(mesh)) { mesh = Instantiate(mesh); filter.sharedMesh = mesh; copies.Add(mesh); }
                 var vertices = mesh.vertices; var triangles = mesh.triangles; var kept = new List<int>(triangles.Length);
                 for (int i = 0; i < triangles.Length; i += 3)
                 {
@@ -281,8 +313,16 @@ namespace CozyQuest
                 foreach (var tuft in tufts) if (tuft && Contains(at, tuft.position, TileSize * Mathf.Max(s.w, .55f))) tuft.gameObject.SetActive(false);
                 MarkCut(at); cleared.Add(s);
             }
+            var near = new List<Vector4>(squares.Count);
             foreach (var filter in grassCarpets)
             {
+                if (!filter) continue;
+                // Only the squares on this carpet: the ones far out in the world are nothing to do with the meadow's.
+                near.Clear();
+                var carpet = filter.GetComponent<Renderer>();
+                foreach (Vector4 s in squares)
+                    if (!carpet || Contains(carpet.bounds.center, new Vector3(s.x, 0f, s.z), Mathf.Max(carpet.bounds.extents.x, carpet.bounds.extents.z) + TileSize)) near.Add(s);
+                if (near.Count == 0) continue;
                 Mesh mesh = filter.sharedMesh;
                 if (!copies.Contains(mesh)) { mesh = Instantiate(mesh); filter.sharedMesh = mesh; copies.Add(mesh); }
                 var vertices = mesh.vertices; var triangles = mesh.triangles; var kept = new List<int>(triangles.Length);
@@ -291,12 +331,25 @@ namespace CozyQuest
                 for (int i = 0; i < triangles.Length; i += 3)
                 {
                     bool inside = false;
-                    foreach (Vector4 s in squares)
+                    foreach (Vector4 s in near)
                         for (int j = 0; j < 3 && !inside; j++) inside |= Contains(new Vector3(s.x, 0, s.z), world[triangles[i + j]], TileSize * .55f);
                     if (!inside) { kept.Add(triangles[i]); kept.Add(triangles[i + 1]); kept.Add(triangles[i + 2]); }
                 }
                 mesh.SetTriangles(kept, 0);
             }
+            foreach (var filter in streamed) TrimCut(filter);
+        }
+        // A streamed carpet loses every blade on a cut square, looked up cell by cell rather than square by square.
+        void TrimCut(MeshFilter filter)
+        {
+            Mesh mesh = filter ? filter.sharedMesh : null;
+            if (!mesh) return;
+            var vertices = mesh.vertices; var triangles = mesh.triangles; var kept = new List<int>(triangles.Length);
+            Vector3 origin = filter.transform.position;
+            for (int i = 0; i < triangles.Length; i += 3)
+                if (!IsCut(vertices[triangles[i]] + origin) && !IsCut(vertices[triangles[i + 1]] + origin) && !IsCut(vertices[triangles[i + 2]] + origin))
+                { kept.Add(triangles[i]); kept.Add(triangles[i + 1]); kept.Add(triangles[i + 2]); }
+            mesh.SetTriangles(kept, 0);
         }
         /// <summary>After the saved plots are put back in the first slots: how many are in use, and their joined soil.</summary>
         public void RestorePlots(int used) { Used = Mathf.Clamp(used, 0, plots.Length); JoinSoil(); }

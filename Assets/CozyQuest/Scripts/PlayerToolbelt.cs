@@ -573,12 +573,13 @@ namespace CozyQuest
             Lay(at, facing);
             return at;
         }
-        ChoppableTree FindTree()
+        // A village tree or one grown by a chunk.
+        IChoppable FindTree()
         {
-            ChoppableTree nearest = null; float distance = 2.1f;
+            IChoppable nearest = null; float distance = 2.1f;
             foreach (var hit in Physics.OverlapSphere(transform.position + Vector3.up * .7f, 2.1f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             {
-                var tree = hit.GetComponent<ChoppableTree>(); if (!tree) continue;
+                var tree = hit.GetComponent<IChoppable>(); if (tree == null) continue;
                 Vector3 delta = Vector3.ProjectOnPlane(tree.transform.position-transform.position, Vector3.up);
                 if (delta.magnitude >= distance || Vector3.Dot(delta.normalized, Vector3.ProjectOnPlane(player.model.forward, Vector3.up).normalized) < .55f) continue;
                 Vector3 basePoint = tree.transform.position; basePoint.y = transform.position.y;
@@ -768,8 +769,8 @@ namespace CozyQuest
             else if (selected.kind == ToolKind.Axe && selected.amount > 0)
             {
                 var tree = FindTree();
-                if (!tree) Message = Lang.T("axe.face");
-                else { int before = tree.hits; Message = tree.Chop(player.Bag); success = tree.hits < before; }
+                if (tree == null) Message = Lang.T("axe.face");
+                else { int before = tree.Hits; Message = tree.Chop(player.Bag); success = tree.Hits < before; }
             }
             if (success)
             {
@@ -940,7 +941,7 @@ namespace CozyQuest
             else
             {
                 ShowMarkers(0);
-                if (selected.kind == ToolKind.Axe) { var tree = FindTree(); hint = Lang.T(tree && !tree.IsStump ? "hint.chop" : "hint.face_tree"); }
+                if (selected.kind == ToolKind.Axe) { var tree = FindTree(); hint = Lang.T(tree != null && !tree.IsStump ? "hint.chop" : "hint.face_tree"); }
                 else if (selected.kind == ToolKind.Hammer) hint = GetComponent<BuildTool>()?.Hint ?? "";
                 else if (selected.kind == ToolKind.FishingRod) hint = GetComponent<FishingRod>()?.Hint ?? "";
                 else if (selected.kind == ToolKind.Pickaxe) hint = Lang.T(FindRock() ? "hint.mine" : "hint.face_rock");

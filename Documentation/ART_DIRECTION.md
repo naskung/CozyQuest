@@ -242,3 +242,23 @@ summer, ochre in autumn, frosted blue-grey in winter. Set `_Seasonal` on any new
 - The **pickaxe**, **shovel**, **bug net** and **hand lantern** follow the tool style: ash or hickory handles with
   leather wraps, dark iron with honed bright edges, brass fittings; the lantern's glass is a warm amber and it carries
   its own point light.
+
+## The world past the village (2026-09-25)
+
+The meadow opens onto a streamed 512 m world (`Documentation/WORLD_STREAMING.md`). It keeps the village's look:
+
+- **Ground**: the meadow's own tones and material (`Meadow weave`), identical at the village's edge. Further out it has
+  broad soft patches of deeper clover and sun-dried ochre, mossier under woods, and a duller olive on the hills past
+  the world's edge. It is flat inside the world, because farming and building need level ground.
+- **Grass** is lit like the ground it stands on (`Wild grass`: Storybook lit, the whole season's colour), with soft
+  upward normals, so the blades read as texture over the ground and never as dark marks. Drifts of **wildflowers**
+  (daisies, pink campion, cornflowers, buttercups) and **tall tufts** (lush, deep and sun-dried gold) grow in it.
+- **Trees** are the village's rounded storybook crowns in its three greens and three autumn palettes, plus two firs.
+  Seven lobes and a crunchy edge of small clumps up close; three plain lobes afar. They are drawn with `Wild foliage`,
+  which is lit like the orchard crowns and thins out in a soft dither between the camera and the wanderer.
+- **Bushes** come in green, dark green with red berries, and russet. **Rocks** are the meadow's grey boulders with moss.
+  **Pebbles** are loose grey and warm stones.
+- Woods open into meadow round the village (room to settle close to home) and close into a deep forest at the world's
+  edge. The wildwood past the edge rises on hills and hides the wall.
+- Keep new wild things to this: `Sculpt`-made, vertex-coloured, soft and saturated, and drawn inside a chunk's
+  combined meshes, not one renderer each.

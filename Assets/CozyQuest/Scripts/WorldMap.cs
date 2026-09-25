@@ -6,10 +6,11 @@ using UnityEngine.UI;
 
 namespace CozyQuest
 {
-    /// <summary>The map. A camera high over the village draws it straight down into a texture, twice a second and only
-    /// while a map is on screen, so what is built, tilled or felled shows. The round minimap in the corner shows the
-    /// ground round the wanderer, north up, with an arrow for the wanderer and a flag for home; {Map}, or a click on the
-    /// minimap, opens the whole village large with its places named.</summary>
+    /// <summary>The map. A camera high overhead draws the land straight down into a texture, twice a second and only
+    /// while a map is on screen, so what is built, tilled or felled shows. It is centred on the chunk the wanderer is in
+    /// and covers the 3 × 3 chunks loaded round it. The round minimap in the corner shows the ground round the
+    /// wanderer, north up, with an arrow for the wanderer and a flag for home; {Map}, or a click on the minimap, opens
+    /// the whole map large with the village's places named.</summary>
     public sealed class WorldMap : MonoBehaviour, IVillageWindow
     {
         [Tooltip("Straight down over the village, orthographic, and off: it draws only when the map needs it.")] public Camera mapCamera;
@@ -26,8 +27,14 @@ namespace CozyQuest
         public Transform[] places = new Transform[0];
         [Tooltip("The language key of each place's name.")] public string[] placeKeys = new string[0];
         [Tooltip("Left out of the map, like the sunbeams.")] public Renderer[] hideFromMap = new Renderer[0];
-        /// <summary>Half the width of the ground the map covers, and of what the minimap shows, in metres.</summary>
-        public const float Half = 26f, MiniHalf = 13f;
+        /// <summary>Half the width of the ground the map covers (the chunks loaded round the wanderer), and of what the
+        /// minimap shows, in metres.</summary>
+        public const float Half = WorldGrid.ChunkSize * 1.5f, MiniHalf = 13f;
+        /// <summary>Renderers left out of the map, like the chunks' grass carpets: too fine to see from so high.</summary>
+        public static readonly HashSet<Renderer> Unmapped = new HashSet<Renderer>();
+        /// <summary>The middle of the ground the map shows now: the middle of the wanderer's chunk when it was drawn.</summary>
+        public Vector3 Centre => drawnCentre;
+        Vector3 drawnCentre;
         const float Every = .5f;
         public bool IsOpen { get; private set; }
         /// <summary>Which bottom corner the minimap sits in (Settings, DISPLAY); left unless the player chose right.</summary>
@@ -59,6 +66,8 @@ namespace CozyQuest
             {
                 view = new RenderTexture(1024, 1024, 24, RenderTextureFormat.ARGB32) { name = "Village map", useMipMap = true, autoGenerateMips = true };
                 mapCamera.targetTexture = view; mapCamera.enabled = false;
+                mapCamera.orthographicSize = Half;
+                mapCamera.farClipPlane = Mathf.Max(mapCamera.farClipPlane, 80f);
             }
             if (miniImage) miniImage.texture = view;
             if (fullImage) fullImage.texture = view;
@@ -99,8 +108,9 @@ namespace CozyQuest
                 if (pins[i]) Lang.Show(pins[i].Find("Label")?.GetComponent<Text>(), Lang.T(placeKeys[i]));
         }
 
-        // Where a point of the village falls on the map, 0 to 1 each way.
-        static Vector2 Uv(Vector3 world) => new Vector2((world.x + Half) / (2f * Half), (world.z + Half) / (2f * Half));
+        // Where a point of the world falls on the map, 0 to 1 each way.
+        Vector2 Uv(Vector3 world) => new Vector2((world.x - drawnCentre.x + Half) / (2f * Half), (world.z - drawnCentre.z + Half) / (2f * Half));
+        static bool OnMap(Vector2 uv) => uv.x > .02f && uv.x < .98f && uv.y > .02f && uv.y < .98f;
         float Facing => player ? (player.model ? player.model.eulerAngles.y : player.transform.eulerAngles.y) : 0f;
         bool HomeAt(out Vector3 home)
         {
@@ -119,6 +129,14 @@ namespace CozyQuest
             if (drawing) { mapCamera.enabled = false; drawing = false; }
             else if (mapCamera && view && (IsOpen || MiniShown) && Time.unscaledTime >= nextDraw)
             {
+                // Over the wanderer's chunk. The camera draws later this frame, so the map reads the new middle at once.
+                if (player)
+                {
+                    Vector3 middle = WorldGrid.Centre(WorldGrid.ChunkOf(player.transform.position));
+                    Vector3 at = mapCamera.transform.position;
+                    mapCamera.transform.position = new Vector3(middle.x, at.y, middle.z);
+                    drawnCentre = middle;
+                }
                 mapCamera.enabled = true; drawing = true; Drawn++;
                 nextDraw = Time.unscaledTime + Every;
             }
@@ -163,12 +181,18 @@ namespace CozyQuest
             if (fullArrow && player) { fullArrow.anchoredPosition = Local(player.transform.position); fullArrow.localEulerAngles = new Vector3(0f, 0f, -Facing); }
             if (fullHome)
             {
-                bool show = HomeAt(out Vector3 home);
+                bool show = HomeAt(out Vector3 home) && OnMap(Uv(home));
                 if (fullHome.gameObject.activeSelf != show) fullHome.gameObject.SetActive(show);
                 if (show) fullHome.anchoredPosition = Local(home);
             }
+            // The village's places, while the village is on the map.
             for (int i = 0; i < pins.Length && i < places.Length; i++)
-                if (pins[i] && places[i]) pins[i].anchoredPosition = Local(places[i].position);
+            {
+                if (!pins[i] || !places[i]) continue;
+                bool show = OnMap(Uv(places[i].position));
+                if (pins[i].gameObject.activeSelf != show) pins[i].gameObject.SetActive(show);
+                if (show) pins[i].anchoredPosition = Local(places[i].position);
+            }
         }
 
         void Before(ScriptableRenderContext context, Camera camera)
@@ -176,6 +200,7 @@ namespace CozyQuest
             if (camera != mapCamera) return;
             hidden.Clear();
             foreach (Renderer part in hideFromMap) if (part && !part.forceRenderingOff) { part.forceRenderingOff = true; hidden.Add(part); }
+            foreach (Renderer part in Unmapped) if (part && !part.forceRenderingOff) { part.forceRenderingOff = true; hidden.Add(part); }
         }
         void After(ScriptableRenderContext context, Camera camera)
         {
