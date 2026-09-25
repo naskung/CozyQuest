@@ -30,6 +30,13 @@ namespace CozyQuest
         public const float Half = 26f, MiniHalf = 13f;
         const float Every = .5f;
         public bool IsOpen { get; private set; }
+        /// <summary>Which bottom corner the minimap sits in (Settings, DISPLAY); left unless the player chose right.</summary>
+        public static bool MinimapLeft
+        {
+            get => PlayerPrefs.GetInt(SideKey, 1) == 1;
+            set { PlayerPrefs.SetInt(SideKey, value ? 1 : 0); PlayerPrefs.Save(); }
+        }
+        const string SideKey = "CozyQuest.MinimapLeft";
         /// <summary>How many times the map has been drawn; for the checks.</summary>
         public int Drawn { get; private set; }
         public RenderTexture View => view;
@@ -107,6 +114,7 @@ namespace CozyQuest
         {
             bool miniOn = player && !VillageWindows.AnyOpen;
             if (mini && mini.gameObject.activeSelf != miniOn) mini.gameObject.SetActive(miniOn);
+            if (mini) Side(MinimapLeft);
             // One frame on, then off again: the camera draws into the texture in the frame it is enabled.
             if (drawing) { mapCamera.enabled = false; drawing = false; }
             else if (mapCamera && view && (IsOpen || MiniShown) && Time.unscaledTime >= nextDraw)
@@ -118,6 +126,13 @@ namespace CozyQuest
             if (IsOpen) Place();
             if (MiniShown && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && player && !player.InputLocked
                 && RectTransformUtility.RectangleContainsScreenPoint(mini, Mouse.current.position.ReadValue(), null)) SetOpen(true);
+        }
+        void Side(bool left)
+        {
+            Vector2 corner = left ? Vector2.zero : Vector2.right;
+            if (mini.anchorMin == corner && mini.pivot == corner) return;
+            mini.anchorMin = mini.anchorMax = mini.pivot = corner;
+            mini.anchoredPosition = new Vector2(left ? 14f : -14f, 14f);
         }
         // The minimap: the ground round the wanderer, kept inside the map at its edges (the arrow moves off centre).
         void Follow()

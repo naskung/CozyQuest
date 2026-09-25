@@ -38,7 +38,8 @@ namespace CozyQuest.Editor
             map.hideFromMap = hide.ToArray();
 
             // The minimap: a disc of the map inside a wooden ring, the wanderer's arrow, home's flag, and N at the top.
-            RectTransform mini = Panel("Minimap", hud.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-14, 14), new Vector2(172, 172));
+            // Bottom left unless the player chose right (the map moves it at run time).
+            RectTransform mini = Panel("Minimap", hud.transform, Vector2.zero, Vector2.zero, new Vector2(14, 14), new Vector2(160, 160));
             Image hit = mini.GetComponent<Image>(); hit.sprite = Ui("Map disc"); hit.type = Image.Type.Simple; hit.color = new Color(1, 1, 1, 0); hit.raycastTarget = true;
             RectTransform disc = Panel("Disc", mini, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, Vector2.zero);
             Stretch(disc, 7f);
@@ -58,8 +59,8 @@ namespace CozyQuest.Editor
                 image.sprite = Ui(sprite);
                 return image;
             }
-            Image miniHome = Marker("Home", disc, "Map flag", 24);
-            Image miniArrow = Marker("Arrow", disc, "Map arrow", 24);
+            Image miniHome = Marker("Home", disc, "Map flag", 22);
+            Image miniArrow = Marker("Arrow", disc, "Map arrow", 22);
             Image ring = Picture("Ring", mini, new Vector2(.5f, .5f), Vector2.zero, Vector2.zero);
             Stretch(ring.rectTransform, 0f); ring.sprite = Ui("Map ring"); ring.preserveAspect = true;
             Image north = Picture("North", mini, new Vector2(.5f, 1f), new Vector2(0, -2), new Vector2(24, 24)); north.sprite = Ui("Badge");

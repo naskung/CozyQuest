@@ -14,7 +14,7 @@ namespace CozyQuest.Editor
     public static partial class VillageBuilder
     {
         static readonly string[] IconNames = { "Hoe", "Axe", "Seeds", "Sickle", "WateringCan", "FertiliserGrowth", "FertiliserQuality", "Turnip", "Cabbage", "Beet", "Wood", "Fibre",
-            "Hammer", "FishingRod", "Stone", "Item" };
+            "Hammer", "FishingRod", "Stone", "Pickaxe", "Shovel", "BugNet", "Lantern", "Item" };
         const string IconFolder = Root + "/Textures/Icons";
         static readonly Vector3 IconStudio = new Vector3(0, -300f, 0);
 
@@ -55,6 +55,9 @@ namespace CozyQuest.Editor
                     return Quaternion.AngleAxis(-40f, hoe * Vector3.forward) * hoe;
                 case "Axe": return Quaternion.AngleAxis(-30f, Vector3.forward) * Quaternion.AngleAxis(25f, Vector3.up);
                 case "Hammer": return Quaternion.AngleAxis(-35f, Vector3.forward) * Quaternion.AngleAxis(20f, Vector3.up);
+                case "Pickaxe": case "Shovel": return Quaternion.AngleAxis(-40f, Vector3.forward) * Quaternion.AngleAxis(80f, Vector3.up);
+                case "BugNet": return Quaternion.AngleAxis(-38f, Vector3.forward) * Quaternion.AngleAxis(30f, Vector3.up);
+                case "Lantern": return Quaternion.AngleAxis(-15f, Vector3.right) * Quaternion.AngleAxis(30f, Vector3.up);
                 case "FishingRod": return Quaternion.AngleAxis(-42f, Vector3.forward) * Quaternion.AngleAxis(-70f, Vector3.up);
                 case "Stone": return Quaternion.AngleAxis(-25f, Vector3.right) * Quaternion.AngleAxis(20f, Vector3.up);
                 case "Sickle": return Quaternion.AngleAxis(-35f, Vector3.forward) * Quaternion.AngleAxis(-90f, Vector3.up);
@@ -100,6 +103,16 @@ namespace CozyQuest.Editor
                     Part("Line", hanging.Build("Line"), Vector3.zero, Vector3.one, CraftMat);
                     Part("Float", BobberMesh(), new Vector3(.03f, tip - .42f, .04f), Vector3.one * 1.3f, CraftMat); break;
                 case "Stone": Part("Stone", StoneMesh(), Vector3.zero, Vector3.one, CraftMat); break;
+                case "Pickaxe":
+                    Part("Handle", ToolHandleMesh(), new Vector3(0, .28f, 0), HandleScale, CraftMat);
+                    Part("Pickaxe head", PickHeadMesh(), Vector3.zero, Vector3.one, CraftMat); break;
+                case "Shovel":
+                    Part("Handle", ToolHandleMesh(), new Vector3(0, .28f, 0), HandleScale, CraftMat);
+                    Part("Shovel blade", ShovelBladeMesh(), Vector3.zero, Vector3.one, CraftMat); break;
+                case "BugNet":
+                    Part("Net handle", NetHandleMesh(), Vector3.zero, Vector3.one, CraftMat);
+                    Part("Net hoop", NetHoopMesh(), Vector3.zero, Vector3.one, CraftMat); break;
+                case "Lantern": Part("Hand lantern", LanternMesh(), Vector3.zero, Vector3.one, CraftMat); break;
                 case "WateringCan": Part("Watering can", WateringCanMesh(Matrix4x4.identity, true, true, true, "Watering can"), Vector3.zero, Vector3.one, CraftMat); break;
                 case "Item": Part("Sack", SeedPouchMesh(false), Vector3.zero, Vector3.one, CraftMat); break;
                 case "FertiliserGrowth": Part("Fertiliser", FertiliserMesh(false), Vector3.zero, Vector3.one, CraftMat); break;

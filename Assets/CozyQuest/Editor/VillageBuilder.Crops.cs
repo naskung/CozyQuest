@@ -342,7 +342,7 @@ namespace CozyQuest.Editor
         {
             var icons = AssetDatabase.LoadAssetAtPath<ItemIcons>(ItemIconsPath);
             if (!icons) { Directory.CreateDirectory(CropFolder); icons = ScriptableObject.CreateInstance<ItemIcons>(); AssetDatabase.CreateAsset(icons, ItemIconsPath); }
-            if (!AssetDatabase.LoadAssetAtPath<Sprite>(IconFolder + "/WateringCan.png") || !AssetDatabase.LoadAssetAtPath<Sprite>(IconFolder + "/Stone.png")) BakeIcons();
+            if (!AssetDatabase.LoadAssetAtPath<Sprite>(IconFolder + "/WateringCan.png") || !AssetDatabase.LoadAssetAtPath<Sprite>(IconFolder + "/Lantern.png")) BakeIcons();
             icons.names = IconNames;
             icons.sprites = Array.ConvertAll(IconNames, name => AssetDatabase.LoadAssetAtPath<Sprite>(IconFolder + "/" + name + ".png"));
             icons.crops = AssetDatabase.LoadAssetAtPath<CropCatalog>(CatalogPath);

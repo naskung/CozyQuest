@@ -124,6 +124,8 @@ namespace CozyQuest
             if (market) { data.marketCompleted = market.Completed; data.marketItem = market.RequiredItem; data.marketCrop = market.RequiresCrop; data.marketAmount = market.Amount; data.marketReward = market.Reward; }
             var rod = player.GetComponent<FishingRod>();
             if (rod) data.bait = rod.bait;
+            if (Wildlife.Active) data.seen.AddRange(Wildlife.Active.Seen);
+            if (belt) foreach (var pair in belt.Dug) data.dug.Add(new Vector3Int(pair.Key.x, pair.Key.y, pair.Value));
             if (GroundItems.Active)
                 foreach (GroundItem thing in GroundItems.Active.GetComponentsInChildren<GroundItem>())
                     if (thing.gameObject.activeInHierarchy && thing.Resting) data.ground.Add(SavedGround.From(thing));
@@ -190,6 +192,8 @@ namespace CozyQuest
             if (market && data.version >= 2) market.Restore(data.marketCompleted, data.marketItem, data.marketCrop, data.marketAmount, data.marketReward);
             var rod = player.GetComponent<FishingRod>();
             if (rod && !string.IsNullOrEmpty(data.bait)) rod.bait = data.bait;
+            if (Wildlife.Active) Wildlife.Active.Restore(data.seen);
+            if (belt) belt.RestoreDug(data.dug);
             if (GroundItems.Active) foreach (SavedGround thing in data.ground) GroundItems.Active.Place(thing);
             var hud = UnityEngine.Object.FindAnyObjectByType<VillageHud>();
             if (hud && data.visited != null) hud.Restore(data.visited);
@@ -236,6 +240,8 @@ namespace CozyQuest
         public bool marketCrop;
         public int marketAmount, marketReward;
         public string bait;
+        [Tooltip("Every kind of creature seen so far.")] public List<string> seen = new List<string>();
+        [Tooltip("Squares dug with the shovel: x, z, and the day.")] public List<Vector3Int> dug = new List<Vector3Int>();
         public List<SavedGround> ground = new List<SavedGround>();
         public bool[] visited;
     }

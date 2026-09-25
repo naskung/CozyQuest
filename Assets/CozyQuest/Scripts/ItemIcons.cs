@@ -13,6 +13,7 @@ namespace CozyQuest
         public Sprite[] sprites = Array.Empty<Sprite>();
         public CropCatalog crops;
         public FishCatalog fish;
+        [Tooltip("The wild creatures, for bugs caught in the net.")] public CreatureCatalog creatures;
         Dictionary<string, Sprite> lookup;
 
         public Sprite For(string name)
@@ -44,6 +45,11 @@ namespace CozyQuest
             if (Items.IsBait(key, out string bait) && fish)
             {
                 BaitType type = fish.Bait(bait);
+                if (type != null && type.icon) return type.icon;
+            }
+            if (Items.IsBug(key, out string bug) && creatures)
+            {
+                CreatureType type = creatures.Find(bug);
                 if (type != null && type.icon) return type.icon;
             }
             if (key == Items.Wood) return For("Wood");

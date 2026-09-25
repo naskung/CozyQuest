@@ -44,7 +44,7 @@ namespace CozyQuest
         void Awake()
         {
             visited = new bool[landmarks.Length];
-            if (icons) { Items.Crops = icons.crops; Items.Fish = icons.fish; }
+            if (icons) { Items.Crops = icons.crops; Items.Fish = icons.fish; Items.Creatures = icons.creatures; }
             wardrobe = player ? player.GetComponent<Wardrobe>() : null;
             wallet = player ? player.GetComponent<PlayerWallet>() : null;
             market = FindAnyObjectByType<MarketOrders>();

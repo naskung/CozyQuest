@@ -104,7 +104,7 @@ namespace CozyQuest
         {
             get
             {
-                if (Rock) return Lang.T("hint.break_rock");
+                if (Rock) return Lang.T("build.need_pickaxe");
                 string what = Name() + " (" + CostText(Cost()) + ")";
                 if (Reason != null) return what + "   ·   " + Reason;
                 return Lang.F(Plans ? "hint.build_plan" : "hint.build", what);
@@ -116,7 +116,8 @@ namespace CozyQuest
         {
             said = null;
             Aim();
-            if (Rock) { said = Rock.Strike(player.Bag); belt.Say(said); return true; }
+            // Rocks are broken with the pickaxe, not the hammer.
+            if (Rock) { said = Lang.T("build.need_pickaxe"); return false; }
             if (!World || !Aimed) { said = Reason ?? Lang.T("build.aim"); return false; }
             if (Reason != null) { said = Reason; return false; }
             Dictionary<string, int> cost = Cost();

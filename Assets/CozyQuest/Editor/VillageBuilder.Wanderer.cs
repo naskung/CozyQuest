@@ -59,6 +59,7 @@ namespace CozyQuest.Editor
             InstallTime(player, hud);
             InstallCraft(player, hud);
             InstallMap(player, hud);
+            InstallWildlife(player);
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
             File.WriteAllText("Library/CozyQuestWanderer.result", "PASS: Wanderer, wardrobe and HUD rebuilt.\n");
             Debug.Log("CozyQuest: Wanderer and wardrobe rebuilt. Press C in play for the wardrobe.");

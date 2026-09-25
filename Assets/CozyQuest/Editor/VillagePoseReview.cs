@@ -63,10 +63,12 @@ namespace CozyQuest.Editor
                 if (part.name == "Sleeve" || part.name == "Tunic" || part.name == "Boot" || part.name == "Satchel") solids.Add(part);
             Vector3 spot = new Vector3(9f, .06f, -13.5f);
             const float dt = 1f / 60f;
-            foreach (ToolKind kind in new[]{ ToolKind.Hoe, ToolKind.Axe, ToolKind.Sickle, ToolKind.WateringCan, ToolKind.Hammer, ToolKind.FishingRod })
+            foreach (ToolKind kind in new[]{ ToolKind.Hoe, ToolKind.Axe, ToolKind.Sickle, ToolKind.WateringCan, ToolKind.Hammer, ToolKind.FishingRod, ToolKind.Pickaxe, ToolKind.Shovel, ToolKind.BugNet })
             {
                 player.TeleportTo(spot); player.model.rotation = Quaternion.identity; Physics.SyncTransforms();
-                belt.Select(kind); player.CarriedTool = kind; player.Carrying = true;
+                // Tools that are crafted rather than carried from the start are handed over for the review.
+                if (!belt.Select(kind)) { belt.Receive(new ToolStack { kind = kind }); belt.Select(kind); }
+                player.CarriedTool = kind; player.Carrying = true;
                 for (int n = 0; n < 40; n++) { player.Move(Vector2.zero, dt); belt.PoseTool(); }
                 Render(player, kind + "-0-carry");
                 for (int n = 0; n < 17; n++) { player.Move(Vector2.up, dt); belt.PoseTool(); }

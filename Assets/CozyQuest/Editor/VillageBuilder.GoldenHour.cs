@@ -44,6 +44,7 @@ namespace CozyQuest.Editor
             InstallTime(player, hud);
             InstallCraft(player, hud);
             InstallMap(player, hud);
+            InstallWildlife(player);
             BuildGoldenHour(player);
             BuildAudio(player);
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();

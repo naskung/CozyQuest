@@ -12,7 +12,22 @@ namespace CozyQuest
     public static class Items
     {
         public const string Wood = "wood", Fibre = "fibre", Stone = "stone";
-        public const string FishPrefix = "fish.", BaitPrefix = "bait.";
+        public const string FishPrefix = "fish.", BaitPrefix = "bait.", BugPrefix = "bug.";
+        /// <summary>The wild creatures, for the names and pictures of bugs caught in the net.</summary>
+        public static CreatureCatalog Creatures { get; set; }
+        public static string Bug(string id) => BugPrefix + id;
+        public static bool IsBug(string key, out string id)
+        {
+            id = key != null && key.StartsWith(BugPrefix) ? key.Substring(BugPrefix.Length) : null;
+            return id != null;
+        }
+        /// <summary>A creature's name: a fish by its fish name, the rest as "creature.id".</summary>
+        public static string CreatureName(string id)
+        {
+            if (Fish && Fish.Find(id) != null) return FishName(id);
+            CreatureType type = Creatures ? Creatures.Find(id) : null;
+            return Lang.T("creature." + id, type != null ? type.title : id);
+        }
         public const int MaxStars = 5;
         /// <summary>The crop and fish catalogues, set once the village wakes, so any name can be found.</summary>
         public static CropCatalog Crops { get; set; }
@@ -55,6 +70,7 @@ namespace CozyQuest
             if (IsFish(key, out string fish, out _)) return FishName(fish);
             if (IsCrop(key, out string id, out _)) return CropName(id, crops ? crops : Crops);
             if (IsBait(key, out string bait)) return Lang.T("bait." + bait);
+            if (IsBug(key, out string bug)) return CreatureName(bug);
             if (key == Wood) return Lang.T("item.wood");
             if (key == Fibre) return Lang.T("item.fibre");
             if (key == Stone) return Lang.T("item.stone");

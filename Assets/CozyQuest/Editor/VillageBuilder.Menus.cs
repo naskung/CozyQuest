@@ -97,14 +97,15 @@ namespace CozyQuest.Editor
             Label("Close hint", panel, Lang.English("ui.esc_close"), new Vector2(left, -40), new Vector2(200, 18), 12, FontStyle.Normal).color = InkMuted;
             RectTransform Tab(string name, string key, float x)
             {
-                RectTransform tab = Panel(name, panel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -66), new Vector2(160, 36));
+                RectTransform tab = Panel(name, panel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -66), new Vector2(128, 36));
                 Skin(tab, "Card", 2.4f).raycastTarget = true;
                 Text title = Centred(tab, Lang.English(key), 13, true, Ink);
                 title.resizeTextForBestFit = true; title.resizeTextMinSize = 9; title.resizeTextMaxSize = 13;
                 return tab;
             }
-            RectTransform controlsTab = Tab("Controls tab", "ui.tab_controls", left), soundTab = Tab("Sound tab", "ui.tab_sound", left + 170);
-            RectTransform languageTab = Tab("Language tab", "ui.tab_language", left + 340), savesTab = Tab("Saves tab", "ui.tab_saves", left + 510);
+            RectTransform controlsTab = Tab("Controls tab", "ui.tab_controls", left), soundTab = Tab("Sound tab", "ui.tab_sound", left + 136);
+            RectTransform languageTab = Tab("Language tab", "ui.tab_language", left + 272), savesTab = Tab("Saves tab", "ui.tab_saves", left + 408);
+            RectTransform displayTab = Tab("Display tab", "ui.tab_display", left + 544);
             RectTransform Page(string name)
             {
                 var go = new GameObject(name, typeof(RectTransform)); go.transform.SetParent(panel, false);
@@ -206,9 +207,18 @@ namespace CozyQuest.Editor
             RectTransform newGame = Button("New game", saves, "ui.new_game", new Vector2(width - left - 170, -462), new Vector2(170, 38));
             saves.gameObject.SetActive(false);
 
+            // The screen: which bottom corner the minimap sits in.
+            RectTransform display = Page("Display page");
+            Label("Minimap heading", display, Lang.English("ui.minimap_side"), new Vector2(left, -120), new Vector2(560, 16), 11, FontStyle.Bold).color = InkMuted;
+            RectTransform minimapLeft = Button("Minimap left", display, "ui.side_left", new Vector2(left, -142), new Vector2(170, 44));
+            RectTransform minimapRight = Button("Minimap right", display, "ui.side_right", new Vector2(left + 182, -142), new Vector2(170, 44));
+            Label("Display note", display, Lang.English("ui.minimap_note"), new Vector2(left, -200), new Vector2(620, 36), 12, FontStyle.Normal).color = InkMuted;
+            display.gameObject.SetActive(false);
+
             window.panel = panel; window.player = player; window.button = hud.transform.Find("Settings button") as RectTransform;
             window.controlsTab = controlsTab; window.soundTab = soundTab; window.controlsPage = controls; window.soundPage = sound;
             window.languageTab = languageTab; window.savesTab = savesTab; window.languagePage = language; window.savesPage = saves;
+            window.displayTab = displayTab; window.displayPage = display; window.minimapLeft = minimapLeft; window.minimapRight = minimapRight;
             window.rows = rows.ToArray(); window.keys = keys.ToArray(); window.keyLabels = labels.ToArray(); window.resetButton = reset; window.note = note;
             window.tracks = tracks; window.fills = fills; window.knobs = knobs; window.values = values;
             window.languages = cards;
@@ -332,6 +342,10 @@ namespace CozyQuest.Editor
             items.hammer = Template("Hammer", Quaternion.Euler(0, 0, 90));
             items.rod = Template("FishingRod", Quaternion.Euler(0, 0, 90));
             items.stone = Template("Stone", Quaternion.identity);
+            items.pickaxe = Template("Pickaxe", Quaternion.Euler(0, 0, 90));
+            items.shovel = Template("Shovel", Quaternion.Euler(0, 0, 90));
+            items.bugNet = Template("BugNet", Quaternion.Euler(0, 0, 90));
+            items.lantern = Template("Lantern", Quaternion.identity);
             // Any crop from the catalogue: its own model is put in when it is dropped.
             var produce = new GameObject("Dropped produce template"); produce.transform.SetParent(root, false);
             Transform model = Node("Model", Vector3.zero, produce.transform);

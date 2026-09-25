@@ -28,6 +28,10 @@ MonoBehaviour:
   - Hammer
   - FishingRod
   - Stone
+  - Pickaxe
+  - Shovel
+  - BugNet
+  - Lantern
   - Item
   sprites:
   - {fileID: 21300000, guid: c667b3c1737d14bbda83fbb2f6c766bb, type: 3}
@@ -45,6 +49,11 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 56dd69d6d189c49549de376598336a11, type: 3}
   - {fileID: 21300000, guid: 9e83a733e8724460a8d82ed7ef244c71, type: 3}
   - {fileID: 21300000, guid: ba732cea97d164fc9a95d91aab6f6f97, type: 3}
+  - {fileID: 21300000, guid: 10f4c9dad72264272a060e5c50f47a4f, type: 3}
+  - {fileID: 21300000, guid: 4c95b5056243f492cbab0a03c78324e2, type: 3}
+  - {fileID: 21300000, guid: ffd464598558346fba7f27975914c412, type: 3}
+  - {fileID: 21300000, guid: 7e191a25b8e4946868debe4b877890a3, type: 3}
   - {fileID: 21300000, guid: d4dbeb47977a94cd9be02edc5914ffac, type: 3}
   crops: {fileID: 11400000, guid: 7b57c8896bce34b3487dce0ff4ff6fc8, type: 2}
   fish: {fileID: 11400000, guid: 5eb357763f5d145ac924a1243059bb2a, type: 2}
+  creatures: {fileID: 11400000, guid: 3a69975b7be5446ceb16cb940a89c60b, type: 2}

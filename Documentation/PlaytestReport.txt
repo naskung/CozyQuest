@@ -384,3 +384,25 @@ The map: minimap and M (2026-09-25, Claude Code): RESULT: PASS, 334 checks (M3 e
   NOTE: The scene had no coin purse or order board (they came only with a full Build); the stall refused every purchase.
         They are now installed in place on every rebuild.
   NOTE: One run failed once on "A second harvest stacks on top of the first" (kitchen garden timing); the rerun passed.
+
+==============================================================================
+Wildlife, more tools and the minimap's side (2026-09-25, Claude Code): RESULT: PASS, 357 checks.
+
+  PASS: The hammer does not break rocks ("Rocks are broken with a pickaxe."); the wanderer starts with a pickaxe;
+        three blows of it break a rock for 4 stone.
+  PASS: The shovel, bug net and hand lantern are crafted; the shovel digs open meadow and turns something up
+        ("2 worms wriggle out: bait!"); the same square gives nothing more that day.
+  PASS: The lantern is lit while carried; the tool key puts it out and lights it again.
+  PASS: A hundred kinds of creature: 25 fish, 30 birds, 35 insects and 10 small animals, each with model and picture.
+  PASS: The bug net catches a butterfly in front into the bag and notes it as seen ("Caught: Cabbage white!").
+  PASS: On a summer morning some forty wild things are about the wanderer; fish swim in the pond.
+  PASS: Settings has a DISPLAY tab; the minimap moves to the chosen corner (right, then left).
+  PASS: The kinds seen and the squares dug are remembered through a save and load.
+  PASS: Budgets unchanged: 762 renderers (802 with every plot ripe), 380 shadow casters (creatures are drawn without
+        scene objects).
+  PASS: Pose review: no tool through the body, the pickaxe, shovel and net included.
+  NOTE: The pose review first showed the net's long handle grazing the shirt in the sickle's sweep (shortened below
+        the fist), and the review could not hold crafted tools it did not own (it now hands them over).
+  NOTE: The first wildlife pass drew insects life-size and they vanished at the village camera's distance; they are
+        now drawn about 1.8 times, birds 1.3, animals 1.2. Creatures now also move on after a minute or two, so the
+        mix keeps changing (the first run was nearly all snails, left from an earlier night).

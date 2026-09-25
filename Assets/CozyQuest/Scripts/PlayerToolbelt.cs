@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace CozyQuest
 {
-    public enum ToolKind { Hoe, Axe, Seeds, Sickle, WateringCan, Fertiliser, FishingRod, Hammer }
+    public enum ToolKind { Hoe, Axe, Seeds, Sickle, WateringCan, Fertiliser, FishingRod, Hammer, Pickaxe, Shovel, BugNet, Lantern }
     [System.Serializable]
     public sealed class ToolStack
     {
@@ -38,6 +38,9 @@ namespace CozyQuest
         public GameObject canBody, canSpout, canHandle;
         [Tooltip("The hammer in the hand: its short handle and its iron head.")] public GameObject hammerHandle, hammerHead;
         [Tooltip("The fishing rod in the hand: the cork butt with its reel, and the long thin rod.")] public GameObject rodButt, rodShaft;
+        [Tooltip("On the long shaft: the pickaxe's iron head, and the shovel's blade.")] public GameObject pickHead, shovelBlade;
+        [Tooltip("The bug net: its thin handle, and the hoop with the net.")] public GameObject netHandle, netHoop;
+        [Tooltip("The hand lantern, hanging from the fist, with its light on it.")] public GameObject lanternBody;
         [Tooltip("Water running from the rose while the can is tipped. Kept outside the held tool, so the tool is only solid pieces.")]
         public ParticleSystem water;
         public Renderer marker;
@@ -73,7 +76,15 @@ namespace CozyQuest
         InputAction pattern;
         /// <summary>The hoe, the seeds, the sickle or the can are in hand: the tools the rows switch and the farming
         /// patterns apply to.</summary>
-        public bool Farming { get { ToolStack stack = StackAt(SelectedSlot); return stack != null && stack.kind != ToolKind.Axe && stack.kind != ToolKind.FishingRod && stack.kind != ToolKind.Hammer; } }
+        public bool Farming { get { ToolStack stack = StackAt(SelectedSlot); return stack != null && stack.kind is ToolKind.Hoe or ToolKind.Seeds or ToolKind.Sickle or ToolKind.WateringCan or ToolKind.Fertiliser; } }
+        /// <summary>The hand lantern is lit (while it is in hand).</summary>
+        public bool LanternOn { get; private set; } = true;
+        /// <summary>Squares dug with the shovel, and the day each was dug: each gives up its finds once a day.</summary>
+        public IReadOnlyDictionary<Vector2Int, int> Dug => dug;
+        readonly Dictionary<Vector2Int, int> dug = new Dictionary<Vector2Int, int>();
+        public void RestoreDug(IEnumerable<Vector3Int> cells) { dug.Clear(); if (cells != null) foreach (Vector3Int c in cells) dug[new Vector2Int(c.x, c.y)] = c.z; }
+        /// <summary>The odds of a dig turning up worms, a stone, or a few old coins.</summary>
+        public const float DigWorms = .6f, DigStone = .22f, DigCoins = .08f;
         /// <summary>The kind of tool in the selected slot, if any.</summary>
         public bool Holding(ToolKind kind) { ToolStack stack = StackAt(SelectedSlot); return stack != null && stack.kind == kind; }
         /// <summary>A free quick slot or backpack slot for something new.</summary>
@@ -390,9 +401,9 @@ namespace CozyQuest
             player.SwitchTool(from, Stash(from), Grab(from), to, toAt, pouch ? PouchGrab : Grab(to));
         }
         Transform Stash(ToolKind? kind) => kind == ToolKind.Hoe && hoeHolster ? hoeHolster.transform : kind == ToolKind.Axe && axeHolster ? axeHolster.transform
-            : kind == ToolKind.Sickle || kind == ToolKind.WateringCan || kind == ToolKind.FishingRod || kind == ToolKind.Hammer ? Pocket() : null;
-        static Vector3 Grab(ToolKind? kind) => kind == ToolKind.Axe ? AxeGrab : kind == ToolKind.Sickle || kind == ToolKind.FishingRod || kind == ToolKind.Hammer ? SickleGrab
-            : kind == ToolKind.WateringCan ? CanGrab : HoeGrab;
+            : kind is ToolKind.Sickle or ToolKind.WateringCan or ToolKind.FishingRod or ToolKind.Hammer or ToolKind.Pickaxe or ToolKind.Shovel or ToolKind.BugNet or ToolKind.Lantern ? Pocket() : null;
+        static Vector3 Grab(ToolKind? kind) => kind == ToolKind.Axe ? AxeGrab : kind is ToolKind.Sickle or ToolKind.FishingRod or ToolKind.Hammer or ToolKind.Pickaxe or ToolKind.Shovel or ToolKind.BugNet ? SickleGrab
+            : kind is ToolKind.WateringCan or ToolKind.Lantern ? CanGrab : HoeGrab;
         // The top of the worn bag, as a place a tool can go: blade first, shrinking away as it goes in.
         Transform Pocket()
         {
@@ -576,6 +587,69 @@ namespace CozyQuest
             }
             return nearest;
         }
+        BreakableRock FindRock()
+        {
+            BreakableRock nearest = null; float distance = 2.2f;
+            Vector3 facing = Vector3.ProjectOnPlane(player.model.forward, Vector3.up).normalized;
+            foreach (var hit in Physics.OverlapSphere(transform.position + Vector3.up * .5f, 2.2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                var rock = hit.GetComponentInParent<BreakableRock>();
+                if (!rock || rock.Broken) continue;
+                Vector3 delta = Vector3.ProjectOnPlane(rock.transform.position - transform.position, Vector3.up);
+                if (delta.magnitude >= distance || Vector3.Dot(delta.normalized, facing) < .5f) continue;
+                nearest = rock; distance = delta.magnitude;
+            }
+            return nearest;
+        }
+        // The shovel: a square of open meadow in front, once a day.
+        bool Dig(Vector3 at, out string said)
+        {
+            if (!field.CanTill(player, at, out string reason, MeadowFarming.Reach, false)) { said = reason; return false; }
+            var square = new Vector2Int(Mathf.RoundToInt(at.x / MeadowFarming.TileSize), Mathf.RoundToInt(at.z / MeadowFarming.TileSize));
+            int today = VillageClock.Active ? VillageClock.Active.DayNumber : 0;
+            if (dug.TryGetValue(square, out int day) && day == today) { said = Lang.T("dig.done_today"); return false; }
+            dug[square] = today;
+            said = "";
+            StartCoroutine(DigAtContact(at));
+            return true;
+        }
+        System.Collections.IEnumerator DigAtContact(Vector3 at)
+        {
+            yield return new WaitForSeconds(VillageWalkAnimation.ToolTime * VillageWalkAnimation.StrikeAt);
+            if (field.clippings)
+            {
+                var burst = new ParticleSystem.EmitParams();
+                for (int i = 0; i < 10; i++)
+                {
+                    burst.position = at + new Vector3(Random.Range(-.25f, .25f), .1f, Random.Range(-.25f, .25f));
+                    burst.velocity = new Vector3(Random.Range(-.8f, .8f), Random.Range(1f, 2f), Random.Range(-.8f, .8f));
+                    burst.startColor = Color.Lerp(new Color(.36f, .26f, .16f), new Color(.52f, .4f, .26f), Random.value);
+                    burst.startSize = Random.Range(.05f, .1f);
+                    field.clippings.Emit(burst, 1);
+                }
+            }
+            float roll = Random.value;
+            var wallet = GetComponent<PlayerWallet>();
+            if (roll < DigCoins && wallet) { int coins = Random.Range(3, 9); wallet.Earn(coins); Say(Lang.F("dig.coins", coins)); }
+            else if (roll < DigCoins + DigStone) Say(player.Bag.Add(Items.Stone, 1) > 0 ? Lang.T("dig.stone") : Lang.T("bag.full"));
+            else if (roll < DigCoins + DigStone + DigWorms)
+            {
+                int kept = player.Bag.Add(Items.Bait("worm"), Random.Range(1, 4));
+                Say(kept > 0 ? Lang.F("dig.worms", kept) : Lang.T("bag.full"));
+            }
+            else Say(Lang.T("dig.nothing"));
+        }
+        // The net sweeps through the air in front and closes on the nearest insect.
+        System.Collections.IEnumerator NetAtContact()
+        {
+            yield return new WaitForSeconds(VillageWalkAnimation.ToolTime * VillageWalkAnimation.StrikeAt);
+            Vector3 facing = Vector3.ProjectOnPlane(player.model.forward, Vector3.up).normalized;
+            CreatureType bug = Wildlife.Active ? Wildlife.Active.Catch(transform.position + facing * 1.2f + Vector3.up * .6f, 1.5f) : null;
+            if (bug == null) { Say(Lang.T("net.missed")); yield break; }
+            string name = Items.CreatureName(bug.id);
+            Say(player.Bag.Add(Items.Bug(bug.id), 1) > 0 ? Lang.F("net.caught", name) : Lang.F("net.bag_full", name));
+            VillageSounds.Play(Sfx.BagRustle, .5f, 1.3f);
+        }
         public bool UseSelected()
         {
             ToolStack selected = StackAt(SelectedSlot);
@@ -676,6 +750,21 @@ namespace CozyQuest
                 nextUse = Time.time + .2f;
                 messageUntil = Time.time + 3f; return true;
             }
+            else if (selected.kind == ToolKind.Pickaxe)
+            {
+                // The pickaxe breaks rocks for stone: a few blows each.
+                BreakableRock rock = FindRock();
+                if (!rock) Message = Lang.T("pick.face_rock");
+                else { int before = rock.Left; Message = rock.Strike(player.Bag); success = rock.Broken || rock.Left < before; }
+            }
+            else if (selected.kind == ToolKind.Shovel) { success = Dig(TargetPoint, out string said); Message = said; }
+            else if (selected.kind == ToolKind.BugNet) { success = true; Message = ""; StartCoroutine(NetAtContact()); }
+            else if (selected.kind == ToolKind.Lantern)
+            {
+                LanternOn = !LanternOn; PoseTool();
+                VillageSounds.Play(Sfx.Equip, .45f, 1.4f);
+                Say(Lang.T(LanternOn ? "lantern.on" : "lantern.off")); nextUse = Time.time + .3f; return true;
+            }
             else if (selected.kind == ToolKind.Axe && selected.amount > 0)
             {
                 var tree = FindTree();
@@ -734,7 +823,19 @@ namespace CozyQuest
         {
             ToolKind? hand = player ? player.InHand : Held;
             if (hoeHead) hoeHead.SetActive(hand == ToolKind.Hoe);
-            if (handle) handle.SetActive(hand == ToolKind.Hoe || hand == ToolKind.Axe);
+            if (handle) handle.SetActive(hand is ToolKind.Hoe or ToolKind.Axe or ToolKind.Pickaxe or ToolKind.Shovel);
+            if (pickHead) pickHead.SetActive(hand == ToolKind.Pickaxe);
+            if (shovelBlade) shovelBlade.SetActive(hand == ToolKind.Shovel);
+            if (netHandle) netHandle.SetActive(hand == ToolKind.BugNet);
+            if (netHoop) netHoop.SetActive(hand == ToolKind.BugNet);
+            if (lanternBody)
+            {
+                lanternBody.SetActive(hand == ToolKind.Lantern);
+                var light = lanternBody.GetComponent<Light>();
+                if (light) light.enabled = hand == ToolKind.Lantern && LanternOn;
+                // A glow by day, a real light after dark.
+                if (light && light.enabled) light.intensity = Mathf.Lerp(.35f, 2.2f, VillageClock.Active ? VillageClock.Active.Night : 1f);
+            }
             if (hammerHandle) hammerHandle.SetActive(hand == ToolKind.Hammer);
             if (hammerHead) hammerHead.SetActive(hand == ToolKind.Hammer);
             if (rodButt) rodButt.SetActive(hand == ToolKind.FishingRod);
@@ -842,6 +943,10 @@ namespace CozyQuest
                 if (selected.kind == ToolKind.Axe) { var tree = FindTree(); hint = Lang.T(tree && !tree.IsStump ? "hint.chop" : "hint.face_tree"); }
                 else if (selected.kind == ToolKind.Hammer) hint = GetComponent<BuildTool>()?.Hint ?? "";
                 else if (selected.kind == ToolKind.FishingRod) hint = GetComponent<FishingRod>()?.Hint ?? "";
+                else if (selected.kind == ToolKind.Pickaxe) hint = Lang.T(FindRock() ? "hint.mine" : "hint.face_rock");
+                else if (selected.kind == ToolKind.Shovel) hint = Lang.T("hint.dig");
+                else if (selected.kind == ToolKind.BugNet) hint = Lang.T("hint.net");
+                else if (selected.kind == ToolKind.Lantern) hint = Lang.T(LanternOn ? "hint.lantern_off" : "hint.lantern_on");
             }
             if (hud && hud.tools) Lang.Show(hud.tools, "<b>" + ToolName(selected) + "</b>   " + (Time.time < messageUntil ? Message : hint));
         }

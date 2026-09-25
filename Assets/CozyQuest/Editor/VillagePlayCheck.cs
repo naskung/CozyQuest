@@ -686,6 +686,7 @@ namespace CozyQuest.Editor
         }
         IEnumerator Tests()
         {
+            if (Wildlife.Active) Wildlife.Active.Quiet = true;
             yield return new WaitForSeconds(.5f);
             // The run presses the default keys at the default volumes, whatever the player has saved in Settings;
             // nothing here is saved over their choices.
@@ -1285,6 +1286,8 @@ namespace CozyQuest.Editor
             while (mapSteps.MoveNext()) yield return mapSteps.Current;
             IEnumerator craftSteps = CraftChecks(player, belt, hud);
             while (craftSteps.MoveNext()) yield return craftSteps.Current;
+            IEnumerator wildSteps = WildChecks(player, belt, hud);
+            while (wildSteps.MoveNext()) yield return wildSteps.Current;
             IEnumerator economySteps = EconomyAndSettlementChecks(player, belt, hud);
             while (economySteps.MoveNext()) yield return economySteps.Current;
             IEnumerator timeSteps = TimeChecks(player, belt, hud);
@@ -1294,6 +1297,91 @@ namespace CozyQuest.Editor
             // Last, because loading reloads the village.
             IEnumerator saveSteps = SaveChecks(player, belt);
             while (saveSteps.MoveNext()) yield return saveSteps.Current;
+        }
+        // Puts a tool in hand: from its quick slot, or from the backpack into the last quick slot.
+        static bool Hold(PlayerToolbelt belt, ToolKind kind)
+        {
+            if (belt.Select(kind)) return true;
+            for (int b = 0; b < belt.backpackItems.Length; b++)
+                if (belt.backpackItems[b] != null && belt.backpackItems[b].kind == kind) return belt.MoveBackpackToEquipment(b, PlayerToolbelt.QuickSlotCount - 1);
+            return false;
+        }
+        // The shovel, the bug net and the hand lantern; a hundred kinds of creature about the village; and the minimap's side.
+        IEnumerator WildChecks(VillagePlayer player, PlayerToolbelt belt, VillageHud hud)
+        {
+            PlayerBag bag = player.Bag;
+            bag.Add(Items.Wood, 8); bag.Add(Items.Stone, 6); bag.Add(Items.Fibre, 10);
+            foreach (string id in new[]{ "shovel", "bug_net", "hand_lantern" })
+            {
+                string refused = Recipes.Make(bag, belt, Array.Find(Recipes.All, r => r.id == id));
+                Check(refused == null, "The " + id.Replace('_', ' ') + " is crafted (" + (refused ?? "made") + ")");
+            }
+            // The shovel: a square of open meadow, once a day.
+            Check(Hold(belt, ToolKind.Shovel), "The shovel goes in hand");
+            yield return new WaitForSeconds(.8f);
+            Vector3 dig = Vector3.zero; bool open = false;
+            for (float x = -12f; x <= 14f && !open; x += 2.5f) for (float z = -16f; z <= -6f && !open; z += 2.5f)
+            {
+                Teleport(new Vector3(x, .06f, z)); player.model.rotation = Quaternion.identity; yield return null;
+                dig = new Vector3(x, 0f, z) + Vector3.forward * 1.35f;
+                open = belt.field.CanTill(player, dig, out _, MeadowFarming.Reach, false);
+            }
+            Check(open, "There is open meadow to dig");
+            var wallet = player.GetComponent<PlayerWallet>();
+            int worms = bag.Count(Items.Bait("worm")), stones = bag.Count(Items.Stone), coins = wallet ? wallet.Coins : 0;
+            Check(belt.UseSelected(), "The shovel digs open meadow");
+            yield return new WaitForSeconds(.8f);
+            bool turnedUp = bag.Count(Items.Bait("worm")) > worms || bag.Count(Items.Stone) > stones || (wallet && wallet.Coins > coins) || belt.Message == Lang.T("dig.nothing");
+            Check(turnedUp, "Digging turns up worms, a stone, old coins, or just soil (\"" + belt.Message + "\")");
+            Check(!belt.UseSelected() && belt.Message == Lang.T("dig.done_today"), "The same square gives up nothing more today (\"" + belt.Message + "\")");
+            // The lantern: lit in the hand; the tool key puts it out and lights it again.
+            Check(Hold(belt, ToolKind.Lantern), "The hand lantern goes in hand");
+            yield return new WaitForSeconds(.8f);
+            Light lamp = belt.lanternBody ? belt.lanternBody.GetComponent<Light>() : null;
+            Check(lamp && lamp.enabled && belt.LanternOn, "The lantern is lit while it is carried");
+            belt.UseSelected(); yield return null;
+            Check(!lamp.enabled && !belt.LanternOn, "The tool key puts it out (\"" + belt.Message + "\")");
+            yield return new WaitForSeconds(.4f); belt.UseSelected(); yield return null;
+            Check(lamp.enabled, "and lights it again");
+            // A hundred kinds of creature, each with its frames and its picture.
+            Wildlife wild = Wildlife.Active;
+            CreatureCatalog catalog = wild ? wild.catalog : null;
+            Check(wild && catalog, "The village has its wildlife");
+            if (!wild || !catalog) yield break;
+            bool complete = Array.TrueForAll(catalog.creatures, c => c.frames.Length > 0 && Array.TrueForAll(c.frames, m => m && m.vertexCount > 0) && c.icon);
+            Check(catalog.creatures.Length == 100 && catalog.Count(CreatureGroup.Fish) == 25 && catalog.Count(CreatureGroup.Bird) == 30 && catalog.Count(CreatureGroup.Insect) == 35
+                && catalog.Count(CreatureGroup.Animal) == 10 && complete,
+                "A hundred kinds of creature: 25 fish, 30 birds, 35 insects and 10 small animals, each with its model and picture");
+            // The bug net catches the insect in front, into the bag, and it is noted as seen (on a summer morning, when
+            // the butterflies are out).
+            VillageClock.Active.Set(VillageClock.Active.Day, Season.Summer, VillageClock.Active.Year, 11 * 60f);
+            Check(Hold(belt, ToolKind.BugNet), "The bug net goes in hand");
+            yield return new WaitForSeconds(.8f);
+            Vector3 facing = Vector3.ProjectOnPlane(player.model.forward, Vector3.up).normalized;
+            wild.Release(catalog.Find("cabbagewhite"), player.transform.position + facing * 1.2f + Vector3.up * .6f);
+            int whites = bag.Count(Items.Bug("cabbagewhite"));
+            belt.UseSelected(); yield return new WaitForSeconds(.8f);
+            Check(bag.Count(Items.Bug("cabbagewhite")) == whites + 1 && wild.HasSeen("cabbagewhite"), "The bug net catches the butterfly in front, into the bag, noted as seen (\"" + belt.Message + "\")");
+            // Out on the meadow, and by the pond.
+            player.ReturnHome(); yield return new WaitForSeconds(4f);
+            var about = new System.Collections.Generic.List<string>();
+            foreach (CreatureType c in wild.About()) about.Add(c.id);
+            Check(wild.Alive >= 6, "On a summer morning wild things come round the wanderer: " + wild.Alive + " about (" + string.Join(", ", about) + ")");
+            Teleport(new Vector3(8.2f, .06f, -1.8f)); yield return new WaitForSeconds(4f);
+            bool fish = false; foreach (CreatureType c in wild.About()) fish |= c.group == CreatureGroup.Fish;
+            Check(fish, "Fish swim in the pond");
+            player.ReturnHome();
+            // The minimap's corner, from Settings: left unless the player chose right.
+            var map = hud.GetComponent<WorldMap>(); var settings = hud.GetComponent<SettingsWindow>();
+            bool was = WorldMap.MinimapLeft;
+            Check(settings.displayTab && settings.minimapLeft && settings.minimapRight, "Settings has a DISPLAY tab with the minimap's side");
+            WorldMap.MinimapLeft = false; yield return null;
+            bool right = map.mini.anchorMin == Vector2.right && map.mini.anchoredPosition.x < 0f;
+            WorldMap.MinimapLeft = true; yield return null;
+            bool left = map.mini.anchorMin == Vector2.zero && map.mini.anchoredPosition.x > 0f;
+            WorldMap.MinimapLeft = was;
+            Check(right && left, "The minimap moves to the chosen corner (right, then left)");
+            belt.Select(ToolKind.Hoe); yield return new WaitForSeconds(.5f);
         }
         // The map: drawn from above only while shown, the minimap following the wanderer north up, {Map} opening the whole
         // village with its places, and M or Esc closing it again.
@@ -1367,21 +1455,27 @@ namespace CozyQuest.Editor
             inventory.ShowCraft(false); inventory.SetOpen(false); yield return null;
             Check(!inventory.IsOpen && !player.InputLocked, "The bag closes from the CRAFT tab and gives the controls back");
 
-            // Rocks: three blows of the hammer, then stone in the bag; the rock is back two days later.
+            // Rocks: the hammer will not break them; three blows of the pickaxe do, for stone; the rock is back two days later.
             var build = player.GetComponent<BuildTool>();
             BuildWorld world = BuildWorld.Active;
             var rocks = Object.FindObjectsByType<BreakableRock>();
             Check(build && world && world.catalog && rocks.Length >= 4, "The hammer builds into the village's build grid; " + rocks.Length + " rocks stand about the meadow");
             build.IgnorePointer = true;
-            belt.Select(ToolKind.Hammer); yield return new WaitForSeconds(.7f);
             BreakableRock rock = rocks[0];
             Vector3 toRock = Vector3.ProjectOnPlane(rock.transform.position - Vector3.zero, Vector3.up).normalized;
             Teleport(rock.transform.position - toRock * 1.5f + Vector3.up * .06f); player.model.rotation = Quaternion.LookRotation(toRock); yield return null;
+            belt.Select(ToolKind.Hammer); yield return new WaitForSeconds(.7f);
+            player.model.rotation = Quaternion.LookRotation(toRock); yield return null;
+            Check(!belt.UseSelected() && !rock.Broken && rock.Left == rock.hits && belt.Message == Lang.T("build.need_pickaxe"), "The hammer does not break rocks (\"" + belt.Message + "\")");
+            Check(Hold(belt, ToolKind.Pickaxe), "The wanderer starts with a pickaxe");
+            yield return new WaitForSeconds(.7f);
+            player.model.rotation = Quaternion.LookRotation(toRock); yield return null;
             stone = bag.Count(Items.Stone);
             for (int blow = 0; blow < rock.hits; blow++) { belt.UseSelected(); yield return new WaitForSeconds(.7f); }
-            Check(rock.Broken && bag.Count(Items.Stone) == stone + rock.stone, "Three blows of the hammer break a rock for " + rock.stone + " stone (\"" + belt.Message + "\")");
+            Check(rock.Broken && bag.Count(Items.Stone) == stone + rock.stone, "Three blows of the pickaxe break a rock for " + rock.stone + " stone (\"" + belt.Message + "\")");
             rock.Break(VillageClock.Active.DayNumber - rock.regrowDays); yield return null;
             Check(!rock.Broken && rock.GetComponent<Collider>().enabled, "A broken rock has pushed up again " + rock.regrowDays + " days later");
+            belt.Select(ToolKind.Hammer); yield return new WaitForSeconds(.7f);
 
             // A block: built where the hammer aims, paid for, solid, and taken down again for its cost.
             int WallIndex() => Array.FindIndex(world.catalog.blocks, b => b.id == "plank_wall");
@@ -1615,6 +1709,7 @@ namespace CozyQuest.Editor
             string crop = sown ? sown.CropId : ""; float growth = sown ? sown.Growth : 0f; Vector3 at = sown ? sown.transform.position : Vector3.zero;
             int used = belt.field.Used, bagTotal = player.Bag.Total, stumps = 0, carrots = player.Bag.Count(Items.Crop("carrot", 5));
             int built = BuildWorld.Active ? BuildWorld.Active.Count : 0;
+            int seenBefore = Wildlife.Active ? Wildlife.Active.Seen.Count : 0, dugBefore = belt.Dug.Count;
             int coins = player.GetComponent<PlayerWallet>() ? player.GetComponent<PlayerWallet>().Coins : -1;
             MarketOrders market = MarketOrders.Active;
             int completedOrders = market ? market.Completed : -1;
@@ -1650,6 +1745,8 @@ namespace CozyQuest.Editor
             int builtAfter = BuildWorld.Active ? BuildWorld.Active.Count : -1, brokenAfter = 0;
             foreach (BreakableRock rock in Object.FindObjectsByType<BreakableRock>()) if (rock.Broken) brokenAfter++;
             Check(built > 0 && builtAfter == built && brokenAfter == 1, "What was built is standing again (" + builtAfter + " pieces), and the broken rock is still gone");
+            Check(seenBefore > 0 && Wildlife.Active && Wildlife.Active.Seen.Count >= seenBefore && loadedBelt.Dug.Count == dugBefore,
+                "The creatures seen (" + seenBefore + ") and the squares dug today (" + dugBefore + ") are remembered"); 
             PlayerWallet loadedWallet = loaded ? loaded.GetComponent<PlayerWallet>() : null;
             MarketOrders loadedMarket = MarketOrders.Active;
             Check(loadedWallet && loadedWallet.Coins == coins && loadedMarket && loadedMarket.Completed == completedOrders && BuildWorld.Active && BuildWorld.Active.HasHome == hasHome && BuildWorld.Active.HomeCell == homeCell,

@@ -5,12 +5,13 @@ using UnityEngine.UI;
 
 namespace CozyQuest
 {
-    /// <summary>Settings, behind the gear at the top right, in four tabs: a key for every control, three volumes, the
-    /// language, and saving and loading. Keys, volumes and the language are kept for next time. Clicks are read from the
+    /// <summary>Settings, behind the gear at the top right, in five tabs: a key for every control, three volumes, the
+    /// language, saving and loading, and the screen (which side the minimap is on). Keys, volumes, the language and the
+    /// screen are kept for next time. Clicks are read from the
     /// mouse directly, like the other windows.</summary>
     public sealed class SettingsWindow : MonoBehaviour, IVillageWindow
     {
-        public enum Page { Controls, Sound, Language, Saves }
+        public enum Page { Controls, Sound, Language, Saves, Display }
         public RectTransform panel;
         [Tooltip("The gear on the HUD.")] public RectTransform button;
         public VillagePlayer player;
@@ -18,6 +19,9 @@ namespace CozyQuest
         public RectTransform controlsTab;
         public RectTransform soundTab, controlsPage, soundPage;
         public RectTransform languageTab, savesTab, languagePage, savesPage;
+        public RectTransform displayTab, displayPage;
+        [Header("Display")]
+        [Tooltip("The two choices for the minimap: left, right.")] public RectTransform minimapLeft, minimapRight;
         [Header("Keys")]
         public Control[] rows = new Control[0];
         public RectTransform[] keys = new RectTransform[0];
@@ -177,6 +181,7 @@ namespace CozyQuest
             if (Inside(soundTab, position)) { Show(Page.Sound); return; }
             if (Inside(languageTab, position)) { Show(Page.Language); return; }
             if (Inside(savesTab, position)) { Show(Page.Saves); return; }
+            if (Inside(displayTab, position)) { Show(Page.Display); return; }
             switch (Showing)
             {
                 case Page.Controls:
@@ -191,6 +196,10 @@ namespace CozyQuest
                     for (int i = 0; i < saveButtons.Length; i++) if (Inside(saveButtons[i], position)) { SaveTo(i); return; }
                     for (int i = 0; i < loadButtons.Length; i++) if (Inside(loadButtons[i], position)) { LoadFrom(i); return; }
                     if (Inside(newGameButton, position)) { SetOpen(false); SaveGame.NewGame(); }
+                    break;
+                case Page.Display:
+                    if (Inside(minimapLeft, position)) { WorldMap.MinimapLeft = true; VillageSounds.Play(Sfx.BagRustle, .35f, 1.2f); Refresh(); return; }
+                    if (Inside(minimapRight, position)) { WorldMap.MinimapLeft = false; VillageSounds.Play(Sfx.BagRustle, .35f, 1.2f); Refresh(); return; }
                     break;
             }
         }
@@ -219,7 +228,7 @@ namespace CozyQuest
         public void Refresh()
         {
             if (!panel || !panel.gameObject.activeInHierarchy) return;
-            RectTransform[] pages = { controlsPage, soundPage, languagePage, savesPage }, tabs = { controlsTab, soundTab, languageTab, savesTab };
+            RectTransform[] pages = { controlsPage, soundPage, languagePage, savesPage, displayPage }, tabs = { controlsTab, soundTab, languageTab, savesTab, displayTab };
             for (int i = 0; i < pages.Length; i++)
             {
                 if (pages[i]) pages[i].gameObject.SetActive(i == (int)Showing);
@@ -238,6 +247,7 @@ namespace CozyQuest
                 if (i < values.Length && values[i]) values[i].text = Mathf.RoundToInt(volume[i] * 100f) + "%";
             }
             for (int i = 0; i < languages.Length; i++) Paint(languages[i], i == Lang.Index ? tabActive : tabSprite);
+            Paint(minimapLeft, WorldMap.MinimapLeft ? tabActive : tabSprite); Paint(minimapRight, WorldMap.MinimapLeft ? tabSprite : tabActive);
             for (int i = 0; i < slotSummaries.Length; i++) if (slotSummaries[i]) Lang.Show(slotSummaries[i], SaveGame.Summary(i));
             for (int i = 0; i < loadButtons.Length; i++) if (loadButtons[i]) loadButtons[i].GetComponent<Image>().color = SaveGame.Has(i) ? Color.white : new Color(1f, 1f, 1f, .45f);
         }

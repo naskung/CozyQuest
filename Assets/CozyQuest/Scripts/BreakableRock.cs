@@ -12,6 +12,8 @@ namespace CozyQuest
         float shake;
         Vector3 rest;
         public bool Broken => brokenOn >= 0;
+        /// <summary>Blows still needed to split it.</summary>
+        public int Left => left < 0 ? hits : left;
         public int BrokenOn => brokenOn;
         void Awake() { rest = transform.localPosition; if (left < 0) left = hits; }
         /// <summary>One blow of the hammer. Returns what to say.</summary>

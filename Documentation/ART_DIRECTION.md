@@ -227,3 +227,18 @@ summer, ochre in autumn, frosted blue-grey in winter. Set `_Seasonal` on any new
   a tied fly, corn kernels, a dough ball, a cut of fish, berries, a glowing ball.
 - The **build ghost** uses `CozyQuest/Ghost`: see-through green where a block fits, red where it does not, edges
   brighter, breathing slowly.
+
+## Wildlife and the new tools (2026-09-25)
+
+- **Creatures** are modelled from a handful of body plans (bird, butterfly/moth, bee, dragonfly/damselfly, beetle,
+  hopper, snail, caterpillar and each small animal), in vertex colour, a few frames each (at rest, wings up and down,
+  mid-hop or mid-stride). They are drawn larger than life so they read from the village camera: insects about 1.8
+  times, birds 1.3, small animals 1.2; the pond's fish at 0.8 of their catch models, just under the surface. Keep a
+  new creature to its kind's plan and to the palette of the meadow: soft, saturated, no pure black or white.
+- Fireflies glow with the additive `CozyQuest/Glow mote` material, pulsing, brighter at night.
+- The **pond** water now sits 10 cm over its bed under a bank that stands a little above it, and is a little clearer in
+  the middle, so the fish show through.
+- **Meadow rocks** are a cool stone grey with a little moss on top (the first pass read as mushrooms in the warm light).
+- The **pickaxe**, **shovel**, **bug net** and **hand lantern** follow the tool style: ash or hickory handles with
+  leather wraps, dark iron with honed bright edges, brass fittings; the lantern's glass is a warm amber and it carries
+  its own point light.

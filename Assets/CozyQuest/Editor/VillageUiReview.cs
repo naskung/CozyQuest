@@ -68,6 +68,7 @@ namespace CozyQuest.Editor
             player.Bag.Add(Items.Crop("turnip", 3), 6); player.Bag.Add(Items.Wood, 12); player.Bag.Add(Items.Crop("beet", 5), 3);
             if (craftOnly)
             {
+                yield return Wild(player, hud);
                 yield return Mapping(player, hud);
                 yield return Crafting(player, belt, hud);
                 File.WriteAllText("Library/CozyQuestUiCraft.result", "PASS: craft review saved to " + Folder + "\n");
@@ -221,6 +222,22 @@ namespace CozyQuest.Editor
                 yield return new WaitForSeconds(.5f);
                 yield return Capture("well");
             }
+        }
+        // Wild things: the meadow on a summer morning, the pond, and a summer night.
+        static IEnumerator Wild(VillagePlayer player, VillageHud hud)
+        {
+            Wildlife wild = Wildlife.Active; VillageClock clock = VillageClock.Active;
+            if (!wild || !clock) yield break;
+            var canvas = hud.GetComponent<Canvas>(); var view = player.view.GetComponent<VillageCamera>();
+            (string name, Vector3 at, float hour)[] shots = { ("wild-meadow", new Vector3(-3f, .06f, -13f), 10f), ("wild-pond", new Vector3(8.2f, .06f, -1.8f), 16f), ("wild-night", new Vector3(-3f, .06f, -13f), 22.5f) };
+            foreach (var (name, at, hour) in shots)
+            {
+                clock.Set(clock.Day, Season.Summer, clock.Year, hour * 60f);
+                player.TeleportTo(at); view.Snap();
+                yield return new WaitForSeconds(6f);
+                yield return Capture(name);
+            }
+            clock.Set(1, Season.Spring, 1, 10 * 60f);
         }
         // The minimap in the corner, and the whole map open, in English and in Thai.
         static IEnumerator Mapping(VillagePlayer player, VillageHud hud)

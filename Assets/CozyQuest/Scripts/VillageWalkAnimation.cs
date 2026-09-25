@@ -313,7 +313,8 @@ namespace CozyQuest
             air = Mathf.MoveTowards(air, grounded ? 0f : 1f, deltaTime * (grounded ? 12f : 6f));
             landing = Mathf.MoveTowards(landing, 0f, deltaTime * 3.5f);
             if (toolClock >= 1f) usingTool = false;
-            Key action = usingTool ? Sample(toolKind == ToolKind.Axe || toolKind == ToolKind.Hammer ? AxeKeys : toolKind == ToolKind.Sickle ? SickleKeys : toolKind == ToolKind.WateringCan ? WaterKeys
+            // The pickaxe and the shovel go down into the ground like the hoe; the net sweeps like the sickle.
+            Key action = usingTool ? Sample(toolKind == ToolKind.Axe || toolKind == ToolKind.Hammer ? AxeKeys : toolKind is ToolKind.Sickle or ToolKind.BugNet ? SickleKeys : toolKind == ToolKind.WateringCan ? WaterKeys
                 : toolKind == ToolKind.FishingRod ? CastKeys : HoeKeys, toolClock) : Sample(HoeKeys, 0f);
             float desiredLean = Mathf.Clamp(acceleration.z * .15f, -4.5f, 4.5f) + weight * Mathf.Lerp(4f, 9f, runBlend);
             if (blocked) desiredLean = -3f;
@@ -443,9 +444,9 @@ namespace CozyQuest
             return kind == ToolKind.Axe || kind == ToolKind.Hammer ? Quaternion.LookRotation(Vector3.Cross(lead, up), up) : Quaternion.LookRotation(lead, up);
         }
         /// <summary>How a tool sits in the hand while it is simply carried.</summary>
-        public static Quaternion CarryRotation(ToolKind kind) => kind == ToolKind.WateringCan ? ToolRotation(kind, CanShaft, CanLead)
+        public static Quaternion CarryRotation(ToolKind kind) => kind is ToolKind.WateringCan or ToolKind.Lantern ? ToolRotation(kind, CanShaft, CanLead)
             : kind == ToolKind.FishingRod ? ToolRotation(kind, RodShaft, RodLead) : ToolRotation(kind, CarryShaft, CarryBlade);
-        static Vector3 CarryHandOf(ToolKind kind) => kind == ToolKind.WateringCan ? CanCarryHand : CarryHand;
+        static Vector3 CarryHandOf(ToolKind kind) => kind is ToolKind.WateringCan or ToolKind.Lantern ? CanCarryHand : CarryHand;
         public static Vector3 CarryGrip => CarryHand;
         /// <summary>Bends down to a thing at <paramref name="item"/> and takes it. With <paramref name="stashAt"/> the hand
         /// carries it to that point on the body (a tool to where it rides, seeds to the pouch); without, into the bag.

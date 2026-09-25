@@ -481,7 +481,7 @@ namespace CozyQuest.Editor
                 var starter = new List<ToolStack>(belt.items);
                 bool Has(ToolKind kind) => starter.Exists(t => t != null && t.kind == kind) || Array.Exists(belt.backpackItems, t => t != null && t.kind == kind);
                 // Only into free quick slots: Unity would save a gap in the backpack as a hoe.
-                foreach (ToolKind kind in new[]{ ToolKind.Hammer, ToolKind.FishingRod })
+                foreach (ToolKind kind in new[]{ ToolKind.Hammer, ToolKind.FishingRod, ToolKind.Pickaxe })
                     if (!Has(kind) && starter.Count < PlayerToolbelt.QuickSlotCount) starter.Add(new ToolStack { kind = kind });
                 belt.items = starter.ToArray();
                 EditorUtility.SetDirty(belt);
@@ -618,14 +618,14 @@ namespace CozyQuest.Editor
                 if (blocked) continue;
                 placed.Add(spot);
                 var s = new Sculpt();
-                Color grey = Hex("8E8A80", .14f), light = Hex("B2AC9E", .14f), dark = Hex("6E6A62", .08f), moss = Hex("6E8E3E", .04f);
+                Color grey = Hex("75736E", .14f), light = Hex("8E8B84", .14f), dark = Hex("55534E", .08f), moss = Hex("5E7E3A", .04f);
                 int lumps = 2 + rng.Next(2);
                 for (int i = 0; i < lumps; i++)
                 {
                     float r = Range(rng, .32f, .5f) * (i == 0 ? 1.2f : .8f), a = Range(rng, 0f, 6.28f);
                     Vector3 c = i == 0 ? Vector3.zero : new Vector3(Mathf.Cos(a) * .45f, 0, Mathf.Sin(a) * .45f);
                     s.Pillow(c + Vector3.up * r * .55f, new Vector3(r, r * .7f, r * Range(rng, .8f, 1.1f)), 2.4f, 12, 8,
-                        d => d.y > .75f && (int)(d.x * 10f) % 3 == 0 ? moss : d.y > .35f ? light : d.y < -.2f ? dark : grey);
+                        d => d.y > .85f && (int)(d.x * 10f) % 4 == 0 ? moss : d.y > .5f ? light : d.y < -.1f ? dark : grey);
                 }
                 var rock = new GameObject("Meadow rock"); rock.transform.SetParent(rocks, false);
                 rock.transform.SetPositionAndRotation(at, Quaternion.Euler(0, Range(rng, 0f, 360f), 0));
@@ -649,13 +649,14 @@ namespace CozyQuest.Editor
         {
             Replace(hud, "Build palette");
             var palette = hud.GetComponent<BuildPanel>() ?? hud.gameObject.AddComponent<BuildPanel>();
-            const float card = 44f, gap = 4f, left = 12f;
+            const float card = 40f, gap = 4f, left = 12f;
             const int columns = 4;
             int blockCount = BlockSpecs.Length, planCount = Blueprints().Length;
             int blockRows = (blockCount + columns - 1) / columns, planRows = (planCount + columns - 1) / columns;
             float width = left * 2f + columns * card + (columns - 1) * gap;
-            float height = 32f + blockRows * (card + gap) + 24f + planRows * (card + gap) + 100f;
-            RectTransform panel = Panel("Build palette", hud.transform, new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(8, -30), new Vector2(width, height));
+            float height = 30f + blockRows * (card + gap) + 22f + planRows * (card + gap) + 96f;
+            // Under the date card, clear of the minimap in the bottom-left corner.
+            RectTransform panel = Panel("Build palette", hud.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -160), new Vector2(width, height));
             Skin(panel, "Panel", 2.2f).raycastTarget = true;
             Label("Blocks", panel, Lang.English("ui.blocks"), new Vector2(left, -12), new Vector2(width - left * 2f, 16), 12, FontStyle.Bold).color = Ink;
             RectTransform Card(string name, int index, float top)
@@ -725,8 +726,8 @@ namespace CozyQuest.Editor
             var craftPage = new GameObject("Craft page", typeof(RectTransform)).GetComponent<RectTransform>();
             craftPage.SetParent(panel, false); Stretch(craftPage, 0f);
             var craft = hud.GetComponent<CraftPanel>() ?? hud.gameObject.AddComponent<CraftPanel>();
-            const float left = 36f, top = -64f, card = 70f, cardHeight = 74f, gap = 5f;
-            const int columns = 4, rows = 4;
+            const float left = 36f, top = -64f, card = 58f, cardHeight = 74f, gap = 5f;
+            const int columns = 5, rows = 4;
             Label("Recipes", craftPage, Lang.English("ui.recipes"), new Vector2(left, top), new Vector2(300, 16), 12, FontStyle.Bold).color = Ink;
             var cards = new RectTransform[columns * rows];
             for (int i = 0; i < cards.Length; i++)
@@ -734,10 +735,10 @@ namespace CozyQuest.Editor
                 RectTransform c = Panel("Recipe " + (i + 1), craftPage, new Vector2(0, 1), new Vector2(0, 1),
                     new Vector2(left + i % columns * (card + gap), top - 22 - i / columns * (cardHeight + gap)), new Vector2(card, cardHeight));
                 Skin(c, "Card", 2.6f).raycastTarget = true;
-                Picture("Icon", c, new Vector2(.5f, 1), new Vector2(0, -26), new Vector2(42, 42));
+                Picture("Icon", c, new Vector2(.5f, 1), new Vector2(0, -26), new Vector2(40, 40));
                 Text title = Label("Title", c, "", new Vector2(3, -49), new Vector2(card - 6, 24), 10, FontStyle.Bold);
                 title.alignment = TextAnchor.UpperCenter; title.color = Ink; title.horizontalOverflow = HorizontalWrapMode.Wrap;
-                title.resizeTextForBestFit = true; title.resizeTextMinSize = 7; title.resizeTextMaxSize = 10;
+                title.resizeTextForBestFit = true; title.resizeTextMinSize = 7; title.resizeTextMaxSize = 9;
                 Text count = Label("Count", c, "", Vector2.zero, new Vector2(34, 14), 10, FontStyle.Bold);
                 count.rectTransform.anchorMin = count.rectTransform.anchorMax = count.rectTransform.pivot = Vector2.one;
                 count.rectTransform.anchoredPosition = new Vector2(-5, -4); count.alignment = TextAnchor.UpperRight; count.color = InkMuted;

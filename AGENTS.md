@@ -23,6 +23,52 @@ CozyQuest ("Willowmere") is a cozy exploration/farming game in Unity 6000.4.10f1
 - `Documentation/PlaytestReport.txt` — the last validation result.
 - `Documentation/ART_DIRECTION.md` — approved visual target and rules for visual changes. Read it before changing scene art.
 
+## What the game has (a map for agents)
+
+What exists today, where it lives, and how it is made. `PROGRESS.md` has the history and the latest check count;
+this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/`, builders in `Assets/CozyQuest/Editor/`.
+
+| System | Runtime scripts | Data / assets | Built by (Editor) |
+|---|---|---|---|
+| The wanderer: walking, running, jumping, the rig, picking up, wardrobe | `VillagePlayer`, `VillageWalkAnimation`, `PlayerInteractor`, `Wardrobe`, `CharacterWindow` | `Wardrobe/` catalogue | `VillageBuilder.Wanderer.cs` |
+| Camera and HUD (place, date, cards, hotbar, prompts) | `VillageCamera`, `VillageHud`, `UiFonts`, `LocalizedText` | `Textures/UI/` | `VillageBuilder.cs` (`BuildHudLayout`), `VillageBuilder.Ui.cs` |
+| Windows: bag (BAG / CRAFT tabs), Settings (controls, sound, language, saves, display), How to play, seed stall, map | `InventoryWindow`, `CraftPanel`, `SettingsWindow`, `InfoWindow`, `SeedWindow`, `WorldMap` | | `VillageBuilder.Menus.cs`, `.Building.cs` (craft tab), `.Map.cs` |
+| Tools in hand (`ToolKind`): hoe, axe, seeds, sickle, watering can, fertiliser, fishing rod, hammer, pickaxe, shovel, bug net, hand lantern | `PlayerToolbelt` (use, hints, pieces), `VillageToolAudio`, `GroundItems` | `Textures/Icons/`, `Crops/Item icons.asset` | `VillageBuilder.cs` (`BuildTools`), `.Crafted.cs`, `.Watering.cs`, `.Fishing.cs`, `.Tools.cs`, `.Icons.cs` |
+| Farming: meadow plots, cutting grass, tilling, 100 crops, watering, fertiliser, stars | `MeadowFarming`, `FarmPlot`, `CropCatalog`, `Items` | `Crops/Crop catalogue.asset` | `VillageBuilder.Crops.cs`, `.Watering.cs` |
+| Trees and rocks: felled trees and broken rocks come back after days | `ChoppableTree`, `BreakableRock` | | `VillageBuilder.cs`, `.Building.cs` (`BuildRocks`) |
+| Crafting: 18 recipes (tools, baits, fertiliser) | `Recipes`, `CraftPanel` | code (`Recipes.All`) | `VillageBuilder.Building.cs` (`BuildCraftTab`) |
+| Building with the hammer: 15 blocks, 4 house plans, the homestead flag | `BuildTool`, `BuildWorld`, `BuildPanel`, `BlockCatalog`, `SettlementMarker` | `Building/Block catalogue.asset` | `VillageBuilder.Building.cs` |
+| Fishing: the pond, rod, 8 baits, 25 fish, the reeling bar | `FishingRod`, `ReelGame`, `ReelPanel`, `FishingWater`, `FishCatalog` | `Fishing/Fish catalogue.asset` | `VillageBuilder.Fishing.cs` |
+| Wildlife: 100 kinds (25 fish, 30 birds, 35 insects, 10 small animals) | `Wildlife`, `CreatureCatalog` | `Wildlife/Creature catalogue.asset` | `VillageBuilder.Wildlife.cs` (species), `.Creatures.cs` (models) |
+| Economy and homesteads (M3): coins, market orders, paid stall | `PlayerWallet`, `MarketOrders`, `SeedWindow` | | `VillageBuilder.cs`, `.Building.cs` (`InstallEconomyParts`) |
+| Map: minimap (either bottom corner) and the whole village on {Map} | `WorldMap` | | `VillageBuilder.Map.cs` |
+| Time, seasons, day and night, sleeping | `VillageClock`, `VillageDaylight`, `CottageBed` | | `VillageBuilder.Time.cs` |
+| Saving and loading | `SaveGame` (`SaveData`), `PersistentWorldId` | JSON in `persistentDataPath/Saves` | |
+| Seven languages | `Lang`, `ArabicText`, `LocalizedText`, `UiFonts` | `Resources/Languages/*.txt`, `Imported/Fonts/` | `Documentation/Tools/make_fonts.py` |
+| Sound | `VillageSounds`, `VillageSoundBank`, `VillageFootstepAudio` | `Imported/Freesound/`, `Imported/Kenney/` | `VillageBuilder.Audio.cs` |
+| Checks and reviews | | `Library/CozyQuestValidation.txt`, `Library/CozyQuestUi/`, `Library/CozyQuestPoses/`, `Library/CozyQuestMap.png` | `VillagePlayCheck.cs`, `VillageUiReview.cs`, `VillagePoseReview.cs`, `VillageMap.cs` |
+
+Every rebuild path (`Build`, the wanderer rebuild, the golden-hour pass) ends with the same install steps, in order:
+`InstallCrops`, `InstallTime`, `InstallCraft` (catalogues, pond, well, build world, rocks, palette, craft tab, starter
+tools, purse and order board), `InstallMap`, `InstallWildlife`. A new system adds its install step there.
+
+### Adding a tool
+
+Append it to `ToolKind` (never reorder: saves keep the number). Then: its pieces in the hand (a builder method that
+calls `ToolPiece`, no empty nodes under the held tool), `PoseTool` shows them, `Stash`/`Grab` say where it rides,
+`UseSelected` does its work, the hint line, which action keys it swings with (`VillageWalkAnimation`), its sound
+(`VillageToolAudio`), its icon (`IconNames`, `BuildIconModel`, `IconPose`), its dropped model (`GroundItems`,
+`BuildGroundItems`), a recipe, `tool.<name>` and `recipe.<id>` text in every language, the pose review list, and a
+play check. Run the pose review: no tool may pass through the body.
+
+### Adding a creature
+
+Add a line to `WildSpecs()` in `VillageBuilder.Wildlife.cs`: an id that never changes (saves remember which kinds were
+seen), its group, how it moves (`CreatureMove`, which is also where it lives), its body plan (`Plan`, the model in
+`VillageBuilder.Creatures.cs`), size, four colours, looks, hour and seasons. Add `creature.<id>` to every language
+file. The pond's fish come from the fish catalogue. `Wildlife` draws creatures with `Graphics.RenderMesh` (no scene
+objects, no colliders), a few of each group round the wanderer, and each moves on after a minute or two.
+
 ## Conventions
 
 - Namespace `CozyQuest` for runtime, `CozyQuest.Editor` for editor code. Classes are `sealed` unless there is a reason not to be.
@@ -119,8 +165,8 @@ has one `Picture` and a `Badge` for the crop a seed pouch grows.
 - A fixed label the builder bakes: make it with `Lang.English("ui.…")`; `LocalizeBaked` gives it a `LocalizedText` with
   the key whose English text matches (keys starting `ui.`, `control.` or `group.`).
 - Things in the bag are keys, not names: crops `id@stars` (`Items.Crop`), fish `fish.<id>@stars` (`Items.Catch`), baits
-  `bait.<id>` (`Items.Bait`), `wood`, `fibre`, `stone`. Show them with `Items.Label`. Crops are named `crop.<id>`, fish
-  `fish.<id>`, baits `bait.<id>`, blocks `block.<id>`, plans `plan.<id>`, recipes `recipe.<id>` (and `recipe.<id>.about`),
+  `bait.<id>` (`Items.Bait`), bugs from the net `bug.<id>` (`Items.Bug`), `wood`, `fibre`, `stone`. Show them with `Items.Label`. Crops are named `crop.<id>`, fish
+  `fish.<id>`, other creatures `creature.<id>`, baits `bait.<id>`, blocks `block.<id>`, plans `plan.<id>`, recipes `recipe.<id>` (and `recipe.<id>.about`),
   clothes `wear.<id>`.
 - Faces: `UiFonts` moves every label to the language's face. A new script with characters outside the subsets needs
   `Documentation/Tools/make_fonts.py` run again (see `Assets/CozyQuest/Imported/Fonts/README.md`).

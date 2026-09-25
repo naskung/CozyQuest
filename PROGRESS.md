@@ -3,10 +3,10 @@
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
 - Last updated: 2026-09-25
-- Last updated by: Codex
+- Last updated by: Claude Code
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
-- Current milestone: **M3 — Economy and player-settled homesteads** (implementation complete; Unity refresh and validation queued)
+- Current milestone: **M3 — Economy and player-settled homesteads** (implemented and validated 2026-09-25)
 - Status: Cottage, garden, meadow tools, tool action animation, interactive inventory, the
   **golden hour art pass**, recorded sound, and the **new wanderer, wardrobe and HUD** (2026-09-24) are baked
   into `SampleScene`, plus knees, a looser walk and shown tool changes, dropping things, Settings and How to play, and
@@ -14,8 +14,9 @@
   growth stages, 1–5 star harvests, days, seasons, day and night, save and load, and seven languages**, then
   **building with a hammer (blocks and house plans), a CRAFT tab, fishing with baits and 25 fish, a pond and a
   rebuilt well** (2026-09-25). The next pass adds a coin economy, market orders, paid supplies, persistent world ids,
-  and a player-chosen homestead, and then a **minimap and a whole-village map on M**. Latest full Unity play-mode run:
-  **334 checks, RESULT: PASS** (2026-09-25), M3 included.
+  and a player-chosen homestead, then a **minimap and a whole-village map on M**, then **100 kinds of wildlife, a
+  pickaxe, shovel, bug net and hand lantern, and the minimap's side in Settings**. Latest full Unity play-mode run:
+  **357 checks, RESULT: PASS** (2026-09-25), M3 included.
   Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
@@ -26,6 +27,46 @@
 - `Documentation/ART_DIRECTION.md` — approved visual target, implementation rules, and next art-pass priorities.
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## Wildlife, more tools, and the minimap's side — 2026-09-25
+
+Manas: a setting for which side the minimap is on (left by default); animals: fish to see in the water, insects,
+birds, "a hundred kinds to start"; whether AGENTS.md says what has been built, for other AIs; and more tools to craft,
+"complete", like a pickaxe for breaking rocks.
+
+- [x] **Minimap side**: Settings has a fifth tab, **DISPLAY**, with Left / Right for the minimap (kept for next time;
+      left unless chosen). The hammer's palette moved under the date card so a minimap on the left never meets it.
+- [x] **Wildlife** (`Wildlife`, `CreatureCatalog`, `VillageBuilder.Wildlife.cs` and `.Creatures.cs`): **100 kinds** —
+      the 25 fish of the pond, 30 birds (songbirds, owls, swallows and swifts, a kestrel, a hummingbird, mallards and a
+      swan on the pond, a heron in the shallows, a kingfisher), 35 insects (12 butterflies, 3 moths, bees and a hoverfly,
+      dragonflies and damselflies, beetles, a firefly, grasshoppers and crickets, a cicada, a water strider, a mayfly, a
+      snail, a caterpillar) and 10 small animals (rabbit, squirrel, hedgehog, frog, toad, pond turtle, mouse, fox, bat,
+      lizard). Each has its hour and seasons, where it lives and how it moves (21 body plans, 1–4 frames each, an icon).
+      A few of each group are about round the wanderer at once, chosen from the kinds that are out; they come and go
+      gently and move on after a minute or two. Fish swim under the pond's surface (the kinds that bite then) and now
+      and then leap; songbirds hop and peck and fly to the treetops when you come close; butterflies land on flowers;
+      dragonflies dart over the water; rabbits and frogs hop away; fireflies glow at night; moths gather at the lamps.
+      They are drawn with `Graphics.RenderMesh` (no scene objects, nothing added to the renderer count). The first
+      close sighting of a kind says so on the tool line ("Spotted: Kingfisher · 12 of 100 kinds seen"); the kinds seen
+      are saved.
+- [x] **The pond** is deeper (water 10 cm over its bed, bank raised a little, clearer in the middle) so fish show.
+- [x] **More tools** (`ToolKind.Pickaxe`, `Shovel`, `BugNet`, `Lantern`): the **pickaxe** (a starting tool, slot 8)
+      breaks rocks for stone — the hammer no longer does and says so; the **shovel** digs a square of meadow once a day
+      for worms, a stone or now and then a few old coins (the dug squares are saved); the **bug net** sweeps up the
+      insect in front into the bag (`bug.<id>`, with its picture); the **hand lantern** hangs from the hand with its own
+      light, brighter at night, {Tool} puts it out and lights it. All four are craftable; the CRAFT tab is now 5 × 4
+      (18 recipes). Each has its model, icon, dropped model, sounds and a swing checked by the pose review.
+- [x] **AGENTS.md** now opens with a map of every system (scripts, data, builder file), the install order, and
+      checklists for adding a tool or a creature.
+- [x] Text: 111 new keys in all seven languages (75 creature names, the tools, messages, the display tab); fonts re-cut.
+- [x] Full play run: **357 checks, RESULT: PASS** — the hammer refusing rocks and the pickaxe breaking one; the
+      shovel, net and lantern crafted; a dig turning something up and the square refusing a second dig; the lantern
+      lit, out, lit; 100 creature kinds complete; the net catching a butterfly into the bag and noting it seen; wild
+      things round the wanderer on a summer morning and fish in the pond; the DISPLAY tab and the minimap moving
+      corner; and the kinds seen and squares dug surviving a save and load. The pose review is clean with the pickaxe,
+      shovel and net.
+- Notes: creatures do not collide with anything and walk under roofs; a bug in the bag is a keepsake for now (no shop
+  buys it yet). The net's sweep is the sickle's, so its handle is short below the fist.
 
 ## The map: minimap and M — 2026-09-25
 
@@ -889,6 +930,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-25 | Claude Code | 100 kinds of wildlife (25 fish, 30 birds, 35 insects, 10 animals) about the village by hour and season; pickaxe (rocks), shovel, bug net, hand lantern; minimap side in Settings (DISPLAY, left by default); deeper pond; AGENTS.md systems map; 357 Unity checks passed |
 | 2026-09-25 | Claude Code | Minimap in the corner and a whole-village map on M (map camera drawn twice a second while shown, named places, home flag, facing arrow); 7 languages; coin purse and order board installed in place; 334 Unity checks passed |
 | 2026-09-25 | Claude Code | Hammer building (14 blocks, 4 house plans, ghost, palette), rocks for stone, trees that regrow; CRAFT tab with 14 recipes; fishing with a rod, 8 baits and 25 fish in 6 families, 1–5 stars, reeling bar; a pond with a dock; the well rebuilt; 321 Unity checks passed |
 | 2026-09-25 | Claude Code | Clock, 28-day seasons, day and night, cottage bed that ends the day; soil moisture over time; growth and quality fertiliser; 3–5 growth stages with flowering; 1–5 star harvests; crop seasons; save/load (auto + 3 slots); seven languages in separate files with their own typefaces and Arabic shaping; 292 Unity checks passed |

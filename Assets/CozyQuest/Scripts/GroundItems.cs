@@ -6,6 +6,7 @@ namespace CozyQuest
     public sealed class GroundItems : MonoBehaviour
     {
         public GameObject hoe, axe, seeds, turnip, cabbage, beet, wood, sack, sickle, fibre, can, growthFertiliser, qualityFertiliser, rod, hammer, stone;
+        public GameObject pickaxe, shovel, bugNet, lantern;
         [Tooltip("A harvested crop on the ground: its shape is swapped for that crop's own.")] public GameObject produce;
         public CropCatalog crops;
         public static GroundItems Active { get; private set; }
@@ -39,12 +40,15 @@ namespace CozyQuest
         GameObject Template(ToolStack stack) => stack.kind == ToolKind.Hoe ? hoe : stack.kind == ToolKind.Axe ? axe : stack.kind == ToolKind.Sickle ? sickle
             : stack.kind == ToolKind.WateringCan && can ? can
             : stack.kind == ToolKind.FishingRod && rod ? rod : stack.kind == ToolKind.Hammer && hammer ? hammer
+            : stack.kind == ToolKind.Pickaxe && pickaxe ? pickaxe : stack.kind == ToolKind.Shovel && shovel ? shovel
+            : stack.kind == ToolKind.BugNet && bugNet ? bugNet : stack.kind == ToolKind.Lantern && lantern ? lantern
             : stack.kind == ToolKind.Fertiliser ? (stack.mix == FertiliserMix.Quality ? qualityFertiliser : growthFertiliser) ?? sack : seeds;
         GameObject Template(string item, out Mesh shape)
         {
             shape = null;
             if (crops && Items.IsCrop(item, out string id, out _)) { CropType crop = crops.Find(id); if (crop != null) shape = crop.single; }
             else if (Items.Fish && Items.IsFish(item, out string kind, out _)) { FishType fish = Items.Fish.Find(kind); if (fish != null) shape = fish.mesh; }
+            else if (Items.Creatures && Items.IsBug(item, out string bug)) { CreatureType type = Items.Creatures.Find(bug); if (type != null && type.frames.Length > 0) shape = type.frames[0]; }
             if (shape && produce) return produce;
             shape = null;
             return Look(item);

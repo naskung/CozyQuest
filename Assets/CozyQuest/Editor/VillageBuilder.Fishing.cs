@@ -605,6 +605,7 @@ namespace CozyQuest.Editor
             belt.rodButt = ToolPiece("Rod butt", RodButtMesh(), belt.tool);
             belt.rodShaft = ToolPiece("Rod shaft", RodShaftMesh(), belt.tool);
             foreach (GameObject piece in new[]{ belt.hammerHandle, belt.hammerHead, belt.rodButt, belt.rodShaft }) piece.SetActive(false);
+            InstallHandTools(belt);
         }
         static void InstallFishing(VillagePlayer player, VillageHud hud, FishCatalog catalog)
         {
@@ -714,7 +715,8 @@ namespace CozyQuest.Editor
             Vector2[] outline = PondOutline();
             int n = outline.Length;
             var rng = new System.Random(808);
-            const float waterY = .05f;
+            // Deep enough over the bed for fish to swim in, under a bank that stands a little above it.
+            const float waterY = .1f;
 
             // The bed under the water, dark in the middle and sandy at the edge.
             var bed = new Sculpt();
@@ -733,7 +735,7 @@ namespace CozyQuest.Editor
 
             // The water: colour and opacity deepen towards the middle; the shader adds the sky, the sun and ripples.
             var water = new Sculpt();
-            Color shallow = new Color(.44f, .7f, .66f, .42f), deep = new Color(.13f, .34f, .38f, .9f);
+            Color shallow = new Color(.44f, .7f, .66f, .38f), deep = new Color(.15f, .38f, .42f, .76f);
             var waterRing = new int[bands + 1, n];
             for (int b = 0; b <= bands; b++)
                 for (int i = 0; i < n; i++)
@@ -751,7 +753,7 @@ namespace CozyQuest.Editor
             // The bank: wet mud at the water, damp earth on the lip, grass beyond. Stones and reeds sit on it.
             var bank = new Sculpt();
             Color wet = Hex("4E3E28", .35f), earth = Hex("7A6242", .06f), grass = Hex("6E8A3A", .04f);
-            var rows = new[]{ (-.2f, .03f, wet), (0f, .075f, Color.Lerp(wet, earth, .5f)), (.18f, .07f, earth), (.5f, .006f, grass) };
+            var rows = new[]{ (-.2f, .06f, wet), (0f, .125f, Color.Lerp(wet, earth, .5f)), (.18f, .1f, earth), (.5f, .006f, grass) };
             var bankIds = new int[rows.Length, n];
             for (int r = 0; r < rows.Length; r++)
                 for (int i = 0; i < n; i++)
@@ -768,7 +770,7 @@ namespace CozyQuest.Editor
                 Vector2 p = Along(outline, i, .06f + (float)rng.NextDouble() * .12f);
                 if (OnDock(p)) continue;
                 float size = Range(rng, .09f, .18f) * (i % 7 == 0 ? 1.8f : 1f);
-                bank.Blob(new Vector3(p.x, .03f, p.y), new Vector3(size, size * .6f, size * Range(rng, .8f, 1.2f)), 9, 6, rng, d => d.y > .55f && i % 3 == 0 ? moss : d.y > .3f ? stoneLight : stone, .15f);
+                bank.Blob(new Vector3(p.x, .08f, p.y), new Vector3(size, size * .6f, size * Range(rng, .8f, 1.2f)), 9, 6, rng, d => d.y > .55f && i % 3 == 0 ? moss : d.y > .3f ? stoneLight : stone, .15f);
             }
             NoShadow(MeshObject("Pond bank", SaveMesh("Pond bank", bank.Build("Pond bank")), Vector3.zero, Vector3.one, CraftMat, pond));
 

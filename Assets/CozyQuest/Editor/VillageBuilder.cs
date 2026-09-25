@@ -99,6 +99,7 @@ namespace CozyQuest.Editor
             InstallTime(player, Object.FindAnyObjectByType<VillageHud>());
             InstallCraft(player, Object.FindAnyObjectByType<VillageHud>());
             InstallMap(player, Object.FindAnyObjectByType<VillageHud>());
+            InstallWildlife(player);
             PortraitLayer(player);
             ApplyStorybookArt();
             BuildGoldenHour(player);
