@@ -527,3 +527,13 @@ settlement.current = This is your active homestead.
 settlement.prompt = {Use}  Make this your homestead
 settlement.set = Homestead set. Return Home now comes here.
 block.homestead_flag = Homestead flag
+
+# ---- The map
+control.Map = 지도 열기
+ui.map = 지도
+ui.map_close = {Map}  ·  Esc   닫기
+ui.map_home = 집
+ui.info_map = 지도 열기 (작은 지도를 클릭해도 돼요)
+place.well = 마을 우물
+place.market = 시장
+place.pond = 연못

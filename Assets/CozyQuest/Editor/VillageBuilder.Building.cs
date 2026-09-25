@@ -417,6 +417,7 @@ namespace CozyQuest.Editor
         static void InstallCraft(VillagePlayer player, VillageHud hud)
         {
             if (!parent || !player) return;
+            InstallEconomyParts(player);
             FishCatalog fish = BuildFishCatalog();
             BlockCatalog blocks = BuildBlockCatalog();
             ItemIcons icons = AssetDatabase.LoadAssetAtPath<ItemIcons>(ItemIconsPath);
@@ -488,6 +489,17 @@ namespace CozyQuest.Editor
             _ = pond;
             // The new labels take the language's font and follow the language.
             if (hud) { InstallFonts(hud); LocalizeBaked(hud); }
+        }
+        // The coin purse and the market's order board are made with the village (Build); a scene built before them gets
+        // them here, in place, without resetting anything else.
+        static void InstallEconomyParts(VillagePlayer player)
+        {
+            if (!player.GetComponent<PlayerWallet>()) { player.gameObject.AddComponent<PlayerWallet>(); EditorUtility.SetDirty(player.gameObject); }
+            Transform stall = parent.Find("Village details/Village market stall");
+            if (!stall || stall.GetComponentInChildren<MarketOrders>(true)) return;
+            var orders = NoShadow(Box("Market order board", new Vector3(-1.18f, 1.58f, -.48f), new Vector3(.76f, .52f, .055f), "Dark", stall, false));
+            orders.AddComponent<MarketOrders>();
+            NoShadow(Box("Market sign trim", new Vector3(-1.18f, 1.88f, -.48f), new Vector3(.9f, .08f, .08f), "Wood", stall, false));
         }
         static Material GhostMaterial(string name, Color tint)
         {

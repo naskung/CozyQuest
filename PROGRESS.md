@@ -14,7 +14,8 @@
   growth stages, 1–5 star harvests, days, seasons, day and night, save and load, and seven languages**, then
   **building with a hammer (blocks and house plans), a CRAFT tab, fishing with baits and 25 fish, a pond and a
   rebuilt well** (2026-09-25). The next pass adds a coin economy, market orders, paid supplies, persistent world ids,
-  and a player-chosen homestead. Latest full Unity play-mode run before M3: **321 checks, RESULT: PASS** (2026-09-25).
+  and a player-chosen homestead, and then a **minimap and a whole-village map on M**. Latest full Unity play-mode run:
+  **334 checks, RESULT: PASS** (2026-09-25), M3 included.
   Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
@@ -25,6 +26,30 @@
 - `Documentation/ART_DIRECTION.md` — approved visual target, implementation rules, and next art-pass priorities.
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## The map: minimap and M — 2026-09-25
+
+Manas: add a minimap, and M to show the map on screen.
+
+- [x] Code (`WorldMap`, `VillageBuilder.Map.cs`): a "Map camera" straight down over the village (orthographic, 52 m
+      across, shadows and post-processing off, sunbeams and particles left out) draws into a texture **twice a second,
+      and only while a map is on screen**, so built houses, fields and felled trees show as they are. A round
+      **minimap** in the bottom-right corner (wooden ring, N badge) shows 26 m round the wanderer, north up, with a red
+      arrow for the wanderer and a flag for the homestead; it steps aside while a window is open. **{Map} (M, new
+      control, in Settings and How to play)** or a click on the minimap opens the whole village large, with named pins
+      for the cottage, the kitchen garden, the mine, the well, the market and the pond, the homestead flag and the
+      arrow; M or Esc closes it. It does not open in the middle of a cast or sleep. Text in all seven languages.
+- [x] Baked into `SampleScene` (wanderer rebuild) and checked in the UI review (`map-minimap`, `map-open`,
+      `map-open-th` in `Library/CozyQuestUi`).
+- [x] The saved scene had no coin purse on the wanderer and no order board at the market (M3 adds them only in the full
+      Build, which resets the layout), so buying at the stall failed in play. `InstallEconomyParts` (run with the craft
+      install on every rebuild path) now adds just those two, in place.
+- [x] Full play run: **334 checks, RESULT: PASS**, with the map (camera straight down drawing into a texture, redrawn
+      twice a second while shown, the minimap following the wanderer north up with the arrow in the middle and facing
+      east when the wanderer does, M opening the whole village with 6 named places and the arrow where the wanderer
+      stands, M and Esc closing it), Settings with 17 controls, and the M3 economy checks (order delivered for 27 coins,
+      a homestead claimed, coins, orders and home saved and loaded). One earlier run failed once on "A second harvest
+      stacks on top of the first" (the kitchen garden, a timing flake) and passed on the rerun.
 
 ## M3 — Economy and player-settled homesteads — 2026-09-25
 
@@ -46,7 +71,8 @@ throughout open meadow, choose their own home point, and have a reason to use cr
 - [x] **Stable resource identities** (`PersistentWorldId`, `SaveGame` version 2): trees and rocks save by authored id,
       with position matching retained solely for loading old version-1 saves. Moving scenery in an art pass therefore
       no longer risks restoring a stump or broken rock to a nearby wrong object.
-- [ ] **Validation queued:** `VillagePlayCheck` now covers a completed market order, a freely chosen homestead tile,
+- [x] **Validated 2026-09-25 (Claude Code run, 334 checks PASS)** after the purse and order board were installed in place
+      (see "The map" above). Original note: `VillagePlayCheck` now covers a completed market order, a freely chosen homestead tile,
       return-home behaviour, and save/load of coins, delivery progress, and the homestead. `CozyQuestBuild.request`
       and `CozyQuestCheck.request` are waiting for the currently open Unity editor to leave its paused Play session and
       refresh its assets. Do not mark M3 validated until `Library/CozyQuestValidation.txt` records the new result.
@@ -863,6 +889,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-25 | Claude Code | Minimap in the corner and a whole-village map on M (map camera drawn twice a second while shown, named places, home flag, facing arrow); 7 languages; coin purse and order board installed in place; 334 Unity checks passed |
 | 2026-09-25 | Claude Code | Hammer building (14 blocks, 4 house plans, ghost, palette), rocks for stone, trees that regrow; CRAFT tab with 14 recipes; fishing with a rod, 8 baits and 25 fish in 6 families, 1–5 stars, reeling bar; a pond with a dock; the well rebuilt; 321 Unity checks passed |
 | 2026-09-25 | Claude Code | Clock, 28-day seasons, day and night, cottage bed that ends the day; soil moisture over time; growth and quality fertiliser; 3–5 growth stages with flowering; 1–5 star harvests; crop seasons; save/load (auto + 3 slots); seven languages in separate files with their own typefaces and Arabic shaping; 292 Unity checks passed |
 | 2026-09-24 | Claude Code | 100 crops in 8 kinds with their own models and icons; seed stall at the market; meadow plots need water at each stage; watering can (slot 5, 20 waterings) filled at the well; seed pouches by crop with a crop badge; 246 Unity checks passed |

@@ -527,3 +527,13 @@ settlement.current = This is your active homestead.
 settlement.prompt = {Use}  Make this your homestead
 settlement.set = Homestead set. Return Home now comes here.
 block.homestead_flag = Homestead flag
+
+# ---- The map
+control.Map = 地図を開く
+ui.map = 地図
+ui.map_close = {Map}  ·  Esc   閉じる
+ui.map_home = 家
+ui.info_map = 地図を開く（小さい地図をクリックでも）
+place.well = 村の井戸
+place.market = 市場
+place.pond = 池

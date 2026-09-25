@@ -68,6 +68,7 @@ namespace CozyQuest.Editor
             player.Bag.Add(Items.Crop("turnip", 3), 6); player.Bag.Add(Items.Wood, 12); player.Bag.Add(Items.Crop("beet", 5), 3);
             if (craftOnly)
             {
+                yield return Mapping(player, hud);
                 yield return Crafting(player, belt, hud);
                 File.WriteAllText("Library/CozyQuestUiCraft.result", "PASS: craft review saved to " + Folder + "\n");
                 EditorApplication.isPlaying = false; yield break;
@@ -124,6 +125,7 @@ namespace CozyQuest.Editor
                 yield return Languages(player, belt, hud, seeds);
                 yield return Times(player, hud);
             }
+            yield return Mapping(player, hud);
             yield return Crafting(player, belt, hud);
             File.WriteAllText("Library/CozyQuestUi.result", "PASS: UI review saved to " + Folder + " (" + Screen.width + "x" + Screen.height + ")\n");
             EditorApplication.isPlaying = false;
@@ -219,6 +221,21 @@ namespace CozyQuest.Editor
                 yield return new WaitForSeconds(.5f);
                 yield return Capture("well");
             }
+        }
+        // The minimap in the corner, and the whole map open, in English and in Thai.
+        static IEnumerator Mapping(VillagePlayer player, VillageHud hud)
+        {
+            var map = hud.GetComponent<WorldMap>();
+            if (!map) yield break;
+            player.ReturnHome(); player.view.GetComponent<VillageCamera>().Snap();
+            yield return new WaitForSeconds(1.1f);
+            yield return Capture("map-minimap");
+            map.SetOpen(true); yield return new WaitForSeconds(.7f);
+            yield return Capture("map-open");
+            Lang.Set("th", false); yield return new WaitForSeconds(.3f);
+            yield return Capture("map-open-th");
+            Lang.Set("en", false);
+            map.SetOpen(false); yield return null;
         }
         // The CRAFT tab, the stall's bait, the new well and the pond, a catch from the dock, the hammer's palette and ghost,
         // a cabin built from a plan (outside, inside and close up), and a rock.

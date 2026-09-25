@@ -527,3 +527,13 @@ settlement.current = This is your active homestead.
 settlement.prompt = {Use}  Make this your homestead
 settlement.set = Homestead set. Return Home now comes here.
 block.homestead_flag = Homestead flag
+
+# ---- The map
+control.Map = افتح الخريطة
+ui.map = الخريطة
+ui.map_close = {Map}  ·  Esc   إغلاق
+ui.map_home = البيت
+ui.info_map = افتح الخريطة (أو انقر الخريطة الصغيرة)
+place.well = بئر القرية
+place.market = السوق
+place.pond = البركة

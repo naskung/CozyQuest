@@ -43,6 +43,7 @@ namespace CozyQuest.Editor
             InstallCrops(player, hud);
             InstallTime(player, hud);
             InstallCraft(player, hud);
+            InstallMap(player, hud);
             BuildGoldenHour(player);
             BuildAudio(player);
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();

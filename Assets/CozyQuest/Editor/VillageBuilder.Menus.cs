@@ -124,7 +124,7 @@ namespace CozyQuest.Editor
             Control[][] columns =
             {
                 new[]{ Control.Forward, Control.Back, Control.Left, Control.Right, Control.Run, Control.Jump, Control.Home, Control.Remove },
-                new[]{ Control.Use, Control.Tool, Control.Drop, Control.EmptyHands, Control.Rows, Control.Pattern, Control.Bag, Control.Wardrobe },
+                new[]{ Control.Use, Control.Tool, Control.Drop, Control.EmptyHands, Control.Rows, Control.Pattern, Control.Bag, Control.Wardrobe, Control.Map },
             };
             string[] headings = { "ui.getting_about", "ui.hands_and_bag" };
             var rows = new List<Control>(); var keys = new List<RectTransform>(); var labels = new List<Text>();
@@ -135,10 +135,10 @@ namespace CozyQuest.Editor
                 for (int r = 0; r < columns[c].Length; r++)
                 {
                     Control control = columns[c][r];
-                    float y = -142 - r * 38f;
-                    Text title = Label(control + " title", controls, Lang.English("control." + control), new Vector2(x, y - 8), new Vector2(190, 20), 13, FontStyle.Normal);
+                    float y = -142 - r * 34f;
+                    Text title = Label(control + " title", controls, Lang.English("control." + control), new Vector2(x, y - 6), new Vector2(190, 20), 13, FontStyle.Normal);
                     title.color = Ink; title.resizeTextForBestFit = true; title.resizeTextMinSize = 9; title.resizeTextMaxSize = 13;
-                    RectTransform key = Panel("Key " + control, controls, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x + 192, y), new Vector2(128, 34));
+                    RectTransform key = Panel("Key " + control, controls, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x + 192, y), new Vector2(128, 30));
                     Skin(key, "Key", 2f).raycastTarget = true;
                     Text label = Centred(key, VillageKeys.Readable(VillageKeys.Default(control)), 13, true, Ink);
                     label.rectTransform.offsetMin = new Vector2(4, 4);
@@ -262,7 +262,7 @@ namespace CozyQuest.Editor
             });
             Section("ui.bag_and_wardrobe", left, y1, new[]
             {
-                ("Bag", "ui.info_bag"), ("Wardrobe", "ui.info_wardrobe"), ("=Esc", "ui.info_close_window"),
+                ("Bag", "ui.info_bag"), ("Wardrobe", "ui.info_wardrobe"), ("Map", "ui.info_map"), ("=Esc", "ui.info_close_window"),
             });
             float y2 = Section("ui.hands_and_tools", second, -74, new[]
             {

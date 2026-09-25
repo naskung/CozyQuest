@@ -370,3 +370,17 @@ Run after the full rebuild path (garden and golden-hour art, wanderer, crops, ti
         150 decorative bushes left no room for a house: building now has its own keep-clear list and bushes give way.
   NOTE: The UI review's crop field used the open ground the pond now fills; the review now looks over the whole
         meadow and lets bushes give way for that shot.
+
+==============================================================================
+The map: minimap and M (2026-09-25, Claude Code): RESULT: PASS, 334 checks (M3 economy and homestead checks included).
+
+  PASS: A map camera straight down over the village draws into a texture; a minimap; the whole village with 6 places.
+  PASS: The minimap is redrawn twice a second while shown, follows the wanderer north up with the arrow in the middle,
+        and the arrow turns with the wanderer.
+  PASS: M opens the whole-village map (the minimap steps aside, the wanderer is held still), every place is named and
+        the arrow stands where the wanderer does; M again or Esc closes it. Settings lists 17 controls.
+  PASS: The M3 economy: coin purse, an order delivered for 27 coins, a homestead claimed, all saved and loaded.
+  PASS: Budgets: 762 renderers (802 with every meadow plot ripe), 380 shadow casters.
+  NOTE: The scene had no coin purse or order board (they came only with a full Build); the stall refused every purchase.
+        They are now installed in place on every rebuild.
+  NOTE: One run failed once on "A second harvest stacks on top of the first" (kitchen garden timing); the rerun passed.

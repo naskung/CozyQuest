@@ -565,3 +565,13 @@ settlement.current = This is your active homestead.
 settlement.prompt = {Use}  Make this your homestead
 settlement.set = Homestead set. Return Home now comes here.
 block.homestead_flag = Homestead flag
+
+# ---- The map
+control.Map = Open the map
+ui.map = MAP
+ui.map_close = {Map}  ·  Esc   close
+ui.map_home = Home
+ui.info_map = Open the map (or click the little one)
+place.well = Village well
+place.market = Market
+place.pond = Pond

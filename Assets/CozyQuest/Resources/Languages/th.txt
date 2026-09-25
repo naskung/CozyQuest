@@ -527,3 +527,13 @@ settlement.current = นี่คือบ้านหลักของคุ�
 settlement.prompt = {Use}  ตั้งเป็นบ้านหลัก
 settlement.set = ตั้งบ้านหลักแล้ว กดกลับบ้านเพื่อมาที่นี่ได้
 block.homestead_flag = เสาตั้งถิ่นฐาน
+
+# ---- The map
+control.Map = เปิดแผนที่
+ui.map = แผนที่
+ui.map_close = {Map}  ·  Esc   ปิด
+ui.map_home = บ้าน
+ui.info_map = เปิดแผนที่ (หรือคลิกแผนที่เล็ก)
+place.well = บ่อน้ำหมู่บ้าน
+place.market = ตลาด
+place.pond = สระน้ำ

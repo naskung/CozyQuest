@@ -527,3 +527,13 @@ settlement.current = This is your active homestead.
 settlement.prompt = {Use}  Make this your homestead
 settlement.set = Homestead set. Return Home now comes here.
 block.homestead_flag = Homestead flag
+
+# ---- The map
+control.Map = 打开地图
+ui.map = 地图
+ui.map_close = {Map}  ·  Esc   关闭
+ui.map_home = 家
+ui.info_map = 打开地图（或点击小地图）
+place.well = 村井
+place.market = 集市
+place.pond = 池塘

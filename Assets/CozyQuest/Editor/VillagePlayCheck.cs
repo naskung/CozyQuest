@@ -1281,6 +1281,8 @@ namespace CozyQuest.Editor
                 yield return new WaitForSeconds(.4f);
                 File.Delete("Library/CozyQuestArtCapture.request");
             }
+            IEnumerator mapSteps = MapChecks(player, hud);
+            while (mapSteps.MoveNext()) yield return mapSteps.Current;
             IEnumerator craftSteps = CraftChecks(player, belt, hud);
             while (craftSteps.MoveNext()) yield return craftSteps.Current;
             IEnumerator economySteps = EconomyAndSettlementChecks(player, belt, hud);
@@ -1292,6 +1294,44 @@ namespace CozyQuest.Editor
             // Last, because loading reloads the village.
             IEnumerator saveSteps = SaveChecks(player, belt);
             while (saveSteps.MoveNext()) yield return saveSteps.Current;
+        }
+        // The map: drawn from above only while shown, the minimap following the wanderer north up, {Map} opening the whole
+        // village with its places, and M or Esc closing it again.
+        IEnumerator MapChecks(VillagePlayer player, VillageHud hud)
+        {
+            var map = hud.GetComponent<WorldMap>();
+            Check(map && map.mapCamera && map.mapCamera.orthographic && Vector3.Angle(map.mapCamera.transform.forward, Vector3.down) < 1f && map.mapCamera.targetTexture
+                && map.mini && map.panel && map.pins.Length >= 5 && map.pins.Length == map.places.Length,
+                "The map has a camera straight down over the village drawing into a texture, a minimap, and the whole village with " + (map ? map.pins.Length : 0) + " places");
+            if (!map) yield break;
+            player.ReturnHome(); yield return null;
+            int drawn = map.Drawn;
+            yield return new WaitForSeconds(1.2f);
+            Check(map.mini.gameObject.activeInHierarchy && map.Drawn - drawn >= 2 && map.View && map.View.IsCreated(),
+                "The minimap shows in the corner and is drawn again twice a second (" + (map.Drawn - drawn) + " times in 1.2 s)");
+            Vector2 before = map.miniImage.uvRect.center;
+            Teleport(new Vector3(-6f, .06f, -12f)); player.model.rotation = Quaternion.Euler(0f, 90f, 0f); yield return null; yield return null;
+            Vector2 after = map.miniImage.uvRect.center, expected = new Vector2((-6f + WorldMap.Half) / (2f * WorldMap.Half), (-12f + WorldMap.Half) / (2f * WorldMap.Half));
+            Check(Vector2.Distance(after, expected) < .01f && Vector2.Distance(before, after) > .05f && map.miniArrow.anchoredPosition.magnitude < 1f,
+                "The minimap follows the wanderer, north up, with the arrow in the middle");
+            Check(Mathf.Abs(Mathf.DeltaAngle(map.miniArrow.localEulerAngles.z, -90f)) < 1f, "The arrow points the way the wanderer faces (east)");
+            var keyboard = Keyboard.current;
+            IEnumerator Tap(Key key) { InputSystem.QueueStateEvent(keyboard, new KeyboardState(key)); yield return null; InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null; }
+            yield return Tap(Key.M);
+            Check(map.IsOpen && map.panel.gameObject.activeSelf && player.InputLocked && !map.mini.gameObject.activeSelf, "M opens the map of the whole village and holds the wanderer still; the minimap steps aside");
+            yield return new WaitForSeconds(.2f);
+            bool named = true;
+            foreach (RectTransform pin in map.pins) named &= pin.Find("Label").GetComponent<UnityEngine.UI.Text>().text.Length > 0;
+            float edge = map.fullImage.rectTransform.rect.width * .5f;
+            Check(named && Mathf.Abs(map.fullArrow.anchoredPosition.x) < edge && Mathf.Abs(map.fullArrow.anchoredPosition.y) < edge
+                && Vector2.Distance(map.fullArrow.anchoredPosition, (expected - new Vector2(.5f, .5f)) * edge * 2f) < 2f,
+                "Every place on the map is named, and the arrow stands where the wanderer does");
+            yield return Tap(Key.M);
+            Check(!map.IsOpen && !player.InputLocked && map.mini.gameObject.activeSelf, "M again closes it and gives the controls back");
+            yield return Tap(Key.M);
+            yield return Tap(Key.Escape);
+            Check(!map.IsOpen && !player.InputLocked, "Esc closes the map too");
+            player.ReturnHome(); yield return null;
         }
         // The CRAFT tab of the bag; rocks broken for stone; building with the hammer, a block and a whole plan; the fish,
         // the baits and a catch on the dock; and the can filled at the pond.
