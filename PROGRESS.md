@@ -11,8 +11,9 @@
   **golden hour art pass**, recorded sound, and the **new wanderer, wardrobe and HUD** (2026-09-24) are baked
   into `SampleScene`, plus knees, a looser walk and shown tool changes, dropping things, Settings and How to play, and
   **100 crops, a seed stall, and watering with a can filled at the well**, then **soil moisture, fertiliser, 3–5
-  growth stages, 1–5 star harvests, days, seasons, day and night, save and load, and seven languages** (2026-09-25).
-  Latest full Unity play-mode run: **292 checks, RESULT: PASS** (2026-09-25). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
+  growth stages, 1–5 star harvests, days, seasons, day and night, save and load, and seven languages**, then
+  **building with a hammer (blocks and house plans), a CRAFT tab, fishing with baits and 25 fish, a pond and a
+  rebuilt well** (2026-09-25). Latest full Unity play-mode run: **321 checks, RESULT: PASS** (2026-09-25). Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
 ## Shared documentation
@@ -21,6 +22,57 @@
 - `Documentation/PlaytestReport.txt` — latest automated and live validation evidence.
 - `Documentation/ART_DIRECTION.md` — approved visual target, implementation rules, and next art-pass priorities.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## Building, crafting, fishing, and a new well — 2026-09-25
+
+Manas: a hammer tool that builds houses, from ready-made plans or block by block; a CRAFT tab in the bag for tools and
+other things ("look at other games for what is needed"); a renovated "บ่อน้ำ"; and fishing with a rod that needs bait,
+many kinds of fish, each caught at 1–5, and different baits for different kinds of fish.
+Interpretation: "บ่อน้ำ" is the village well (the Thai text already calls it that), so the well was rebuilt, and a new
+**pond** was added for fishing, since a well is no place to fish.
+
+- [x] **Hammer** (`ToolKind.Hammer`, slot 6; `BuildTool`, `BuildWorld`, `BuildPanel`): 14 one-metre blocks — plank and
+      stone floors, log, plank and stone walls, a window with a flower box, a door (two cells, opens with {Use}), thatch
+      and tiled roof slopes, a thatch ridge, stairs, a fence, a post and a lantern that lights up at night — and 4 plans
+      that build a whole house at once: garden hut (4 × 4, thatch), log cabin (5 × 5, thatch with a ridge), stone house
+      (6 × 4, tiled, a lantern by the door) and a fenced pen. A palette on the left of the HUD shows them (dimmed when
+      the bag cannot pay) with the chosen one's cost as have / need. The pointer aims (the ground, or the face of a
+      block to build onto); a see-through ghost is green where it fits and red where it does not; {Tool} or a left
+      click builds and pays from the bag; right click or {Remove} (new control, V) takes a block down for its cost back;
+      {Pattern} next block, {Rows} turns it. Blocks need something under or beside them; not on lanes, buildings, props,
+      the pond or tilled soil. Under a roof, everything above head height hides so the camera sees in. Blocks are one
+      merged mesh per 8 × 8 patch and level, with a collider each; building clears the grass and tucks bushes away.
+- [x] **Materials**: stone from 7 **rocks** about the meadow (three hammer blows, 4 stone, back two days later); trees
+      now **grow back** from their stumps after three days.
+- [x] **CRAFT tab** (`CraftPanel`, `Recipes`): BAG and CRAFT tabs down the left edge of the bag. 14 recipes: fishing
+      rod, hammer, hoe, axe, sickle, watering can; corn, dough, fly, cut, berry and glow bait; growth and quality
+      fertiliser (the quality one uses a fish). A card per recipe, the chosen one's picture, description, what it needs
+      (green or red, have / need) and a Craft button.
+- [x] **Fishing** (`ToolKind.FishingRod`, slot 7; `FishingRod`, `ReelGame`, `ReelPanel`, `FishCatalog`): face water
+      and {Tool} casts (a bait goes on the hook); the float lands, and when it dips {Tool} strikes; then hold {Tool} to
+      keep a green zone on the fish on a bar beside the wanderer while a meter fills. **25 fish in 6 families** (common,
+      bottom feeders, carp, surface feeders, predators, rare), each with difficulty 1–5, a size range, a time of day and
+      seasons; **8 baits**, each drawing its own families (worm, cricket, fly, corn, dough, cut, berry, glow). A catch is
+      1–5 stars by size, plus one for a perfect fight, shown on a catch card. Worms come from tilled soil and the
+      stall, crickets from cut grass, the rest are crafted. {Pattern} changes bait.
+- [x] **The pond**, east of the well: water with depth in its colour and a new `Pond water` shader (sky, ripples,
+      glints), a muddy bank, river stones, reeds and cattails, lilies, and a plank dock with rope rails. Walled off with
+      invisible colliders; the can fills there too.
+- [x] **The well**, rebuilt as one crafted model (fitted-stone wall, capstone rim, water, posts, shingled roof,
+      windlass, rope and bucket) and now solid to walk round.
+- [x] **Saved**: every built block, broken rocks, when trees were felled, and the bait on the hook.
+- [x] Seven languages: 138 new keys in every file (fish, baits, blocks, plans, recipes, messages); the CJK, Korean and
+      Arabic font subsets were cut again for the new characters.
+- [x] Full play run: **321 checks, RESULT: PASS**, including crafting flies and a hammer, refusing cut bait without a
+      small fish, three blows breaking a rock for 4 stone and its return, building a wall that stops the wanderer,
+      refusing a block in mid-air, taking it down for its wood back, a fenced pen built from its plan for its full cost,
+      every fish and bait complete, baits drawing only their families, the moonfish at night and the pike in autumn,
+      no cast away from water or without bait, a worm on the hook, a bite, a fight and a fish in the bag, the can
+      filled at the pond, and the built pieces and the broken rock back after loading. The pose review has no tool
+      passing through the body, the hammer and the rod's cast and hold included.
+- Notes: building ignores the meadow's decorative bushes (they give way) but not its lanes and buildings. Standing
+  under a roof hides upper floors of every building within 14 m, not only the one you are in. Fish are not sold or
+  eaten yet (there is no shop or cooking), and a caught fish only feeds cut bait and quality fertiliser.
 
 ## Days, seasons, better farming, saving, and seven languages — 2026-09-25
 
@@ -773,7 +825,7 @@ sleeve starts 6 cm above the palm, so clearing it by leaning alone needs about 6
 
 ## Backlog (not started, not scheduled)
 
-Crafting · Construction · Combat · Local or online co-op · Save/load · NPCs and dialogue · Day/night and seasons · Inventory and UI beyond the HUD · Wind ambience audio · Grass that parts as the player walks through it
+Combat · Local or online co-op · Save/load · NPCs and dialogue · Day/night and seasons · Inventory and UI beyond the HUD · Wind ambience audio · Grass that parts as the player walks through it
 
 ---
 
@@ -783,6 +835,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-25 | Claude Code | Hammer building (14 blocks, 4 house plans, ghost, palette), rocks for stone, trees that regrow; CRAFT tab with 14 recipes; fishing with a rod, 8 baits and 25 fish in 6 families, 1–5 stars, reeling bar; a pond with a dock; the well rebuilt; 321 Unity checks passed |
 | 2026-09-25 | Claude Code | Clock, 28-day seasons, day and night, cottage bed that ends the day; soil moisture over time; growth and quality fertiliser; 3–5 growth stages with flowering; 1–5 star harvests; crop seasons; save/load (auto + 3 slots); seven languages in separate files with their own typefaces and Arabic shaping; 292 Unity checks passed |
 | 2026-09-24 | Claude Code | 100 crops in 8 kinds with their own models and icons; seed stall at the market; meadow plots need water at each stage; watering can (slot 5, 20 waterings) filled at the well; seed pouches by crop with a crop badge; 246 Unity checks passed |
 | 2026-09-24 | Claude Code | Grass must be cut before tilling; sickle (low sweep, tidy rows and patterns, kept in the bag) gives fibre; fixed saved empty slots turning into hoes; 221 Unity checks passed |

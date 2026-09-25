@@ -1,0 +1,99 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace CozyQuest
+{
+    public enum RecipeGroup { Tools, Fishing, Farming }
+
+    /// <summary>What a recipe asks for: so many of any of these (a crop or fish of any quality; "fish.*" is any fish).</summary>
+    public readonly struct Ingredient
+    {
+        public readonly string[] ids;
+        public readonly int count;
+        public Ingredient(int count, params string[] ids) { this.count = count; this.ids = ids; }
+        public bool Takes(string key)
+        {
+            string plain = Items.Plain(key);
+            foreach (string id in ids)
+                if (plain == id || id == "fish.*" && plain.StartsWith(Items.FishPrefix)) return true;
+            return false;
+        }
+    }
+
+    /// <summary>Something made at the crafting table in the bag: a tool, a bag of fertiliser, or a handful of bait.</summary>
+    public sealed class Recipe
+    {
+        public string id;
+        public RecipeGroup group;
+        public ToolKind? tool;
+        public FertiliserMix mix;
+        public string item;
+        public int amount = 1;
+        public Ingredient[] needs;
+        public string NameKey => "recipe." + id;
+    }
+
+    /// <summary>Every recipe, and making them from what is in the bag.</summary>
+    public static class Recipes
+    {
+        public static readonly Recipe[] All =
+        {
+            new Recipe { id = "rod", group = RecipeGroup.Tools, tool = ToolKind.FishingRod, needs = new[]{ new Ingredient(4, Items.Wood), new Ingredient(6, Items.Fibre) } },
+            new Recipe { id = "hammer", group = RecipeGroup.Tools, tool = ToolKind.Hammer, needs = new[]{ new Ingredient(3, Items.Wood), new Ingredient(3, Items.Stone) } },
+            new Recipe { id = "hoe", group = RecipeGroup.Tools, tool = ToolKind.Hoe, needs = new[]{ new Ingredient(3, Items.Wood), new Ingredient(2, Items.Stone) } },
+            new Recipe { id = "axe", group = RecipeGroup.Tools, tool = ToolKind.Axe, needs = new[]{ new Ingredient(2, Items.Wood), new Ingredient(3, Items.Stone) } },
+            new Recipe { id = "sickle", group = RecipeGroup.Tools, tool = ToolKind.Sickle, needs = new[]{ new Ingredient(1, Items.Wood), new Ingredient(2, Items.Stone) } },
+            new Recipe { id = "can", group = RecipeGroup.Tools, tool = ToolKind.WateringCan, needs = new[]{ new Ingredient(3, Items.Wood), new Ingredient(4, Items.Stone) } },
+            new Recipe { id = "corn_bait", group = RecipeGroup.Fishing, item = Items.Bait("corn"), amount = 5, needs = new[]{ new Ingredient(1, "corn", "paintedcorn") } },
+            new Recipe { id = "dough_bait", group = RecipeGroup.Fishing, item = Items.Bait("dough"), amount = 5, needs = new[]{ new Ingredient(2, "wheat", "rye", "barley") } },
+            new Recipe { id = "fly_bait", group = RecipeGroup.Fishing, item = Items.Bait("fly"), amount = 5, needs = new[]{ new Ingredient(3, Items.Fibre), new Ingredient(1, Items.Wood) } },
+            new Recipe { id = "cut_bait", group = RecipeGroup.Fishing, item = Items.Bait("cut"), amount = 4, needs = new[]{ new Ingredient(1, "fish.minnow", "fish.bleak", "fish.loach") } },
+            new Recipe { id = "berry_bait", group = RecipeGroup.Fishing, item = Items.Bait("berry"), amount = 5, needs = new[]{ new Ingredient(2, "strawberry", "blueberry", "raspberry") } },
+            new Recipe { id = "glow_bait", group = RecipeGroup.Fishing, item = Items.Bait("glow"), amount = 3, needs = new[]{ new Ingredient(4, Items.Fibre), new Ingredient(1, "sunflower") } },
+            new Recipe { id = "growth", group = RecipeGroup.Farming, mix = FertiliserMix.Growth, amount = 5, needs = new[]{ new Ingredient(8, Items.Fibre) } },
+            new Recipe { id = "quality", group = RecipeGroup.Farming, mix = FertiliserMix.Quality, amount = 5, needs = new[]{ new Ingredient(1, "fish.*"), new Ingredient(4, Items.Fibre) } },
+        };
+        public static Recipe Find(string id) { foreach (Recipe r in All) if (r.id == id) return r; return null; }
+        /// <summary>How many of this the bag holds, any quality.</summary>
+        public static int Have(PlayerBag bag, Ingredient need)
+        {
+            int total = 0;
+            if (bag) foreach (string key in bag.Kinds) if (need.Takes(key)) total += bag.Count(key);
+            return total;
+        }
+        public static bool CanMake(PlayerBag bag, Recipe recipe)
+        {
+            foreach (Ingredient need in recipe.needs) if (Have(bag, need) < need.count) return false;
+            return true;
+        }
+        /// <summary>Makes the thing: takes what it needs from the bag (the lowest quality first) and gives it. The reason
+        /// it could not, or null.</summary>
+        public static string Make(PlayerBag bag, PlayerToolbelt belt, Recipe recipe)
+        {
+            if (!bag || !belt) return Lang.T("craft.cannot");
+            if (!CanMake(bag, recipe)) return Lang.T("craft.missing");
+            // A bag item needs room; a tool or fertiliser needs a free slot, unless it piles onto one already carried.
+            if (recipe.item != null && bag.Space + Cost(recipe) < recipe.amount) return Lang.T("bag.full");
+            if (recipe.tool.HasValue && !belt.HasRoom()) return Lang.T("craft.no_slot");
+            foreach (Ingredient need in recipe.needs) Take(bag, need);
+            if (recipe.tool.HasValue) belt.Receive(new ToolStack { kind = recipe.tool.Value, amount = recipe.tool == ToolKind.WateringCan ? PlayerToolbelt.CanCapacity : 1 });
+            else if (recipe.mix != FertiliserMix.None) belt.GiveFertiliser(recipe.mix, recipe.amount);
+            else bag.Add(recipe.item, recipe.amount);
+            return null;
+        }
+        static int Cost(Recipe recipe) { int total = 0; foreach (Ingredient need in recipe.needs) total += need.count; return total; }
+        static void Take(PlayerBag bag, Ingredient need)
+        {
+            var keys = new List<string>();
+            foreach (string key in bag.Kinds) if (need.Takes(key)) keys.Add(key);
+            keys.Sort((a, b) => Items.Stars(a).CompareTo(Items.Stars(b)));
+            int left = need.count;
+            foreach (string key in keys)
+            {
+                int take = Mathf.Min(left, bag.Count(key));
+                bag.Take(key, take); left -= take;
+                if (left <= 0) break;
+            }
+        }
+    }
+}

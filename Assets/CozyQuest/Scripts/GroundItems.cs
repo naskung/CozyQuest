@@ -5,7 +5,7 @@ namespace CozyQuest
     /// <summary>Makes dropped things. It keeps one hidden model of each kind of item, built with the village, and copies it.</summary>
     public sealed class GroundItems : MonoBehaviour
     {
-        public GameObject hoe, axe, seeds, turnip, cabbage, beet, wood, sack, sickle, fibre, can, growthFertiliser, qualityFertiliser;
+        public GameObject hoe, axe, seeds, turnip, cabbage, beet, wood, sack, sickle, fibre, can, growthFertiliser, qualityFertiliser, rod, hammer, stone;
         [Tooltip("A harvested crop on the ground: its shape is swapped for that crop's own.")] public GameObject produce;
         public CropCatalog crops;
         public static GroundItems Active { get; private set; }
@@ -20,14 +20,14 @@ namespace CozyQuest
         }
         public GroundItem DropMaterial(string item, int amount, VillagePlayer by)
         {
-            GroundItem dropped = Spawn(Template(item, out CropType crop), by);
+            GroundItem dropped = Spawn(Template(item, out Mesh crop), by);
             if (dropped) Fill(dropped, item, amount, crop);
             return dropped;
         }
         /// <summary>Puts a saved thing back where it lay, at rest.</summary>
         public GroundItem Place(SavedGround saved)
         {
-            CropType crop = null;
+            Mesh crop = null;
             var stack = saved.tool ? new ToolStack { kind = saved.kind, amount = saved.amount, crop = saved.crop, mix = saved.mix } : null;
             GameObject template = saved.tool ? Template(stack) : Template(saved.item, out crop);
             if (!template) return null;
@@ -38,32 +38,36 @@ namespace CozyQuest
         }
         GameObject Template(ToolStack stack) => stack.kind == ToolKind.Hoe ? hoe : stack.kind == ToolKind.Axe ? axe : stack.kind == ToolKind.Sickle ? sickle
             : stack.kind == ToolKind.WateringCan && can ? can
+            : stack.kind == ToolKind.FishingRod && rod ? rod : stack.kind == ToolKind.Hammer && hammer ? hammer
             : stack.kind == ToolKind.Fertiliser ? (stack.mix == FertiliserMix.Quality ? qualityFertiliser : growthFertiliser) ?? sack : seeds;
-        GameObject Template(string item, out CropType crop)
+        GameObject Template(string item, out Mesh shape)
         {
-            crop = crops && Items.IsCrop(item, out string id, out _) ? crops.Find(id) : null;
-            if (crop != null && crop.single && produce) return produce;
-            crop = null;
+            shape = null;
+            if (crops && Items.IsCrop(item, out string id, out _)) { CropType crop = crops.Find(id); if (crop != null) shape = crop.single; }
+            else if (Items.Fish && Items.IsFish(item, out string kind, out _)) { FishType fish = Items.Fish.Find(kind); if (fish != null) shape = fish.mesh; }
+            if (shape && produce) return produce;
+            shape = null;
             return Look(item);
         }
         static void Fill(GroundItem thing, ToolStack stack)
         {
             thing.isTool = true; thing.tool = stack.kind; thing.amount = stack.amount; thing.crop = stack.crop; thing.mix = stack.mix;
         }
-        // A crop from the catalogue lies there as itself, resting on the ground.
-        static void Fill(GroundItem thing, string item, int amount, CropType crop)
+        // A crop or a fish from its catalogue lies there as itself, resting on the ground.
+        static void Fill(GroundItem thing, string item, int amount, Mesh model)
         {
             thing.isTool = false; thing.item = item; thing.amount = amount;
-            if (crop == null) return;
+            if (!model) return;
             var shape = thing.model.GetComponentInChildren<MeshFilter>();
-            shape.sharedMesh = crop.single;
-            shape.transform.localPosition = new Vector3(-crop.single.bounds.center.x, -crop.single.bounds.min.y, -crop.single.bounds.center.z);
+            shape.sharedMesh = model;
+            shape.transform.localPosition = new Vector3(-model.bounds.center.x, -model.bounds.min.y, -model.bounds.center.z);
         }
         GameObject Look(string item)
         {
             if (Items.IsCrop(item, out string id, out _))
                 return id == "turnip" ? turnip : id == "cabbage" ? cabbage : id == "beet" ? beet : sack;
             if (item == Items.Wood) return wood;
+            if (item == Items.Stone && stone) return stone;
             if (item == Items.Fibre) return fibre ? fibre : sack;
             return sack;
         }

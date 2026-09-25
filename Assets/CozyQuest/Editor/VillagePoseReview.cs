@@ -63,7 +63,7 @@ namespace CozyQuest.Editor
                 if (part.name == "Sleeve" || part.name == "Tunic" || part.name == "Boot" || part.name == "Satchel") solids.Add(part);
             Vector3 spot = new Vector3(9f, .06f, -13.5f);
             const float dt = 1f / 60f;
-            foreach (ToolKind kind in new[]{ ToolKind.Hoe, ToolKind.Axe, ToolKind.Sickle, ToolKind.WateringCan })
+            foreach (ToolKind kind in new[]{ ToolKind.Hoe, ToolKind.Axe, ToolKind.Sickle, ToolKind.WateringCan, ToolKind.Hammer, ToolKind.FishingRod })
             {
                 player.TeleportTo(spot); player.model.rotation = Quaternion.identity; Physics.SyncTransforms();
                 belt.Select(kind); player.CarriedTool = kind; player.Carrying = true;
@@ -90,6 +90,25 @@ namespace CozyQuest.Editor
                 }
                 yield return null;
             }
+            // Fishing: the rod held out over the water, then bent by a fish on the line.
+            player.TeleportTo(spot); player.model.rotation = Quaternion.identity; Physics.SyncTransforms();
+            belt.Select(ToolKind.FishingRod); player.CarriedTool = ToolKind.FishingRod; player.Carrying = true;
+            for (int n = 0; n < 30; n++) { player.Move(Vector2.zero, dt); belt.PoseTool(); }
+            // Cast first, as in play: the float leaves at StrikeAt and the hold follows on from the end of the cast.
+            player.PlayToolAction(ToolKind.FishingRod);
+            for (float t = 0f; t < VillageWalkAnimation.CastTime * VillageWalkAnimation.StrikeAt; t += dt) { player.Move(Vector2.zero, dt); belt.PoseTool(); }
+            player.Fishing = true;
+            for (int n = 0; n < 120; n++)
+            {
+                player.Tension = n < 60 ? 0f : 1f;
+                player.Move(Vector2.zero, dt); belt.PoseTool();
+                string hit = Pierce(belt.tool, solids);
+                if (hit != null) report.AppendLine("Fishing frame " + n + ": " + hit);
+                if (n == 59) Render(player, "FishingRod-8-waiting");
+            }
+            Render(player, "FishingRod-9-reeling");
+            player.Fishing = false; player.Tension = 0f;
+            yield return null;
             // Changing from the hoe to the axe: put back across the back, then drawn from the belt. Stepped a frame at
             // a time so the toolbelt shows and hides the tools on the body as it does in play.
             player.TeleportTo(spot); player.model.rotation = Quaternion.identity; Physics.SyncTransforms();

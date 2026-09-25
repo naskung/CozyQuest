@@ -205,3 +205,25 @@ brighter lanterns. Keep new props readable at night (lit by the moon and the lam
 Seasons tint only what grows: materials on the Storybook lit shader carry `_Seasonal` (the meadow and grass 1, leaves
 and bushes 0.5–0.6, everything built 0), and blend towards the season's colour: fresh green in spring, as painted in
 summer, ochre in autumn, frosted blue-grey in winter. Set `_Seasonal` on any new grass or foliage material.
+
+## The pond, the new well, building blocks, fish and baits (2026-09-25)
+
+- **The pond** sits in the open meadow east of the well (centre about x 12, z 0.3, some 6 × 5 m). Its water uses
+  `CozyQuest/Pond water`: the mesh's vertex colour is the water's own colour and opacity (sandy and clear at the edge,
+  deep teal in the middle, over a darker bed mesh), and the shader adds the sky at a glancing angle, slow ripples and
+  sun glints. It darkens with the light at night. Around it: a wet-mud bank that fades into the grass, river stones,
+  clumps of reeds and cattails, lily pads with a few pink and white flowers, and a weathered plank dock with rope rails
+  from the village side. Grass and bushes are kept out of it (it is in the meadow's keep-out list).
+- **The well** is one crafted piece now instead of primitives: a round wall of fitted stones with a capstone rim, dark
+  water inside, two posts, a shingled roof, a windlass with its crank, the rope and a bucket. It stays on the same node.
+- **Building blocks** are one metre, vertex-coloured and in the same palette as the cottage: plank and flagstone
+  floors, log walls with round log ends at the corners, plank walls with a top and bottom beam, stone walls of fitted
+  blocks, a window with a flower box, a plank door, thatch and red-tile roof slopes laid in rows with an eave lip, a
+  bound thatch ridge, steps, a picket fence, a square post and a lantern. Built blocks are drawn with `Storybook craft`,
+  merged into one mesh for every 8 × 8 patch and level. A new block should read at the same size and saturation.
+- **Fish** are modelled from their silhouette (slim, deep, round, pike, eel, catfish, sturgeon, crayfish) with a back,
+  flank and belly colour and their marks (bars, spots, a stripe, koi patches, speckles), fins in their own colour and a
+  bright eye. Their icons are side-on, head to the right. **Baits** are thumb-sized: a coiled worm on soil, a cricket,
+  a tied fly, corn kernels, a dough ball, a cut of fish, berries, a glowing ball.
+- The **build ghost** uses `CozyQuest/Ghost`: see-through green where a block fits, red where it does not, edges
+  brighter, breathing slowly.

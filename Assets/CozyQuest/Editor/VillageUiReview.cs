@@ -15,9 +15,11 @@ namespace CozyQuest.Editor
         {
             EditorApplication.playModeStateChanged += state =>
             {
-                if (state != PlayModeStateChange.EnteredPlayMode || !SessionState.GetBool("CozyQuest.Ui", false)) return;
-                SessionState.SetBool("CozyQuest.Ui", false);
-                new GameObject("Temporary UI review").AddComponent<VillageUiReviewRunner>();
+                if (state != PlayModeStateChange.EnteredPlayMode) return;
+                bool craft = SessionState.GetBool("CozyQuest.UiCraft", false);
+                if (!SessionState.GetBool("CozyQuest.Ui", false) && !craft) return;
+                SessionState.SetBool("CozyQuest.Ui", false); SessionState.SetBool("CozyQuest.UiCraft", false);
+                new GameObject("Temporary UI review").AddComponent<VillageUiReviewRunner>().craftOnly = craft;
             };
             EditorApplication.update += Watch;
         }
@@ -26,9 +28,11 @@ namespace CozyQuest.Editor
             if (EditorApplication.timeSinceStartup < nextWatch) return;
             nextWatch = EditorApplication.timeSinceStartup + 1d;
             if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
-            if (!File.Exists("Library/CozyQuestUi.request")) return;
+            bool craft = File.Exists("Library/CozyQuestUiCraft.request");
+            if (!File.Exists("Library/CozyQuestUi.request") && !craft) return;
             foreach (string pending in new[]{ "Build", "Cottage", "Garden", "Tools", "Inventory", "Art", "Hud", "Look", "Audio", "Wanderer", "Check" })
                 if (File.Exists("Library/CozyQuest" + pending + ".request")) return;
+            if (craft) { File.Delete("Library/CozyQuestUiCraft.request"); SessionState.SetBool("CozyQuest.UiCraft", true); EditorApplication.isPlaying = true; return; }
             File.Delete("Library/CozyQuestUi.request");
             Run();
         }
@@ -43,6 +47,8 @@ namespace CozyQuest.Editor
     public sealed class VillageUiReviewRunner : MonoBehaviour
     {
         const string Folder = "Library/CozyQuestUi";
+        /// <summary>Only the crafting, building and fishing views (Library/CozyQuestUiCraft.request).</summary>
+        public bool craftOnly;
         IEnumerator Start()
         {
             Directory.CreateDirectory(Folder);
@@ -60,6 +66,12 @@ namespace CozyQuest.Editor
             Lang.Set("en", false);
             VillageClock.Active?.Set(1, Season.Spring, 1, 10 * 60f);
             player.Bag.Add(Items.Crop("turnip", 3), 6); player.Bag.Add(Items.Wood, 12); player.Bag.Add(Items.Crop("beet", 5), 3);
+            if (craftOnly)
+            {
+                yield return Crafting(player, belt, hud);
+                File.WriteAllText("Library/CozyQuestUiCraft.result", "PASS: craft review saved to " + Folder + "\n");
+                EditorApplication.isPlaying = false; yield break;
+            }
             yield return Capture("hud");
             belt.Select(ToolKind.Hoe); belt.SetPattern(6, false); yield return new WaitForSeconds(.2f);
             yield return Capture("hud-pattern");
@@ -112,6 +124,7 @@ namespace CozyQuest.Editor
                 yield return Languages(player, belt, hud, seeds);
                 yield return Times(player, hud);
             }
+            yield return Crafting(player, belt, hud);
             File.WriteAllText("Library/CozyQuestUi.result", "PASS: UI review saved to " + Folder + " (" + Screen.width + "x" + Screen.height + ")\n");
             EditorApplication.isPlaying = false;
         }
@@ -123,7 +136,24 @@ namespace CozyQuest.Editor
             var canvas = hud.GetComponent<Canvas>();
             float t = MeadowFarming.TileSize;
             Vector3 corner = Vector3.zero; bool found = false;
-            for (float x = 3f; x < 14f && !found; x += t) for (float z = -12f; z < 6f && !found; z += t)
+            // For this shot only, the meadow's bushes give way (the old open spot is the pond now).
+            var bushes = new System.Collections.Generic.List<Transform>();
+            foreach (Transform node in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)) if (node.name == "Leafy bush") bushes.Add(node);
+            var kept = new System.Collections.Generic.List<Bounds>();
+            foreach (Bounds area in field.protectedGround)
+            {
+                bool bush = false;
+                foreach (Transform b in bushes) foreach (Renderer r in b.GetComponentsInChildren<Renderer>())
+                    if ((r.bounds.center - area.center).sqrMagnitude < .01f || Mathf.Abs(r.bounds.center.x - area.center.x) < .01f && Mathf.Abs(r.bounds.center.z - area.center.z) < .01f) bush = true;
+                if (!bush) kept.Add(area);
+            }
+            field.protectedGround = kept.ToArray();
+            for (float x = 3f; x < 14f && !found; x += t) for (float z = -16f; z < 10f && !found; z += t)
+                found = Clear(x, z);
+            // The old spot east of the green is the pond now: look over the whole meadow, a half tile at a time.
+            for (float x = -17f; x < 14f && !found; x += t * .5f) for (float z = -17f; z < 12f && !found; z += t * .5f)
+                found = Clear(x, z);
+            bool Clear(float x, float z)
             {
                 bool clear = true;
                 for (int i = 0; i < 6 && clear; i++) for (int j = 0; j < 4 && clear; j++)
@@ -132,9 +162,12 @@ namespace CozyQuest.Editor
                     player.TeleportTo(at - Vector3.forward * 1.35f + Vector3.up * .06f);
                     clear = field.CanTill(player, at, out _, MeadowFarming.Reach, false);
                 }
-                if (clear) { corner = new Vector3(x, 0, z); found = true; }
+                if (clear) corner = new Vector3(x, 0, z);
+                return clear;
             }
             if (!found) yield break;
+            foreach (Transform b in bushes)
+                if (b.position.x > corner.x - 1.2f && b.position.x < corner.x + 6 * t + .6f && b.position.z > corner.z - 1.2f && b.position.z < corner.z + 4 * t + .6f) b.gameObject.SetActive(false);
             string[][] rows =
             {
                 new[]{ "sweetpotato", "pumpkin", "watermelon", "zucchini", "cantaloupe", "butternut" },
@@ -185,6 +218,144 @@ namespace CozyQuest.Editor
                 player.view.GetComponent<VillageCamera>().Snap();
                 yield return new WaitForSeconds(.5f);
                 yield return Capture("well");
+            }
+        }
+        // The CRAFT tab, the stall's bait, the new well and the pond, a catch from the dock, the hammer's palette and ghost,
+        // a cabin built from a plan (outside, inside and close up), and a rock.
+        static IEnumerator Crafting(VillagePlayer player, PlayerToolbelt belt, VillageHud hud)
+        {
+            var canvas = hud.GetComponent<Canvas>();
+            var view = player.view.GetComponent<VillageCamera>();
+            PlayerBag bag = player.Bag;
+            bag.Add(Items.Wood, 30); bag.Add(Items.Fibre, 20); bag.Add(Items.Stone, 10); bag.Add(Items.Crop("corn", 3), 2); bag.Add(Items.Bait("worm"), 8);
+            var inventory = hud.GetComponent<InventoryWindow>(); var craft = hud.GetComponent<CraftPanel>();
+            if (inventory && craft)
+            {
+                inventory.SetOpen(true); inventory.ShowCraft(true); craft.Choose(System.Array.FindIndex(Recipes.All, r => r.id == "fly_bait")); yield return new WaitForSeconds(.2f);
+                yield return Capture("craft-tab");
+                craft.Choose(System.Array.FindIndex(Recipes.All, r => r.id == "hammer")); yield return null;
+                yield return Capture("craft-tab-hammer");
+                foreach (string code in new[]{ "th", "ar", "ja" }) { Lang.Set(code, false); yield return new WaitForSeconds(.2f); yield return Capture("craft-tab-" + code); }
+                Lang.Set("en", false); yield return null;
+                inventory.ShowCraft(false); yield return null;
+                yield return Capture("craft-bag-tab");
+                inventory.SetOpen(false);
+            }
+            var seeds = hud.GetComponent<SeedWindow>();
+            if (seeds) { seeds.SetOpen(true); seeds.ShowTab(SeedWindow.Supplies); yield return new WaitForSeconds(.2f); yield return Capture("stall-supplies"); seeds.SetOpen(false); }
+            MeadowFarming field = belt.field;
+            if (field && field.well)
+            {
+                player.TeleportTo(field.well.position + new Vector3(-.3f, .06f, -1.9f)); player.model.rotation = Quaternion.identity; view.Snap();
+                yield return new WaitForSeconds(.5f); yield return Capture("well-new");
+                player.model.gameObject.SetActive(false);
+                Shoot(field.well.position + Vector3.up * 1.2f, new Vector3(-2.2f, 1.6f, -4.2f), Folder + "/well-closeup.png");
+                player.model.gameObject.SetActive(true);
+            }
+            // The pond from its bank, and fishing from the dock.
+            player.TeleportTo(new Vector3(7.4f, .06f, -1.2f)); player.model.rotation = Quaternion.LookRotation(Vector3.right); view.Snap();
+            yield return new WaitForSeconds(.5f); yield return Capture("pond");
+            player.model.gameObject.SetActive(false);
+            Shoot(new Vector3(12.1f, .2f, .3f), new Vector3(-3.5f, 4.2f, -7.5f), Folder + "/pond-closeup.png");
+            player.model.gameObject.SetActive(true);
+            var rod = player.GetComponent<FishingRod>();
+            if (rod)
+            {
+                belt.Select(ToolKind.FishingRod); yield return new WaitForSeconds(.7f);
+                player.TeleportTo(new Vector3(10.75f, .26f, .3f)); player.model.rotation = Quaternion.LookRotation(Vector3.right); view.Snap();
+                yield return new WaitForSeconds(.5f); yield return Capture("fishing-ready");
+                rod.QuickBite = 2.2f; rod.Hand = game => game == null || game.Fish > game.Zone + game.Size * .5f;
+                belt.UseSelected();
+                yield return new WaitForSeconds(1.6f); yield return Capture("fishing-waiting");
+                float waited = 0f;
+                while (rod.Now != FishingRod.State.Reeling && waited < 6f) { waited += Time.deltaTime; yield return null; }
+                yield return new WaitForSeconds(1.2f); yield return Capture("fishing-reeling");
+                waited = 0f;
+                while (rod.Now != FishingRod.State.Idle && waited < 20f) { waited += Time.deltaTime; yield return null; }
+                yield return new WaitForSeconds(.2f); yield return Capture("fishing-caught");
+                rod.QuickBite = null; rod.Hand = null;
+            }
+            // The hammer: its palette and a ghost, then a cabin from a plan.
+            var build = player.GetComponent<BuildTool>(); BuildWorld world = BuildWorld.Active;
+            if (build && world && world.catalog)
+            {
+                build.IgnorePointer = true;
+                belt.Select(ToolKind.Hammer); yield return new WaitForSeconds(.7f);
+                Blueprint cabin = world.catalog.Plan("log_cabin");
+                int planIndex = System.Array.FindIndex(world.catalog.blueprints, b => b.id == "log_cabin");
+                Vector3Int origin = new Vector3Int(-9, 0, 12); bool found = false;
+                // Open meadow south-east of the green first.
+                var tries = new System.Collections.Generic.List<Vector3Int>();
+                for (int x = -12; x <= 18; x++) for (int z = -16; z <= 14; z++) tries.Add(new Vector3Int(x, 0, z));
+                tries.Sort((a, b) => (new Vector2(a.x - 9, a.z + 12)).sqrMagnitude.CompareTo((new Vector2(b.x - 9, b.z + 12)).sqrMagnitude));
+                bool Spot(Blueprint plan, out Vector3Int where)
+                {
+                    foreach (Vector3Int at in tries)
+                    {
+                        bool ok = true;
+                        foreach (BlueprintCell c in plan.cells) if (world.Blocked(at + c.at, world.catalog.Find(c.block), null, false) != null) { ok = false; break; }
+                        // Room in front to stand and look.
+                        for (int step = 1; ok && step <= 3; step++) ok = world.Blocked(at + new Vector3Int(0, 0, -plan.size.z / 2 - step), world.catalog.blocks[0], null) == null;
+                        if (ok) { where = at; return true; }
+                    }
+                    where = default; return false;
+                }
+                found = Spot(cabin, out origin);
+                if (!found)
+                {
+                    var why = new System.Text.StringBuilder();
+                    foreach (var probe in new[]{ new Vector3Int(9, 0, -12), new Vector3Int(6, 0, -14), new Vector3Int(-10, 0, 10), new Vector3Int(12, 0, 8) })
+                        foreach (BlueprintCell c in cabin.cells)
+                        {
+                            string reason = world.Blocked(probe + c.at, world.catalog.Find(c.block), null, false);
+                            if (reason == null) continue;
+                            why.Append(probe + " cell " + (probe + c.at) + " " + c.block + ": " + reason);
+                            foreach (Collider hit in Physics.OverlapBox(world.Centre(probe + c.at), Vector3.one * .45f, Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                                why.Append(" [" + hit.name + "]");
+                            why.Append("\n"); break;
+                        }
+                    File.WriteAllText("Library/CozyQuestUiCraft.why", why.ToString());
+                }
+                if (found)
+                {
+                    player.TeleportTo(world.Base(origin) + new Vector3(0, .06f, -5.5f)); player.model.rotation = Quaternion.identity; view.Snap();
+                    build.Select(true, planIndex); build.AimAt(origin); yield return new WaitForSeconds(.4f);
+                    yield return Capture("build-plan-ghost");
+                    build.Select(false, System.Array.FindIndex(world.catalog.blocks, b => b.id == "window")); build.Turn(); build.Turn(); build.AimAt(origin + new Vector3Int(0, 0, -2));
+                    yield return new WaitForSeconds(.3f); yield return Capture("build-block-ghost");
+                    foreach (BlueprintCell c in cabin.cells) world.Place(origin + c.at, world.catalog.Find(c.block), c.turn);
+                    build.Select(false, 0); belt.Select(ToolKind.Hoe); yield return new WaitForSeconds(.5f);
+                    view.Snap(); canvas.enabled = false; yield return new WaitForSeconds(.3f);
+                    yield return Capture("build-cabin");
+                    canvas.enabled = true;
+                    player.model.gameObject.SetActive(false);
+                    Shoot(world.Centre(origin) + Vector3.up * .8f, new Vector3(-4.5f, 3.2f, -7.5f), Folder + "/build-cabin-closeup.png");
+                    Shoot(world.Centre(origin) + Vector3.up * .8f, new Vector3(6.5f, 3.8f, 5.5f), Folder + "/build-cabin-back.png");
+                    player.model.gameObject.SetActive(true);
+                    player.TeleportTo(world.Base(origin) + new Vector3(0, BuildWorld.SlabTop + .06f, 0)); view.Snap(); yield return new WaitForSeconds(.5f);
+                    yield return Capture("build-cabin-inside");
+                    // The stone house, the hut and the pen beside it, for a look at every block.
+                    // Out of the cabin first, so no roofs are hidden, then a moment for the new blocks to be drawn.
+                    player.ReturnHome(); yield return null;
+                    foreach (string id in new[]{ "stone_house", "garden_hut", "fenced_pen" })
+                    {
+                        Blueprint plan = world.catalog.Plan(id);
+                        if (!Spot(plan, out Vector3Int at)) continue;
+                        foreach (BlueprintCell c in plan.cells) world.Place(at + c.at, world.catalog.Find(c.block), c.turn);
+                        yield return new WaitForSeconds(.2f);
+                        player.model.gameObject.SetActive(false);
+                        Shoot(world.Centre(at) + Vector3.up * .8f, new Vector3(-4.5f, 3.2f, -7.5f), Folder + "/build-" + id + ".png");
+                        player.model.gameObject.SetActive(true);
+                    }
+                }
+                build.IgnorePointer = false;
+            }
+            var rock = Object.FindAnyObjectByType<BreakableRock>();
+            if (rock)
+            {
+                belt.Select(ToolKind.Hammer); yield return new WaitForSeconds(.5f);
+                player.TeleportTo(rock.transform.position + new Vector3(0, .06f, -1.6f)); player.model.rotation = Quaternion.identity; view.Snap();
+                yield return new WaitForSeconds(.5f); yield return Capture("rock");
             }
         }
         // The HUD, the seed stall and Settings in each language.

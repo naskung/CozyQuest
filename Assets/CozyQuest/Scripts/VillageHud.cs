@@ -40,6 +40,7 @@ namespace CozyQuest
         void Awake()
         {
             visited = new bool[landmarks.Length];
+            if (icons) { Items.Crops = icons.crops; Items.Fish = icons.fish; }
             wardrobe = player ? player.GetComponent<Wardrobe>() : null;
         }
         // The card follows the bag as well as what is in it: a new bag changes its name and how much it holds.

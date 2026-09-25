@@ -341,3 +341,32 @@ Days, seasons, better farming, saving, and seven languages (2026-09-25, Claude C
   NOTE: The UI review (Library/CozyQuestUi) captures the HUD and the seed stall in every language, Settings in Thai and
         Arabic, the saves page, and the village at morning, dusk, night, in autumn and in winter. It found labels in
         Thai and Arabic faces vanishing (legacy text drops a line that does not fit its box): labels now overflow.
+
+==============================================================================
+Building, crafting, fishing, the pond and the well (2026-09-25, Claude Code): RESULT: PASS, 321 checks.
+Run after the full rebuild path (garden and golden-hour art, wanderer, crops, time, craft install) and the pose review.
+
+  PASS: The seed stall's Supplies tab offers two fertilisers and two baits; a card gives a tub of 5 worms.
+  PASS: The bag has BAG and CRAFT tabs and a card for each of the 14 recipes; crafting flies takes 3 fibre and a stick
+        and gives 5; cut bait is refused without a small fish; a hammer is made from 3 wood and 3 stone.
+  PASS: 7 rocks stand about the meadow; three hammer blows break one for 4 stone; it is back two days later.
+  PASS: The hammer builds a plank wall where it aims, for 2 wood; the wanderer walks into it and stops; a block in
+        mid-air is refused; taking the wall down gives the 2 wood back.
+  PASS: The fenced pen plan builds all 15 pieces at once for 15 wood; the garden hut plan has walls, a door, windows
+        and a thatched roof (47 pieces, 59 wood, 48 fibre).
+  PASS: 25 fish in 6 families, each with model, picture and difficulty 1-5; 8 baits; cut bait draws only predators,
+        worms bottom feeders and fry, flies surface feeders, dough the carp; the moonfish comes at night, the pike in
+        autumn and winter.
+  PASS: No cast away from water or without bait; on the dock with worms the rod casts, a worm goes on the hook, a fish
+        bites, is fought on the reel and lands in the bag (e.g. "Caught: Minnow ★★★ · 5 cm"); the can fills at the pond.
+  PASS: After saving and loading, every built piece stands again (15) and the broken rock is still gone.
+  PASS: Budgets: 762 renderers (806 with every meadow plot ripe), 379 shadow casters.
+  PASS: Pose review: no tool passes through the body, the hammer's swing and the rod's cast and fishing hold included.
+  NOTE: The pose review first found the rod's butt grazing the tunic on the back-swing of the cast and in the hold; the
+        butt is shorter below the hand and the cast and hold hands sit a little further out and forward.
+  NOTE: The craft review (Library/CozyQuestUiCraft.request, Library/CozyQuestUi) found three real bugs, all fixed: roof
+        slopes wound inside out (invisible from outside), roof ridges turned across the roof, and the well's water
+        facing down. It also showed the hammer palette covering the clock card (made smaller), and that the meadow's
+        150 decorative bushes left no room for a house: building now has its own keep-clear list and bushes give way.
+  NOTE: The UI review's crop field used the open ground the pond now fills; the review now looks over the whole
+        meadow and lets bushes give way for that shot.

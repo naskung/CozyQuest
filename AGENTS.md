@@ -52,7 +52,10 @@ The open editor watches `Library/` for request files: `CozyQuestLook.request` re
 `CozyQuestShots.request` renders review views to `Library/CozyQuestShots/*.png` (look at them), and
 `CozyQuestCheck.request` runs the play validation, `CozyQuestAudio.request` rebuilds the sound bank and ground map, `CozyQuestWanderer.request`
 rebuilds the character, wardrobe and HUD, `CozyQuestUi.request` plays the scene and screenshots the HUD, bag and wardrobe to
-`Library/CozyQuestUi/`, and `CozyQuestPose.request` renders the wanderer's tool poses
+`Library/CozyQuestUi/` (`CozyQuestUiCraft.request` does only the crafting, building and fishing views: the CRAFT tab,
+the new well and the pond, a catch from the dock, the hammer's palette and ghost, and each plan built),
+`CozyQuestMap.request` saves a straight-down map of the whole village to `Library/CozyQuestMap.png` (the middle pixel is
+world 0,0, x to the right, z up, about 40 pixels a metre; handy for finding open ground), and `CozyQuestPose.request` renders the wanderer's tool poses
 to `Library/CozyQuestPoses/` with a clipping report. After editing scripts, give Unity a few seconds in front to recompile
 before queuing a request, or the request runs the old code. Scripts recompiled during Manas's Play session reset
 non-serialized state; `VillageSounds` rebuilds its voices after that, but other components may not. **The editor only ticks while it has focus**, so a queued
@@ -84,6 +87,29 @@ title (the name in the bag), what is picked and how it grows, and its colours. I
 those. Item pictures for the hotbar and the bag come from `ItemIcons` (`Crops/Item icons.asset`); a slot's `Icon`
 has one `Picture` and a `Badge` for the crop a seed pouch grows.
 
+## Building, fishing and crafting
+
+- **Blocks and plans** live in `Assets/CozyQuest/Building/Block catalogue.asset`, built by `VillageBuilder.Building.cs`
+  (menu `CozyQuest → Rebuild block catalogue`; the wanderer rebuild does it too). A block is a line in `BlockSpecs`
+  (id, shape, height in cells, cost) and a case in `BlockMesh`: modelled in its one-metre cell with the origin at the
+  middle of the floor, facing +z. Slopes and steps walk on the convex `WedgeCollider`; a door's leaf is modelled in its
+  hinge's space and kept in the block's `collider`. A plan is made by `House(...)` or `Pen(...)` in `Blueprints()`,
+  centred on the aimed cell. Ids never change: saves keep blocks by id.
+- `BuildWorld` (on "Built things") keeps every placed block, one collider object per block and one merged mesh per 8 × 8
+  patch and level; it hides what is above head height when the wanderer stands under a roof, clears the grass and tucks
+  bushes away under a block. It will not build on the lanes, buildings, props or pond (`keepClear`), on tilled plots,
+  or in mid-air. Saved in `SaveGame` (`blocks`). `BuildTool` (on the wanderer) aims, shows the ghost and pays;
+  `BuildPanel` is the palette on the left of the HUD.
+- **Fish and baits** live in `Assets/CozyQuest/Fishing/Fish catalogue.asset`, built by `VillageBuilder.Fishing.cs`
+  (`FishSpecs`, `BaitSpecs`). A fish belongs to a family; a bait draws families; the time of day and the season decide
+  who is about (`FishType.About`). Keep at least one fish of every family a bait draws about at any hour and season, or
+  that bait can go silent. Difficulty 1–5 sets the reeling bar (`ReelGame`); stars are its size plus one for a
+  perfect fight.
+- **Recipes** are code, in `Recipes.All`: an id, what it makes (a tool, a fertiliser or an item) and its `Ingredient`s
+  (any of several ids; `fish.*` is any fish). Add `recipe.<id>` and `recipe.<id>.about` to every language file.
+- The play check drives these without the mouse: `BuildTool.IgnorePointer`, `BuildTool.AimAt(cell)`,
+  `FishingRod.QuickBite` and `FishingRod.Hand`.
+
 ## Words the player reads (seven languages)
 
 - Never write player-facing text in code. Add a key to `Assets/CozyQuest/Resources/Languages/en.txt` (`key = text`,
@@ -92,8 +118,10 @@ has one `Picture` and a `Badge` for the crop a seed pouch grows.
 - Put text on a UI label with `Lang.Show(label, text)`, not `label.text =`: it fills in keys and lays out Arabic.
 - A fixed label the builder bakes: make it with `Lang.English("ui.…")`; `LocalizeBaked` gives it a `LocalizedText` with
   the key whose English text matches (keys starting `ui.`, `control.` or `group.`).
-- Things in the bag are keys, not names: crops `id@stars` (`Items.Crop`), `wood`, `fibre`. Show them with `Items.Label`.
-  Crops are named `crop.<id>`, clothes `wear.<id>`.
+- Things in the bag are keys, not names: crops `id@stars` (`Items.Crop`), fish `fish.<id>@stars` (`Items.Catch`), baits
+  `bait.<id>` (`Items.Bait`), `wood`, `fibre`, `stone`. Show them with `Items.Label`. Crops are named `crop.<id>`, fish
+  `fish.<id>`, baits `bait.<id>`, blocks `block.<id>`, plans `plan.<id>`, recipes `recipe.<id>` (and `recipe.<id>.about`),
+  clothes `wear.<id>`.
 - Faces: `UiFonts` moves every label to the language's face. A new script with characters outside the subsets needs
   `Documentation/Tools/make_fonts.py` run again (see `Assets/CozyQuest/Imported/Fonts/README.md`).
 

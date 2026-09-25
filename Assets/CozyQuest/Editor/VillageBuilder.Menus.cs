@@ -123,7 +123,7 @@ namespace CozyQuest.Editor
             RectTransform controls = Page("Controls page");
             Control[][] columns =
             {
-                new[]{ Control.Forward, Control.Back, Control.Left, Control.Right, Control.Run, Control.Jump, Control.Home },
+                new[]{ Control.Forward, Control.Back, Control.Left, Control.Right, Control.Run, Control.Jump, Control.Home, Control.Remove },
                 new[]{ Control.Use, Control.Tool, Control.Drop, Control.EmptyHands, Control.Rows, Control.Pattern, Control.Bag, Control.Wardrobe },
             };
             string[] headings = { "ui.getting_about", "ui.hands_and_bag" };
@@ -329,6 +329,9 @@ namespace CozyQuest.Editor
             items.can = Template("WateringCan", Quaternion.identity);
             items.growthFertiliser = Template("FertiliserGrowth", Quaternion.identity);
             items.qualityFertiliser = Template("FertiliserQuality", Quaternion.identity);
+            items.hammer = Template("Hammer", Quaternion.Euler(0, 0, 90));
+            items.rod = Template("FishingRod", Quaternion.Euler(0, 0, 90));
+            items.stone = Template("Stone", Quaternion.identity);
             // Any crop from the catalogue: its own model is put in when it is dropped.
             var produce = new GameObject("Dropped produce template"); produce.transform.SetParent(root, false);
             Transform model = Node("Model", Vector3.zero, produce.transform);

@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace CozyQuest
 {
-    public enum ToolKind { Hoe, Axe, Seeds, Sickle, WateringCan, Fertiliser }
+    public enum ToolKind { Hoe, Axe, Seeds, Sickle, WateringCan, Fertiliser, FishingRod, Hammer }
     [System.Serializable]
     public sealed class ToolStack
     {
@@ -36,6 +36,8 @@ namespace CozyQuest
         public GameObject sickleHead, sickleHandle;
         [Tooltip("The watering can in the hand: its body, its spout with the rose, and the handle at its back.")]
         public GameObject canBody, canSpout, canHandle;
+        [Tooltip("The hammer in the hand: its short handle and its iron head.")] public GameObject hammerHandle, hammerHead;
+        [Tooltip("The fishing rod in the hand: the cork butt with its reel, and the long thin rod.")] public GameObject rodButt, rodShaft;
         [Tooltip("Water running from the rose while the can is tipped. Kept outside the held tool, so the tool is only solid pieces.")]
         public ParticleSystem water;
         public Renderer marker;
@@ -51,6 +53,8 @@ namespace CozyQuest
         /// <summary>The sickle is too short for the back and would catch a swinging arm at the hip, so it is kept in the
         /// bag: taken out and put away through the top of whichever bag is worn.</summary>
         public const string FibreItem = Items.Fibre;
+        /// <summary>The odds a tilled square turns up a worm, and a cut square a cricket.</summary>
+        public const float WormChance = .3f, CricketChance = .2f;
         Transform pocket;
         /// <summary>The top of the seed pouch, in body space, where the hand goes for a handful.</summary>
         public static readonly Vector3 PouchGrab = new Vector3(.2f, .72f, .2f);
@@ -69,7 +73,17 @@ namespace CozyQuest
         InputAction pattern;
         /// <summary>The hoe, the seeds, the sickle or the can are in hand: the tools the rows switch and the farming
         /// patterns apply to.</summary>
-        public bool Farming { get { ToolStack stack = StackAt(SelectedSlot); return stack != null && stack.kind != ToolKind.Axe; } }
+        public bool Farming { get { ToolStack stack = StackAt(SelectedSlot); return stack != null && stack.kind != ToolKind.Axe && stack.kind != ToolKind.FishingRod && stack.kind != ToolKind.Hammer; } }
+        /// <summary>The kind of tool in the selected slot, if any.</summary>
+        public bool Holding(ToolKind kind) { ToolStack stack = StackAt(SelectedSlot); return stack != null && stack.kind == kind; }
+        /// <summary>A free quick slot or backpack slot for something new.</summary>
+        public bool HasRoom()
+        {
+            EnsureQuickSlots(); EnsureBackpackSlots();
+            foreach (ToolStack item in items) if (item == null) return true;
+            for (int i = 0; i < BackpackSlots; i++) if (backpackItems[i] == null) return true;
+            return false;
+        }
         InputAction[] select;
         float nextUse;
         float messageUntil;
@@ -190,6 +204,8 @@ namespace CozyQuest
         }
         /// <summary>Shows a short message on the tool line.</summary>
         public void Say(string message) { Message = message; messageUntil = Time.time + 3f; }
+        /// <summary>Beside the well, or at the edge of the pond: somewhere to fill the can.</summary>
+        public bool AtWater => field && (field.NearWell(player) || FishingWater.Distance(transform.position) < 1.4f);
 
         /// <summary>Takes a tool or the seed pouch back from the ground: seeds join the seeds already carried, anything
         /// else goes in the first free quick slot, then the first free backpack slot.</summary>
@@ -374,8 +390,9 @@ namespace CozyQuest
             player.SwitchTool(from, Stash(from), Grab(from), to, toAt, pouch ? PouchGrab : Grab(to));
         }
         Transform Stash(ToolKind? kind) => kind == ToolKind.Hoe && hoeHolster ? hoeHolster.transform : kind == ToolKind.Axe && axeHolster ? axeHolster.transform
-            : kind == ToolKind.Sickle || kind == ToolKind.WateringCan ? Pocket() : null;
-        static Vector3 Grab(ToolKind? kind) => kind == ToolKind.Axe ? AxeGrab : kind == ToolKind.Sickle ? SickleGrab : kind == ToolKind.WateringCan ? CanGrab : HoeGrab;
+            : kind == ToolKind.Sickle || kind == ToolKind.WateringCan || kind == ToolKind.FishingRod || kind == ToolKind.Hammer ? Pocket() : null;
+        static Vector3 Grab(ToolKind? kind) => kind == ToolKind.Axe ? AxeGrab : kind == ToolKind.Sickle || kind == ToolKind.FishingRod || kind == ToolKind.Hammer ? SickleGrab
+            : kind == ToolKind.WateringCan ? CanGrab : HoeGrab;
         // The top of the worn bag, as a place a tool can go: blade first, shrinking away as it goes in.
         Transform Pocket()
         {
@@ -509,9 +526,20 @@ namespace CozyQuest
             SnapRows = PlayerPrefs.GetInt("CozyQuest.SnapRows", 1) == 1;
             PatternIndex = Mathf.Clamp(PlayerPrefs.GetInt("CozyQuest.Pattern", 0), 0, Patterns.Length - 1);
             pattern = VillageKeys.Button("Next pattern", Control.Pattern);
-            pattern.performed += _ => { if (!player.InputLocked && !VillageKeys.Listening && Farming) NextPattern(); };
+            pattern.performed += _ =>
+            {
+                if (player.InputLocked || VillageKeys.Listening) return;
+                if (Farming) NextPattern();
+                else if (Holding(ToolKind.Hammer)) GetComponent<BuildTool>()?.Next();
+                else if (Holding(ToolKind.FishingRod)) GetComponent<FishingRod>()?.NextBait();
+            };
             rows = VillageKeys.Button("Tidy rows", Control.Rows);
-            rows.performed += _ => { if (!player.InputLocked && !VillageKeys.Listening) ToggleRows(); };
+            rows.performed += _ =>
+            {
+                if (player.InputLocked || VillageKeys.Listening) return;
+                if (Holding(ToolKind.Hammer)) GetComponent<BuildTool>()?.Turn();
+                else ToggleRows();
+            };
             empty = VillageKeys.Button("Empty hands", Control.EmptyHands);
             empty.performed += _ =>
             {
@@ -559,7 +587,13 @@ namespace CozyQuest
             bool success = false;
             if (selected.kind == ToolKind.Hoe && selected.amount > 0)
             {
-                success = field.TillBlock(player, block, out string result) > 0; Message = result;
+                int made = field.TillBlock(player, block, out string result);
+                success = made > 0; Message = result;
+                // Turned soil now and then brings up a worm, for bait.
+                int worms = 0;
+                for (int i = 0; i < made; i++) if (Random.value < WormChance) worms++;
+                worms = worms > 0 && player.Bag ? player.Bag.Add(Items.Bait("worm"), worms) : 0;
+                if (worms > 0) Message += "\n" + Lang.F("till.worms", worms);
             }
             else if (selected.kind == ToolKind.Seeds)
             {
@@ -611,7 +645,7 @@ namespace CozyQuest
             {
                 // At the well the can is filled; anywhere else it waters every thirsty plot in the pattern, as far as the
                 // water goes, when the water reaches the soil.
-                if (field.NearWell(player)) { FillCan(); nextUse = Time.time + .4f; return true; }
+                if (AtWater) { FillCan(); nextUse = Time.time + .4f; return true; }
                 var plots = new List<FarmPlot>();
                 string refused = null;
                 for (int i = 0; i < block.Count && plots.Count < selected.amount; i++)
@@ -626,6 +660,21 @@ namespace CozyQuest
                 success = plots.Count > 0 && selected.amount > 0;
                 if (success) { selected.amount -= plots.Count; Changed?.Invoke(); StartCoroutine(WaterAtContact(plots)); }
                 else Message = refused ?? Lang.T("can.face");
+            }
+            else if (selected.kind == ToolKind.Hammer)
+            {
+                // The hammer builds, or breaks a rock for stone; the build tool says which, and why not.
+                var build = GetComponent<BuildTool>();
+                string said = "";
+                success = build && build.Use(out said);
+                if (!success) Message = said;
+            }
+            else if (selected.kind == ToolKind.FishingRod)
+            {
+                var rod = GetComponent<FishingRod>();
+                if (rod) rod.Use();
+                nextUse = Time.time + .2f;
+                messageUntil = Time.time + 3f; return true;
             }
             else if (selected.kind == ToolKind.Axe && selected.amount > 0)
             {
@@ -666,7 +715,11 @@ namespace CozyQuest
             int fibre = 0;
             foreach (Vector3 square in squares) fibre += field.Cut(square);
             int kept = fibre > 0 && player.Bag ? player.Bag.Add(FibreItem, fibre) : 0;
-            Say(Lang.F("sickle.cut", squares.Count, kept));
+            // A cricket jumps out of the long grass now and then, for bait.
+            int crickets = 0;
+            foreach (Vector3 _ in squares) if (Random.value < CricketChance) crickets++;
+            crickets = crickets > 0 && player.Bag ? player.Bag.Add(Items.Bait("cricket"), crickets) : 0;
+            Say(Lang.F("sickle.cut", squares.Count, kept) + (crickets > 0 ? "\n" + Lang.F("sickle.crickets", crickets) : ""));
             if (kept < fibre) Say(Lang.F("sickle.bag_full", fibre - kept));
         }
         System.Collections.IEnumerator PlayImpactAtContact(ToolKind kind)
@@ -682,6 +735,10 @@ namespace CozyQuest
             ToolKind? hand = player ? player.InHand : Held;
             if (hoeHead) hoeHead.SetActive(hand == ToolKind.Hoe);
             if (handle) handle.SetActive(hand == ToolKind.Hoe || hand == ToolKind.Axe);
+            if (hammerHandle) hammerHandle.SetActive(hand == ToolKind.Hammer);
+            if (hammerHead) hammerHead.SetActive(hand == ToolKind.Hammer);
+            if (rodButt) rodButt.SetActive(hand == ToolKind.FishingRod);
+            if (rodShaft) rodShaft.SetActive(hand == ToolKind.FishingRod);
             bool can = hand == ToolKind.WateringCan;
             if (canBody) canBody.SetActive(can);
             if (canSpout) canSpout.SetActive(can);
@@ -741,7 +798,7 @@ namespace CozyQuest
             {
                 // One outline per square of the pattern: cream where it can be done, terracotta where it cannot.
                 bool hoe = selected.kind == ToolKind.Hoe, sickle = selected.kind == ToolKind.Sickle, can = selected.kind == ToolKind.WateringCan, feed = selected.kind == ToolKind.Fertiliser;
-                bool atWell = can && field.NearWell(player);
+                bool atWell = can && AtWater;
                 int ready = 0; string first = null;
                 ShowMarkers(block.Count);
                 for (int i = 0; i < block.Count; i++)
@@ -783,6 +840,8 @@ namespace CozyQuest
             {
                 ShowMarkers(0);
                 if (selected.kind == ToolKind.Axe) { var tree = FindTree(); hint = Lang.T(tree && !tree.IsStump ? "hint.chop" : "hint.face_tree"); }
+                else if (selected.kind == ToolKind.Hammer) hint = GetComponent<BuildTool>()?.Hint ?? "";
+                else if (selected.kind == ToolKind.FishingRod) hint = GetComponent<FishingRod>()?.Hint ?? "";
             }
             if (hud && hud.tools) Lang.Show(hud.tools, "<b>" + ToolName(selected) + "</b>   " + (Time.time < messageUntil ? Message : hint));
         }

@@ -109,7 +109,12 @@ namespace CozyQuest
             foreach (FarmPlot bed in UnityEngine.Object.FindObjectsByType<FarmPlot>(FindObjectsSortMode.None))
                 if (!bed.needsWater && bed.gameObject.activeInHierarchy) data.beds.Add(SavedPlot.From(bed));
             foreach (ChoppableTree tree in UnityEngine.Object.FindObjectsByType<ChoppableTree>(FindObjectsSortMode.None))
-                if (tree.IsStump) data.stumps.Add(tree.transform.position);
+                if (tree.IsStump) { data.stumps.Add(tree.transform.position); data.stumpDays.Add(tree.FelledOn); }
+            foreach (BreakableRock rock in UnityEngine.Object.FindObjectsByType<BreakableRock>(FindObjectsSortMode.None))
+                if (rock.Broken) { data.rocks.Add(rock.transform.position); data.rockDays.Add(rock.BrokenOn); }
+            if (BuildWorld.Active) data.blocks = BuildWorld.Active.Saved();
+            var rod = player.GetComponent<FishingRod>();
+            if (rod) data.bait = rod.bait;
             if (GroundItems.Active)
                 foreach (GroundItem thing in GroundItems.Active.GetComponentsInChildren<GroundItem>())
                     if (thing.gameObject.activeInHierarchy && thing.Resting) data.ground.Add(SavedGround.From(thing));
@@ -154,9 +159,16 @@ namespace CozyQuest
                 foreach (FarmPlot bed in beds)
                     if (!bed.needsWater && Vector3.Distance(bed.transform.position, saved.position) < .05f) { saved.Put(bed); break; }
             var trees = UnityEngine.Object.FindObjectsByType<ChoppableTree>(FindObjectsSortMode.None);
-            foreach (Vector3 stump in data.stumps)
+            for (int i = 0; i < data.stumps.Count; i++)
                 foreach (ChoppableTree tree in trees)
-                    if (Vector3.Distance(Flat(tree.transform.position), Flat(stump)) < .1f) { tree.MakeStump(); break; }
+                    if (Vector3.Distance(Flat(tree.transform.position), Flat(data.stumps[i])) < .1f) { tree.MakeStump(i < data.stumpDays.Count ? data.stumpDays[i] : -1); break; }
+            var rocks = UnityEngine.Object.FindObjectsByType<BreakableRock>(FindObjectsSortMode.None);
+            for (int i = 0; i < data.rocks.Count; i++)
+                foreach (BreakableRock rock in rocks)
+                    if (Vector3.Distance(Flat(rock.transform.position), Flat(data.rocks[i])) < .1f) { rock.Break(i < data.rockDays.Count ? data.rockDays[i] : 0); break; }
+            if (BuildWorld.Active) BuildWorld.Active.Restore(data.blocks);
+            var rod = player.GetComponent<FishingRod>();
+            if (rod && !string.IsNullOrEmpty(data.bait)) rod.bait = data.bait;
             if (GroundItems.Active) foreach (SavedGround thing in data.ground) GroundItems.Active.Place(thing);
             var hud = UnityEngine.Object.FindAnyObjectByType<VillageHud>();
             if (hud && data.visited != null) hud.Restore(data.visited);
@@ -183,6 +195,11 @@ namespace CozyQuest
         public int plotsUsed;
         public List<SavedPlot> plots = new List<SavedPlot>(), beds = new List<SavedPlot>();
         public List<Vector3> stumps = new List<Vector3>();
+        public List<int> stumpDays = new List<int>();
+        public List<Vector3> rocks = new List<Vector3>();
+        public List<int> rockDays = new List<int>();
+        public List<SavedBlock> blocks = new List<SavedBlock>();
+        public string bait;
         public List<SavedGround> ground = new List<SavedGround>();
         public bool[] visited;
     }

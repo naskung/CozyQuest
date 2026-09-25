@@ -29,10 +29,20 @@ namespace CozyQuest
         VillageToolAudio sound;
         Color[] leafColors;
 
-        void Awake() { restScale = transform.localScale; }
+        [Tooltip("Days after felling before the stump has grown back into a tree.")] public int regrowDays = 3;
+        Vector3 restPosition, crownRestPosition, crownRestScale;
+        Quaternion crownRestRotation;
+        int felledOn = -1;
+        public int FelledOn => felledOn;
+        void Awake()
+        {
+            restScale = transform.localScale; restPosition = transform.position;
+            if (crown) { crownRestPosition = crown.position; crownRestRotation = crown.rotation; crownRestScale = crown.localScale; }
+        }
         void Update()
         {
             Feedback = Mathf.MoveTowards(Feedback, 0f, Time.deltaTime * 3f);
+            if (IsStump && !Felling && felledOn >= 0 && VillageClock.Active && VillageClock.Active.DayNumber >= felledOn + regrowDays) Regrow();
             if (!IsStump) transform.localScale = restScale + Vector3.one * (Mathf.Sin(Feedback * 18f) * Feedback * .035f);
             if (Felling) Fall(Time.deltaTime);
         }
@@ -47,12 +57,14 @@ namespace CozyQuest
             transform.localScale = new Vector3(restScale.x, StumpHeight * .5f, restScale.z);
             transform.position = foot + Vector3.up * StumpHeight * .5f;
             bag.Add(Items.Wood, logs);
+            felledOn = VillageClock.Active ? VillageClock.Active.DayNumber : 0;
             return Lang.F("tree.felled", logs);
         }
         /// <summary>Leaves this tree as a stump at once, with no fall: for loading a save.</summary>
-        public void MakeStump()
+        public void MakeStump(int day = -1)
         {
             if (restScale == Vector3.zero) restScale = transform.localScale;
+            if (day >= 0) felledOn = day;
             if (IsStump) return;
             Vector3 foot = transform.position - Vector3.up * restScale.y;
             hits = 0; fallClock = -1f;
@@ -60,6 +72,19 @@ namespace CozyQuest
             transform.position = foot + Vector3.up * StumpHeight * .5f;
             if (crown) crown.gameObject.SetActive(false);
             if (felledTrunk) felledTrunk.SetActive(false);
+        }
+        /// <summary>The stump has grown back into a whole tree.</summary>
+        public void Regrow()
+        {
+            hits = 3; felledOn = -1; fallClock = -1f; FallAngle = 0f;
+            transform.localScale = restScale; transform.position = restPosition;
+            if (felledTrunk) felledTrunk.SetActive(false);
+            if (crown)
+            {
+                crown.gameObject.SetActive(true);
+                crown.SetPositionAndRotation(crownRestPosition, crownRestRotation); crown.localScale = crownRestScale;
+                var sway = crown.GetComponent<VillageSway>(); if (sway) sway.enabled = true;
+            }
         }
         void Topple(Vector3 foot, Vector3 woodcutter, VillageToolAudio audio)
         {

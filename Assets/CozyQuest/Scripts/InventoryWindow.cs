@@ -35,6 +35,12 @@ namespace CozyQuest
         public Text bagTitle;
         public Sprite slotSprite, slotSelected, slotTarget, slotLocked;
         [Tooltip("Every item's picture, and the crop badge on a seed pouch.")] public ItemIcons icons;
+        [Header("Tabs")]
+        [Tooltip("BAG and CRAFT, at the top of the window.")] public RectTransform bagTab, craftTab;
+        [Tooltip("Everything of the bag itself: the backpack grid, the hands row and their labels.")] public RectTransform bagPage;
+        public CraftPanel craft;
+        public Sprite tabSprite, tabActive;
+        public bool Crafting { get; private set; }
         /// <summary>Backpack slots the worn bag opens; the rest of the grid shows as locked.</summary>
         public int OpenSlots => toolbelt ? toolbelt.BackpackSlots : Wardrobe.DefaultSlots;
         public bool IsOpen { get; private set; }
@@ -103,7 +109,20 @@ namespace CozyQuest
             if (open || wasOpen) player?.SetInputLocked(open);
             Cursor.visible = open;
             Cursor.lockState = CursorLockMode.None;
+            ShowCraft(open && Crafting);
+        }
+        /// <summary>Shows the crafting page, or the bag itself.</summary>
+        public void ShowCraft(bool crafting)
+        {
+            Crafting = crafting;
+            ClearDrag(); movingSlot = -1; pressedSlot = -1;
+            if (bagPage) bagPage.gameObject.SetActive(!crafting);
+            if (craft && craft.page) craft.page.gameObject.SetActive(crafting);
+            Paint(bagTab ? bagTab.GetComponent<Image>() : null, crafting ? tabSprite : tabActive, Color.white);
+            Paint(craftTab ? craftTab.GetComponent<Image>() : null, crafting ? tabActive : tabSprite, Color.white);
+            if (detail) Lang.Show(detail, "");
             Refresh();
+            if (crafting && craft) craft.Refresh();
         }
 
         // First click picks an occupied slot up. The second click is the destination. A tool moved
@@ -230,6 +249,12 @@ namespace CozyQuest
             }
 
             Vector2 position = mouse.position.ReadValue();
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                if (bagTab && RectTransformUtility.RectangleContainsScreenPoint(bagTab, position, null) && Crafting) { ShowCraft(false); VillageSounds.Play(Sfx.BagRustle, .4f, 1.2f); return; }
+                if (craftTab && RectTransformUtility.RectangleContainsScreenPoint(craftTab, position, null) && !Crafting) { ShowCraft(true); VillageSounds.Play(Sfx.BagRustle, .4f, 1.2f); return; }
+            }
+            if (Crafting) { pressedSlot = -1; return; }
             if (detail) Lang.Show(detail, SlotAt(position, out InventorySection hovered, out int hoveredIndex) ? Describe(hovered, hoveredIndex) : "");
             if (mouse.leftButton.wasPressedThisFrame)
             {
@@ -492,6 +517,7 @@ namespace CozyQuest
         // Drawn slot sprites when the HUD has them; plain tints on an older scene that does not.
         static void Paint(Image image, Sprite sprite, Color fallback)
         {
+            if (!image) return;
             if (sprite) { image.sprite = sprite; image.color = Color.white; }
             else image.color = fallback;
         }

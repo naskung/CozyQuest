@@ -25,6 +25,9 @@ MonoBehaviour:
   - Beet
   - Wood
   - Fibre
+  - Hammer
+  - FishingRod
+  - Stone
   - Item
   sprites:
   - {fileID: 21300000, guid: c667b3c1737d14bbda83fbb2f6c766bb, type: 3}
@@ -39,5 +42,9 @@ MonoBehaviour:
   - {fileID: 21300000, guid: dd351d3ec969347978c911f156f9b810, type: 3}
   - {fileID: 21300000, guid: 4aaf333965bec412580527e6f01bc160, type: 3}
   - {fileID: 21300000, guid: 75ebac654772f41edb3c793dd9a67f3e, type: 3}
+  - {fileID: 21300000, guid: 56dd69d6d189c49549de376598336a11, type: 3}
+  - {fileID: 21300000, guid: 9e83a733e8724460a8d82ed7ef244c71, type: 3}
+  - {fileID: 21300000, guid: ba732cea97d164fc9a95d91aab6f6f97, type: 3}
   - {fileID: 21300000, guid: d4dbeb47977a94cd9be02edc5914ffac, type: 3}
   crops: {fileID: 11400000, guid: 7b57c8896bce34b3487dce0ff4ff6fc8, type: 2}
+  fish: {fileID: 11400000, guid: 5eb357763f5d145ac924a1243059bb2a, type: 2}

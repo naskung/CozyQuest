@@ -97,6 +97,7 @@ namespace CozyQuest.Editor
             BuildGroundItems();
             InstallCrops(player, Object.FindAnyObjectByType<VillageHud>());
             InstallTime(player, Object.FindAnyObjectByType<VillageHud>());
+            InstallCraft(player, Object.FindAnyObjectByType<VillageHud>());
             PortraitLayer(player);
             ApplyStorybookArt();
             BuildGoldenHour(player);
@@ -349,6 +350,7 @@ namespace CozyQuest.Editor
             belt.sickleHead = MeshObject("Sickle blade",SaveMesh("Sickle blade",SickleMesh(Fit(SickleBladeAt,SickleBladeScale),false,true)),SickleBladeAt,SickleBladeScale,CraftMat,belt.tool);
             belt.sickleHandle.SetActive(false); belt.sickleHead.SetActive(false);
             InstallWateringCan(player, belt);
+            InstallRodAndHammer(player, belt);
             // Blade set a little outboard of the shaft, where it swings past the sleeve instead of through it.
             belt.hoeHead = MeshObject("Hoe head",SaveMesh("Hoe head",HoeHeadMesh()),new Vector3(.03f,.66f,.12f),HoeScale,CraftMat,belt.tool);
             belt.axeHead = MeshObject("Axe head",SaveMesh("Axe head",AxeHeadMesh()),new Vector3(.09f,.63f,0),AxeScale,CraftMat,belt.tool);
@@ -1094,6 +1096,7 @@ namespace CozyQuest.Editor
             new Vector4(4.25f,7.2f,2.2f,1.5f),   // market stall
             new Vector4(4.7f,13.5f,1.3f,1f),     // mine signpost
             new Vector4(0f,-6f,1.2f,1.2f),       // where the wanderer starts
+            new Vector4(12.1f,.3f,3.6f,3f),      // the pond and its dock
         };
         static bool MeadowClear(float x,float z,float margin=0f,float lane=1.05f)
         {

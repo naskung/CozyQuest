@@ -130,6 +130,14 @@ namespace CozyQuest
         }
         /// <summary>Cuts the grass on one square: the blades, any tall tuft or wildflower on it. Returns the fibre it
         /// gives: one for the grass, two for each tall tuft, one for each flower.</summary>
+        /// <summary>Clears the grass under something built here, quietly: no clippings and no fibre.</summary>
+        public void ClearUnder(Vector3 at)
+        {
+            if (!Grassy(at)) return;
+            foreach (var tuft in tufts) if (tuft && tuft.gameObject.activeSelf && Contains(at, tuft.position, TileSize * .55f)) tuft.gameObject.SetActive(false);
+            ClearGrass(at, .5f);
+            MarkCut(at); Cleared(at, .55f);
+        }
         public int Cut(Vector3 at)
         {
             if (!Grassy(at)) return 0;

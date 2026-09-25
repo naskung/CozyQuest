@@ -46,7 +46,12 @@ namespace CozyQuest
         /// <summary>Watering takes longer: the can is lifted and tipped, poured while the water runs, and set upright
         /// again. Water leaves the spout from PourStart to PourEnd of it.</summary>
         public const float PourTime = 1.3f, PourStart = .3f, PourEnd = .78f;
-        public static float Duration(ToolKind kind) => kind == ToolKind.WateringCan ? PourTime : ToolTime;
+        public static float Duration(ToolKind kind) => kind == ToolKind.WateringCan ? PourTime : kind == ToolKind.FishingRod ? CastTime : ToolTime;
+        /// <summary>A cast with the rod: back over the shoulder, then forward; the float leaves at StrikeAt.</summary>
+        public const float CastTime = .9f;
+        /// <summary>Fishing: the rod held out over the water in both hands, bending with the fish while reeling.</summary>
+        public bool Fishing { get; set; }
+        public float Tension { get; set; }
         /// <summary>The can is tipped far enough for water to run from the spout.</summary>
         public bool Pouring => usingTool && toolKind == ToolKind.WateringCan && toolClock >= PourStart && toolClock <= PourEnd;
         /// <summary>Putting a tool back on the body, and fetching one from it.</summary>
@@ -166,6 +171,18 @@ namespace CozyQuest
             new Key(PourEnd, new Vector3(.37f, 1f, .5f), new Vector3(.1f, .56f, .82f), new Vector3(.08f, -.82f, .56f), 2, 12, .04f, 0),
             new Key(.9f, new Vector3(.39f, .88f, .34f), new Vector3(.03f, 1f, .1f), new Vector3(0f, -.1f, 1f), 0, 5, .01f, 0),
             new Key(1f, CanCarryHand, CanShaft, CanLead, 0, 0, 0, 0),
+        };
+        // The rod is carried nearly upright at the side. Casting, it goes back over the right shoulder, then snaps forward
+        // and settles pointing out over the water, the left hand coming to the butt.
+        static readonly Vector3 RodShaft = new Vector3(.08f, .95f, .3f), RodLead = new Vector3(0f, -.3f, .95f);
+        static readonly Vector3 FishHand = new Vector3(.27f, 1.02f, .5f), FishShaft = new Vector3(0f, .5f, .87f), FishLead = new Vector3(0f, -.87f, .5f);
+        static readonly Key[] CastKeys =
+        {
+            new Key(0f, CarryHand, RodShaft, RodLead, 0, 0, 0, 0),
+            new Key(.18f, new Vector3(.38f, 1.1f, .3f), new Vector3(.08f, 1f, .1f), new Vector3(0f, -.1f, 1f), 6, 0, 0, .4f),
+            new Key(.36f, new Vector3(.4f, 1.3f, .16f), new Vector3(.14f, .6f, -.79f), new Vector3(0f, .8f, .6f), 14, -6, 0, 1f),
+            new Key(StrikeAt, new Vector3(.3f, 1.12f, .5f), new Vector3(0f, .62f, .78f), new Vector3(0f, -.78f, .62f), -6, 8, .02f, 1f, true),
+            new Key(1f, FishHand, FishShaft, FishLead, 0, 4, .02f, 1f),
         };
         static readonly Key[] AxeKeys =
         {
@@ -296,7 +313,8 @@ namespace CozyQuest
             air = Mathf.MoveTowards(air, grounded ? 0f : 1f, deltaTime * (grounded ? 12f : 6f));
             landing = Mathf.MoveTowards(landing, 0f, deltaTime * 3.5f);
             if (toolClock >= 1f) usingTool = false;
-            Key action = usingTool ? Sample(toolKind == ToolKind.Axe ? AxeKeys : toolKind == ToolKind.Sickle ? SickleKeys : toolKind == ToolKind.WateringCan ? WaterKeys : HoeKeys, toolClock) : Sample(HoeKeys, 0f);
+            Key action = usingTool ? Sample(toolKind == ToolKind.Axe || toolKind == ToolKind.Hammer ? AxeKeys : toolKind == ToolKind.Sickle ? SickleKeys : toolKind == ToolKind.WateringCan ? WaterKeys
+                : toolKind == ToolKind.FishingRod ? CastKeys : HoeKeys, toolClock) : Sample(HoeKeys, 0f);
             float desiredLean = Mathf.Clamp(acceleration.z * .15f, -4.5f, 4.5f) + weight * Mathf.Lerp(4f, 9f, runBlend);
             if (blocked) desiredLean = -3f;
             lean = Mathf.Lerp(lean, desiredLean, 1f - Mathf.Exp(-10f * deltaTime));
@@ -369,6 +387,15 @@ namespace CozyQuest
             Quaternion carryTool = carrySwing * CarryRotation(CarriedKind);
             Vector3 rightTarget; Quaternion tool;
             if (usingTool) { rightTarget = action.hand; tool = ToolRotation(toolKind, action.shaft, action.blade); GripOnTool = ToolGripPoint; ToolScale = 1f; }
+            else if (Fishing && CarriedKind == ToolKind.FishingRod)
+            {
+                // Held out over the water; a fish on the line pulls the tip down and the hands work.
+                float pull = Tension * (.5f + .5f * Mathf.Sin(idleTime * 9f));
+                rightTarget = FishHand + new Vector3(0f, -.05f * pull, .03f * Mathf.Sin(idleTime * 1.3f));
+                tool = ToolRotation(CarriedKind, Vector3.Slerp(FishShaft, new Vector3(0f, .25f, .97f), pull), FishLead);
+                GripOnTool = ToolGripPoint; ToolScale = 1f;
+                action = new Key(0f, rightTarget, FishShaft, FishLead, 0, 4, .02f, 1f);
+            }
             else if (switching && right != null) SwitchPose(WalkHand(right, 1f), carryHand, carryTool, out rightTarget, out tool);
             else if (pickingUp && !pickupLeft && right != null) { rightTarget = PickupTarget(right, WalkHand(right, 1f)); tool = carryTool; }
             else if (right != null) { rightTarget = Vector3.Lerp(WalkHand(right, 1f), carryHand, carry); tool = carryTool; }
@@ -379,7 +406,7 @@ namespace CozyQuest
             if (grip) grip.SetLocalPositionAndRotation(switching ? rightTarget : rightHand, tool);
             if (pickingUp && !pickupLeft) PickupPalm = chest.TransformPoint(rightHand);
             if (left == null) return;
-            float hands = usingTool ? action.hands : 0f;
+            float hands = usingTool || Fishing && CarriedKind == ToolKind.FishingRod ? action.hands : 0f;
             Vector3 onHandle = rightHand + tool * (ToolLeftGripPoint - ToolGripPoint);
             // With a tool in the right hand, the left one does the picking up.
             Vector3 leftTarget = pickingUp && pickupLeft ? PickupTarget(left, WalkHand(left, 1f)) : Vector3.Lerp(WalkHand(left, 1f), onHandle, hands);
@@ -413,10 +440,11 @@ namespace CozyQuest
             Vector3 up = shaft.normalized;
             Vector3 lead = Vector3.ProjectOnPlane(blade, up);
             lead = lead.sqrMagnitude > 1e-6f ? lead.normalized : Vector3.forward;
-            return kind == ToolKind.Axe ? Quaternion.LookRotation(Vector3.Cross(lead, up), up) : Quaternion.LookRotation(lead, up);
+            return kind == ToolKind.Axe || kind == ToolKind.Hammer ? Quaternion.LookRotation(Vector3.Cross(lead, up), up) : Quaternion.LookRotation(lead, up);
         }
         /// <summary>How a tool sits in the hand while it is simply carried.</summary>
-        public static Quaternion CarryRotation(ToolKind kind) => kind == ToolKind.WateringCan ? ToolRotation(kind, CanShaft, CanLead) : ToolRotation(kind, CarryShaft, CarryBlade);
+        public static Quaternion CarryRotation(ToolKind kind) => kind == ToolKind.WateringCan ? ToolRotation(kind, CanShaft, CanLead)
+            : kind == ToolKind.FishingRod ? ToolRotation(kind, RodShaft, RodLead) : ToolRotation(kind, CarryShaft, CarryBlade);
         static Vector3 CarryHandOf(ToolKind kind) => kind == ToolKind.WateringCan ? CanCarryHand : CarryHand;
         public static Vector3 CarryGrip => CarryHand;
         /// <summary>Bends down to a thing at <paramref name="item"/> and takes it. With <paramref name="stashAt"/> the hand

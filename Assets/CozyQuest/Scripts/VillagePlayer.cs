@@ -40,6 +40,9 @@ namespace CozyQuest
         /// <summary>What is in the right hand right now; null for empty hands.</summary>
         public ToolKind? InHand => walkAnimation?.InHand;
         public bool Switching => walkAnimation != null && walkAnimation.Switching;
+        /// <summary>Fishing: the rod held out over the water; tension from a fish on the line.</summary>
+        public bool Fishing { get => walkAnimation != null && walkAnimation.Fishing; set { if (walkAnimation != null) walkAnimation.Fishing = value; } }
+        public float Tension { get => walkAnimation != null ? walkAnimation.Tension : 0f; set { if (walkAnimation != null) walkAnimation.Tension = value; } }
         /// <summary>The watering can is tipped and water is running from it.</summary>
         public bool Pouring => walkAnimation != null && walkAnimation.Pouring;
         public Vector3 GripOnTool => walkAnimation != null ? walkAnimation.GripOnTool : VillageWalkAnimation.ToolGripPoint;

@@ -1,0 +1,274 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace CozyQuest
+{
+    /// <summary>Marks a built block's collider, so a click on it finds the block.</summary>
+    public sealed class BuiltBlock : MonoBehaviour { public Vector3Int cell; }
+
+    /// <summary>Everything built with the hammer: blocks on a one-metre grid over the meadow, up to eight high. Blocks
+    /// are drawn as one mesh for each eight-by-eight patch and each level, so a house is a handful of draw calls; each
+    /// block keeps its own collider. Standing inside a building, everything above the floor you stand on is hidden, so
+    /// the camera sees in. Doors open with {Use}; lanterns light up after dark.</summary>
+    public sealed class BuildWorld : MonoBehaviour
+    {
+        public BlockCatalog catalog;
+        public Material material;
+        public MeadowFarming field;
+        [Tooltip("The lanes, the buildings, the props and the pond: areas in world space that are not built on.")] public Bounds[] keepClear = Array.Empty<Bounds>();
+        [Tooltip("Bushes that give way to a block built over them, and come back when it is taken down.")] public Transform[] undergrowth = Array.Empty<Transform>();
+        public const int MaxLevel = 7, Chunk = 8;
+        /// <summary>How high a floor stands.</summary>
+        public const float SlabTop = .15f;
+        public float ground = 0f;
+        public static BuildWorld Active { get; private set; }
+        struct Placed { public string block; public int turn; public Vector3Int origin; }
+        readonly Dictionary<Vector3Int, Placed> cells = new Dictionary<Vector3Int, Placed>();
+        readonly Dictionary<Vector3Int, GameObject> solids = new Dictionary<Vector3Int, GameObject>();
+        readonly Dictionary<Vector3Int, MeshRenderer> patches = new Dictionary<Vector3Int, MeshRenderer>();
+        readonly HashSet<Vector3Int> dirty = new HashSet<Vector3Int>();
+        readonly List<Light> lanterns = new List<Light>();
+        readonly HashSet<Transform> tucked = new HashSet<Transform>();
+        Transform root;
+        VillagePlayer player;
+        public event Action Changed;
+        /// <summary>How many blocks stand, counting a door once.</summary>
+        public int Count { get { int n = 0; foreach (var pair in cells) if (pair.Key == pair.Value.origin) n++; return n; } }
+        public bool Inside { get; private set; }
+
+        void OnEnable() { Active = this; root = transform; }
+        void OnDisable() { if (Active == this) Active = null; }
+
+        public Vector3Int CellOf(Vector3 world) => new Vector3Int(Mathf.FloorToInt(world.x), Mathf.FloorToInt(world.y - ground + .02f), Mathf.FloorToInt(world.z));
+        public Vector3 Base(Vector3Int cell) => new Vector3(cell.x + .5f, ground + cell.y, cell.z + .5f);
+        public Vector3 Centre(Vector3Int cell) => Base(cell) + Vector3.up * .5f;
+        public bool Has(Vector3Int cell) => cells.ContainsKey(cell);
+        public BlockType At(Vector3Int cell, out Vector3Int origin, out int turn)
+        {
+            origin = cell; turn = 0;
+            if (!cells.TryGetValue(cell, out Placed placed)) return null;
+            origin = placed.origin; turn = placed.turn;
+            return catalog ? catalog.Find(placed.block) : null;
+        }
+        /// <summary>The highest free cell of a column, for building up where you stand facing.</summary>
+        public Vector3Int Top(int x, int z)
+        {
+            int level = 0;
+            while (level <= MaxLevel && cells.ContainsKey(new Vector3Int(x, level, z))) level++;
+            return new Vector3Int(x, level, z);
+        }
+
+        /// <summary>Why this block cannot go here, or null when it can. A plan checks its cells with support already given.</summary>
+        public string Blocked(Vector3Int cell, BlockType block, VillagePlayer by, bool needsSupport = true)
+        {
+            if (block == null) return Lang.T("build.nothing");
+            for (int up = 0; up < block.height; up++)
+            {
+                var at = cell + Vector3Int.up * up;
+                if (at.y < 0 || at.y > MaxLevel) return Lang.T("build.too_high");
+                if (cells.ContainsKey(at)) return Lang.T("build.taken");
+                string reason = Ground(at, by);
+                if (reason != null) return reason;
+            }
+            if (needsSupport && cell.y > 0 && !Supported(cell)) return Lang.T("build.unsupported");
+            return null;
+        }
+        bool Supported(Vector3Int cell)
+        {
+            if (cells.ContainsKey(cell + Vector3Int.down)) return true;
+            foreach (var side in new[]{ Vector3Int.left, Vector3Int.right, new Vector3Int(0, 0, 1), new Vector3Int(0, 0, -1) })
+                if (cells.ContainsKey(cell + side)) return true;
+            return false;
+        }
+        // The ground and whatever stands in the cell: paths, buildings, plots, the pond, trees, the wanderer.
+        string Ground(Vector3Int cell, VillagePlayer by)
+        {
+            Vector3 centre = Centre(cell);
+            var box = new Bounds(centre, new Vector3(.9f, .9f, .9f));
+            if (field)
+            {
+                if (cell.y == 0 && field.meadow && !field.meadow.bounds.Contains(new Vector3(centre.x, field.meadow.bounds.center.y, centre.z))) return Lang.T("build.off_meadow");
+                foreach (FarmPlot plot in field.plots)
+                    if (plot && plot.gameObject.activeSelf && Mathf.Abs(plot.transform.position.x - centre.x) < .5f + MeadowFarming.TileSize * .5f
+                        && Mathf.Abs(plot.transform.position.z - centre.z) < .5f + MeadowFarming.TileSize * .5f && cell.y < 2) return Lang.T("build.on_plot");
+            }
+            foreach (Bounds area in keepClear) if (area.Intersects(box)) return Lang.T("build.keep_clear");
+            foreach (Collider hit in Physics.OverlapBox(centre, box.extents, Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                if (field && hit == field.meadow) continue;
+                if (hit.GetComponentInParent<BuiltBlock>() || hit.GetComponentInParent<VillagePlayer>()) continue;
+                return Lang.T("till.in_way");
+            }
+            if (by)
+            {
+                Vector3 feet = by.transform.position;
+                if (Mathf.Abs(feet.x - centre.x) < .8f && Mathf.Abs(feet.z - centre.z) < .8f && feet.y < centre.y + .5f && feet.y + 1.8f > centre.y - .5f)
+                    return Lang.T("build.step_aside");
+            }
+            return null;
+        }
+
+        public bool Place(Vector3Int cell, BlockType block, int turn)
+        {
+            if (block == null) return false;
+            for (int up = 0; up < block.height; up++) cells[cell + Vector3Int.up * up] = new Placed { block = block.id, turn = turn & 3, origin = cell };
+            MakeSolid(cell, block, turn & 3);
+            if (cell.y == 0) ClearGround(cell);
+            Dirty(cell);
+            Changed?.Invoke();
+            return true;
+        }
+        /// <summary>Takes a block down (the whole door when either half is chosen). Returns what it was.</summary>
+        public BlockType Remove(Vector3Int cell)
+        {
+            BlockType block = At(cell, out Vector3Int origin, out _);
+            if (block == null) return null;
+            for (int up = 0; up < block.height; up++) cells.Remove(origin + Vector3Int.up * up);
+            if (solids.TryGetValue(origin, out GameObject solid)) { if (solid) Destroy(solid); solids.Remove(origin); }
+            // A bush that gave way comes back once nothing stands on it.
+            foreach (Transform plant in new List<Transform>(tucked))
+                if (plant && !Covers(plant.position)) { plant.gameObject.SetActive(true); tucked.Remove(plant); }
+            Dirty(origin);
+            Changed?.Invoke();
+            return block;
+        }
+        void Dirty(Vector3Int cell) => dirty.Add(PatchOf(cell));
+        // Building on the meadow clears the grass under the block, the way the sickle does, and tucks away a bush.
+        void ClearGround(Vector3Int cell)
+        {
+            Vector3 at = Base(cell);
+            if (field) field.ClearUnder(at);
+            foreach (Transform plant in undergrowth)
+                if (plant && plant.gameObject.activeSelf && Near(plant.position, at)) { plant.gameObject.SetActive(false); tucked.Add(plant); }
+        }
+        static bool Near(Vector3 plant, Vector3 cell) => Mathf.Abs(plant.x - cell.x) < .9f && Mathf.Abs(plant.z - cell.z) < .9f;
+        bool Covers(Vector3 plant)
+        {
+            foreach (var pair in cells) if (pair.Key.y == 0 && Near(plant, Base(pair.Key))) return true;
+            return false;
+        }
+        static Vector3Int PatchOf(Vector3Int cell) => new Vector3Int(Mathf.FloorToInt(cell.x / (float)Chunk), cell.y, Mathf.FloorToInt(cell.z / (float)Chunk));
+
+        // Each block's collider: a box for walls and floors, its own convex shape for slopes and steps, the frame and a
+        // swinging leaf for a door, a light for a lantern.
+        void MakeSolid(Vector3Int cell, BlockType block, int turn)
+        {
+            var go = new GameObject("Built " + block.id);
+            go.transform.SetParent(root, false);
+            go.transform.SetPositionAndRotation(Base(cell), Quaternion.Euler(0, 90f * turn, 0));
+            go.AddComponent<BuiltBlock>().cell = cell;
+            void Box(Vector3 centre, Vector3 size) { var box = go.AddComponent<BoxCollider>(); box.center = centre; box.size = size; }
+            switch (block.shape)
+            {
+                case BlockShape.Cube: Box(new Vector3(0, .5f, 0), Vector3.one); break;
+                case BlockShape.Slab: Box(new Vector3(0, SlabTop * .5f, 0), new Vector3(1f, SlabTop, 1f)); break;
+                case BlockShape.Fence: Box(new Vector3(0, .45f, 0), new Vector3(1f, .9f, .16f)); break;
+                case BlockShape.Post: Box(new Vector3(0, .5f, 0), new Vector3(.24f, 1f, .24f)); break;
+                case BlockShape.Lantern:
+                    Box(new Vector3(0, .6f, 0), new Vector3(.24f, 1.2f, .24f));
+                    var glow = new GameObject("Lantern light", typeof(Light)); glow.transform.SetParent(go.transform, false); glow.transform.localPosition = new Vector3(0, 1.05f, 0);
+                    Light light = glow.GetComponent<Light>(); light.type = LightType.Point; light.color = new Color(1f, .82f, .54f); light.range = 5f; light.shadows = LightShadows.None;
+                    lanterns.Add(light);
+                    break;
+                case BlockShape.Door:
+                    Box(new Vector3(-.45f, 1f, 0), new Vector3(.1f, 2f, 1f)); Box(new Vector3(.45f, 1f, 0), new Vector3(.1f, 2f, 1f)); Box(new Vector3(0, 1.93f, 0), new Vector3(1f, .14f, 1f));
+                    if (block.collider)
+                    {
+                        // The leaf hangs on a hinge at the left of the opening.
+                        var hinge = new GameObject("Door hinge"); hinge.transform.SetParent(go.transform, false); hinge.transform.localPosition = new Vector3(-.4f, 0, 0);
+                        var leaf = new GameObject("Door leaf", typeof(MeshFilter), typeof(MeshRenderer)); leaf.transform.SetParent(hinge.transform, false);
+                        leaf.GetComponent<MeshFilter>().sharedMesh = block.collider; leaf.GetComponent<MeshRenderer>().sharedMaterial = material;
+                        var leafBox = leaf.AddComponent<BoxCollider>(); leafBox.center = new Vector3(.4f, .95f, 0); leafBox.size = new Vector3(.8f, 1.9f, .08f);
+                        var reach = go.AddComponent<SphereCollider>(); reach.isTrigger = true; reach.radius = 1.2f; reach.center = new Vector3(0, 1f, 0);
+                        var door = go.AddComponent<HingedDoor>(); door.leaf = hinge.transform; door.openAngle = -100f;
+                    }
+                    break;
+                default:
+                    if (block.collider) { var mesh = go.AddComponent<MeshCollider>(); mesh.sharedMesh = block.collider; mesh.convex = true; }
+                    else Box(new Vector3(0, .5f, 0), Vector3.one);
+                    break;
+            }
+            solids[cell] = go;
+        }
+
+        void LateUpdate()
+        {
+            foreach (Vector3Int patch in dirty) Rebuild(patch);
+            dirty.Clear();
+            ShowInside();
+            float night = VillageClock.Active ? VillageClock.Active.Night : 0f;
+            for (int i = lanterns.Count - 1; i >= 0; i--)
+            {
+                if (!lanterns[i]) { lanterns.RemoveAt(i); continue; }
+                lanterns[i].intensity = Mathf.Lerp(.15f, 1.4f, night);
+            }
+        }
+        void Rebuild(Vector3Int patch)
+        {
+            var parts = new List<CombineInstance>();
+            foreach (var pair in cells)
+            {
+                if (pair.Key != pair.Value.origin || PatchOf(pair.Key) != patch) continue;
+                BlockType block = catalog ? catalog.Find(pair.Value.block) : null;
+                if (block == null || !block.mesh) continue;
+                parts.Add(new CombineInstance { mesh = block.mesh, transform = Matrix4x4.TRS(Base(pair.Key), Quaternion.Euler(0, 90f * pair.Value.turn, 0), Vector3.one) });
+            }
+            patches.TryGetValue(patch, out MeshRenderer renderer);
+            if (parts.Count == 0) { if (renderer) Destroy(renderer.gameObject); patches.Remove(patch); return; }
+            if (!renderer)
+            {
+                var go = new GameObject("Built patch " + patch, typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(root, false);
+                renderer = go.GetComponent<MeshRenderer>(); renderer.sharedMaterial = material; renderer.shadowCastingMode = ShadowCastingMode.On;
+                patches[patch] = renderer;
+            }
+            var filter = renderer.GetComponent<MeshFilter>();
+            Mesh mesh = filter.sharedMesh;
+            if (!mesh) { mesh = new Mesh { name = "Built " + patch, indexFormat = IndexFormat.UInt32 }; filter.sharedMesh = mesh; }
+            mesh.Clear();
+            mesh.CombineMeshes(parts.ToArray(), true, true);
+        }
+        // Standing under a roof, the floors above the wanderer's feet are hidden so the camera can see in.
+        void ShowInside()
+        {
+            if (!player) player = FindAnyObjectByType<VillagePlayer>();
+            if (!player) return;
+            Vector3Int at = CellOf(player.transform.position + Vector3.up * .1f);
+            bool roofed = false;
+            for (int level = at.y + 2; level <= MaxLevel && !roofed; level++) roofed = cells.ContainsKey(new Vector3Int(at.x, level, at.z));
+            // The storey the wanderer stands in stays; what is above head height goes.
+            int shown = at.y + 1;
+            Inside = roofed;
+            foreach (var pair in patches)
+            {
+                if (!pair.Value) continue;
+                Vector3 centre = new Vector3((pair.Key.x + .5f) * Chunk, 0, (pair.Key.z + .5f) * Chunk);
+                bool near = Vector3.Distance(new Vector3(player.transform.position.x, 0, player.transform.position.z), centre) < 14f;
+                bool show = !roofed || !near || pair.Key.y <= shown;
+                if (pair.Value.enabled != show) pair.Value.enabled = show;
+            }
+            foreach (var pair in solids)
+            {
+                if (!pair.Value || pair.Key.y <= shown) continue;
+                foreach (Renderer part in pair.Value.GetComponentsInChildren<Renderer>()) part.enabled = !roofed;
+            }
+        }
+
+        // ---- Saving.
+        public List<SavedBlock> Saved()
+        {
+            var list = new List<SavedBlock>();
+            foreach (var pair in cells) if (pair.Key == pair.Value.origin) list.Add(new SavedBlock { at = pair.Key, block = pair.Value.block, turn = pair.Value.turn });
+            return list;
+        }
+        public void Restore(List<SavedBlock> saved)
+        {
+            if (saved == null) return;
+            foreach (SavedBlock block in saved) { BlockType type = catalog ? catalog.Find(block.block) : null; if (type != null) Place(block.at, type, block.turn); }
+        }
+    }
+    [Serializable]
+    public sealed class SavedBlock { public Vector3Int at; public string block; public int turn; }
+}

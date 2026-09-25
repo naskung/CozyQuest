@@ -278,14 +278,7 @@ namespace CozyQuest.Editor
         {
             Transform details=parent.Find("Village details");if(!details) return;
             Transform craft=FreshArt(details,ArtGroup);
-            var well=details.Find("Village well");
-            if(well) for(int row=0;row<3;row++) for(int i=0;i<12;i++)
-            {
-                float angle=(i+(row%2)*.5f)*Mathf.PI*2/12;
-                Vector3 at=well.localPosition+new Vector3(Mathf.Cos(angle)*.66f,.22f+row*.21f,Mathf.Sin(angle)*.66f);
-                var stone=Box("Well masonry",at,new Vector3(.32f,.18f,.2f),i%3==0?"Rock light":"Stone",craft,false);
-                stone.transform.localRotation=Quaternion.Euler(0,-angle*Mathf.Rad2Deg+90,0);
-            }
+            // The well brings its own stonework (RenovateWell).
             var stall=details.Find("Village market stall");
             if(stall) foreach(float x in new[]{-1.18f,0f,1.18f})
             {

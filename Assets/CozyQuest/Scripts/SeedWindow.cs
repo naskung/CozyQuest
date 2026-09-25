@@ -31,6 +31,9 @@ namespace CozyQuest
         PlayerToolbelt belt;
         CropType[] shown = new CropType[0];
         static readonly FertiliserMix[] Mixes = { FertiliserMix.Growth, FertiliserMix.Quality };
+        /// <summary>The baits the stall keeps, after the fertilisers: the others are dug, caught or crafted.</summary>
+        public static readonly string[] Baits = { "worm", "cricket" };
+        static int SupplyCount => Mixes.Length + Baits.Length;
         string note;
         float noteUntil;
 
@@ -63,7 +66,7 @@ namespace CozyQuest
         {
             Tab = Mathf.Clamp(tab, 0, Supplies);
             shown = Tab == Supplies || !catalog ? new CropType[0] : catalog.Group((CropGroup)Tab).ToArray();
-            int count = Tab == Supplies ? Mixes.Length : shown.Length;
+            int count = Tab == Supplies ? SupplyCount : shown.Length;
             for (int i = 0; i < tabs.Length; i++)
             {
                 if (!tabs[i]) continue;
@@ -78,7 +81,14 @@ namespace CozyQuest
                 if (i >= count) continue;
                 var icon = card.Find("Icon")?.GetComponent<Image>();
                 var title = card.Find("Title")?.GetComponent<Text>();
-                if (Tab == Supplies)
+                if (Tab == Supplies && i >= Mixes.Length)
+                {
+                    string bait = Items.Bait(Baits[i - Mixes.Length]);
+                    if (icon) icon.sprite = icons ? icons.Material(bait) : null;
+                    Lang.Show(title, Items.Name(bait, null));
+                    ShowSeasons(card, Seasons.All, false);
+                }
+                else if (Tab == Supplies)
                 {
                     if (icon) icon.sprite = icons ? icons.For("Fertiliser" + Mixes[i]) : null;
                     Lang.Show(title, Items.MixName(Mixes[i]));
@@ -111,7 +121,8 @@ namespace CozyQuest
         {
             var carried = card.Find("Carried")?.GetComponent<Text>();
             if (!carried || !Belt) return;
-            int count = Tab == Supplies ? Belt.CountFertiliser(Mixes[index]) : Belt.CountSeeds(shown[index].id);
+            int count = Tab != Supplies ? Belt.CountSeeds(shown[index].id) : index < Mixes.Length ? Belt.CountFertiliser(Mixes[index])
+                : player.Bag ? player.Bag.Count(Items.Bait(Baits[index - Mixes.Length])) : 0;
             carried.text = count > 0 ? "×" + count : "";
         }
         PlayerToolbelt Belt => belt ? belt : belt = player ? player.GetComponent<PlayerToolbelt>() : null;
@@ -131,12 +142,22 @@ namespace CozyQuest
             Taken(taken, taken ? Lang.F("stall.took_fertiliser", Handful, Items.MixName(mix), Belt.CountFertiliser(mix)) : null);
             return taken;
         }
+        /// <summary>Takes a tub of bait into the bag.</summary>
+        public bool TakeBait(string id)
+        {
+            if (!player || !player.Bag) return false;
+            string key = Items.Bait(id);
+            int kept = player.Bag.Add(key, Handful);
+            note = kept > 0 ? Lang.F("stall.took_bait", kept, Items.Name(key, null), player.Bag.Count(key)) : Lang.T("bag.full");
+            Taken(kept > 0, note);
+            return kept > 0;
+        }
         void Taken(bool taken, string message)
         {
-            note = taken ? message : Lang.T("stall.no_slot");
+            note = taken ? message : message ?? Lang.T("stall.no_slot");
             noteUntil = Time.unscaledTime + 3f;
             VillageSounds.Play(taken ? Sfx.BagRustle : Sfx.Bump, taken ? .7f : .3f, taken ? 1.1f : 1f);
-            int count = Tab == Supplies ? Mixes.Length : shown.Length;
+            int count = Tab == Supplies ? SupplyCount : shown.Length;
             for (int i = 0; i < cards.Length && i < count; i++) if (cards[i]) ShowCount(cards[i], i);
         }
         void ShowDetail(int index)
@@ -144,6 +165,7 @@ namespace CozyQuest
             if (!detail) return;
             if (note != null && Time.unscaledTime < noteUntil) { Lang.Show(detail, note); return; }
             if (index < 0) { Lang.Show(detail, Lang.F(Tab == Supplies ? "stall.hint_supplies" : "stall.hint", Handful)); return; }
+            if (Tab == Supplies && index >= Mixes.Length) { Lang.Show(detail, Lang.T("stall." + Baits[index - Mixes.Length] + "_detail")); return; }
             if (Tab == Supplies) { Lang.Show(detail, Lang.T(Mixes[index] == FertiliserMix.Quality ? "stall.quality_detail" : "stall.growth_detail")); return; }
             CropType crop = shown[index];
             string seasons = "";
@@ -162,7 +184,7 @@ namespace CozyQuest
             if (click && Over(closeButton)) { SetOpen(false); return; }
             for (int i = 0; i < tabs.Length; i++)
                 if (click && Over(tabs[i]) && i != Tab) { ShowTab(i); VillageSounds.Play(Sfx.BagRustle, .35f, 1.25f); return; }
-            int hovered = -1, count = Tab == Supplies ? Mixes.Length : shown.Length;
+            int hovered = -1, count = Tab == Supplies ? SupplyCount : shown.Length;
             for (int i = 0; i < cards.Length && i < count; i++)
             {
                 bool over = Over(cards[i]);
@@ -170,7 +192,7 @@ namespace CozyQuest
                 if (image) image.sprite = over ? cardHover : cardSprite;
                 if (!over) continue;
                 hovered = i;
-                if (click) { if (Tab == Supplies) TakeFertiliser(Mixes[i]); else Take(shown[i]); }
+                if (click) { if (Tab != Supplies) Take(shown[i]); else if (i < Mixes.Length) TakeFertiliser(Mixes[i]); else TakeBait(Baits[i - Mixes.Length]); }
             }
             ShowDetail(hovered);
         }

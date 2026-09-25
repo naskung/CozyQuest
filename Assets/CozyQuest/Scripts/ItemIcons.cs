@@ -12,6 +12,7 @@ namespace CozyQuest
         public string[] names = Array.Empty<string>();
         public Sprite[] sprites = Array.Empty<Sprite>();
         public CropCatalog crops;
+        public FishCatalog fish;
         Dictionary<string, Sprite> lookup;
 
         public Sprite For(string name)
@@ -35,8 +36,19 @@ namespace CozyQuest
                 CropType crop = crops.Find(id);
                 if (crop != null && crop.icon) return crop.icon;
             }
+            if (Items.IsFish(key, out string kind, out _) && fish)
+            {
+                FishType caught = fish.Find(kind);
+                if (caught != null && caught.icon) return caught.icon;
+            }
+            if (Items.IsBait(key, out string bait) && fish)
+            {
+                BaitType type = fish.Bait(bait);
+                if (type != null && type.icon) return type.icon;
+            }
             if (key == Items.Wood) return For("Wood");
             if (key == Items.Fibre) return For("Fibre");
+            if (key == Items.Stone) return For("Stone");
             return For("Item");
         }
         /// <summary>Shows a stack or a bag item on a slot's icon: its picture, and the badge when it is seeds.</summary>

@@ -408,7 +408,10 @@ namespace CozyQuest.Editor
             int carrotSeeds = belt.CountSeeds("carrot");
             Check(window.Take(carrot) && belt.CountSeeds("carrot") == carrotSeeds + SeedWindow.Handful, "A card gives a handful of " + SeedWindow.Handful + " carrot seeds");
             window.ShowTab(SeedWindow.Supplies); yield return null;
-            Check(Shown() == 2 && window.cards[0].Find("Icon").GetComponent<UnityEngine.UI.Image>().sprite, "The supplies tab offers the two fertilisers, with their sacks");
+            Check(Shown() == 4 && window.cards[0].Find("Icon").GetComponent<UnityEngine.UI.Image>().sprite && window.cards[2].Find("Icon").GetComponent<UnityEngine.UI.Image>().sprite,
+                "The supplies tab offers the two fertilisers and two baits, worms and crickets, with their pictures");
+            int worms = player.Bag.Count(Items.Bait("worm"));
+            Check(window.TakeBait("worm") && player.Bag.Count(Items.Bait("worm")) == worms + SeedWindow.Handful, "The stall gives a tub of " + SeedWindow.Handful + " worms, into the bag");
             Check(window.TakeFertiliser(FertiliserMix.Quality) && window.TakeFertiliser(FertiliserMix.Growth)
                 && belt.CountFertiliser(FertiliserMix.Quality) == SeedWindow.Handful && belt.CountFertiliser(FertiliserMix.Growth) == SeedWindow.Handful,
                 "Growth and quality fertiliser, five handfuls each, each in a slot of its own");
@@ -1274,6 +1277,8 @@ namespace CozyQuest.Editor
                 yield return new WaitForSeconds(.4f);
                 File.Delete("Library/CozyQuestArtCapture.request");
             }
+            IEnumerator craftSteps = CraftChecks(player, belt, hud);
+            while (craftSteps.MoveNext()) yield return craftSteps.Current;
             IEnumerator timeSteps = TimeChecks(player, belt, hud);
             while (timeSteps.MoveNext()) yield return timeSteps.Current;
             IEnumerator languageSteps = LanguageChecks(player, belt, hud);
@@ -1281,6 +1286,159 @@ namespace CozyQuest.Editor
             // Last, because loading reloads the village.
             IEnumerator saveSteps = SaveChecks(player, belt);
             while (saveSteps.MoveNext()) yield return saveSteps.Current;
+        }
+        // The CRAFT tab of the bag; rocks broken for stone; building with the hammer, a block and a whole plan; the fish,
+        // the baits and a catch on the dock; and the can filled at the pond.
+        IEnumerator CraftChecks(VillagePlayer player, PlayerToolbelt belt, VillageHud hud)
+        {
+            PlayerBag bag = player.Bag;
+            var inventory = hud.GetComponent<InventoryWindow>();
+            var craft = hud.GetComponent<CraftPanel>();
+            Check(inventory.bagTab && inventory.craftTab && craft && craft.page && craft.cards.Length >= Recipes.All.Length,
+                "The bag has BAG and CRAFT tabs, and a card for each of the " + Recipes.All.Length + " recipes");
+            inventory.SetOpen(true); inventory.ShowCraft(true); yield return null;
+            Check(craft.Showing && !inventory.bagPage.gameObject.activeSelf, "The CRAFT tab shows the recipes in place of the bag");
+            int Index(string id) => Array.FindIndex(Recipes.All, r => r.id == id);
+            bag.Add(Items.Fibre, 3); bag.Add(Items.Wood, 1);
+            int fibre = bag.Count(Items.Fibre), wood = bag.Count(Items.Wood), flies = bag.Count(Items.Bait("fly"));
+            craft.Choose(Index("fly_bait"));
+            string refused = craft.Craft();
+            Check(refused == null && bag.Count(Items.Bait("fly")) == flies + 5 && bag.Count(Items.Fibre) == fibre - 3 && bag.Count(Items.Wood) == wood - 1,
+                "Crafting flies takes 3 fibre and a stick and gives 5 flies (" + (refused ?? "made") + ")");
+            foreach (string small in new[]{ "minnow", "bleak", "loach" }) for (int stars = 1; stars <= 5; stars++) bag.Take(Items.Catch(small, stars), bag.Count(Items.Catch(small, stars)));
+            craft.Choose(Index("cut_bait"));
+            int cut = bag.Count(Items.Bait("cut"));
+            refused = craft.Craft();
+            Check(refused != null && bag.Count(Items.Bait("cut")) == cut, "Without a small fish, cut bait cannot be made (\"" + refused + "\")");
+            int Hammers() { int n = 0; foreach (ToolStack t in belt.items) if (t != null && t.kind == ToolKind.Hammer) n++; foreach (ToolStack t in belt.backpackItems) if (t != null && t.kind == ToolKind.Hammer) n++; return n; }
+            bag.Add(Items.Wood, 3); bag.Add(Items.Stone, 3);
+            int hammers = Hammers(); wood = bag.Count(Items.Wood); int stone = bag.Count(Items.Stone);
+            craft.Choose(Index("hammer"));
+            refused = craft.Craft();
+            Check(belt.HasRoom() || refused != null, "A tool is only made with room for it");
+            Check(refused == null && Hammers() == hammers + 1 && bag.Count(Items.Wood) == wood - 3 && bag.Count(Items.Stone) == stone - 3,
+                "A hammer is made from 3 wood and 3 stone (" + (refused ?? "made") + ")");
+            inventory.ShowCraft(false); inventory.SetOpen(false); yield return null;
+            Check(!inventory.IsOpen && !player.InputLocked, "The bag closes from the CRAFT tab and gives the controls back");
+
+            // Rocks: three blows of the hammer, then stone in the bag; the rock is back two days later.
+            var build = player.GetComponent<BuildTool>();
+            BuildWorld world = BuildWorld.Active;
+            var rocks = Object.FindObjectsByType<BreakableRock>();
+            Check(build && world && world.catalog && rocks.Length >= 4, "The hammer builds into the village's build grid; " + rocks.Length + " rocks stand about the meadow");
+            build.IgnorePointer = true;
+            belt.Select(ToolKind.Hammer); yield return new WaitForSeconds(.7f);
+            BreakableRock rock = rocks[0];
+            Vector3 toRock = Vector3.ProjectOnPlane(rock.transform.position - Vector3.zero, Vector3.up).normalized;
+            Teleport(rock.transform.position - toRock * 1.5f + Vector3.up * .06f); player.model.rotation = Quaternion.LookRotation(toRock); yield return null;
+            stone = bag.Count(Items.Stone);
+            for (int blow = 0; blow < rock.hits; blow++) { belt.UseSelected(); yield return new WaitForSeconds(.7f); }
+            Check(rock.Broken && bag.Count(Items.Stone) == stone + rock.stone, "Three blows of the hammer break a rock for " + rock.stone + " stone (\"" + belt.Message + "\")");
+            rock.Break(VillageClock.Active.DayNumber - rock.regrowDays); yield return null;
+            Check(!rock.Broken && rock.GetComponent<Collider>().enabled, "A broken rock has pushed up again " + rock.regrowDays + " days later");
+
+            // A block: built where the hammer aims, paid for, solid, and taken down again for its cost.
+            int WallIndex() => Array.FindIndex(world.catalog.blocks, b => b.id == "plank_wall");
+            BlockType wall = world.catalog.blocks[WallIndex()];
+            Blueprint pen = world.catalog.Plan("fenced_pen");
+            Vector3Int? Free(Blueprint plan, BlockType single)
+            {
+                for (int x = -12; x <= 18; x++) for (int z = -16; z <= 14; z++)
+                {
+                    var origin = new Vector3Int(x, 0, z); bool ok = true;
+                    if (plan != null) { foreach (BlueprintCell c in plan.cells) if (world.Blocked(origin + c.at, world.catalog.Find(c.block), null, false) != null) { ok = false; break; } }
+                    else ok = world.Blocked(origin, single, null) == null && world.Blocked(origin + new Vector3Int(0, 0, -2), single, null) == null && world.Blocked(origin + new Vector3Int(0, 0, -3), single, null) == null;
+                    if (ok) return origin;
+                }
+                return null;
+            }
+            Vector3Int? spot = Free(null, wall);
+            Check(spot.HasValue, "There is open meadow to build on");
+            if (!spot.HasValue) yield break;
+            Vector3Int cell = spot.Value;
+            build.Select(false, WallIndex());
+            Teleport(world.Base(cell) + new Vector3(0, .06f, -2.5f)); player.model.rotation = Quaternion.identity; yield return null;
+            bag.Add(Items.Wood, 10); wood = bag.Count(Items.Wood);
+            build.AimAt(cell); yield return new WaitForSeconds(.7f);
+            build.AimAt(cell);
+            Check(belt.UseSelected() && world.Has(cell) && bag.Count(Items.Wood) == wood - 2, "The hammer builds a plank wall where it aims, for 2 wood (\"" + belt.Message + "\")");
+            yield return null;
+            var controller = player.GetComponent<CharacterController>();
+            controller.Move(Vector3.forward * 3f);
+            Check(player.transform.position.z < cell.z - .15f, "A built wall is solid: the wanderer walks into it and stops (" + player.transform.position.z.ToString("F2") + " before " + cell.z + ")");
+            Teleport(world.Base(cell) + new Vector3(0, .06f, -2.5f)); yield return null;
+            build.AimAt(cell + Vector3Int.up * 3); yield return new WaitForSeconds(.7f);
+            build.AimAt(cell + Vector3Int.up * 3);
+            Check(!belt.UseSelected() && !world.Has(cell + Vector3Int.up * 3) && belt.Message == Lang.T("build.unsupported"), "A block in mid-air is refused (\"" + belt.Message + "\")");
+            build.AimAt(cell); yield return new WaitForSeconds(.2f);
+            build.AimAt(cell);
+            Check(build.Remove() && !world.Has(cell) && bag.Count(Items.Wood) == wood, "Taking the wall down gives its 2 wood back");
+
+            // A plan: the fenced pen, every piece at once, for what all its pieces cost.
+            spot = Free(pen, null);
+            Check(spot.HasValue && pen.cells.Length > 10, "There is room for the fenced pen (" + pen.cells.Length + " pieces)");
+            if (!spot.HasValue) yield break;
+            int pieces = world.Count, cost = world.catalog.Cost(pen)[Items.Wood];
+            bag.Add(Items.Wood, cost); wood = bag.Count(Items.Wood);
+            build.Select(true, Array.FindIndex(world.catalog.blueprints, b => b.id == "fenced_pen"));
+            Teleport(world.Base(spot.Value) + new Vector3(0, .06f, -pen.size.z * .5f - 2f)); player.model.rotation = Quaternion.identity; yield return null;
+            build.AimAt(spot.Value); yield return new WaitForSeconds(.7f);
+            build.AimAt(spot.Value);
+            Check(belt.UseSelected() && world.Count == pieces + pen.cells.Length && bag.Count(Items.Wood) == wood - cost,
+                "A plan builds the whole fenced pen at once: " + pen.cells.Length + " pieces for " + cost + " wood (\"" + belt.Message + "\")");
+            var hut = world.catalog.Plan("garden_hut"); var hutCost = world.catalog.Cost(hut);
+            Check(hut.cells.Length > 40 && hutCost.ContainsKey(Items.Wood) && hutCost.ContainsKey(Items.Fibre) && Array.Exists(hut.cells, c => c.block == "door") && Array.Exists(hut.cells, c => c.block == "thatch_roof"),
+                "The garden hut plan has walls, a door, windows and a thatched roof: " + hut.cells.Length + " pieces, " + hutCost[Items.Wood] + " wood and " + hutCost[Items.Fibre] + " fibre");
+            build.IgnorePointer = false;
+
+            // Fish: twenty-five, each with its model and picture, a difficulty of 1 to 5, and baits that draw their own families.
+            FishCatalog fish = Items.Fish;
+            int complete = 0; var families = new System.Collections.Generic.HashSet<FishFamily>();
+            if (fish) foreach (FishType f in fish.fish) { families.Add(f.family); if (f.mesh && f.mesh.vertexCount > 0 && f.icon && f.difficulty >= 1 && f.difficulty <= 5 && f.maxCm > f.minCm) complete++; }
+            Check(fish && fish.fish.Length == 25 && complete == 25 && families.Count == 6 && fish.baits.Length == 8 && Array.TrueForAll(fish.baits, b => b.icon),
+                "The pond holds 25 kinds of fish in 6 families, each with its model, picture and a difficulty of 1 to 5, and there are 8 baits");
+            bool Only(string bait, params FishFamily[] allowed) => fish.Takers(bait, 12f, Season.Summer).TrueForAll(f => Array.IndexOf(allowed, f.family) >= 0) && fish.Takers(bait, 12f, Season.Summer).Count > 0;
+            Check(Only("cut", FishFamily.Predator) && Only("worm", FishFamily.Common, FishFamily.Bottom) && Only("fly", FishFamily.Surface) && Only("dough", FishFamily.Carp),
+                "Each bait draws its own fish: cut bait predators, worms bottom feeders and fry, flies surface feeders, dough the carp");
+            Check(fish.Takers("berry", 23f, Season.Summer).Exists(f => f.id == "moonfish") && !fish.Takers("berry", 12f, Season.Summer).Exists(f => f.id == "moonfish")
+                && !fish.Takers("cut", 12f, Season.Summer).Exists(f => f.id == "pike") && fish.Takers("cut", 12f, Season.Autumn).Exists(f => f.id == "pike"),
+                "Some fish keep their hours and seasons: the moonfish comes at night, the pike in autumn and winter");
+
+            // Casting: not away from water, not without bait; on the dock with worms, a catch.
+            var rod = player.GetComponent<FishingRod>();
+            FishingWater pond = FishingWater.All.Count > 0 ? FishingWater.All[0] : null;
+            Check(rod && rod.bobber && rod.line && rod.panel && pond, "The rod has its float, its line and the reeling bar, and there is a pond to fish");
+            if (!rod || !pond) yield break;
+            belt.Select(ToolKind.FishingRod); yield return new WaitForSeconds(.7f);
+            player.ReturnHome(); yield return null;
+            belt.UseSelected();
+            Check(rod.Now == FishingRod.State.Idle && belt.Message == Lang.T("fish.face_water"), "Away from water the rod will not cast (\"" + belt.Message + "\")");
+            var carried = new System.Collections.Generic.Dictionary<string, int>();
+            foreach (BaitType b in fish.baits) { string key = Items.Bait(b.id); carried[key] = bag.Count(key); bag.Take(key, carried[key]); }
+            Vector3 dockEnd = new Vector3(10.75f, .26f, .3f);
+            Teleport(dockEnd); player.model.rotation = Quaternion.LookRotation(Vector3.right); yield return new WaitForSeconds(.3f);
+            belt.UseSelected();
+            Check(rod.Now == FishingRod.State.Idle && belt.Message == Lang.T("fish.no_bait"), "Without bait nothing is cast (\"" + belt.Message + "\")");
+            bag.Add(Items.Bait("worm"), 3); rod.bait = "worm";
+            rod.QuickBite = .4f;
+            rod.Hand = game => game == null || game.Fish > game.Zone + game.Size * .5f;
+            yield return new WaitForSeconds(.3f);
+            belt.UseSelected();
+            Check(rod.Now == FishingRod.State.Casting && bag.Count(Items.Bait("worm")) == 2 && player.InputLocked, "On the dock with worms, the rod casts and a worm goes on the hook");
+            float waited = 0f; bool reeled = false;
+            while (rod.Now != FishingRod.State.Idle && waited < 30f) { if (rod.Now == FishingRod.State.Reeling) reeled = true; waited += Time.deltaTime; yield return null; }
+            string landed = rod.Landed; string caught = "";
+            bool isFish = landed != null && Items.IsFish(landed, out caught, out int caughtStars) && caughtStars >= 1 && caughtStars <= 5;
+            FishType kind = isFish ? fish.Find(caught) : null;
+            Check(reeled && isFish && kind != null && (kind.family == FishFamily.Common || kind.family == FishFamily.Bottom) && bag.Count(landed) > 0 && !player.InputLocked,
+                "A bite, a fight on the reel, and a fish in the bag: " + (landed ?? "none") + " (\"" + belt.Message + "\")");
+            rod.QuickBite = null; rod.Hand = null;
+            foreach (var pair in carried) bag.Add(pair.Key, pair.Value);
+            // The pond fills the can.
+            belt.Select(ToolKind.WateringCan); yield return new WaitForSeconds(.7f);
+            belt.Can.amount = 0;
+            Check(belt.AtWater && belt.UseSelected() && belt.Can.amount == PlayerToolbelt.CanCapacity, "At the pond the can fills too");
+            player.ReturnHome(); belt.Select(ToolKind.Hoe); yield return new WaitForSeconds(.5f);
         }
         // The calendar and the clock, the light over the day, the seasons, and sleeping in the cottage bed.
         IEnumerator TimeChecks(VillagePlayer player, PlayerToolbelt belt, VillageHud hud)
@@ -1369,6 +1527,9 @@ namespace CozyQuest.Editor
             foreach (FarmPlot candidate in belt.field.plots) if (candidate.gameObject.activeSelf && candidate.Sown) { sown = candidate; break; }
             string crop = sown ? sown.CropId : ""; float growth = sown ? sown.Growth : 0f; Vector3 at = sown ? sown.transform.position : Vector3.zero;
             int used = belt.field.Used, bagTotal = player.Bag.Total, stumps = 0, carrots = player.Bag.Count(Items.Crop("carrot", 5));
+            int built = BuildWorld.Active ? BuildWorld.Active.Count : 0;
+            var brokenRock = Object.FindAnyObjectByType<BreakableRock>();
+            if (brokenRock) brokenRock.Break(clock.DayNumber);
             foreach (ChoppableTree tree in Object.FindObjectsByType<ChoppableTree>()) if (tree.IsStump) stumps++;
             Check(sown && SaveGame.Save(1) && SaveGame.Has(1), "Saving writes slot 1");
             SaveData data = SaveGame.Read(1);
@@ -1394,6 +1555,9 @@ namespace CozyQuest.Editor
             int stumpsAfter = 0;
             foreach (ChoppableTree tree in Object.FindObjectsByType<ChoppableTree>()) if (tree.IsStump) stumpsAfter++;
             Check(stumpsAfter == stumps, "Felled trees are still stumps (" + stumpsAfter + ")");
+            int builtAfter = BuildWorld.Active ? BuildWorld.Active.Count : -1, brokenAfter = 0;
+            foreach (BreakableRock rock in Object.FindObjectsByType<BreakableRock>()) if (rock.Broken) brokenAfter++;
+            Check(built > 0 && builtAfter == built && brokenAfter == 1, "What was built is standing again (" + builtAfter + " pieces), and the broken rock is still gone");
             SaveGame.TestFolder = null;
         }
     }

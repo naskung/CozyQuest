@@ -13,7 +13,8 @@ namespace CozyQuest.Editor
     // hoe in the hand and a hoe in the slot are the same hoe. Also: the felled trunk and the leaf burst.
     public static partial class VillageBuilder
     {
-        static readonly string[] IconNames = { "Hoe", "Axe", "Seeds", "Sickle", "WateringCan", "FertiliserGrowth", "FertiliserQuality", "Turnip", "Cabbage", "Beet", "Wood", "Fibre", "Item" };
+        static readonly string[] IconNames = { "Hoe", "Axe", "Seeds", "Sickle", "WateringCan", "FertiliserGrowth", "FertiliserQuality", "Turnip", "Cabbage", "Beet", "Wood", "Fibre",
+            "Hammer", "FishingRod", "Stone", "Item" };
         const string IconFolder = Root + "/Textures/Icons";
         static readonly Vector3 IconStudio = new Vector3(0, -300f, 0);
 
@@ -53,6 +54,9 @@ namespace CozyQuest.Editor
                     Quaternion hoe = Quaternion.AngleAxis(-45f, Vector3.forward) * Quaternion.AngleAxis(90f, Vector3.up);
                     return Quaternion.AngleAxis(-40f, hoe * Vector3.forward) * hoe;
                 case "Axe": return Quaternion.AngleAxis(-30f, Vector3.forward) * Quaternion.AngleAxis(25f, Vector3.up);
+                case "Hammer": return Quaternion.AngleAxis(-35f, Vector3.forward) * Quaternion.AngleAxis(20f, Vector3.up);
+                case "FishingRod": return Quaternion.AngleAxis(-42f, Vector3.forward) * Quaternion.AngleAxis(-70f, Vector3.up);
+                case "Stone": return Quaternion.AngleAxis(-25f, Vector3.right) * Quaternion.AngleAxis(20f, Vector3.up);
                 case "Sickle": return Quaternion.AngleAxis(-35f, Vector3.forward) * Quaternion.AngleAxis(-90f, Vector3.up);
                 case "WateringCan": return Quaternion.AngleAxis(-6f, Vector3.forward) * Quaternion.AngleAxis(-12f, Vector3.right) * Quaternion.AngleAxis(65f, Vector3.up);
                 case "Fibre": return Quaternion.AngleAxis(-40f, Vector3.forward) * Quaternion.AngleAxis(-20f, Vector3.right);
@@ -83,6 +87,19 @@ namespace CozyQuest.Editor
                     Part("Sickle handle", SickleMesh(Fit(SickleHandleAt, SickleHandleScale), true, false), SickleHandleAt, SickleHandleScale, CraftMat);
                     Part("Sickle blade", SickleMesh(Fit(SickleBladeAt, SickleBladeScale), false, true), SickleBladeAt, SickleBladeScale, CraftMat); break;
                 case "Fibre": Part("Fibre", FibreMesh(), Vector3.zero, Vector3.one, CraftMat); break;
+                case "Hammer":
+                    Part("Hammer handle", HammerHandleMesh(), Vector3.zero, Vector3.one, CraftMat);
+                    Part("Hammer head", HammerHeadMesh(), Vector3.zero, Vector3.one, CraftMat); break;
+                case "FishingRod":
+                    // Shortened for the picture, with the float hanging from the tip.
+                    Part("Rod butt", RodButtMesh(), Vector3.zero, Vector3.one, CraftMat);
+                    Part("Rod shaft", RodShaftMesh(), new Vector3(0, .12f, 0), new Vector3(1.6f, .42f, 1.6f), CraftMat);
+                    var hanging = new Sculpt();
+                    float tip = .12f + RodTop * .42f;
+                    hanging.Tube(new[]{ new Vector3(0, tip, .01f), new Vector3(.02f, tip - .2f, .03f), new Vector3(.03f, tip - .38f, .04f) }, t => .003f, 3, t => Hex("EEEADE", .3f), false);
+                    Part("Line", hanging.Build("Line"), Vector3.zero, Vector3.one, CraftMat);
+                    Part("Float", BobberMesh(), new Vector3(.03f, tip - .42f, .04f), Vector3.one * 1.3f, CraftMat); break;
+                case "Stone": Part("Stone", StoneMesh(), Vector3.zero, Vector3.one, CraftMat); break;
                 case "WateringCan": Part("Watering can", WateringCanMesh(Matrix4x4.identity, true, true, true, "Watering can"), Vector3.zero, Vector3.one, CraftMat); break;
                 case "Item": Part("Sack", SeedPouchMesh(false), Vector3.zero, Vector3.one, CraftMat); break;
                 case "FertiliserGrowth": Part("Fertiliser", FertiliserMesh(false), Vector3.zero, Vector3.one, CraftMat); break;
