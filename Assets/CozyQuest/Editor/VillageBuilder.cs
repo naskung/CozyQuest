@@ -93,6 +93,7 @@ namespace CozyQuest.Editor
             InstallCrops(player, Object.FindAnyObjectByType<VillageHud>());
             InstallTime(player, Object.FindAnyObjectByType<VillageHud>());
             InstallCraft(player, Object.FindAnyObjectByType<VillageHud>());
+            InstallFurniture(player, Object.FindAnyObjectByType<VillageHud>());
             InstallMap(player, Object.FindAnyObjectByType<VillageHud>());
             InstallWildlife(player);
             PortraitLayer(player);

@@ -2,8 +2,8 @@
 
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
-- Last updated: 2026-09-25
-- Last updated by: Codex
+- Last updated: 2026-09-26
+- Last updated by: Claude Code
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M3 — Economy and player-settled homesteads** (implemented and validated 2026-09-25)
@@ -17,7 +17,8 @@
   and a player-chosen homestead, then a **minimap and a whole-village map on M**, then **100 kinds of wildlife, a
   pickaxe, shovel, bug net and hand lantern, and the minimap's side in Settings**, then **a streamed 512 × 512 m world
   of 64 m chunks round the village**, where the player can farm, fell, mine, build and settle anywhere. Latest full
-  Unity play-mode run: **399 checks, RESULT: PASS** (2026-09-25), M3 and the streamed world included.
+  Unity play-mode run: **427 checks, RESULT: PASS** (2026-09-26), including the 200 furnishings with their own models,
+  the CRAFT page by category, and wildlife that keeps out of things.
   Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
@@ -29,6 +30,49 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## Furniture that looks like itself, a CRAFT page by category, and wildlife that keeps out of things — 2026-09-26
+
+Manas: the crafted things should each have their own look; the CRAFT page should be split into categories you can
+choose between; and some animals sank into the ground or ran through things, which should not happen.
+
+- [x] **200 furnishings, each modelled on its own** (`VillageBuilder.Furniture.cs`, `.FurnitureKit.cs`,
+      `.FurnitureDesignsA`–`D.cs`): Codex's pass drew all 200 from 12 shared shapes built of primitive cubes and
+      cylinders (3–7 renderers a piece). Now every piece is its own `Sculpt` model in the village's storybook style
+      (soft planks a shade apart, turned legs, casks, laid stone and brick, cloth, pointed flames, warm lamps, plants),
+      carrying what it is for: parcels on the delivery crate, warp and cloth on the loom, dyed lengths over the dye
+      table, a kettle on the iron range, beans up the trellis, a hen by the coop. One mesh each, baked into
+      `Furniture/Furniture catalogue.asset` with a picture rendered from it (`Textures/Icons/Furniture/`); a placed
+      piece is one object and one renderer. Beds are 1 × 2, big builds 2 × 2 (`Furnishings.Sizes`); arches, pergolas,
+      pavilions, paths, rugs, steps and hanging things are walked through (trigger colliders, still picked up with E).
+      Placing shows a see-through ghost, green where it fits, red where it does not. The 12 shared icons are gone.
+- [x] **The CRAFT page by category** (`CraftCategory`, `CraftPanel`): twelve tabs with pictures along the top —
+      Tools, Fishing, Farming (fertiliser and the garden furniture), Storage, Workshop, Cooking, Home, Outdoor, Lighting,
+      Decor, Utility, Advanced — then the chosen category's cards, 15 to a page, with its name and count. The page
+      number now shows (it was placed off the top of the panel).
+- [x] **Text in all seven languages**: the 200 furniture names, the category names and descriptions, and the placing
+      messages were English in code; they are now 230 keys in every language file. Fonts re-cut.
+- [x] **Wildlife keeps to the ground and out of things** (`Wildlife`, see `Documentation/WILDLIFE_BEHAVIOUR.md`):
+      creatures stand on what is under them (floors, the pond's raised bank, which has no collider, so
+      `FishingWater.BankHeight` gives its profile) instead of a fixed ground level; every hop and step is swept
+      against solid things with a body the creature's size, fleeing tries other ways round, a fox leaves prey behind a
+      fence alone; birds' flight arcs climb over roofs or go elsewhere; insects never enter solids or the ground; fish
+      only take goals they can reach without crossing the bank; and ground creatures only appear on clear spots (the
+      check caught a snail appearing inside the bee stand by the kitchen garden).
+- [x] Fixed on the way: runtime `GetComponent() ?? AddComponent()` (a Unity null slips past `??`) in the furniture
+      preview and `FurniturePlacement.Ensure`.
+- [x] Full play run: **427 checks, RESULT: PASS** (was 401 before Codex's furniture pass, which had not been run in
+      Unity; this is its first validated run). New: every furnishing has its own model and picture and fits its
+      footprint; the bag shows each one's picture; a placed piece is one renderer; an arch is walked through; the 12
+      category tabs, every recipe under exactly one, a category a page at a time; a frog sits on the pond's raised
+      bank; a rabbit fleeing straight at the garden hedge and a fox behind it stop at the hedge; and, watched every
+      frame by the pond and at the hedge, no creature is ever under the ground, inside something solid, or a fish out
+      of the water. Codex's furniture save check could not pass as written (it asked a piece that the restore had
+      replaced) and is fixed.
+- Budgets: 788 renderers in the village (828 with every crop ripe), 389 shadow casters.
+- Limits: furniture is placeable and decorative only; storage, stations and cooking are still to come (see
+  `Documentation/HOMESTEAD_CRAFTING_CATALOGUE.md`). Chunk bushes have no colliders, so animals go round them by the
+  layout rather than by physics. Creatures still do not collide with each other.
 
 ## The streamed world: 512 m of chunks round the village — 2026-09-25
 
@@ -1007,6 +1051,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-26 | Claude Code | 200 furnishings each modelled on their own with Sculpt (one mesh, one renderer, own picture; replaces 12 primitive shapes); CRAFT page with 12 category tabs and pages; furniture names and messages in all 7 languages (230 keys); wildlife stands on real surfaces and never walks, hops, flies or swims through things; fixed Unity-null `??` in the furniture preview; 427 Unity checks passed |
 | 2026-09-25 | Codex | Added the 100-item homestead crafting catalogue and first-slice plan; documented current wildlife-audio gap and the light-weight positional audio design; linked both handoffs from AGENTS and the wildlife documentation |
 | 2026-09-25 | Codex | Reactive wildlife: shared alerts from axe blows and falling village or streamed trees; birds perch at a local crown point and sway with the wind; prey flee and foxes hunt with data-backed creature instincts; added wildlife handoff documentation; 401 Unity checks passed |
 | 2026-09-25 | Claude Code | Streamed world: 512 × 512 m in 8 × 8 chunks of 64 m round the village (3 × 3 loaded, 5 × 5 drawn from afar, pooled, one chunk a frame); farming, felling, mining, building and homesteads anywhere; stable chunk and resource ids; save v3 keeps only world changes, old saves load; see-through wild foliage; fixed cloned plots coming up sown and saves losing plots past 24; handoff `Documentation/WORLD_STREAMING.md`; 399 Unity checks passed |

@@ -21,7 +21,7 @@ namespace CozyQuest
         public string id;
         public int turn;
 
-        public string Prompt => "E  Pick up " + Furnishings.Name(id);
+        public string Prompt => Lang.F("ground.pick_up", Furnishings.Name(id));
 
         public bool CanInteract(VillagePlayer player)
         {
@@ -37,23 +37,21 @@ namespace CozyQuest
             if (player.Bag.Add(item, 1) != 1) return;
             FurnitureWorld.Active.Remove(this);
             VillageSounds.Play(Sfx.BagRustle, .5f, 1.02f);
-            player.GetComponent<PlayerToolbelt>()?.Say(Furnishings.Name(id) + " returned to the backpack.");
+            player.GetComponent<PlayerToolbelt>()?.Say(Lang.F("furniture.picked_up", Furnishings.Name(id)));
         }
     }
 
     /// <summary>Owns every crafted furnishing in the loaded world. Furniture can be placed in any loaded streamed
-    /// chunk; it is deliberately independent of BuildWorld, which only owns hammer-built blocks.</summary>
+    /// chunk; it is deliberately independent of BuildWorld, which only owns hammer-built blocks. Each piece is one
+    /// object: its model from the catalogue and a box round it (only a trigger, for picking up, when it is walked
+    /// through or over, like an arch or a rug).</summary>
     public sealed class FurnitureWorld : MonoBehaviour
     {
         public static FurnitureWorld Active { get; private set; }
+        [Tooltip("Every piece's model and picture.")] public FurnitureCatalog catalog;
         readonly List<FurnitureInstance> placed = new List<FurnitureInstance>();
-        static Material wood, woodDark, stone, fabric, metal, warm, foliage;
 
-        void Awake()
-        {
-            Active = this;
-            EnsureMaterials();
-        }
+        void Awake() { Active = this; }
         void OnDestroy() { if (Active == this) Active = null; }
 
         public static FurnitureWorld Ensure()
@@ -68,17 +66,17 @@ namespace CozyQuest
         public bool CanPlace(string id, Vector3 position, int turn, VillagePlayer player, out string reason)
         {
             FurnitureDefinition definition = Furnishings.Find(id);
-            if (definition == null) { reason = "That furnishing does not exist."; return false; }
+            if (definition == null) { reason = Lang.T("craft.cannot"); return false; }
             if (WorldStreamer.Active && !WorldStreamer.Active.Roams(position, .25f))
             {
-                reason = "That ground has not loaded yet.";
+                reason = Lang.T("furniture.not_here");
                 return false;
             }
             Vector2Int size = Rotated(definition.footprint, turn);
             Rect bounds = Footprint(position, size);
             if (player && bounds.Contains(new Vector2(player.transform.position.x, player.transform.position.z)))
             {
-                reason = "Step aside before placing it.";
+                reason = Lang.T("build.step_aside");
                 return false;
             }
             foreach (FurnitureInstance instance in placed)
@@ -88,7 +86,7 @@ namespace CozyQuest
                 if (other == null) continue;
                 if (bounds.Overlaps(Footprint(instance.transform.position, Rotated(other.footprint, instance.turn))))
                 {
-                    reason = "There is already furniture there.";
+                    reason = Lang.T("furniture.taken");
                     return false;
                 }
             }
@@ -107,11 +105,20 @@ namespace CozyQuest
             root.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 90f * turn, 0f));
             var instance = root.AddComponent<FurnitureInstance>();
             instance.id = id; instance.turn = turn;
-            BuildVisual(definition, root.transform, false);
-            Vector2Int footprint = Rotated(definition.footprint, turn);
             var collider = root.AddComponent<BoxCollider>();
-            collider.size = new Vector3(footprint.x * .88f, VisualHeight(definition.form), footprint.y * .88f);
-            collider.center = new Vector3(0f, collider.size.y * .5f, 0f);
+            FurnitureCatalog.Entry look = catalog ? catalog.Find(id) : null;
+            if (Dress(root, id))
+            {
+                Bounds shape = look.mesh.bounds;
+                collider.center = shape.center; collider.size = Vector3.Max(shape.size, new Vector3(.1f, .1f, .1f));
+                collider.isTrigger = look.open;
+            }
+            else
+            {
+                // No model baked for it: a plain box of its footprint keeps it placeable and pickable.
+                collider.size = new Vector3(definition.footprint.x * .88f, 1f, definition.footprint.y * .88f);
+                collider.center = new Vector3(0f, .5f, 0f);
+            }
             placed.Add(instance);
             return instance;
         }
@@ -150,112 +157,20 @@ namespace CozyQuest
 
         static Vector2Int Rotated(Vector2Int footprint, int turn) => (turn & 1) == 0 ? footprint : new Vector2Int(footprint.y, footprint.x);
         static Rect Footprint(Vector3 centre, Vector2Int size) => new Rect(centre.x - size.x * .44f, centre.z - size.y * .44f, size.x * .88f, size.y * .88f);
-        static float VisualHeight(FurnitureForm form) => form switch
-        {
-            FurnitureForm.Bed or FurnitureForm.Rack or FurnitureForm.Scarecrow => 1.55f,
-            FurnitureForm.Lantern => 2.1f,
-            FurnitureForm.Fire => .75f,
-            _ => 1.15f,
-        };
 
-        internal static void BuildVisual(FurnitureDefinition definition, Transform parent, bool preview)
+        /// <summary>The piece's model on an object: its one mesh, in the craft material (or a see-through ghost).</summary>
+        internal static bool Dress(GameObject target, string id, Material ghost = null)
         {
-            EnsureMaterials();
-            float wide = definition.footprint.x > 1 ? 1.65f : 1f;
-            float deep = definition.footprint.y > 1 ? 1.65f : 1f;
-            switch (definition.form)
-            {
-                case FurnitureForm.Chest:
-                    Part(parent, "Chest body", PrimitiveType.Cube, new Vector3(0f, .34f, 0f), new Vector3(.86f * wide, .6f, .68f * deep), WoodFor(definition));
-                    Part(parent, "Chest lid", PrimitiveType.Cube, new Vector3(0f, .67f, 0f), new Vector3(.9f * wide, .14f, .72f * deep), woodDark);
-                    Part(parent, "Chest lock", PrimitiveType.Cube, new Vector3(0f, .49f, -.36f * deep), new Vector3(.12f, .17f, .06f), metal);
-                    break;
-                case FurnitureForm.Crate:
-                    Part(parent, "Crate", PrimitiveType.Cube, new Vector3(0f, .3f, 0f), new Vector3(.8f * wide, .6f, .72f * deep), WoodFor(definition));
-                    for (int i = -1; i <= 1; i++) Part(parent, "Crate slat", PrimitiveType.Cube, new Vector3(i * .24f * wide, .61f, 0f), new Vector3(.08f, .05f, .76f * deep), woodDark);
-                    break;
-                case FurnitureForm.Bench:
-                    Part(parent, "Bench top", PrimitiveType.Cube, new Vector3(0f, .58f, 0f), new Vector3(.9f * wide, .13f, .46f * deep), WoodFor(definition));
-                    Legs(parent, wide, deep, .5f, woodDark);
-                    break;
-                case FurnitureForm.Table:
-                    Part(parent, "Table top", PrimitiveType.Cube, new Vector3(0f, .75f, 0f), new Vector3(.9f * wide, .13f, .78f * deep), WoodFor(definition));
-                    Legs(parent, wide, deep, .7f, woodDark);
-                    break;
-                case FurnitureForm.Stool:
-                    Part(parent, "Seat", PrimitiveType.Cylinder, new Vector3(0f, .57f, 0f), new Vector3(.32f, .1f, .32f), WoodFor(definition));
-                    Legs(parent, .7f, .7f, .52f, woodDark);
-                    break;
-                case FurnitureForm.Bed:
-                    Part(parent, "Bed frame", PrimitiveType.Cube, new Vector3(0f, .33f, 0f), new Vector3(.94f * wide, .25f, .78f * deep), woodDark);
-                    Part(parent, "Bed quilt", PrimitiveType.Cube, new Vector3(0f, .5f, -.07f), new Vector3(.86f * wide, .16f, .68f * deep), fabric);
-                    Part(parent, "Pillow", PrimitiveType.Cube, new Vector3(0f, .61f, .26f * deep), new Vector3(.66f * wide, .12f, .22f), warm);
-                    break;
-                case FurnitureForm.Rack:
-                    Part(parent, "Rack back", PrimitiveType.Cube, new Vector3(0f, .8f, .27f * deep), new Vector3(.9f * wide, 1.45f, .09f), WoodFor(definition));
-                    for (int i = 0; i < 3; i++) Part(parent, "Shelf", PrimitiveType.Cube, new Vector3(0f, .28f + i * .48f, 0f), new Vector3(.96f * wide, .09f, .57f * deep), woodDark);
-                    break;
-                case FurnitureForm.Barrel:
-                    Part(parent, "Barrel", PrimitiveType.Cylinder, new Vector3(0f, .48f, 0f), new Vector3(.44f * wide, .9f, .44f * deep), WoodFor(definition));
-                    for (int i = 0; i < 2; i++) Part(parent, "Barrel hoop", PrimitiveType.Cylinder, new Vector3(0f, .33f + i * .32f, 0f), new Vector3(.465f * wide, .045f, .465f * deep), metal);
-                    break;
-                case FurnitureForm.Bin:
-                    Part(parent, "Planter", PrimitiveType.Cube, new Vector3(0f, .28f, 0f), new Vector3(.9f * wide, .48f, .78f * deep), WoodFor(definition));
-                    Part(parent, "Soil", PrimitiveType.Cube, new Vector3(0f, .55f, 0f), new Vector3(.75f * wide, .08f, .62f * deep), stone);
-                    for (int i = -1; i <= 1; i++) Part(parent, "Sprout", PrimitiveType.Sphere, new Vector3(i * .2f * wide, .7f, 0f), new Vector3(.17f, .32f, .17f), foliage);
-                    break;
-                case FurnitureForm.Scarecrow:
-                    Part(parent, "Post", PrimitiveType.Cylinder, new Vector3(0f, .72f, 0f), new Vector3(.1f, 1.42f, .1f), WoodFor(definition));
-                    Part(parent, "Arms", PrimitiveType.Cube, new Vector3(0f, 1.08f, 0f), new Vector3(.95f * wide, .1f, .1f), woodDark);
-                    Part(parent, "Head", PrimitiveType.Sphere, new Vector3(0f, 1.45f, 0f), new Vector3(.34f, .34f, .34f), warm);
-                    Part(parent, "Hat", PrimitiveType.Cylinder, new Vector3(0f, 1.66f, 0f), new Vector3(.34f, .1f, .34f), foliage);
-                    break;
-                case FurnitureForm.Fire:
-                    Part(parent, "Stone ring", PrimitiveType.Cylinder, new Vector3(0f, .09f, 0f), new Vector3(.72f * wide, .18f, .72f * deep), stone);
-                    Part(parent, "Firewood", PrimitiveType.Cylinder, new Vector3(0f, .23f, 0f), new Vector3(.12f, .62f, .12f), woodDark, new Vector3(0f, 0f, 90f));
-                    Part(parent, "Flame", PrimitiveType.Sphere, new Vector3(0f, .42f, 0f), new Vector3(.34f, .55f, .34f), warm);
-                    break;
-                case FurnitureForm.Lantern:
-                    Part(parent, "Lantern post", PrimitiveType.Cylinder, new Vector3(0f, .92f, 0f), new Vector3(.11f, 1.8f, .11f), woodDark);
-                    Part(parent, "Lantern housing", PrimitiveType.Cube, new Vector3(0f, 1.52f, 0f), new Vector3(.33f, .43f, .33f), metal);
-                    Part(parent, "Lantern glow", PrimitiveType.Sphere, new Vector3(0f, 1.52f, 0f), new Vector3(.21f, .29f, .21f), warm);
-                    break;
-            }
-            if (preview) foreach (Collider collider in parent.GetComponentsInChildren<Collider>()) collider.enabled = false;
-        }
-
-        static void Legs(Transform parent, float wide, float deep, float height, Material material)
-        {
-            foreach (float x in new[] { -.34f * wide, .34f * wide })
-                foreach (float z in new[] { -.23f * deep, .23f * deep })
-                    Part(parent, "Leg", PrimitiveType.Cube, new Vector3(x, height * .5f, z), new Vector3(.1f, height, .1f), material);
-        }
-        static void Part(Transform parent, string name, PrimitiveType shape, Vector3 position, Vector3 scale, Material material, Vector3 angles = default)
-        {
-            GameObject part = GameObject.CreatePrimitive(shape);
-            part.name = name;
-            part.transform.SetParent(parent, false);
-            part.transform.localPosition = position;
-            part.transform.localRotation = Quaternion.Euler(angles);
-            part.transform.localScale = scale;
-            Renderer renderer = part.GetComponent<Renderer>();
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-            Collider collider = part.GetComponent<Collider>(); if (collider) collider.enabled = false;
-        }
-        static Material WoodFor(FurnitureDefinition definition) => definition.category == FurnitureCategory.Cooking ? woodDark : wood;
-        static void EnsureMaterials()
-        {
-            if (wood) return;
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            Material Make(string name, Color color, float metallic = 0f) { var material = new Material(shader) { name = name, color = color }; material.SetColor("_BaseColor", color); material.SetFloat("_Metallic", metallic); material.SetFloat("_Smoothness", .25f); return material; }
-            wood = Make("Furniture warm wood", new Color(.45f, .22f, .10f));
-            woodDark = Make("Furniture dark wood", new Color(.22f, .10f, .05f));
-            stone = Make("Furniture stone", new Color(.35f, .34f, .28f));
-            fabric = Make("Furniture cloth", new Color(.32f, .55f, .42f));
-            metal = Make("Furniture iron", new Color(.18f, .23f, .27f), .45f);
-            warm = Make("Furniture warm light", new Color(1f, .56f, .15f));
-            foliage = Make("Furniture foliage", new Color(.23f, .42f, .16f));
+            FurnitureCatalog catalog = Active ? Active.catalog : null;
+            FurnitureCatalog.Entry look = catalog ? catalog.Find(id) : null;
+            if (look == null || !look.mesh) return false;
+            // Not `??`: a missing component is a Unity null, which `??` does not see.
+            if (!target.TryGetComponent(out MeshFilter filter)) filter = target.AddComponent<MeshFilter>();
+            if (!target.TryGetComponent(out MeshRenderer renderer)) renderer = target.AddComponent<MeshRenderer>();
+            filter.sharedMesh = look.mesh;
+            renderer.sharedMaterial = ghost ? ghost : catalog.material;
+            renderer.shadowCastingMode = ghost ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
+            return true;
         }
     }
 
@@ -281,7 +196,7 @@ namespace CozyQuest
         public static FurniturePlacement Ensure(VillagePlayer player)
         {
             if (!player) return null;
-            return player.GetComponent<FurniturePlacement>() ?? player.gameObject.AddComponent<FurniturePlacement>();
+            return player.TryGetComponent(out FurniturePlacement placement) ? placement : player.gameObject.AddComponent<FurniturePlacement>();
         }
 
         void Awake()
@@ -312,7 +227,7 @@ namespace CozyQuest
             selected = id; turning = 0;
             belt?.Stow(true);
             BuildPreview();
-            belt?.Say("Selected " + Furnishings.Name(id) + ". Click ground to place; Q rotates; right click cancels.");
+            belt?.Say(Lang.F("furniture.selected", Furnishings.Name(id)));
             VillageSounds.Play(Sfx.BagRustle, .5f, 1.12f);
             return true;
         }
@@ -320,7 +235,7 @@ namespace CozyQuest
         {
             selected = null;
             HidePreview();
-            belt?.Say("Furniture placement cancelled.");
+            belt?.Say(Lang.T("furniture.cancelled"));
             VillageSounds.Play(Sfx.BagRustle, .35f, .9f);
         }
         void TryPlace()
@@ -328,13 +243,13 @@ namespace CozyQuest
             Aim();
             FurnitureWorld world = FurnitureWorld.Ensure();
             string reason = null;
-            if (!aimed || !world.CanPlace(selected, point, turning, player, out reason)) { belt?.Say(reason ?? "Aim at clear ground to place it."); return; }
+            if (!aimed || !world.CanPlace(selected, point, turning, player, out reason)) { belt?.Say(reason ?? Lang.T("furniture.aim")); return; }
             string item = Furnishings.Item(selected);
             if (!bag.Take(item, 1)) { Cancel(); return; }
             world.Place(selected, point, turning);
             VillageSounds.Play(Sfx.Logs, .45f, 1.06f);
-            if (bag.Count(item) <= 0) { string name = Furnishings.Name(selected); selected = null; HidePreview(); belt?.Say(name + " placed."); }
-            else belt?.Say(Furnishings.Name(selected) + " placed. Click to place another.");
+            if (bag.Count(item) <= 0) { string name = Furnishings.Name(selected); selected = null; HidePreview(); belt?.Say(Lang.F("furniture.placed", name)); }
+            else belt?.Say(Lang.F("furniture.placed_more", Furnishings.Name(selected)));
         }
         void Update()
         {
@@ -343,7 +258,12 @@ namespace CozyQuest
             if (!preview) BuildPreview();
             if (!preview) return;
             preview.SetActive(aimed);
-            if (aimed) preview.transform.SetPositionAndRotation(point, Quaternion.Euler(0f, 90f * turning, 0f));
+            if (!aimed) return;
+            preview.transform.SetPositionAndRotation(point, Quaternion.Euler(0f, 90f * turning, 0f));
+            FurnitureWorld world = FurnitureWorld.Active;
+            FurnitureCatalog catalog = world ? world.catalog : null;
+            var renderer = preview.GetComponent<MeshRenderer>();
+            if (renderer && catalog) renderer.sharedMaterial = world.CanPlace(selected, point, turning, player, out _) ? catalog.ghostGood : catalog.ghostBad;
         }
         void Aim()
         {
@@ -375,8 +295,8 @@ namespace CozyQuest
             FurnitureDefinition definition = Furnishings.Find(selected);
             if (definition == null) return;
             preview = new GameObject("Furniture placement preview") { hideFlags = HideFlags.DontSave };
-            FurnitureWorld.BuildVisual(definition, preview.transform, true);
-            foreach (Renderer renderer in preview.GetComponentsInChildren<Renderer>()) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            FurnitureCatalog catalog = FurnitureWorld.Active ? FurnitureWorld.Active.catalog : null;
+            FurnitureWorld.Dress(preview, selected, catalog ? catalog.ghostGood : null);
         }
         void HidePreview()
         {

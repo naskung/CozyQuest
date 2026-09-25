@@ -16,6 +16,30 @@ full off-screen ecosystem. Only the handful of creatures currently spawned aroun
   foragers; and the fox as a predator. A fox chases nearby prey only while the player is not too close. Reaching prey
   makes it leave the active area cleanly; there is no gore or loot system here.
 
+## Ground and obstacles
+
+Creatures are drawn without colliders, so `Wildlife` keeps them honest itself (2026-09-26):
+
+- **Standing on things.** `SurfaceAt(point)` is the top of whatever is under a point: the ground, a floor or deck with a
+  collider, or the pond's raised muddy bank (`FishingWater.BankHeight`, which has no collider and follows the profile
+  the builder models). Rabbits, squirrels, hedgehogs, foxes, frogs and the rest spawn, hop and walk at that height,
+  never at a fixed ground level, so they no longer sink into the bank or a path.
+- **Not walking through things.** `CanWalk` sweeps a capsule the creature's own size (from its model and drawn scale)
+  along a hop or a walk before it starts, and refuses water, unloaded ground and the wild bushes. `Walk` sphere-casts
+  every step and stops short of anything solid, and the creature chooses again. Fleeing tries straight away, then
+  45, 90 and 135 degrees round to either side. A fox gives up on prey behind a fence or a wall for a few seconds.
+- **Flying clear.** A bird's flight arc is checked in six pieces; one that would pass through a roof or a wall is flown
+  higher, and failing that the bird goes somewhere else (landing in a tree's crown is fine: crowns have no collider).
+  Butterflies, bees, moths, fireflies and dragonflies (`Drift`) never step into something solid and never below the
+  ground; soaring birds climb over what is in their circle.
+- **Appearing somewhere clear.** A ground creature is only placed where a body its size would touch nothing solid
+  (`Clear`), whatever chose the spot (a flower, a tree's foot, the ring round the wanderer).
+- **Fish stay in the water.** A new goal is only taken if the straight way to it stays inside the pond, clear of its
+  bank.
+- The play check watches every ground creature and fish each frame, by the pond and while a rabbit runs from a noise
+  straight at the garden hedge with a fox behind it: none may be under the surface it stands on, inside something
+  solid, or out of the water (`Wildlife.Misplaced`).
+
 ## Why this is not a world-wide simulation
 
 The 512 m world streams chunks around the player. Wildlife is rendered with `Graphics.RenderMesh`, not one GameObject

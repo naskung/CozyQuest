@@ -14,8 +14,7 @@ namespace CozyQuest.Editor
     public static partial class VillageBuilder
     {
         static readonly string[] IconNames = { "Hoe", "Axe", "Seeds", "Sickle", "WateringCan", "FertiliserGrowth", "FertiliserQuality", "Turnip", "Cabbage", "Beet", "Wood", "Fibre",
-            "Hammer", "FishingRod", "Stone", "Pickaxe", "Shovel", "BugNet", "Lantern", "Item",
-            "FurnitureCrate", "FurnitureChest", "FurnitureBench", "FurnitureFire", "FurnitureBed", "FurnitureRack", "FurnitureBarrel", "FurnitureBin", "FurnitureScarecrow", "FurnitureStool", "FurnitureTable", "FurnitureLantern" };
+            "Hammer", "FishingRod", "Stone", "Pickaxe", "Shovel", "BugNet", "Lantern", "Item" };
         const string IconFolder = Root + "/Textures/Icons";
         static readonly Vector3 IconStudio = new Vector3(0, -300f, 0);
 
@@ -77,12 +76,6 @@ namespace CozyQuest.Editor
                 made.Add(mesh);
                 MeshObject(part, mesh, position, scale, material, model);
             }
-            if (name.StartsWith("Furniture"))
-            {
-                Part("Furnishing", FurnitureIconMesh(name.Substring("Furniture".Length)), Vector3.zero, Vector3.one, CraftMat);
-                foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>()) renderer.shadowCastingMode = ShadowCastingMode.Off;
-                return;
-            }
             switch (name)
             {
                 // The held tool, piece for piece, at the same offsets it has in the hand.
@@ -136,62 +129,6 @@ namespace CozyQuest.Editor
             }
             foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>()) renderer.shadowCastingMode = ShadowCastingMode.Off;
         }
-        // Twelve readable silhouettes cover the 200-item catalogue. The item title carries the individual identity,
-        // while these make a chest, table, bed, flame, or lamp recognisable at bag-icon size.
-        static Mesh FurnitureIconMesh(string form)
-        {
-            var s = new Sculpt();
-            Color wood = Hex("A7693B", .16f), dark = Hex("5D3422", .16f), iron = Hex("4D5960", .55f), stone = Hex("778074", .16f);
-            Color cloth = Hex("4F8F70", .2f), straw = Hex("D3A946", .24f), glow = Hex("F6B63F", .7f), leaf = Hex("67A54A", .2f);
-            void Legs(float height, float wide = .7f, float deep = .46f)
-            {
-                foreach (float x in new[]{ -wide * .5f, wide * .5f }) foreach (float z in new[]{ -deep * .5f, deep * .5f })
-                    s.Block(new Vector3(x, height * .5f, z), new Vector3(.1f, height, .1f), dark);
-            }
-            switch (form)
-            {
-                case "Chest":
-                    s.Block(new Vector3(0, .26f, 0), new Vector3(.78f, .52f, .56f), wood);
-                    s.Block(new Vector3(0, .57f, 0), new Vector3(.84f, .12f, .62f), dark);
-                    s.Block(new Vector3(0, .36f, -.3f), new Vector3(.1f, .16f, .05f), iron); break;
-                case "Bench":
-                    s.Block(new Vector3(0, .45f, 0), new Vector3(.96f, .12f, .42f), wood); Legs(.42f, .78f, .3f); break;
-                case "Table":
-                    s.Block(new Vector3(0, .58f, 0), new Vector3(.94f, .13f, .7f), wood); Legs(.55f, .74f, .5f); break;
-                case "Stool":
-                    s.Lathe(new[]{ V(0, .43f), V(.28f, .43f), V(.3f, .5f), V(.25f, .57f), V(0, .57f) }, 10, (t, a) => wood); Legs(.42f, .5f, .5f); break;
-                case "Bed":
-                    s.Block(new Vector3(0, .2f, 0), new Vector3(.9f, .18f, .7f), dark);
-                    s.Block(new Vector3(0, .36f, -.05f), new Vector3(.82f, .16f, .61f), cloth);
-                    s.Pillow(new Vector3(0, .47f, .22f), new Vector3(.68f, .12f, .2f), 2f, 8, 4, d => straw); break;
-                case "Rack":
-                    s.Block(new Vector3(0, .65f, .18f), new Vector3(.8f, 1.25f, .08f), dark);
-                    for (int i = 0; i < 3; i++) s.Block(new Vector3(0, .22f + i * .38f, 0), new Vector3(.86f, .07f, .52f), wood); break;
-                case "Barrel":
-                    s.Lathe(new[]{ V(0,0), V(.25f,.02f), V(.31f,.12f), V(.29f,.48f), V(.22f,.58f), V(0,.6f) }, 12, (t, a) => wood);
-                    foreach (float y in new[]{ .16f, .43f }) s.Lathe(new[]{ V(.315f,y), V(.33f,y+.025f), V(.32f,y+.06f), V(.305f,y+.08f) }, 12, (t, a) => iron); break;
-                case "Bin":
-                    s.Block(new Vector3(0, .2f, 0), new Vector3(.84f, .4f, .68f), wood);
-                    s.Block(new Vector3(0, .43f, 0), new Vector3(.7f, .07f, .54f), stone);
-                    for (int i = -1; i <= 1; i++) s.Pillow(new Vector3(i * .18f, .62f, 0), new Vector3(.16f,.36f,.16f), 3f, 8, 4, d => leaf); break;
-                case "Scarecrow":
-                    s.Block(new Vector3(0, .63f, 0), new Vector3(.1f, 1.26f, .1f), dark);
-                    s.Block(new Vector3(0, .93f, 0), new Vector3(.85f, .09f, .09f), dark);
-                    s.Pillow(new Vector3(0, 1.28f, 0), new Vector3(.34f,.34f,.34f), 2f, 8, 5, d => straw);
-                    s.Lathe(new[]{ V(0,1.45f), V(.32f,1.45f), V(.28f,1.52f), V(0,1.54f) }, 10, (t,a) => leaf); break;
-                case "Fire":
-                    s.Lathe(new[]{ V(0,0), V(.45f,.02f), V(.48f,.12f), V(.38f,.2f), V(0,.2f) }, 10, (t,a) => stone);
-                    s.Pillow(new Vector3(0,.42f,0), new Vector3(.28f,.58f,.28f), 3f, 8, 5, d => glow); break;
-                case "Lantern":
-                    s.Block(new Vector3(0,.75f,0), new Vector3(.11f,1.5f,.11f), dark);
-                    s.Block(new Vector3(0,1.18f,0), new Vector3(.32f,.4f,.32f), iron);
-                    s.Pillow(new Vector3(0,1.18f,0), new Vector3(.2f,.26f,.2f), 2f, 8, 5, d => glow); break;
-                default: // Crate
-                    s.Block(new Vector3(0,.25f,0), new Vector3(.76f,.5f,.68f), wood);
-                    foreach (float x in new[]{ -.26f, 0f, .26f }) s.Block(new Vector3(x,.52f,0), new Vector3(.07f,.06f,.73f), dark); break;
-            }
-            return s.Build("Furniture " + form + " icon");
-        }
         // Fits the icon camera tightly around the model's actual vertices, with a little air round the edge.
         static void Frame(Camera camera, Transform model)
         {
@@ -209,7 +146,7 @@ namespace CozyQuest.Editor
         }
         // Rendered four times larger and box-filtered down, which gives clean, soft edges on a transparent background.
         static void SaveIcon(Camera camera, string name) => SaveIcon(camera, IconFolder + "/" + name + ".png", 256);
-        static void SaveIcon(Camera camera, string path, int icon)
+        static void SaveIcon(Camera camera, string path, int icon, bool compress = false)
         {
             const int step = 4; int size = icon * step;
             var target = new RenderTexture(size, size, 24, RenderTextureFormat.ARGB32);
@@ -239,7 +176,7 @@ namespace CozyQuest.Editor
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             importer.textureType = TextureImporterType.Sprite; importer.spriteImportMode = SpriteImportMode.Single;
             importer.alphaIsTransparency = true; importer.mipmapEnabled = true; importer.filterMode = FilterMode.Trilinear;
-            importer.textureCompression = TextureImporterCompression.Uncompressed; importer.wrapMode = TextureWrapMode.Clamp;
+            importer.textureCompression = compress ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed; importer.wrapMode = TextureWrapMode.Clamp;
             importer.SaveAndReimport();
         }
 

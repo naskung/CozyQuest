@@ -1,10 +1,28 @@
 # Homestead Crafting Catalogue
 
-**Status: source implementation added; Unity scene rebuild and play validation pending.** The craft catalogue now defines 200 furniture and settlement recipes in `Assets/CozyQuest/Scripts/Furnishings.cs`, alongside the original tools, bait, and fertiliser recipes. It paginates cards rather than quietly omitting recipes after the first screen.
+**Status (2026-09-26): 200 furnishings, each with its own model and picture, validated in Unity.** The catalogue is
+`Assets/CozyQuest/Scripts/Furnishings.cs` (definitions, categories, tiers, footprints and costs), alongside the
+original tools, bait and fertiliser recipes. The CRAFT page shows them under 12 category tabs (Tools, Fishing, Farming
+with the garden furniture, Storage, Workshop, Cooking, Home, Outdoor, Lighting, Decor, Utility, Advanced), a page of 15
+at a time. Names and category descriptions are in all seven language files (`furniture.<id>`, `furniture.about.<category>`).
 
-Furniture is carried as a backpack item. Selecting it starts placement mode, `Q` rotates it, left click places it on clear loaded ground, and right click cancels. It is consumed only when placement succeeds. `FurnitureWorld` saves the placed objects separately from hammer-built blocks in save-format version 4, so they can be put at any player settlement, not just Willowmere.
+Every piece is modelled on its own with `Sculpt` in the village's storybook style (`VillageBuilder.Furniture*.cs`): a
+delivery crate with parcels in twine, a loom with its warp and a length of cloth, a spinning wheel with its distaff, a
+dye table with three vats and dyed cloth hanging to dry, an iron range with a copper kettle, a beehive of painted
+boxes, a mushroom log, a canopy bed with drapes, a garden arch under roses, a glass greenhouse full of pots, an animal
+coop with a ramp and a hen, and so on for all 200. Each is one vertex-coloured mesh baked into
+`Assets/CozyQuest/Furniture/Furniture catalogue.asset`, with a picture rendered from it in
+`Textures/Icons/Furniture/<id>.png`. A placed piece is one object and one renderer (the first pass used 3–7 primitive
+cubes and cylinders per piece in 12 shared shapes). Arches, pergolas, pavilions, paths, rugs, steps and hanging
+things are walked through: their collider only finds them for picking up.
 
-The first visual pass uses twelve readable families: crate, chest, bench, fire, bed, rack, barrel, planter/bin, scarecrow, stool, table, and lantern. This is functional presentation for all 200 entries, not a claim that every item already has unique final artwork.
+Furniture is carried as a backpack item. Selecting it starts placement mode, `Q` rotates it, left click places it on
+clear loaded ground (a see-through ghost, green where it fits and red where it does not), and right click cancels. It
+is consumed only when placement succeeds, and `E` picks it up again. `FurnitureWorld` saves the placed objects
+separately from hammer-built blocks, so they can be put at any player settlement, not just Willowmere.
+
+What is not there yet: the pieces are placeable and decorative; storage, cooking, stations and the rest of the
+behaviour below are still to come, one family at a time.
 
 ## Direction
 

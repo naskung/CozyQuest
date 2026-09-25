@@ -4,6 +4,9 @@ using UnityEngine;
 namespace CozyQuest
 {
     public enum RecipeGroup { Tools, Fishing, Farming, Furniture }
+    /// <summary>The tabs of the CRAFT page: the tools, fishing and farming recipes, then the furniture by what it is for
+    /// (the furniture for the garden sits under Farming with the fertiliser).</summary>
+    public enum CraftCategory { Tools, Fishing, Farming, Storage, Workshop, Cooking, Home, Outdoor, Lighting, Decor, Utility, Advanced }
 
     /// <summary>What a recipe asks for: so many of any of these (a crop or fish of any quality; "fish.*" is any fish).</summary>
     public readonly struct Ingredient
@@ -74,6 +77,33 @@ namespace CozyQuest
             }
         }
         public static Recipe Find(string id) { foreach (Recipe r in All) if (r.id == id) return r; return null; }
+        public static CraftCategory CategoryOf(Recipe recipe)
+        {
+            switch (recipe.group)
+            {
+                case RecipeGroup.Tools: return CraftCategory.Tools;
+                case RecipeGroup.Fishing: return CraftCategory.Fishing;
+                case RecipeGroup.Farming: return CraftCategory.Farming;
+            }
+            FurnitureDefinition furniture = Furnishings.Find(recipe.furniture);
+            return furniture == null ? CraftCategory.Advanced : furniture.category switch
+            {
+                FurnitureCategory.Storage => CraftCategory.Storage, FurnitureCategory.Workshop => CraftCategory.Workshop,
+                FurnitureCategory.Cooking => CraftCategory.Cooking, FurnitureCategory.Farming => CraftCategory.Farming,
+                FurnitureCategory.Home => CraftCategory.Home, FurnitureCategory.Outdoor => CraftCategory.Outdoor,
+                FurnitureCategory.Lighting => CraftCategory.Lighting, FurnitureCategory.Decor => CraftCategory.Decor,
+                FurnitureCategory.Utility => CraftCategory.Utility, _ => CraftCategory.Advanced,
+            };
+        }
+        /// <summary>Every recipe in a category, as indices into <see cref="All"/>, in catalogue order.</summary>
+        public static List<int> In(CraftCategory category)
+        {
+            var found = new List<int>();
+            for (int i = 0; i < All.Length; i++) if (CategoryOf(All[i]) == category) found.Add(i);
+            return found;
+        }
+        /// <summary>A category's name, from the language files.</summary>
+        public static string CategoryName(CraftCategory category) => Lang.T("craft.cat." + category.ToString().ToLowerInvariant());
         /// <summary>How many of this the bag holds, any quality.</summary>
         public static int Have(PlayerBag bag, Ingredient need)
         {

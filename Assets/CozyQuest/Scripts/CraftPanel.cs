@@ -1,12 +1,14 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace CozyQuest
 {
-    /// <summary>The CRAFT tab of the bag: a card for every recipe (tools, fishing and farming), lit when the bag holds
-    /// what it needs. Click a card to see what it takes, then Craft to make it. Clicks are read from the mouse directly,
-    /// like the rest of the bag.</summary>
+    /// <summary>The CRAFT tab of the bag. A row of category tabs along the top (tools, fishing, farming, then the
+    /// furniture by what it is for); under it, a card for every recipe in the chosen category, lit when the bag holds
+    /// what it needs, a page at a time. Click a card to see what it takes, then Craft to make it. Clicks are read from
+    /// the mouse directly, like the rest of the bag.</summary>
     public sealed class CraftPanel : MonoBehaviour
     {
         public RectTransform page;
@@ -21,6 +23,15 @@ namespace CozyQuest
         public int Page { get; private set; }
         public RectTransform previousPage, nextPage;
         public Text pageLabel;
+        [Tooltip("One tab for each CraftCategory, in order; its icon is set by the builder.")] public RectTransform[] tabs = new RectTransform[0];
+        [Tooltip("The chosen category's name and how many recipes it has.")] public Text categoryTitle;
+        public Sprite tabSprite, tabActive;
+        public CraftCategory Category { get; private set; }
+        /// <summary>The recipes of the chosen category, as indices into Recipes.All.</summary>
+        public IReadOnlyList<int> Shown => Show;
+        List<int> shown;
+        List<int> Show => shown ??= Recipes.In(Category);
+        int Pages => Mathf.Max(1, Mathf.CeilToInt(Show.Count / (float)Mathf.Max(1, cards.Length)));
         float noteUntil;
         PlayerBag Bag => player ? player.Bag : null;
         PlayerToolbelt Belt => player ? player.GetComponent<PlayerToolbelt>() : null;
@@ -36,12 +47,26 @@ namespace CozyQuest
             if (recipe.mix != FertiliserMix.None) return icons.For("Fertiliser" + recipe.mix);
             return icons.Material(recipe.item);
         }
-        public void Choose(int index) { Chosen = Mathf.Clamp(index, 0, Recipes.All.Length - 1); Page = Chosen / Mathf.Max(1, cards.Length); Refresh(); }
+        /// <summary>Chooses a recipe (an index into Recipes.All), showing its category and the page it is on.</summary>
+        public void Choose(int index)
+        {
+            Chosen = Mathf.Clamp(index, 0, Recipes.All.Length - 1);
+            Category = Recipes.CategoryOf(Recipes.All[Chosen]); shown = null;
+            Page = Mathf.Max(0, Show.IndexOf(Chosen)) / Mathf.Max(1, cards.Length);
+            Refresh();
+        }
+        /// <summary>Shows a category from its first recipe.</summary>
+        public void ShowCategory(CraftCategory category)
+        {
+            Category = category; shown = null; Page = 0;
+            if (Show.Count > 0) Chosen = Show[0];
+            Refresh();
+        }
         public void TurnPage(int amount)
         {
-            int pages = Mathf.Max(1, Mathf.CeilToInt(Recipes.All.Length / (float)Mathf.Max(1, cards.Length)));
-            Page = Mathf.Clamp(Page + amount, 0, pages - 1);
-            if (Chosen / Mathf.Max(1, cards.Length) != Page) Chosen = Page * cards.Length;
+            Page = Mathf.Clamp(Page + amount, 0, Pages - 1);
+            int first = Page * cards.Length;
+            if (first < Show.Count && Show.IndexOf(Chosen) / Mathf.Max(1, cards.Length) != Page) Chosen = Show[first];
             VillageSounds.Play(Sfx.BagRustle, .3f, 1.15f);
             Refresh();
         }
@@ -69,18 +94,26 @@ namespace CozyQuest
         public void Refresh()
         {
             if (!page || !page.gameObject.activeInHierarchy) return;
+            for (int i = 0; i < tabs.Length; i++)
+            {
+                var tabFace = tabs[i] ? tabs[i].GetComponent<Image>() : null;
+                if (tabFace) tabFace.sprite = i == (int)Category ? tabActive : tabSprite;
+                if (tabs[i]) Lang.Show(tabs[i].Find("Title")?.GetComponent<Text>(), Recipes.CategoryName((CraftCategory)i));
+            }
+            Lang.Show(categoryTitle, Recipes.CategoryName(Category) + "  ·  " + Show.Count);
             for (int i = 0; i < cards.Length; i++)
             {
                 RectTransform card = cards[i];
                 if (!card) continue;
-                int index = Page * cards.Length + i;
-                bool used = index < Recipes.All.Length;
+                int slot = Page * cards.Length + i;
+                bool used = slot < Show.Count;
                 card.gameObject.SetActive(used);
                 if (!used) continue;
+                int index = Show[slot];
                 Recipe recipe = Recipes.All[index];
                 bool can = Recipes.CanMake(Bag, recipe);
                 var face = card.GetComponent<Image>();
-                if (face) face.sprite = i == Chosen ? cardChosen : cardSprite;
+                if (face) face.sprite = index == Chosen ? cardChosen : cardSprite;
                 var icon = card.Find("Icon")?.GetComponent<Image>();
                 if (icon) { icon.sprite = Picture(recipe); icon.color = can ? Color.white : new Color(1f, 1f, 1f, .45f); }
                 Lang.Show(card.Find("Title")?.GetComponent<Text>(), Name(recipe));
@@ -102,10 +135,9 @@ namespace CozyQuest
             Lang.Show(needs, list);
             var button = craftButton ? craftButton.GetComponent<Image>() : null;
             if (button) button.color = Recipes.CanMake(Bag, chosen) ? Color.white : new Color(1f, 1f, 1f, .45f);
-            int pages = Mathf.Max(1, Mathf.CeilToInt(Recipes.All.Length / (float)Mathf.Max(1, cards.Length)));
-            if (pageLabel) pageLabel.text = (Page + 1) + " / " + pages;
+            if (pageLabel) pageLabel.text = Pages > 1 ? (Page + 1) + " / " + Pages : "";
             if (previousPage) previousPage.gameObject.SetActive(Page > 0);
-            if (nextPage) nextPage.gameObject.SetActive(Page + 1 < pages);
+            if (nextPage) nextPage.gameObject.SetActive(Page + 1 < Pages);
             if (note && Time.unscaledTime > noteUntil) Lang.Show(note, "");
         }
         void Update()
@@ -119,10 +151,12 @@ namespace CozyQuest
             if (Over(craftButton)) { Craft(); return; }
             if (Over(previousPage)) { TurnPage(-1); return; }
             if (Over(nextPage)) { TurnPage(1); return; }
+            for (int i = 0; i < tabs.Length; i++)
+                if (Over(tabs[i])) { if (i != (int)Category) { ShowCategory((CraftCategory)i); VillageSounds.Play(Sfx.BagRustle, .35f, 1.2f); } return; }
             for (int i = 0; i < cards.Length; i++)
             {
-                int index = Page * cards.Length + i;
-                if (index < Recipes.All.Length && Over(cards[i])) { if (index == Chosen) Craft(); else { Choose(index); VillageSounds.Play(Sfx.BagRustle, .3f, 1.3f); } return; }
+                int slot = Page * cards.Length + i;
+                if (slot < Show.Count && Over(cards[i])) { int index = Show[slot]; if (index == Chosen) Craft(); else { Choose(index); VillageSounds.Play(Sfx.BagRustle, .3f, 1.3f); } return; }
             }
         }
     }

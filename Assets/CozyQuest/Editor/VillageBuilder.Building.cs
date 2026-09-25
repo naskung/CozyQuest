@@ -722,20 +722,43 @@ namespace CozyQuest.Editor
                 return tab;
             }
             RectTransform bagTab = Tab("Bag tab", "ui.tab_bag", "Item", -40), craftTab = Tab("Craft tab", "ui.tab_craft", "Hammer", -116);
-            // The craft page: the recipe cards on the left, the chosen one on the right.
+            // The craft page: two rows of category tabs along the top; under them the recipe cards of the chosen
+            // category on the left, a page at a time, and the chosen recipe on the right.
             var craftPage = new GameObject("Craft page", typeof(RectTransform)).GetComponent<RectTransform>();
             craftPage.SetParent(panel, false); Stretch(craftPage, 0f);
             var craft = hud.GetComponent<CraftPanel>() ?? hud.gameObject.AddComponent<CraftPanel>();
-            const float left = 36f, top = -64f, card = 58f, cardHeight = 74f, gap = 5f;
-            const int columns = 5, rows = 4;
-            Label("Recipes", craftPage, Lang.English("ui.recipes"), new Vector2(left, top), new Vector2(300, 16), 12, FontStyle.Bold).color = Ink;
+            const float left = 36f, card = 58f, cardHeight = 74f, gap = 5f, tabHeight = 26f, tabGap = 6f;
+            const int columns = 5, rows = 3, tabColumns = 6;
+            var categories = (CraftCategory[])System.Enum.GetValues(typeof(CraftCategory));
+            float tabWidth = (panel.sizeDelta.x - left * 2f - tabGap * (tabColumns - 1)) / tabColumns;
+            var tabs = new RectTransform[categories.Length];
+            FurnitureCatalog furniture = AssetDatabase.LoadAssetAtPath<FurnitureCatalog>(FurnitureCatalogPath);
+            string[] tabIcons = { "Hammer", "FishingRod", "FertiliserGrowth", "small_chest", "simple_workbench", "campfire", "sturdy_bed", "wooden_fence", "lantern_post", "flower_pot", "tool_rack", "glass_greenhouse" };
+            for (int i = 0; i < categories.Length; i++)
+            {
+                RectTransform tab = Panel("Category " + categories[i], craftPage, new Vector2(0, 1), new Vector2(0, 1),
+                    new Vector2(left + i % tabColumns * (tabWidth + tabGap), -54 - i / tabColumns * (tabHeight + 5f)), new Vector2(tabWidth, tabHeight));
+                Skin(tab, "Card", 2.6f).raycastTarget = true;
+                Image icon = Picture("Icon", tab, new Vector2(0, .5f), new Vector2(14, 0), new Vector2(20, 20));
+                icon.sprite = i < 3 ? AssetDatabase.LoadAssetAtPath<Sprite>(IconFolder + "/" + tabIcons[i] + ".png") : furniture ? furniture.Icon(tabIcons[i]) : null;
+                icon.preserveAspect = true;
+                Text title = Label("Title", tab, Lang.English("craft.cat." + categories[i].ToString().ToLowerInvariant()), new Vector2(26, -5), new Vector2(tabWidth - 29, tabHeight - 8), 10, FontStyle.Bold);
+                title.color = Ink; title.alignment = TextAnchor.MiddleLeft;
+                title.resizeTextForBestFit = true; title.resizeTextMinSize = 7; title.resizeTextMaxSize = 10;
+                tabs[i] = tab;
+            }
+            const float top = -120f;
+            // Written by the craft page itself (the category and its count), so it starts empty: a baked English word
+            // here would be taken over by the language labels and put back on every change of language.
+            Text heading = Label("Category title", craftPage, "", new Vector2(left, top), new Vector2(300, 16), 12, FontStyle.Bold);
+            heading.color = Ink;
             var cards = new RectTransform[columns * rows];
             for (int i = 0; i < cards.Length; i++)
             {
                 RectTransform c = Panel("Recipe " + (i + 1), craftPage, new Vector2(0, 1), new Vector2(0, 1),
-                    new Vector2(left + i % columns * (card + gap), top - 22 - i / columns * (cardHeight + gap)), new Vector2(card, cardHeight));
+                    new Vector2(left + i % columns * (card + gap), top - 20 - i / columns * (cardHeight + gap)), new Vector2(card, cardHeight));
                 Skin(c, "Card", 2.6f).raycastTarget = true;
-                Picture("Icon", c, new Vector2(.5f, 1), new Vector2(0, -26), new Vector2(40, 40));
+                Picture("Icon", c, new Vector2(.5f, 1), new Vector2(0, -26), new Vector2(40, 40)).preserveAspect = true;
                 Text title = Label("Title", c, "", new Vector2(3, -49), new Vector2(card - 6, 24), 10, FontStyle.Bold);
                 title.alignment = TextAnchor.UpperCenter; title.color = Ink; title.horizontalOverflow = HorizontalWrapMode.Wrap;
                 title.resizeTextForBestFit = true; title.resizeTextMinSize = 7; title.resizeTextMaxSize = 9;
@@ -745,32 +768,39 @@ namespace CozyQuest.Editor
                 cards[i] = c;
             }
             float detailLeft = left + columns * (card + gap) + 14f, detailWidth = panel.sizeDelta.x - detailLeft - left;
-            RectTransform box = Panel("Chosen recipe", craftPage, new Vector2(0, 1), new Vector2(0, 1), new Vector2(detailLeft, top), new Vector2(detailWidth, 358));
+            RectTransform box = Panel("Chosen recipe", craftPage, new Vector2(0, 1), new Vector2(0, 1), new Vector2(detailLeft, top), new Vector2(detailWidth, 284));
             Skin(box, "Card", 2.2f);
-            Image result = Picture("Result", box, new Vector2(.5f, 1), new Vector2(0, -50), new Vector2(76, 76));
-            Text name = Label("Title", box, "", new Vector2(12, -94), new Vector2(detailWidth - 24, 22), 15, FontStyle.Bold);
+            Image result = Picture("Result", box, new Vector2(.5f, 1), new Vector2(0, -40), new Vector2(62, 62));
+            result.preserveAspect = true;
+            Text name = Label("Title", box, "", new Vector2(12, -74), new Vector2(detailWidth - 24, 22), 15, FontStyle.Bold);
             name.alignment = TextAnchor.UpperCenter; name.color = Ink; name.resizeTextForBestFit = true; name.resizeTextMinSize = 10; name.resizeTextMaxSize = 15;
-            Text about = Label("About", box, "", new Vector2(12, -120), new Vector2(detailWidth - 24, 52), 11, FontStyle.Normal);
+            Text about = Label("About", box, "", new Vector2(12, -98), new Vector2(detailWidth - 24, 40), 11, FontStyle.Normal);
             about.color = InkMuted; about.horizontalOverflow = HorizontalWrapMode.Wrap; about.alignment = TextAnchor.UpperCenter;
-            Label("Needs heading", box, Lang.English("ui.needs"), new Vector2(12, -176), new Vector2(detailWidth - 24, 16), 11, FontStyle.Bold).color = Ink;
-            Text needs = Label("Needs", box, "", new Vector2(12, -194), new Vector2(detailWidth - 24, 60), 12, FontStyle.Normal);
+            about.resizeTextForBestFit = true; about.resizeTextMinSize = 8; about.resizeTextMaxSize = 11;
+            Label("Needs heading", box, Lang.English("ui.needs"), new Vector2(12, -142), new Vector2(detailWidth - 24, 16), 11, FontStyle.Bold).color = Ink;
+            Text needs = Label("Needs", box, "", new Vector2(12, -158), new Vector2(detailWidth - 24, 48), 12, FontStyle.Normal);
             needs.color = Ink; needs.supportRichText = true; needs.horizontalOverflow = HorizontalWrapMode.Wrap;
-            RectTransform button = Panel("Craft button", box, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 12), new Vector2(detailWidth - 40, 40));
+            needs.resizeTextForBestFit = true; needs.resizeTextMinSize = 8; needs.resizeTextMaxSize = 12;
+            RectTransform button = Panel("Craft button", box, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 10), new Vector2(detailWidth - 40, 36));
             Skin(button, "Ribbon", 1.6f).raycastTarget = true;
             Text label = Centred(button, Lang.English("ui.craft"), 15, true, Cream); label.rectTransform.offsetMin = new Vector2(0, 3);
-            Text note = Label("Note", box, "", new Vector2(12, -258), new Vector2(detailWidth - 24, 36), 11, FontStyle.Bold);
+            Text note = Label("Note", box, "", new Vector2(12, -208), new Vector2(detailWidth - 24, 28), 11, FontStyle.Bold);
             note.color = Ink; note.horizontalOverflow = HorizontalWrapMode.Wrap; note.alignment = TextAnchor.UpperCenter;
+            note.resizeTextForBestFit = true; note.resizeTextMinSize = 8; note.resizeTextMaxSize = 11;
             RectTransform previous = Panel("Previous craft page", craftPage, new Vector2(0, 0), new Vector2(0, 0), new Vector2(left + 16, 18), new Vector2(30, 28));
             Skin(previous, "Card", 1.5f).raycastTarget = true;
             Centred(previous, "<", 18, true, Ink);
             RectTransform next = Panel("Next craft page", craftPage, new Vector2(0, 0), new Vector2(0, 0), new Vector2(left + 54, 18), new Vector2(30, 28));
             Skin(next, "Card", 1.5f).raycastTarget = true;
             Centred(next, ">", 18, true, Ink);
-            Text pageNumber = Label("Craft page number", craftPage, "", new Vector2(left + 92, 12), new Vector2(64, 22), 10, FontStyle.Bold);
+            Text pageNumber = Label("Craft page number", craftPage, "", Vector2.zero, new Vector2(64, 28), 11, FontStyle.Bold);
+            pageNumber.rectTransform.anchorMin = pageNumber.rectTransform.anchorMax = pageNumber.rectTransform.pivot = Vector2.zero;
+            pageNumber.rectTransform.anchoredPosition = new Vector2(left + 92, 18);
             pageNumber.color = InkMuted; pageNumber.alignment = TextAnchor.MiddleLeft;
             craftPage.gameObject.SetActive(false);
             craft.page = craftPage; craft.cards = cards; craft.resultIcon = result; craft.title = name; craft.description = about; craft.needs = needs; craft.note = note;
             craft.craftButton = button; craft.previousPage = previous; craft.nextPage = next; craft.pageLabel = pageNumber;
+            craft.tabs = tabs; craft.categoryTitle = heading; craft.tabSprite = Ui("Card"); craft.tabActive = Ui("Card worn");
             craft.icons = AssetDatabase.LoadAssetAtPath<ItemIcons>(ItemIconsPath); craft.cardSprite = Ui("Card"); craft.cardChosen = Ui("Card worn"); craft.player = player;
             window.bagTab = bagTab; window.craftTab = craftTab; window.bagPage = (RectTransform)page; window.craft = craft;
             window.tabSprite = Ui("Card"); window.tabActive = Ui("Card worn");

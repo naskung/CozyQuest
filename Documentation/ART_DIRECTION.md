@@ -262,3 +262,21 @@ The meadow opens onto a streamed 512 m world (`Documentation/WORLD_STREAMING.md`
   edge. The wildwood past the edge rises on hills and hides the wall.
 - Keep new wild things to this: `Sculpt`-made, vertex-coloured, soft and saturated, and drawn inside a chunk's
   combined meshes, not one renderer each.
+
+## Homestead furniture (2026-09-26)
+
+All 200 furnishings are modelled one by one with `Sculpt` (`VillageBuilder.Furniture*.cs`), in the same hand as the
+village's props:
+
+- **Wood** is built of soft-edged planks, each a shade apart, in oak, pine, walnut, birch and cherry, with painted
+  pieces in cream, green, blue, red and yellow. **Stone** is laid in rounded courses of warm and cool greys, **brick**
+  in stretcher bond over pale mortar. Iron is dark and a little glossy; brass and copper shine.
+- **Cloth** is a soft pillow shape, often striped; **plants** are leafy mounds of a few lobes with small flower heads;
+  **flames** are pointed tongues, yellow at the heart and orange to red at the tip, over glowing embers; **lamps** have
+  warm, glowing glass.
+- Every piece carries a few things that say what it is for: parcels in twine on the delivery crate, jars on the pantry
+  cabinet, cloth on the loom, dyed lengths drying over the dye table, a kettle on the range, beans up the trellis,
+  a hen by the coop.
+- The palette is the `FP` class: the village's own colours, never pure black or white. A piece stands on y 0, faces
+  -z, and fits its footprint (0.88 m a square).
+- Its picture is rendered from the model, three-quarter from a little above, in the same light as the tool icons.

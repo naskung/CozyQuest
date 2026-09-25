@@ -50,7 +50,7 @@ namespace CozyQuest
             public Vector3 pos, from, goal, centre;
             public Vector3 perchLocal, danger;
             public float yaw, pitch, clock, wait, grow, t, span, arc, radius, phase, hopEnd, life = 60f, frightened, huntRest, nextCall;
-            public int state;
+            public int state, token;
             public bool leaving;
             public Transform perch;
         }
@@ -172,6 +172,7 @@ namespace CozyQuest
             CreatureType pick = choice[choice.Count - 1];
             foreach (CreatureType type in choice) { roll -= type.weight; if (roll <= 0f) { pick = type; break; } }
             if (!Place(pick, me, out Vector3 at)) return;
+            if (OnGround(pick)) at.y = SurfaceAt(at);
             var c = new Critter { type = pick, pos = at, goal = at, from = at, centre = at, yaw = Random.Range(0f, 360f), phase = Random.value * 10f, wait = Random.Range(.5f, 2f),
                 life = pick.group == CreatureGroup.Fish ? Random.Range(90f, 180f) : Random.Range(40f, 100f) };
             // Birds come in from out of sight rather than appearing on the grass.
@@ -242,7 +243,7 @@ namespace CozyQuest
                     case CreatureMove.Scurry: at = type.id == "squirrel" ? TreeFoot(me) : Ring(me, 8f, Near); break;
                     default: at = type.group == CreatureGroup.Bird ? Ring(me, 6f, Near * .8f) : Flower(me); break;
                 }
-                if (at.x < 9000f && Roams(at, 2f)) return true;
+                if (at.x < 9000f && Roams(at, 2f) && (!OnGround(type) || Clear(type, at))) return true;
             }
             at = default; return false;
         }
@@ -262,6 +263,7 @@ namespace CozyQuest
                 if (!Roams(at, 0f)) continue;
                 if (Pond && Pond.Contains(at)) continue;
                 if (Physics.CheckSphere(at + Vector3.up * .35f, .3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                if (WorldStreamer.Active && WorldStreamer.Active.Undergrowth(at, 0f)) continue;
                 return at;
             }
             return Vector3.one * 9999f;
@@ -288,7 +290,9 @@ namespace CozyQuest
                 Transform tree = trees[Random.Range(0, trees.Length)];
                 if (!tree || !tree.gameObject.activeInHierarchy || Flat(tree.position - me) > Near) continue;
                 Vector2 off = Random.insideUnitCircle.normalized * 1.1f;
-                return new Vector3(tree.position.x + off.x, Ground, tree.position.z + off.y);
+                var foot = new Vector3(tree.position.x + off.x, Ground, tree.position.z + off.y);
+                if (Physics.CheckSphere(foot + Vector3.up * .3f, .22f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                return foot;
             }
             return Ring(me, 6f, Near);
         }
@@ -357,7 +361,7 @@ namespace CozyQuest
                         if (c.t >= 1f) { c.state = 0; c.pitch = 0f; Splash(c.pos, 6); }
                         break;
                     }
-                    if (Seek(c, speed * .35f, dt, .15f)) { c.goal = InPond(.3f, -.055f); if (c.goal.x > 9000f) c.goal = c.pos; }
+                    if (Seek(c, speed * .35f, dt, .15f)) c.goal = WaterGoal(c, .3f, -.055f);
                     if (Random.value < dt * .02f && Pond)
                     {
                         c.state = 1; c.t = 0f; c.from = c.pos; c.goal = c.pos + Quaternion.Euler(0f, c.yaw, 0f) * Vector3.forward * .5f;
@@ -369,7 +373,7 @@ namespace CozyQuest
                 case CreatureMove.Paddle: case CreatureMove.Skate:
                     if (c.wait > 0f) { c.wait -= dt; c.pos.y = Pond ? Pond.transform.position.y + Pond.surface + Mathf.Sin(c.clock * 1.6f) * .006f : c.pos.y; break; }
                     if (Seek(c, speed * (c.type.move == CreatureMove.Skate ? .9f : .25f), dt, .1f))
-                    { c.goal = InPond(.5f, 0f); if (c.goal.x > 9000f) c.goal = c.pos; c.wait = Random.Range(.5f, c.type.move == CreatureMove.Skate ? 1.2f : 4f); }
+                    { c.goal = WaterGoal(c, .5f, 0f); c.wait = Random.Range(.5f, c.type.move == CreatureMove.Skate ? 1.2f : 4f); }
                     break;
                 case CreatureMove.Wade:
                     c.wait -= dt;
@@ -383,23 +387,26 @@ namespace CozyQuest
                     if (c.state == 2) { c.wait -= dt; if (c.wait <= 0f) c.state = 0; break; }
                     if (c.wait > 0f && hover) { c.wait -= dt; c.pos += new Vector3(Mathf.Sin(c.clock * 7f), Mathf.Sin(c.clock * 5f) * .5f, Mathf.Cos(c.clock * 6f)) * .08f * dt; break; }
                     Vector3 wobble = new Vector3(Mathf.Sin(c.clock * 2.3f + c.phase), Mathf.Sin(c.clock * 3.1f + c.phase) * .6f, Mathf.Cos(c.clock * 1.9f + c.phase)) * .5f;
-                    if (Seek(c, speed * (hover ? 1.4f : .7f), dt, .25f, wobble))
+                    if (Drift(c, speed * (hover ? 1.4f : .7f), dt, .25f, wobble))
                     {
-                        if (!hover && Random.value < .35f) { c.state = 2; c.wait = Random.Range(1.5f, 4f); c.pos.y = Ground + .28f; }
+                        if (!hover && Random.value < .35f && !Solid(new Vector3(c.pos.x, SurfaceAt(c.pos) + .28f, c.pos.z), .05f))
+                        { c.state = 2; c.wait = Random.Range(1.5f, 4f); c.pos.y = SurfaceAt(c.pos) + .28f; }
                         c.goal = c.type.time == FishTime.Night && lamps.Length > 0 && Random.value < .6f ? NearLamp(me) : Flower(c.pos) + Vector3.up * Random.Range(.35f, 1.2f);
                         if (c.goal.x > 9000f || Flat(c.goal - c.pos) > 7f) c.goal = c.pos + new Vector3(Random.Range(-2f, 2f), 0f, Random.Range(-2f, 2f));
+                        c.goal = AirGoal(c, c.goal);
                         if (hover) c.wait = Random.Range(.6f, 1.6f);
                     }
                     break;
                 }
                 case CreatureMove.Dart:
                     if (c.wait > 0f) { c.wait -= dt; c.pos += new Vector3(Mathf.Sin(c.clock * 9f), Mathf.Sin(c.clock * 7f), Mathf.Cos(c.clock * 8f)) * .05f * dt; break; }
-                    if (Seek(c, speed * 3.2f, dt, .2f))
+                    if (Drift(c, speed * 3.2f, dt, .2f))
                     {
                         c.wait = Random.Range(.4f, 1.8f);
                         c.goal = c.type.group == CreatureGroup.Insect ? InPond(.1f, Random.Range(.3f, 1.1f)) : c.pos + new Vector3(Random.Range(-4f, 4f), Random.Range(-1f, 1f), Random.Range(-4f, 4f));
                         if (c.goal.x > 9000f) c.goal = c.pos;
                         if (c.type.group != CreatureGroup.Insect) c.goal.y = Mathf.Clamp(c.goal.y, Ground + 2f, Ground + 6f);
+                        c.goal = AirGoal(c, c.goal);
                     }
                     break;
                 case CreatureMove.Soar:
@@ -407,6 +414,8 @@ namespace CozyQuest
                     bool swoop = speed > 1.4f;
                     c.t += dt * speed * (swoop ? 1.6f : .8f) / Mathf.Max(1f, c.radius);
                     Vector3 next = c.centre + new Vector3(Mathf.Cos(c.t), 0f, Mathf.Sin(c.t)) * c.radius + Vector3.up * (swoop ? Mathf.Sin(c.t * 2.3f) * .8f : Mathf.Sin(c.t * .7f) * .6f);
+                    // Over a roof or through a crown's trunk it would go: the circle rises instead.
+                    if (Solid(next, Size(c.type).x)) { c.centre.y = Mathf.Min(c.centre.y + dt * 3f, Ground + 14f); break; }
                     Vector3 dir = next - c.pos;
                     if (dir.sqrMagnitude > 1e-6f) c.yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
                     c.pos = next;
@@ -414,8 +423,12 @@ namespace CozyQuest
                     break;
                 }
                 case CreatureMove.Glow:
-                    Seek(c, speed * .25f, dt, .2f, new Vector3(Mathf.Sin(c.clock * .9f + c.phase), Mathf.Sin(c.clock * 1.3f), Mathf.Cos(c.clock * .7f)) * .3f);
-                    if (Flat(c.goal - c.pos) < .3f || c.wait <= 0f) { c.goal = c.pos + new Vector3(Random.Range(-2f, 2f), 0f, Random.Range(-2f, 2f)); c.goal.y = Ground + Random.Range(.3f, 1.4f); c.wait = 4f; }
+                    Drift(c, speed * .25f, dt, .2f, new Vector3(Mathf.Sin(c.clock * .9f + c.phase), Mathf.Sin(c.clock * 1.3f), Mathf.Cos(c.clock * .7f)) * .3f);
+                    if (Flat(c.goal - c.pos) < .3f || c.wait <= 0f)
+                    {
+                        c.goal = c.pos + new Vector3(Random.Range(-2f, 2f), 0f, Random.Range(-2f, 2f)); c.goal.y = SurfaceAt(c.goal) + Random.Range(.3f, 1.4f);
+                        c.goal = AirGoal(c, c.goal); c.wait = 4f;
+                    }
                     c.wait -= dt;
                     break;
                 case CreatureMove.Songbird:
@@ -437,8 +450,11 @@ namespace CozyQuest
                         Vector3 dir = scared ? (c.pos - threat).normalized : Quaternion.Euler(0f, Random.Range(-90f, 90f), 0f) * Quaternion.Euler(0f, c.yaw, 0f) * Vector3.forward;
                         dir.y = 0f;
                         float length = (c.type.group == CreatureGroup.Insect ? .7f : .9f) * speed * (scared ? 1.6f : 1f);
-                        Vector3 to = c.pos + dir.normalized * length; to.y = Ground;
-                        if (Blocked(c.pos, to)) { c.yaw += 120f; c.wait = .3f; break; }
+                        // Blocked, it tries a little to either side, then further round, before giving up this hop.
+                        Vector3 to = c.pos + dir.normalized * length; bool open = CanWalk(c, to);
+                        foreach (float turn in Turns) { if (open) break; to = c.pos + Quaternion.Euler(0f, turn, 0f) * dir.normalized * length; open = CanWalk(c, to); }
+                        if (!open) { c.yaw += 120f; c.wait = .3f; break; }
+                        to.y = SurfaceAt(to);
                         Hop(c, to, c.type.group == CreatureGroup.Insect ? .35f : .22f, .38f);
                         if (scared && away < 2f && Random.value < .3f) Leave(c);
                     }
@@ -455,14 +471,12 @@ namespace CozyQuest
                         c.goal = FleePoint(c, threat, 5f);
                         if (away < 2f) Leave(c);
                     }
-                    if (Seek(c, speed * (crawl ? .08f : 2.2f), dt, .1f))
+                    if (Walk(c, speed * (crawl ? .08f : 2.2f), dt, .1f))
                     {
                         c.wait = Random.Range(crawl ? 1f : .5f, crawl ? 3f : 2.5f);
                         Vector3 to = c.pos + new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized * (crawl ? .3f : Random.Range(1f, 3.5f));
-                        to.y = Ground;
-                        c.goal = Blocked(c.pos, to) ? c.pos : to;
+                        c.goal = CanWalk(c, to) ? to : c.pos;
                     }
-                    c.pos.y = Ground;
                     break;
                 }
             }
@@ -479,7 +493,7 @@ namespace CozyQuest
                     Vector3 d = next - c.pos;
                     if (d.sqrMagnitude > 1e-6f) c.yaw = Mathf.LerpAngle(c.yaw, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, dt * 8f);
                     c.pos = next;
-                    if (u >= 1f) { c.state = c.goal.y > Ground + .5f ? 2 : 0; c.wait = Random.Range(2f, c.state == 2 ? 9f : 5f); }
+                    if (u >= 1f) { c.state = c.perch || c.goal.y > SurfaceAt(c.goal) + .5f ? 2 : 0; c.wait = Random.Range(2f, c.state == 2 ? 9f : 5f); }
                     break;
                 case 2: // perched
                     if (!c.perch || !c.perch.gameObject.activeInHierarchy) { Fly(c, Ring(c.pos, 4f, 12f)); break; }
@@ -500,8 +514,8 @@ namespace CozyQuest
                     if (c.wait <= 0f)
                     {
                         if (Random.value < .2f) { if (Random.value < .5f) FlyToPerch(c, c.pos); else Fly(c, Ring(c.pos, 3f, 10f)); break; }
-                        Vector3 to = c.pos + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * .25f; to.y = Ground;
-                        if (!Blocked(c.pos, to)) { c.from = c.pos; c.goal = to; c.hopEnd = .18f; c.yaw = Mathf.Atan2(to.x - c.pos.x, to.z - c.pos.z) * Mathf.Rad2Deg; }
+                        Vector3 to = c.pos + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * .25f;
+                        if (CanWalk(c, to)) { to.y = SurfaceAt(to); c.from = c.pos; c.goal = to; c.hopEnd = .18f; c.yaw = Mathf.Atan2(to.x - c.pos.x, to.z - c.pos.z) * Mathf.Rad2Deg; }
                         c.wait = Random.Range(.3f, 1.2f);
                     }
                     break;
@@ -520,9 +534,17 @@ namespace CozyQuest
         void Fly(Critter c, Vector3 to, Transform branch = null, Vector3 perchLocal = default)
         {
             if (to.x > 9000f) { Leave(c); return; }
+            float distance = Vector3.Distance(c.pos, to);
+            float arc = Mathf.Min(2.5f, distance * .25f);
+            // An arc that would pass through a roof or a wall is flown higher; if even that is blocked, somewhere else.
+            if (!ArcClear(c.pos, to, arc, branch)) { arc += 2.5f; if (!ArcClear(c.pos, to, arc, branch)) { if (branch == null) { Leave(c); return; } FlyElsewhere(c); return; } }
             c.state = 1; c.t = 0f; c.from = c.pos; c.goal = to; c.perch = branch; c.perchLocal = perchLocal;
-            float distance = Vector3.Distance(c.from, c.goal);
-            c.span = Mathf.Max(.5f, distance / (3.2f * c.type.speed)); c.arc = Mathf.Min(2.5f, distance * .25f);
+            c.span = Mathf.Max(.5f, distance / (3.2f * c.type.speed)); c.arc = arc;
+        }
+        void FlyElsewhere(Critter c)
+        {
+            Vector3 to = Ring(c.pos, 4f, 12f);
+            if (to.x < 9000f && ArcClear(c.pos, to, Mathf.Min(2.5f, Vector3.Distance(c.pos, to) * .25f), null)) Fly(c, to); else Leave(c);
         }
         void Frighten(Critter c, Vector3 threat, float duration)
         {
@@ -542,9 +564,18 @@ namespace CozyQuest
         {
             Vector3 direction = Vector3.ProjectOnPlane(c.pos - threat, Vector3.up);
             if (direction.sqrMagnitude < .01f) direction = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
-            Vector3 at = c.pos + direction.normalized * distance; at.y = Ground;
-            return Roams(at, 0f) && !Blocked(c.pos, at) ? at : Ring(c.pos, 3f, 8f);
+            Vector3 at = c.pos + direction.normalized * distance; at.y = SurfaceAt(at);
+            if (!OnGround(c.type)) return Roams(at, 0f) ? at : Ring(c.pos, 3f, 8f);
+            // On the ground: straight away if it can, else the nearest way round that is open.
+            if (CanWalk(c, at)) return at;
+            foreach (float turn in Turns)
+            {
+                Vector3 other = c.pos + Quaternion.Euler(0f, turn, 0f) * direction.normalized * distance;
+                if (CanWalk(c, other)) { other.y = SurfaceAt(other); return other; }
+            }
+            return c.pos;
         }
+        static readonly float[] Turns = { 45f, -45f, 90f, -90f, 135f, -135f };
         bool Hunt(Critter hunter, float dt)
         {
             if (hunter.huntRest > 0f) { hunter.huntRest -= dt; return false; }
@@ -558,7 +589,9 @@ namespace CozyQuest
             if (prey == null) return false;
             Frighten(prey, hunter.pos, 3.5f);
             if (best < .55f) { prey.leaving = true; hunter.huntRest = Random.Range(5f, 9f); hunter.wait = 1f; return true; }
-            hunter.goal = prey.pos; Seek(hunter, hunter.type.speed * 1.65f, dt, .2f); return true;
+            // Prey behind a fence or a wall is left be for a while.
+            if (!CanWalk(hunter, prey.pos)) { hunter.huntRest = Random.Range(3f, 6f); return false; }
+            hunter.goal = prey.pos; Walk(hunter, hunter.type.speed * 1.65f, dt, .2f); return true;
         }
         void Hop(Critter c, Vector3 to, float arc, float span)
         {
@@ -576,7 +609,156 @@ namespace CozyQuest
             if (new Vector2(step.x, step.z).sqrMagnitude > 1e-8f) c.yaw = Mathf.LerpAngle(c.yaw, Mathf.Atan2(step.x, step.z) * Mathf.Rad2Deg, dt * 6f);
             return Vector3.Distance(c.pos, c.goal) <= close;
         }
-        static bool Blocked(Vector3 from, Vector3 to) => Physics.Linecast(from + Vector3.up * .15f, to + Vector3.up * .15f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        // ---- Solid things and the ground: creatures walk on what is there and never through it.
+        static bool OnGround(CreatureType type) => type.move is CreatureMove.Hop or CreatureMove.Scurry or CreatureMove.Crawl or CreatureMove.Songbird;
+        static bool Swims(CreatureType type) => type.move is CreatureMove.Swim or CreatureMove.Paddle or CreatureMove.Skate or CreatureMove.Wade;
+        readonly Dictionary<CreatureType, Vector2> sizes = new Dictionary<CreatureType, Vector2>();
+        /// <summary>How wide (x, a radius) and tall (y) a creature is, from its model at its drawn scale.</summary>
+        Vector2 Size(CreatureType type)
+        {
+            if (sizes.TryGetValue(type, out Vector2 size)) return size;
+            Bounds b = type.frames.Length > 0 && type.frames[0] ? type.frames[0].bounds : new Bounds(Vector3.zero, Vector3.one * .2f);
+            size = new Vector2(Mathf.Clamp(Mathf.Max(b.extents.x, b.extents.z) * type.scale * .6f, .04f, .28f), Mathf.Clamp(b.size.y * type.scale, .12f, .8f));
+            sizes[type] = size;
+            return size;
+        }
+        static bool Solid(Vector3 at, float radius) => Physics.CheckSphere(at, radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        /// <summary>The top of whatever a creature stands on here: the ground, a floor or deck, or the pond's raised bank.</summary>
+        public float SurfaceAt(Vector3 at)
+        {
+            float top = Ground;
+            if (Physics.Raycast(new Vector3(at.x, top + .6f, at.z), Vector3.down, out RaycastHit hit, 1.2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                && hit.normal.y > .6f && !hit.collider.GetComponentInParent<VillagePlayer>()) top = hit.point.y;
+            FishingWater pond = Pond;
+            if (pond) top = Mathf.Max(top, pond.BankHeight(at));
+            return top;
+        }
+        /// <summary>Whether a ground creature standing here would be clear of everything solid (a spot to appear at).</summary>
+        bool Clear(CreatureType type, Vector3 at)
+        {
+            Vector2 size = Size(type);
+            at.y = SurfaceAt(at);
+            return !Physics.CheckCapsule(at + Vector3.up * (size.x + .12f), at + Vector3.up * Mathf.Max(size.x + .12f, size.y - size.x), size.x * .9f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        }
+        /// <summary>Whether a creature on the ground can go straight from where it is to a point: a body its size swept
+        /// along the way meets nothing solid, and the point is loaded ground, dry, and clear of the wild bushes.</summary>
+        bool CanWalk(Critter c, Vector3 to)
+        {
+            if (!Roams(to, 0f)) return false;
+            FishingWater pond = Pond;
+            if (pond && pond.Contains(to) && !Swims(c.type)) return false;
+            if (WorldStreamer.Active && WorldStreamer.Active.Undergrowth(to, 0f)) return false;
+            Vector2 size = Size(c.type);
+            Vector3 flat = new Vector3(to.x - c.pos.x, 0f, to.z - c.pos.z);
+            float length = flat.magnitude;
+            Vector3 low = c.pos + Vector3.up * (size.x + .1f), high = low + Vector3.up * Mathf.Max(0f, size.y - size.x * 2f - .1f);
+            if (length < .001f) return !Physics.CheckCapsule(low, high, size.x * .9f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            return !Physics.CapsuleCast(low, high, size.x, flat / length, length + size.x * .5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        }
+        /// <summary>Moves a creature along the ground towards its goal, feet on whatever it crosses. Something solid just
+        /// ahead stops it where it is (its goal becomes here, so it chooses again). True on arriving or stopping.</summary>
+        bool Walk(Critter c, float speed, float dt, float close)
+        {
+            Vector3 to = c.goal - c.pos; to.y = 0f;
+            bool arrived = to.magnitude <= close;
+            if (!arrived)
+            {
+                float length = Mathf.Min(to.magnitude, speed * dt);
+                Vector3 dir = to / to.magnitude;
+                Vector2 size = Size(c.type);
+                Vector3 low = c.pos + Vector3.up * (size.x + .1f), high = low + Vector3.up * Mathf.Max(0f, size.y - size.x * 2f - .1f);
+                FishingWater pond = Pond;
+                Vector3 next = c.pos + dir * length;
+                if (Physics.CapsuleCast(low, high, size.x, dir, out _, length + .05f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    || pond && pond.Contains(next) && !Swims(c.type)) { c.goal = c.pos; arrived = true; }
+                else
+                {
+                    c.pos = next;
+                    c.yaw = Mathf.LerpAngle(c.yaw, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, dt * 6f);
+                }
+            }
+            c.pos.y = Mathf.MoveTowards(c.pos.y, SurfaceAt(c.pos), dt * 2f);
+            return arrived;
+        }
+        /// <summary>Seek for flying things: a step that would enter something solid is not taken, and it looks elsewhere.</summary>
+        bool Drift(Critter c, float speed, float dt, float close, Vector3 wobble = default)
+        {
+            Vector3 before = c.pos;
+            bool arrived = Seek(c, speed, dt, close, wobble);
+            float floor = SurfaceAt(c.pos) + .05f;
+            if (Solid(c.pos, Size(c.type).x) && !Solid(before, Size(c.type).x)) { c.pos = before; c.goal = c.pos; return true; }
+            if (c.pos.y < floor) c.pos.y = floor;
+            return arrived;
+        }
+        /// <summary>A point to fly to with nothing solid on the straight way there, or a nearby one; failing both, stay.</summary>
+        Vector3 AirGoal(Critter c, Vector3 goal)
+        {
+            float radius = Size(c.type).x;
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 way = goal - c.pos;
+                if (way.sqrMagnitude < 1e-4f || !Physics.SphereCast(c.pos, radius, way.normalized, out _, way.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    && !Solid(goal, radius)) return goal;
+                goal = c.pos + new Vector3(Random.Range(-2f, 2f), Random.Range(-.3f, .5f), Random.Range(-2f, 2f));
+                goal.y = Mathf.Max(goal.y, SurfaceAt(goal) + .3f);
+            }
+            return c.pos;
+        }
+        /// <summary>Whether a flight arc (up to `arc` above the straight line) passes clear of roofs, walls and trees'
+        /// trunks. A perch's own crown is not solid, so landing in it is fine.</summary>
+        static bool ArcClear(Vector3 from, Vector3 to, float arc, Transform perch)
+        {
+            const int steps = 6;
+            Vector3 previous = from;
+            for (int i = 1; i <= steps; i++)
+            {
+                float u = i / (float)steps;
+                Vector3 point = Vector3.Lerp(from, to, Mathf.SmoothStep(0f, 1f, u)) + Vector3.up * Mathf.Sin(u * Mathf.PI) * arc;
+                if (Physics.Linecast(previous, point, out RaycastHit hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    && !(perch && hit.transform.IsChildOf(perch.parent ? perch.parent : perch)) && !hit.collider.GetComponentInParent<VillagePlayer>()) return false;
+                previous = point;
+            }
+            return true;
+        }
+        /// <summary>Somewhere in the pond that a fish (or duck, or strider) can reach without crossing the bank.</summary>
+        Vector3 WaterGoal(Critter c, float fromEdge, float lift)
+        {
+            FishingWater pond = Pond;
+            for (int i = 0; i < 6; i++)
+            {
+                Vector3 goal = InPond(fromEdge, lift);
+                if (goal.x > 9000f || !pond) break;
+                bool wet = true;
+                for (int k = 1; k <= 8 && wet; k++) { Vector3 p = Vector3.Lerp(c.pos, goal, k / 8f); wet = pond.Contains(p) && pond.Edge(p) > fromEdge * .5f; }
+                if (wet) return goal;
+            }
+            return c.pos;
+        }
+        /// <summary>For the checks: every creature on the ground or in the water that is where it should not be — sunk
+        /// under the surface it stands on, inside something solid, or (for fish) out of the water. Each line says who and where.</summary>
+        public int Misplaced(List<string> report = null)
+        {
+            int wrong = 0;
+            FishingWater pond = Pond;
+            foreach (Critter c in live)
+            {
+                if (c.leaving || c.grow < .99f) continue;
+                string why = null;
+                if (c.type.move == CreatureMove.Swim) { if (pond && !pond.Contains(c.pos)) why = "out of the water"; }
+                else if (OnGround(c.type) && !(c.type.move == CreatureMove.Songbird && c.state != 0) && !(c.type.move == CreatureMove.Hop && c.state == 1))
+                {
+                    Vector2 size = Size(c.type);
+                    if (c.pos.y < SurfaceAt(c.pos) - .04f) why = "under the ground";
+                    else if (Physics.CheckCapsule(c.pos + Vector3.up * (size.x + .12f), c.pos + Vector3.up * Mathf.Max(size.x + .12f, size.y - size.x), size.x * .7f,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) why = "inside something";
+                }
+                if (why == null) continue;
+                wrong++;
+                report?.Add(c.type.id + " " + why + " at " + c.pos.ToString("F2"));
+            }
+            return wrong;
+        }
         void Splash(Vector3 at, int count)
         {
             if (!splash || Flat(at - player.transform.position) > Near) return;
@@ -650,12 +832,31 @@ namespace CozyQuest
             if (seen.Add(best.type.id)) Spotted?.Invoke(best.type);
             return best.type;
         }
-        /// <summary>Puts one of a kind at a place, for the checks and the review.</summary>
-        public void Release(CreatureType type, Vector3 at)
+        int tokens;
+        /// <summary>Puts one of a kind at a place, for the checks and the review. Returns a token to follow it by.</summary>
+        public int Release(CreatureType type, Vector3 at)
         {
-            if (type == null) return;
-            live.Add(new Critter { type = type, pos = at, goal = at, from = at, centre = at, grow = 1f, wait = 5f, phase = Random.value * 10f, radius = 5f });
+            if (type == null) return 0;
+            if (OnGround(type)) at.y = Mathf.Max(at.y, SurfaceAt(at));
+            live.Add(new Critter { type = type, pos = at, goal = at, from = at, centre = at, grow = 1f, wait = 5f, phase = Random.value * 10f, radius = 5f, token = ++tokens });
+            return tokens;
         }
         public void Restore(IEnumerable<string> ids) { seen.Clear(); if (ids != null) foreach (string id in ids) seen.Add(id); }
+        /// <summary>For the checks: where the most recent creature of a kind is now, if one is about.</summary>
+        public bool Where(string id, out Vector3 at)
+        {
+            for (int i = live.Count - 1; i >= 0; i--) if (live[i].type.id == id && !live[i].leaving) { at = live[i].pos; return true; }
+            at = default; return false;
+        }
+        /// <summary>For the checks: where a released creature is now (by its token), while it is about.</summary>
+        public bool Where(int token, out Vector3 at)
+        {
+            foreach (Critter c in live) if (c.token == token && token > 0) { at = c.pos; return true; }
+            at = default; return false;
+        }
+        /// <summary>For the checks: frightens every creature of a kind away from a point, as a noise there would.</summary>
+        public void Scare(string id, Vector3 from, float seconds) { foreach (Critter c in live) if (c.type.id == id) Frighten(c, from, seconds); }
+        /// <summary>For the checks: sends every creature of these kinds away at once, so a test starts from a known few.</summary>
+        public void Clear(params string[] ids) { foreach (Critter c in live) if (Array.IndexOf(ids, c.type.id) >= 0) c.leaving = true; live.RemoveAll(c => c.leaving && Array.IndexOf(ids, c.type.id) >= 0); }
     }
 }

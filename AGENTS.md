@@ -37,7 +37,8 @@ this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/`, builders in
 | Farming: meadow plots, cutting grass, tilling, 100 crops, watering, fertiliser, stars | `MeadowFarming`, `FarmPlot`, `CropCatalog`, `Items` | `Crops/Crop catalogue.asset` | `VillageBuilder.Crops.cs`, `.Watering.cs` |
 | Trees and rocks: felled trees and broken rocks come back after days | `ChoppableTree`, `BreakableRock`, `IChoppable` (what the axe needs) | | `VillageBuilder.cs`, `.Building.cs` (`BuildRocks`) |
 | The streamed world: 512 × 512 m in 8 × 8 chunks of 64 m round the village (3 × 3 loaded, 5 × 5 drawn from afar); wild trees, rocks, flowers; the world's edge | `World/`: `WorldGrid`, `WorldStreamer`, `WorldChunk`, `ChunkLayout`, `ChunkTree`, `ChunkResource`, `GroundTile`, `ChunkKit`; `Shaders/WildFoliage.shader` | `World/Chunk kit.asset`, `Meshes/Wild *` | `VillageBuilder.World.cs` (`InstallWorld`) — see `Documentation/WORLD_STREAMING.md` |
-| Crafting: 18 recipes (tools, baits, fertiliser); planned placeable/furniture expansion | `Recipes`, `CraftPanel` | code (`Recipes.All`); see `Documentation/HOMESTEAD_CRAFTING_CATALOGUE.md` | `VillageBuilder.Building.cs` (`BuildCraftTab`) |
+| Crafting: 218 recipes under 12 category tabs (tools, fishing, farming, then the furniture by use), a page at a time | `Recipes` (`CraftCategory`, `CategoryOf`, `In`), `CraftPanel` | code (`Recipes.All`); see `Documentation/HOMESTEAD_CRAFTING_CATALOGUE.md` | `VillageBuilder.Building.cs` (`BuildCraftTab`) |
+| Furniture: 200 placeable pieces, each with its own `Sculpt` model and picture; one renderer each when placed | `Furnishings` (definitions, footprints), `FurnitureCatalog`, `FurnitureWorld`, `FurniturePlacement` | `Furniture/Furniture catalogue.asset` (meshes inside), `Textures/Icons/Furniture/` | `VillageBuilder.Furniture.cs` (bake, icons, vocabulary), `.FurnitureKit.cs`, `.FurnitureDesignsA`–`D.cs` (`InstallFurniture`) |
 | Building with the hammer: 15 blocks, 4 house plans, the homestead flag | `BuildTool`, `BuildWorld`, `BuildPanel`, `BlockCatalog`, `SettlementMarker` | `Building/Block catalogue.asset` | `VillageBuilder.Building.cs` |
 | Fishing: the pond, rod, 8 baits, 25 fish, the reeling bar | `FishingRod`, `ReelGame`, `ReelPanel`, `FishingWater`, `FishCatalog` | `Fishing/Fish catalogue.asset` | `VillageBuilder.Fishing.cs` |
 | Wildlife: 100 kinds (25 fish, 30 birds, 35 insects, 10 small animals), alerts and instincts | `Wildlife`, `CreatureCatalog` | `Wildlife/Creature catalogue.asset` | `VillageBuilder.Wildlife.cs` (species), `.Creatures.cs` (models); see `Documentation/WILDLIFE_BEHAVIOUR.md` |
@@ -51,7 +52,8 @@ this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/`, builders in
 
 Every rebuild path (`Build`, the wanderer rebuild, the golden-hour pass) ends with the same install steps, in order:
 `InstallCrops`, `InstallTime`, `InstallCraft` (catalogues, pond, well, build world, rocks, palette, craft tab, starter
-tools, purse and order board), `InstallMap`, `InstallWildlife`, then `InstallWorld` (last: after the golden-hour art
+tools, purse and order board), `InstallFurniture` (bakes the 200 models and pictures when their design number is newer,
+then the CRAFT page and its tabs), `InstallMap`, `InstallWildlife`, then `InstallWorld` (last: after the golden-hour art
 in `Build` and the golden-hour pass, which no longer paint land past the meadow). A new system adds its install step
 there.
 
@@ -72,6 +74,18 @@ calls `ToolPiece`, no empty nodes under the held tool), `PoseTool` shows them, `
 (`VillageToolAudio`), its icon (`IconNames`, `BuildIconModel`, `IconPose`), its dropped model (`GroundItems`,
 `BuildGroundItems`), a recipe, `tool.<name>` and `recipe.<id>` text in every language, the pose review list, and a
 play check. Run the pose review: no tool may pass through the body.
+
+### Adding a furnishing
+
+Add its English title to a category's row in `Furnishings.names` (its id is made from the title and saved in games:
+never rename one). Give it a footprint in `Furnishings.Sizes` if it is not one square. Model it as a `case "<id>":` in
+one of `VillageBuilder.FurnitureDesignsA`–`D.cs` from the kit (`FChest`, `FCupboard`, `FShelves`, `FTable`, `FChair`,
+`FBed`, `FHut`, `FShelter`, `FFence`, `FLampPost`, `FPlanter`, `FCart`, …) and the vocabulary (`FBox`, `FPlank`,
+`FLathe`, `FCask`, `FPot`, `FStones`, `FBricks`, `FGable`, `FFlame`, `FLeaves`, …). Keep it front to -z, standing on
+y 0, inside its footprint (0.88 m a square), in the palette `FP`. If it is walked through or over, add it to
+`OpenFurniture`. Bump `FurnitureDesigns`, add `furniture.<id>` to every language file, rebuild, and look at its
+picture in `Textures/Icons/Furniture/`. The play check fails any piece without its own model and picture, or one
+outside its footprint.
 
 ### Adding a creature
 

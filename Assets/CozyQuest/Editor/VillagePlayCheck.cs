@@ -1389,6 +1389,45 @@ namespace CozyQuest.Editor
             Teleport(new Vector3(8.2f, .06f, -1.8f)); yield return new WaitForSeconds(4f);
             bool fish = false; foreach (CreatureType c in wild.About()) fish |= c.group == CreatureGroup.Fish;
             Check(fish, "Fish swim in the pond");
+            // Wild things keep to the ground and out of things. Nothing on the ground or in the water is ever sunk under
+            // what it stands on, inside something solid, or (a fish) out of the water: watched every frame by the pond,
+            // then while a rabbit runs from a noise straight at the garden hedge and a fox is after it from behind.
+            var misplaced = new System.Collections.Generic.List<string>();
+            int wrong = 0;
+            for (float t = 0f; t < 5f; t += Time.deltaTime) { wrong += wild.Misplaced(misplaced); yield return null; }
+            FishingWater pond = FishingWater.All.Count > 0 ? FishingWater.All[0] : null;
+            if (pond)
+            {
+                Vector2 lip = pond.outline[pond.outline.Length / 3], middle = Vector2.zero;
+                foreach (Vector2 q in pond.outline) middle += q / pond.outline.Length;
+                // On the bank's slope, clear of the invisible wall along the water's edge.
+                Vector3 bank = new Vector3(lip.x, 0f, lip.y) + new Vector3(lip.x - middle.x, 0f, lip.y - middle.y).normalized * .3f;
+                wild.Clear("frog"); int frogToken = wild.Release(catalog.Find("frog"), bank); yield return null;
+                Check(wild.Where(frogToken, out Vector3 frog) && frog.y >= pond.BankHeight(bank) - .01f && pond.BankHeight(bank) > .04f,
+                    "A frog on the pond's raised bank sits on it, not sunk into it (" + frog.y.ToString("F2") + " m on a " + pond.BankHeight(bank).ToString("F2") + " m bank)");
+            }
+            Teleport(new Vector3(-3f, .06f, -17f)); yield return null;
+            wild.Clear("rabbit", "fox");
+            var start = new Vector3(-7.75f, 0f, -12.2f);
+            bool hedge = Physics.Raycast(start + Vector3.up * .3f, Vector3.forward, 1.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            int rabbit = wild.Release(catalog.Find("rabbit"), start);
+            int fox = wild.Release(catalog.Find("fox"), start + new Vector3(-1.2f, 0f, -1.4f));
+            float reached = -99f, runStarted = Time.time;
+            for (float t = 0f; t < 4f; t += Time.deltaTime)
+            {
+                wild.Scare("rabbit", start + Vector3.back * 3f, 1f);
+                if (Time.time - runStarted < .8f)
+                {
+                    // The two released here, not others that come and go meanwhile.
+                    if (wild.Where(rabbit, out Vector3 r)) reached = Mathf.Max(reached, r.z);
+                    if (wild.Where(fox, out Vector3 f)) reached = Mathf.Max(reached, f.z);
+                }
+                wrong += wild.Misplaced(misplaced);
+                yield return null;
+            }
+            Check(hedge && reached < -10.9f, "A rabbit running from a noise straight at the garden hedge, and the fox behind it, stop at the hedge (" + reached.ToString("F2") + " before " + "-10.85)");
+            Check(wrong == 0, "No creature is ever under the ground, inside something solid, or a fish out of the water ("
+                + wrong + (misplaced.Count > 0 ? ": " + string.Join("; ", misplaced.GetRange(0, Mathf.Min(3, misplaced.Count))) : "") + ")");
             player.ReturnHome();
             // The minimap's corner, from Settings: left unless the player chose right.
             var map = hud.GetComponent<WorldMap>(); var settings = hud.GetComponent<SettingsWindow>();
@@ -1452,6 +1491,27 @@ namespace CozyQuest.Editor
             int furnitureRecipes = 0;
             foreach (Recipe recipe in Recipes.All) if (recipe.group == RecipeGroup.Furniture && Furnishings.Find(recipe.furniture) != null) furnitureRecipes++;
             Check(furnitureRecipes == 200 && Recipes.All.Length >= 200, "All 200 furnishings appear in the shared craft recipe list");
+            // Every piece has its own model and picture, fitted to its footprint.
+            FurnitureCatalog catalog = FurnitureWorld.Active ? FurnitureWorld.Active.catalog : null;
+            var meshes = new System.Collections.Generic.HashSet<Mesh>(); var pictures = new System.Collections.Generic.HashSet<Sprite>();
+            var misfits = new List<string>(); int thin = 0;
+            if (catalog) foreach (FurnitureDefinition definition in Furnishings.All)
+            {
+                FurnitureCatalog.Entry entry = catalog.Find(definition.id);
+                if (entry == null || !entry.mesh || !entry.icon) { misfits.Add(definition.id + " (no model)"); continue; }
+                meshes.Add(entry.mesh); pictures.Add(entry.icon);
+                if (entry.mesh.vertexCount < 150) thin++;
+                Bounds b = entry.mesh.bounds;
+                float halfX = definition.footprint.x * .5f + .12f, halfZ = definition.footprint.y * .5f + .12f;
+                if (b.min.x < -halfX || b.max.x > halfX || b.min.z < -halfZ || b.max.z > halfZ || b.min.y < -.02f)
+                    misfits.Add(definition.id + " " + b.size.ToString("F2"));
+            }
+            Check(catalog && meshes.Count == 200 && pictures.Count == 200 && thin == 0,
+                "Each of the 200 furnishings has a model and a picture of its own (" + meshes.Count + " models, " + pictures.Count + " pictures)");
+            Check(misfits.Count == 0, "Every model stands on the ground inside its footprint" + (misfits.Count > 0 ? " (" + string.Join(", ", misfits.GetRange(0, Mathf.Min(6, misfits.Count))) + ")" : ""));
+            var icons = AssetDatabase.LoadAssetAtPath<ItemIcons>(VillageBuilder.ItemIconsPath);
+            Check(icons && icons.Material(Furnishings.Item("small_chest")) == catalog.Icon("small_chest") && icons.Material(Furnishings.Item("campfire")) == catalog.Icon("campfire")
+                && icons.Material(Furnishings.Item("small_chest")) != icons.Material(Furnishings.Item("large_chest")), "The bag shows each furnishing's own picture");
 
             string item = Furnishings.Item(chest.id);
             int count = bag.Count(item);
@@ -1475,6 +1535,12 @@ namespace CozyQuest.Editor
             FurnitureInstance placed = world.Place(chest.id, at, 1);
             Check(placed && bag.Take(item, 1) && world.Placed.Count > 0 && placed.GetComponent<Collider>() && !world.CanPlace(chest.id, at, 1, player, out _),
                 "A placed chest is solid and rejects overlapping furniture");
+            Check(placed.GetComponentsInChildren<Renderer>().Length == 1 && placed.GetComponent<MeshFilter>().sharedMesh == catalog.Find(chest.id).mesh
+                && placed.GetComponent<Renderer>().sharedMaterial == catalog.material && placed.transform.childCount == 0,
+                "A placed piece is one object drawn by one renderer: its own model, in the storybook craft material");
+            FurnitureInstance arch = world.Place("garden_arch", at + Vector3.right * 3f, 0);
+            Check(arch && arch.GetComponent<Collider>().isTrigger && !placed.GetComponent<Collider>().isTrigger, "An arch is walked through (its collider only finds it for picking up); a chest is solid");
+            world.Remove(arch);
             Check(placed.CanInteract(player), "A placed furnishing offers a pickup interaction while the backpack has room");
             int beforePickup = bag.Count(item);
             placed.Interact(player);
@@ -1483,12 +1549,13 @@ namespace CozyQuest.Editor
                 "E returns a furnishing to the backpack so it can be moved to another settlement");
 
             FurnitureInstance saved = world.Place(chest.id, at, 3);
+            bool placedForSave = saved;   // Restore replaces it with a copy grown from the snapshot, so ask now.
             bag.Take(item, 1);
             List<SavedFurniture> snapshot = world.Saved();
             world.Restore(snapshot);
             yield return null;
             FurnitureInstance restored = world.Placed.Count == 1 ? world.Placed[0] : null;
-            Check(saved && snapshot.Count == 1 && restored && restored.id == chest.id && restored.turn == 3 && Vector3.Distance(restored.transform.position, at) < .01f,
+            Check(placedForSave && snapshot.Count == 1 && restored && restored.id == chest.id && restored.turn == 3 && Vector3.Distance(restored.transform.position, at) < .01f,
                 "Placed furnishing state records its id, rotation and world position for save/load");
             world.Remove(restored);
             if (inventory) inventory.Refresh();
@@ -1540,8 +1607,24 @@ namespace CozyQuest.Editor
             int largeChest = bag.Count(laterFurnishing.item);
             craft.Choose(Index(laterFurnishing.id));
             refused = craft.Craft();
-            Check(craft.Page > 0 && refused == null && bag.Count(laterFurnishing.item) == largeChest + 1,
-                "A later craft page makes a Large Chest and puts it in the backpack");
+            Check(craft.Category == CraftCategory.Storage && refused == null && bag.Count(laterFurnishing.item) == largeChest + 1,
+                "The Large Chest is under Storage, and crafting it puts it in the backpack");
+            // Categories: a tab for each, every recipe under exactly one, and a page at a time within one.
+            var counts = new System.Collections.Generic.Dictionary<CraftCategory, int>();
+            foreach (Recipe recipe in Recipes.All) { CraftCategory at = Recipes.CategoryOf(recipe); counts[at] = counts.TryGetValue(at, out int n) ? n + 1 : 1; }
+            int listed = 0; foreach (CraftCategory category in Enum.GetValues(typeof(CraftCategory))) listed += Recipes.In(category).Count;
+            Check(craft.tabs.Length == 12 && Array.TrueForAll(craft.tabs, t => t && t.Find("Icon").GetComponent<UnityEngine.UI.Image>().sprite) && listed == Recipes.All.Length
+                && counts[CraftCategory.Tools] == 10 && counts[CraftCategory.Fishing] == 6 && counts[CraftCategory.Farming] == 22 && counts[CraftCategory.Storage] == 20,
+                "The CRAFT page has 12 category tabs, each with its picture; every recipe is under exactly one (tools 10, fishing 6, farming 22, storage 20)");
+            craft.ShowCategory(CraftCategory.Cooking); yield return null;
+            int shownCooking = 0; foreach (RectTransform c in craft.cards) if (c.gameObject.activeSelf) shownCooking++;
+            Check(craft.Category == CraftCategory.Cooking && craft.Shown.Count == 20 && shownCooking == craft.cards.Length && Recipes.CategoryOf(Recipes.All[craft.Chosen]) == CraftCategory.Cooking
+                && craft.categoryTitle.text.Contains("20"), "Choosing Cooking shows its 20 recipes, a page of " + craft.cards.Length + " at a time (\"" + craft.categoryTitle.text + "\")");
+            craft.TurnPage(1); yield return null;
+            int secondPage = 0; foreach (RectTransform c in craft.cards) if (c.gameObject.activeSelf) secondPage++;
+            Check(craft.Page == 1 && secondPage == 20 - craft.cards.Length && craft.pageLabel.text == "2 / 2", "...and its second page holds the rest (" + secondPage + ")");
+            craft.ShowCategory(CraftCategory.Tools); yield return null;
+            Check(craft.Page == 0 && !craft.nextPage.gameObject.activeSelf && craft.Shown.Count == 10, "Tools fit on one page, with no page arrows");
             bag.capacity = usualCapacity;
             inventory.ShowCraft(false); inventory.SetOpen(false); yield return null;
             Check(!inventory.IsOpen && !player.InputLocked, "The bag closes from the CRAFT tab and gives the controls back");

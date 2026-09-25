@@ -5,21 +5,21 @@ using UnityEngine;
 namespace CozyQuest
 {
     public enum FurnitureCategory { Storage, Workshop, Cooking, Farming, Home, Outdoor, Lighting, Decor, Utility, Advanced }
-    public enum FurnitureForm { Crate, Chest, Bench, Fire, Bed, Rack, Barrel, Bin, Scarecrow, Stool, Table, Lantern }
 
     [Serializable]
     public sealed class FurnitureDefinition
     {
         public string id, title;
         public FurnitureCategory category;
-        public FurnitureForm form;
         public int tier;
         public Vector2Int footprint;
         public Ingredient[] needs;
     }
 
     /// <summary>The first 200 craftable settlement items. They share placement, removal, and persistence instead of
-    /// receiving one bespoke script each; detailed interactions are layered onto their categories later.</summary>
+    /// receiving one bespoke script each; detailed interactions are layered onto their categories later. Each has its
+    /// own model and picture in the <see cref="FurnitureCatalog"/>; its name is `furniture.{id}` in the language files
+    /// (the English title here is only the fallback and the scene object's name).</summary>
     public static class Furnishings
     {
         const string Prefix = "furniture.";
@@ -63,24 +63,12 @@ namespace CozyQuest
             foreach (FurnitureDefinition definition in all) if (definition.id == id) return definition;
             return null;
         }
-        public static string Name(string id) => Find(id)?.title ?? id;
+        public static string Name(string id) => Lang.T(Prefix + id, Find(id)?.title ?? id);
+        /// <summary>What it is for, by its category (`furniture.about.{category}`).</summary>
         public static string Description(string id)
         {
             FurnitureDefinition definition = Find(id);
-            if (definition == null) return "";
-            return definition.category switch
-            {
-                FurnitureCategory.Storage => "Stores and organises settlement supplies.",
-                FurnitureCategory.Workshop => "A station for crafting and material work.",
-                FurnitureCategory.Cooking => "A station for preparing food.",
-                FurnitureCategory.Farming => "Supports a working garden and future harvest systems.",
-                FurnitureCategory.Home => "Makes a settlement feel lived in.",
-                FurnitureCategory.Outdoor => "Shapes paths, borders, and gathering places.",
-                FurnitureCategory.Lighting => "Adds warmth and visibility after dark.",
-                FurnitureCategory.Decor => "Adds personality to the place you build.",
-                FurnitureCategory.Utility => "Supports the practical life of a settlement.",
-                _ => "An advanced homestead project."
-            };
+            return definition == null ? "" : Lang.T("furniture.about." + definition.category.ToString().ToLowerInvariant());
         }
         static void Ensure()
         {
@@ -94,7 +82,7 @@ namespace CozyQuest
                 {
                     string id = Id(title);
                     definitions.Add(new FurnitureDefinition { id = id, title = title, category = category, tier = tier,
-                        form = Form(category, title), footprint = Footprint(title), needs = Cost(category, tier) });
+                        footprint = Footprint(title), needs = Cost(category, tier) });
                 }
             }
             all = definitions.ToArray();
@@ -118,26 +106,24 @@ namespace CozyQuest
             if (chars.Count > 0 && chars[chars.Count - 1] == '_') chars.RemoveAt(chars.Count - 1);
             return new string(chars.ToArray());
         }
-        static FurnitureForm Form(FurnitureCategory category, string title)
+        // Metres of ground each takes (x across its front, z front to back); anything not listed takes one square.
+        static readonly Dictionary<string, Vector2Int> sizes = Sizes();
+        static Dictionary<string, Vector2Int> Sizes()
         {
-            if (title.Contains("Chest") || title.Contains("Crate") || title.Contains("Trunk") || title.Contains("Strongbox")) return FurnitureForm.Chest;
-            if (title.Contains("Bed")) return FurnitureForm.Bed;
-            if (title.Contains("Fire") || title.Contains("Hearth") || title.Contains("Brazier") || title.Contains("Oven")) return FurnitureForm.Fire;
-            if (title.Contains("Lantern") || title.Contains("Lamp") || title.Contains("Sconce") || title.Contains("Torch")) return FurnitureForm.Lantern;
-            if (title.Contains("Scarecrow")) return FurnitureForm.Scarecrow;
-            if (title.Contains("Barrel") || title.Contains("Pot") || title.Contains("Crock") || title.Contains("Vase")) return FurnitureForm.Barrel;
-            if (title.Contains("Rack") || title.Contains("Shelf") || title.Contains("Cabinet") || title.Contains("Wardrobe") || title.Contains("Locker")) return FurnitureForm.Rack;
-            if (title.Contains("Chair") || title.Contains("Stool") || title.Contains("Seat") || title.Contains("Sofa") || title.Contains("Bench")) return FurnitureForm.Stool;
-            if (category == FurnitureCategory.Workshop || title.Contains("Table") || title.Contains("Desk") || title.Contains("Counter")) return FurnitureForm.Table;
-            if (category == FurnitureCategory.Farming || title.Contains("Planter") || title.Contains("Trough")) return FurnitureForm.Bin;
-            return category == FurnitureCategory.Decor ? FurnitureForm.Crate : FurnitureForm.Bench;
+            var wide = new Vector2Int(2, 1); var deep = new Vector2Int(1, 2); var big = new Vector2Int(2, 2);
+            var table = new Dictionary<string, Vector2Int>();
+            foreach (string id in new[]{ "simple_workbench", "carpenter_bench", "repair_bench", "dye_table", "prep_table", "planting_bench", "dining_table", "long_bench",
+                "sofa", "wooden_fence", "stone_fence", "wooden_gate", "garden_arch", "wooden_path", "stone_path", "footbridge_kit", "cooking_hearth", "indoor_fireplace",
+                "clothesline", "supply_cart", "market_stall", "joiner_s_table", "leather_bench", "mason_s_table", "potting_table", "window_seat", "hedge_border",
+                "water_channel", "wooden_swing", "picnic_table", "rain_canopy", "sun_awning", "flower_cart", "trade_counter", "packing_table", "grand_hearth", "feed_trough", "water_trough" })
+                table[id] = wide;
+            foreach (string id in new[]{ "bedroll", "sturdy_bed", "canopy_bed", "guest_bed", "wheelbarrow" }) table[id] = deep;
+            foreach (string id in new[]{ "pergola", "porch_deck", "greenhouse_frame", "small_animal_shelter", "apiary_shed", "outdoor_kitchen", "garden_shed", "garden_pavilion",
+                "camp_kitchen", "glass_greenhouse", "animal_coop", "animal_pen", "stable_shelter", "honey_house", "workshop_pavilion", "bathhouse_tub" })
+                table[id] = big;
+            return table;
         }
-        static Vector2Int Footprint(string title)
-        {
-            if (title.Contains("Greenhouse") || title.Contains("Shelter") || title.Contains("Pavilion") || title.Contains("Bathhouse") || title.Contains("Kitchen")) return new Vector2Int(2, 2);
-            if (title.Contains("Table") || title.Contains("Bench") || title.Contains("Sofa") || title.Contains("Stall") || title.Contains("Cart") || title.Contains("Fence") || title.Contains("Path")) return new Vector2Int(2, 1);
-            return Vector2Int.one;
-        }
+        static Vector2Int Footprint(string title) => sizes.TryGetValue(Id(title), out Vector2Int size) ? size : Vector2Int.one;
         static Ingredient[] Cost(FurnitureCategory category, int tier)
         {
             int wood = 4 + tier * 2, stone = Mathf.Max(1, tier - 1);

@@ -14,6 +14,7 @@ namespace CozyQuest
         public CropCatalog crops;
         public FishCatalog fish;
         [Tooltip("The wild creatures, for bugs caught in the net.")] public CreatureCatalog creatures;
+        [Tooltip("Every furnishing's own picture.")] public FurnitureCatalog furniture;
         Dictionary<string, Sprite> lookup;
 
         public Sprite For(string name)
@@ -52,10 +53,10 @@ namespace CozyQuest
                 CreatureType type = creatures.Find(bug);
                 if (type != null && type.icon) return type.icon;
             }
-            if (Items.IsFurniture(key, out string furniture))
+            if (Items.IsFurniture(key, out string piece) && furniture)
             {
-                FurnitureDefinition definition = Furnishings.Find(furniture);
-                if (definition != null) return For("Furniture" + definition.form);
+                Sprite picture = furniture.Icon(piece);
+                if (picture) return picture;
             }
             if (key == Items.Wood) return For("Wood");
             if (key == Items.Fibre) return For("Fibre");

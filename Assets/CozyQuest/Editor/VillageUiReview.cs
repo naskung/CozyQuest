@@ -320,6 +320,12 @@ namespace CozyQuest.Editor
                 yield return Capture("craft-tab");
                 craft.Choose(System.Array.FindIndex(Recipes.All, r => r.id == "hammer")); yield return null;
                 yield return Capture("craft-tab-hammer");
+                // The furniture, by category: a chest, a campfire, a garden arch; and the home in Thai.
+                foreach (string piece in new[]{ "small_chest", "campfire", "garden_arch" })
+                { craft.Choose(System.Array.FindIndex(Recipes.All, r => r.furniture == piece)); yield return new WaitForSeconds(.1f); yield return Capture("craft-" + piece); }
+                craft.Choose(System.Array.FindIndex(Recipes.All, r => r.furniture == "sofa")); Lang.Set("th", false); yield return new WaitForSeconds(.2f);
+                yield return Capture("craft-sofa-th"); Lang.Set("en", false); yield return null;
+                craft.Choose(System.Array.FindIndex(Recipes.All, r => r.id == "hammer")); yield return null;
                 foreach (string code in new[]{ "th", "ar", "ja" }) { Lang.Set(code, false); yield return new WaitForSeconds(.2f); yield return Capture("craft-tab-" + code); }
                 Lang.Set("en", false); yield return null;
                 inventory.ShowCraft(false); yield return null;

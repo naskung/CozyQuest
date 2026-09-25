@@ -57,3 +57,4 @@ MonoBehaviour:
   crops: {fileID: 11400000, guid: 7b57c8896bce34b3487dce0ff4ff6fc8, type: 2}
   fish: {fileID: 11400000, guid: 5eb357763f5d145ac924a1243059bb2a, type: 2}
   creatures: {fileID: 11400000, guid: 3a69975b7be5446ceb16cb940a89c60b, type: 2}
+  furniture: {fileID: 11400000, guid: 6c936045a06244e70a56c9d7ac80f79e, type: 2}

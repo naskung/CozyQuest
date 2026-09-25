@@ -33,6 +33,21 @@ namespace CozyQuest
             }
             return best;
         }
+        /// <summary>How high the muddy bank stands at a point, for anything walking on it: low in the shallows, highest on
+        /// the lip at the water's edge, level with the grass half a metre back (the profile the builder models).
+        /// Negative infinity away from the bank and out in the water.</summary>
+        public float BankHeight(Vector3 at)
+        {
+            if (outline.Length == 0) return float.NegativeInfinity;
+            float edge = Edge(at);
+            if (edge > .5f) return float.NegativeInfinity;
+            float outward = Contains(at) ? -edge : edge, y;
+            if (outward < -.2f) return float.NegativeInfinity;
+            if (outward < 0f) y = Mathf.Lerp(.06f, .125f, (outward + .2f) / .2f);
+            else if (outward < .18f) y = Mathf.Lerp(.125f, .1f, outward / .18f);
+            else y = Mathf.Lerp(.1f, .006f, (outward - .18f) / .32f);
+            return transform.position.y + y;
+        }
         public static FishingWater Under(Vector3 at) { foreach (FishingWater water in All) if (water && water.Contains(at)) return water; return null; }
         /// <summary>The nearest point of any water, and how far it is.</summary>
         public static float Distance(Vector3 at)

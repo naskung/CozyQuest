@@ -58,6 +58,7 @@ namespace CozyQuest.Editor
             InstallCrops(player, hud);
             InstallTime(player, hud);
             InstallCraft(player, hud);
+            InstallFurniture(player, hud);
             InstallMap(player, hud);
             InstallWildlife(player);
             InstallWorld(player);
