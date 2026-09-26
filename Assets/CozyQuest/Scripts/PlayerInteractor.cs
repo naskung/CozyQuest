@@ -17,6 +17,8 @@ namespace CozyQuest
         public const float HoldTime = .55f;
         IHoldable holding;
         float heldFor;
+        /// <summary>Something was used (false) or picked up by holding {Use} (true): an animated body plays a gesture for it.</summary>
+        public event System.Action<IInteractable, bool> Used;
         /// <summary>How far through a hold it is, 0 to 1, for the prompt.</summary>
         public float Held => holding != null ? Mathf.Clamp01(heldFor / HoldTime) : 0f;
 
@@ -40,7 +42,7 @@ namespace CozyQuest
                 if (heldFor >= HoldTime)
                 {
                     IHoldable held = holding; holding = null;
-                    if (held.CanHold(player)) held.Hold(player);
+                    if (held.CanHold(player)) { held.Hold(player); Used?.Invoke(held as IInteractable, true); }
                 }
             }
             // With a window open over the game, nothing in the world offers itself.
@@ -55,13 +57,20 @@ namespace CozyQuest
             if (player.Seated) { Homestead.Stand(null); return; }
             if (current == null) return;
             if (current is IHoldable holdable) { holding = holdable; heldFor = 0f; return; }
-            current.Interact(player);
+            Use(current);
+        }
+        /// <summary>Uses a thing, as {Use} does.</summary>
+        public void Use(IInteractable target)
+        {
+            if (target == null) return;
+            target.Interact(player);
+            Used?.Invoke(target, false);
         }
         void OnRelease(InputAction.CallbackContext _)
         {
             if (holding == null) return;
             IHoldable released = holding; holding = null;
-            if (released is IInteractable use && ReferenceEquals(use, current) && !player.InputLocked) use.Interact(player);
+            if (released is IInteractable use && ReferenceEquals(use, current) && !player.InputLocked) { use.Interact(player); Used?.Invoke(use, false); }
         }
         void FindNearest()
         {

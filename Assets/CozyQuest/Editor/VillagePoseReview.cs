@@ -172,6 +172,17 @@ namespace CozyQuest.Editor
             camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = new Color(.83f, .8f, .7f);
             var data = go.AddComponent<UniversalAdditionalCameraData>(); data.renderPostProcessing = false;
             go.transform.SetPositionAndRotation(focus + offset, Quaternion.LookRotation(-offset));
+            // Anything standing between the camera and what it looks at (a bush, a trunk) is left out of the shot; the ground
+            // and whatever reaches to within a metre of the subject stay.
+            var hidden = new List<Renderer>();
+            var sight = new Ray(focus + offset, -offset.normalized);
+            foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if (!r.enabled || !r.gameObject.activeInHierarchy || r is ParticleSystemRenderer) continue;
+                Bounds b = r.bounds; b.Expand(.1f);
+                if (b.size.magnitude > 14f || b.SqrDistance(focus) < 1f || !b.IntersectRay(sight, out float along) || along > offset.magnitude) continue;
+                r.enabled = false; hidden.Add(r);
+            }
             var target = new RenderTexture(560, 560, 24, RenderTextureFormat.ARGB32);
             var request = new RenderPipeline.StandardRequest { destination = target };
             if (RenderPipeline.SupportsRenderRequest(camera, request)) RenderPipeline.SubmitRenderRequest(camera, request);
@@ -181,6 +192,7 @@ namespace CozyQuest.Editor
             image.ReadPixels(new Rect(0, 0, 560, 560), 0, 0); image.Apply();
             RenderTexture.active = previous;
             File.WriteAllBytes(path, image.EncodeToPNG());
+            foreach (Renderer r in hidden) if (r) r.enabled = true;
             Object.DestroyImmediate(image); target.Release(); Object.DestroyImmediate(target); Object.DestroyImmediate(go);
         }
         // Same probe as the play check: which piece of the tool is inside one of the wanderer's own boxes.

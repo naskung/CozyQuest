@@ -13,13 +13,15 @@ namespace CozyQuest
         [Tooltip("Walking pace, in metres a second.")] public float pace = 1.3f;
         [Tooltip("Gestures (the Villager controller's Gesture numbers) this villager makes while standing or pausing.")] public int[] gestures = { 1 };
         public Animator animator;
+        [Tooltip("The Villager controller's layer that holds the right arm steady for what is carried in it, while standing or walking "
+            + "(1 a tool held forward, 2 a cup held up; 0 none). Gestures and sitting use the whole body.")] public int carryLayer;
         public static readonly int SpeedId = Animator.StringToHash("Speed"), SeatedId = Animator.StringToHash("Seated"),
             GestureId = Animator.StringToHash("Gesture"), ActId = Animator.StringToHash("Act");
         /// <summary>How far this villager has walked since they appeared, for the checks.</summary>
         public float Walked { get; private set; }
         public int Gestured { get; private set; }
         int leg;
-        float wait, nextGesture;
+        float wait, nextGesture, carry;
 
         void Start()
         {
@@ -58,6 +60,12 @@ namespace CozyQuest
             }
             else if (mode == Mode.Stand && Time.time > nextGesture) { Gesture(); nextGesture = Time.time + Random.Range(6f, 12f); }
             animator.SetFloat(SpeedId, speed, .1f, Time.deltaTime);
+            if (carryLayer > 0 && carryLayer < animator.layerCount)
+            {
+                bool steady = animator.GetCurrentAnimatorStateInfo(0).IsName("Move") && !animator.IsInTransition(0);
+                carry = Mathf.MoveTowards(carry, steady ? 1f : 0f, Time.deltaTime * 5f);
+                animator.SetLayerWeight(carryLayer, carry);
+            }
         }
         void Gesture()
         {

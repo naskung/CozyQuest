@@ -156,7 +156,7 @@ namespace CozyQuest.Editor
             const float hatchet = Hatchet;
             Vector3 eye = new Vector3(.2f, 1f, -.16f);
             Quaternion tucked = Tucked;
-            GameObject waist = Part("Hips axe", CarriedTool("Tucked axe", ToolKind.Axe), eye - tucked * new Vector3(0, .63f * hatchet, 0), Vector3.one * hatchet);
+            GameObject waist = Part("Hips axe", CarriedTool("Tucked axe", ToolKind.Axe), eye - tucked * new Vector3(0, AxeHeadHeight * hatchet, 0), Vector3.one * hatchet);
             waist.transform.localRotation = tucked;
             GameObject seeds = Part("Seed pouch", SeedPouchHolster(), Vector3.zero, Vector3.one);
             belt.hoeHolster = back; belt.axeHolster = waist; belt.seedHolster = seeds;
@@ -191,16 +191,17 @@ namespace CozyQuest.Editor
         // The tool as it is held, handle and head in one mesh, in the tool's own space.
         static Mesh CarriedTool(string name, ToolKind kind)
         {
-            Mesh handle = ToolHandleMesh(), head = kind == ToolKind.Axe ? AxeHeadMesh() : HoeHeadMesh();
-            Matrix4x4 headAt = kind == ToolKind.Axe ? Matrix4x4.TRS(new Vector3(.09f, .63f, 0), Quaternion.identity, AxeScale)
-                : Matrix4x4.TRS(new Vector3(.03f, .66f, .12f), Quaternion.identity, HoeScale);
+            bool axe = kind == ToolKind.Axe;
+            Mesh handle = axe ? AxeHandleMesh() : ToolHandleMesh(), head = axe ? AxeHeadMesh() : HoeHeadMesh();
             var mesh = new Mesh();
             mesh.CombineMeshes(new[]
             {
-                new CombineInstance { mesh = handle, transform = Matrix4x4.TRS(new Vector3(0, .28f, 0), Quaternion.identity, HandleScale) },
-                new CombineInstance { mesh = head, transform = headAt },
+                new CombineInstance { mesh = handle, transform = Matrix4x4.identity },
+                new CombineInstance { mesh = head, transform = Matrix4x4.identity },
             }, true, true);
-            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            // The pack's axe keeps its own shading; the made ones are smoothed as Sculpt smooths them.
+            if (!axe) mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
             Object.DestroyImmediate(handle); Object.DestroyImmediate(head);
             return SaveMesh(name, mesh);
         }

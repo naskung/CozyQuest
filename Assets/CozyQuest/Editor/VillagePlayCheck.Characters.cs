@@ -15,6 +15,17 @@ namespace CozyQuest.Editor
             System.IO.Directory.CreateDirectory("Library/CozyQuestPoses");
             VillagePoseReviewRunner.Shoot(subject.position + Vector3.up * height, subject.TransformDirection(offset), "Library/CozyQuestPoses/Puppet-" + name + ".png");
         }
+        /// <summary>The axe in hand from the foot of its handle to the top of its head, along the handle.</summary>
+        static float AxeLength(PlayerToolbelt belt)
+        {
+            float low = float.MaxValue, high = float.MinValue;
+            foreach (GameObject piece in new[]{ belt.axeHandle, belt.axeHead })
+            {
+                Mesh mesh = piece.GetComponent<MeshFilter>().sharedMesh;
+                foreach (Vector3 v in mesh.vertices) { float y = belt.tool.InverseTransformPoint(piece.transform.TransformPoint(v)).y * belt.tool.lossyScale.y; low = Mathf.Min(low, y); high = Mathf.Max(high, y); }
+            }
+            return high - low;
+        }
         IEnumerator CharacterChecks(VillagePlayer player, PlayerToolbelt belt)
         {
             var animated = player.GetComponent<AnimatedWanderer>();
@@ -101,6 +112,125 @@ namespace CozyQuest.Editor
             for (float t = 0f; t < VillageWalkAnimation.ToolTime; t += Time.deltaTime) { player.Move(Vector2.zero, Time.deltaTime); yield return null; followed = Mathf.Max(followed, animated.SwingHold); }
             Snap(player.model, .9f, new Vector3(2.4f, .9f, 2.2f), "hoe-carried");
             Check(headUp > .5f && followed > .9f, "The hoe is carried head up (" + headUp.ToString("F2") + ") and follows the adventurer's hand through the dig (" + followed.ToString("F2") + ")");
+            for (float t = 0f; t < .8f; t += Time.deltaTime) { player.Move(Vector2.zero, Time.deltaTime); yield return null; }
+
+            // Changing tools, the adventurer's own hand goes to the back for the hoe and to the belt for the axe (reaching over
+            // the clip), so the tool it holds meets the one riding on the body where they swap.
+            belt.PressSlot(System.Array.FindIndex(belt.items, stack => stack != null && stack.kind == ToolKind.Axe));
+            float reached = 0f, gap = 0f; bool shotSwitch = false;
+            for (float t = 0f; t < 1.5f; t += Time.deltaTime)
+            {
+                player.Move(Vector2.zero, Time.deltaTime);
+                yield return null;
+                reached = Mathf.Max(reached, animated.Reaching);
+                if (animated.Reaching > .98f) gap = Mathf.Max(gap, animated.ReachGap);
+                if (!shotSwitch && animated.Reaching > .98f) { shotSwitch = true; Snap(player.model, 1f, new Vector3(-2.2f, .9f, -2.4f), "switch-to-back"); }
+            }
+            Check(reached > .98f && gap < .1f && player.InHand == ToolKind.Axe,
+                "Changing tools, the adventurer's hand reaches back to where the hoe rides and out to the axe at its belt (" + reached.ToString("F2") + ", at most " + gap.ToString("F3") + " m off)");
+            // The axe is the pack's own, the Woodcutter's: the same size, and its blade leads through a chop the way the pack
+            // holds it (towards the hand slot's -x), not backwards.
+            for (float t = 0f; t < .6f; t += Time.deltaTime) { player.Move(Vector2.zero, Time.deltaTime); yield return null; }
+            player.PlayToolAction(ToolKind.Axe);
+            float lead = -1f;
+            Renderer axeHead = belt.axeHead.GetComponent<Renderer>(), axeHandle = belt.axeHandle ? belt.axeHandle.GetComponent<Renderer>() : null;
+            for (float t = 0f; t < VillageWalkAnimation.ToolTime; t += Time.deltaTime)
+            {
+                player.Move(Vector2.zero, Time.deltaTime);
+                yield return null;
+                // Across the handle, which way the head stands out from it.
+                Vector3 across = Vector3.ProjectOnPlane(axeHead.bounds.center - animated.rightHand.position, animated.rightHand.up);
+                if (animated.SwingHold > .95f) lead = Mathf.Max(lead, Vector3.Dot(across.normalized, -animated.rightHand.right));
+            }
+            Transform woodAxe = null;
+            foreach (VillageNpc npc in Object.FindObjectsByType<VillageNpc>(FindObjectsSortMode.None))
+                foreach (Transform t in npc.GetComponentsInChildren<Transform>()) if (t.name == "Held 1H_Axe") woodAxe = t;
+            Mesh theirs = woodAxe ? woodAxe.GetComponent<MeshFilter>().sharedMesh : null;
+            float theirLength = theirs ? theirs.bounds.size.y * woodAxe.lossyScale.y : 0f, ours = axeHead && axeHandle ? AxeLength(belt) : 0f;
+            Check(lead > .9f && theirs && Mathf.Abs(ours - theirLength) < .03f,
+                "The wanderer's axe is the Woodcutter's own KayKit axe (" + ours.ToString("F2") + " m, theirs " + theirLength.ToString("F2") + " m), its blade leading the chop (" + lead.ToString("F2") + ")");
+            // The Woodcutter never lets the axe hang head down (or hold it blade up, the wrong way round) as they stand and
+            // walk, and the Baker's mug stays upright: their carrying arm is held steady over the walk.
+            Transform mug = null;
+            foreach (VillageNpc npc in Object.FindObjectsByType<VillageNpc>(FindObjectsSortMode.None))
+                foreach (Transform t in npc.GetComponentsInChildren<Transform>()) if (t.name == "Held Mug") mug = t;
+            if (woodAxe && mug)
+            {
+                Transform slot = woodAxe.parent, cutter = woodAxe.GetComponentInParent<VillageNpc>().transform;
+                Animator cutterAnimator = cutter.GetComponentInChildren<Animator>(), bakerAnimator = mug.GetComponentInParent<Animator>();
+                int hanging = 0, bladeUp = 0, frames = 0, tipped = 0, bakerFrames = 0; float worst = 1f;
+                for (float t = 0f; t < 4f; t += Time.deltaTime)
+                {
+                    yield return null;
+                    if (cutterAnimator.GetCurrentAnimatorStateInfo(0).IsName("Move") && !cutterAnimator.IsInTransition(0))
+                    {
+                        frames++;
+                        float handle = Vector3.Dot(slot.up, Vector3.up);
+                        if (handle < -.4f) hanging++;
+                        // The blade is on the slot's -x: never the top edge of a level axe.
+                        if (Mathf.Abs(handle) < .5f && Vector3.Dot(-slot.right, Vector3.up) > .5f) bladeUp++;
+                        if (handle < worst) { worst = handle; Snap(cutter, .8f, new Vector3(1.6f, .9f, 2.4f), "Woodcutter-lowest-axe"); }
+                    }
+                    // Once the cup is back in the carrying hold after a gesture.
+                    VillageNpc baker = mug.GetComponentInParent<VillageNpc>();
+                    if (bakerAnimator.GetCurrentAnimatorStateInfo(0).IsName("Move") && baker.carryLayer > 0 && bakerAnimator.GetLayerWeight(baker.carryLayer) > .99f)
+                    {
+                        bakerFrames++;
+                        if (Vector3.Dot(mug.up, Vector3.up) < .7f) tipped++;
+                    }
+                }
+                Check(frames > 30 && hanging == 0 && bladeUp == 0 && bakerFrames > 30 && tipped == 0,
+                    "The Woodcutter carries the axe the pack's way, never head down or blade up (" + frames + " frames, handle at least " + worst.ToString("F2")
+                    + " up), and the Baker's mug stays upright (tipped in " + tipped + " of " + bakerFrames + ")");
+            }
+
+            // Picking a thing up, the adventurer bends with the pack's pick-up and its hand goes right down to the thing and
+            // carries it: the thing rides in the hand that is drawn.
+            belt.Select(ToolKind.Hoe);
+            for (float t = 0f; t < 1f; t += Time.deltaTime) { player.Move(Vector2.zero, Time.deltaTime); yield return null; }
+            int woodBefore = player.Bag.Count(Items.Wood);
+            GroundItem log = GroundItems.Active ? GroundItems.Active.DropMaterial(Items.Wood, 1, player) : null;
+            for (float t = 0f; t < .8f; t += Time.deltaTime) { player.Move(Vector2.zero, Time.deltaTime); yield return null; }
+            var interactor = player.GetComponent<PlayerInteractor>();
+            if (log) interactor.Use(log);
+            Vector3 lying = log ? log.model.position : player.transform.position;
+            float nearest = 9f, riding = 0f, lowest = 9f; bool pickClip = false, shotPick = false, leftHand = false;
+            while (player.PickingUp && log)
+            {
+                player.Move(Vector2.zero, Time.deltaTime);
+                yield return null;
+                if (!log) break;
+                pickClip |= animator.GetCurrentAnimatorStateInfo(0).IsName("PickUp") || animator.GetNextAnimatorStateInfo(0).IsName("PickUp");
+                leftHand |= player.PickupLeft;
+                if (player.ShownPalm.HasValue)
+                {
+                    nearest = Mathf.Min(nearest, Vector3.Distance(player.ShownPalm.Value, lying));
+                    lowest = Mathf.Min(lowest, player.ShownPalm.Value.y - player.transform.position.y);
+                    if (player.PickupClock > VillageWalkAnimation.ReachTime) riding = Mathf.Max(riding, Vector3.Distance(log.model.position, player.ShownPalm.Value));
+                }
+                if (!shotPick && player.PickupClock > VillageWalkAnimation.ReachTime * .9f) { shotPick = true; Snap(player.model, .6f, new Vector3(2.4f, .8f, 2f), "pick-up"); }
+            }
+            Check(pickClip && leftHand && nearest < .15f && lowest < .4f && riding < .01f,
+                "Picking up, the adventurer's free hand goes down to the thing (" + nearest.ToString("F2") + " m from it, " + lowest.ToString("F2")
+                + " m off the ground) and carries it in that hand (" + riding.ToString("F3") + " m)");
+            if (player.Bag.Count(Items.Wood) > woodBefore) player.Bag.Take(Items.Wood, player.Bag.Count(Items.Wood) - woodBefore);
+            // Using a thing (the well) puts a hand out to it; the tool in hand stays as carried.
+            for (float t = 0f; t < .5f; t += Time.deltaTime) { player.Move(Vector2.zero, Time.deltaTime); yield return null; }
+            var well = Object.FindAnyObjectByType<VillageWell>();
+            bool reachedOut = false;
+            if (well)
+            {
+                interactor.Use(well);
+                for (float t = 0f; t < .5f; t += Time.deltaTime)
+                {
+                    player.Move(Vector2.zero, Time.deltaTime);
+                    yield return null;
+                    reachedOut |= animator.GetCurrentAnimatorStateInfo(0).IsName("Interact");
+                }
+                Snap(player.model, .9f, new Vector3(2.4f, .9f, 2.2f), "interact");
+            }
+            Check(well && reachedOut && animated.LastAct == AnimatedWanderer.Act.Interact && animated.SwingHold < .01f,
+                "Using the well, the adventurer puts a hand out to it (the pack's Interact), the hoe still carried");
             for (float t = 0f; t < .8f; t += Time.deltaTime) { player.Move(Vector2.zero, Time.deltaTime); yield return null; }
             player.enabled = true;
 

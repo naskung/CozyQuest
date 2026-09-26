@@ -28,7 +28,8 @@ namespace CozyQuest.Editor
         static Mesh WateringCanMesh(Matrix4x4 place, bool body, bool spout, bool handle, string name)
         {
             var s = new Sculpt();
-            Color paint = Hex("6F9A86", .5f), band = Hex("9CC2AC", .5f), dark = Hex("4E7462", .45f), brass = Hex("C9A15A", .8f), hole = Hex("3A3226", .15f);
+            // Tinned steel with gold bands and rose, in the KayKit adventurers' colours like the other tools.
+            Color paint = KitSteel, band = KitGold, dark = KitSteelDark, brass = KitGoldDark, hole = Hex("3E3A36", .1f);
             if (body)
             {
                 s.place = place * Matrix4x4.Translate(new Vector3(0, 0, .19f));
@@ -42,7 +43,7 @@ namespace CozyQuest.Editor
                 s.place = place;
                 var loop = new[]{ new Vector3(0, .08f, .11f), new Vector3(0, .112f, .05f), new Vector3(0, .1f, 0), new Vector3(0, .06f, -.012f), new Vector3(0, 0f, -.014f),
                     new Vector3(0, -.06f, .004f), new Vector3(0, -.1f, .075f) };
-                s.Tube(loop, t => .0085f, 6, t => dark, false);
+                s.Tube(loop, t => .011f, 6, t => dark, false);
             }
             if (spout)
             {

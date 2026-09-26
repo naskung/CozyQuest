@@ -80,11 +80,11 @@ namespace CozyQuest.Editor
             {
                 // The held tool, piece for piece, at the same offsets it has in the hand.
                 case "Hoe":
-                    Part("Handle", ToolHandleMesh(), new Vector3(0, .28f, 0), HandleScale, CraftMat);
-                    Part("Hoe head", HoeHeadMesh(), new Vector3(.03f, .66f, .12f), HoeScale, CraftMat); break;
+                    Part("Handle", ToolHandleMesh(), Vector3.zero, Vector3.one, CraftMat);
+                    Part("Hoe head", HoeHeadMesh(), Vector3.zero, Vector3.one, CraftMat); break;
                 case "Axe":
-                    Part("Handle", ToolHandleMesh(), new Vector3(0, .28f, 0), HandleScale, CraftMat);
-                    Part("Axe head", AxeHeadMesh(), new Vector3(.09f, .63f, 0), AxeScale, CraftMat); break;
+                    Part("Axe handle", AxeHandleMesh(), Vector3.zero, Vector3.one, CraftMat);
+                    Part("Axe head", AxeHeadMesh(), Vector3.zero, Vector3.one, CraftMat); break;
                 case "Seeds": Part("Pouch", SeedPouchMesh(true), Vector3.zero, Vector3.one, CraftMat); break;
                 case "Sickle":
                     Part("Sickle handle", SickleMesh(Fit(SickleHandleAt, SickleHandleScale), true, false), SickleHandleAt, SickleHandleScale, CraftMat);
@@ -104,10 +104,10 @@ namespace CozyQuest.Editor
                     Part("Float", BobberMesh(), new Vector3(.03f, tip - .42f, .04f), Vector3.one * 1.3f, CraftMat); break;
                 case "Stone": Part("Stone", StoneMesh(), Vector3.zero, Vector3.one, CraftMat); break;
                 case "Pickaxe":
-                    Part("Handle", ToolHandleMesh(), new Vector3(0, .28f, 0), HandleScale, CraftMat);
+                    Part("Handle", ToolHandleMesh(), Vector3.zero, Vector3.one, CraftMat);
                     Part("Pickaxe head", PickHeadMesh(), Vector3.zero, Vector3.one, CraftMat); break;
                 case "Shovel":
-                    Part("Handle", ToolHandleMesh(), new Vector3(0, .28f, 0), HandleScale, CraftMat);
+                    Part("Handle", ToolHandleMesh(), Vector3.zero, Vector3.one, CraftMat);
                     Part("Shovel blade", ShovelBladeMesh(), Vector3.zero, Vector3.one, CraftMat); break;
                 case "BugNet":
                     Part("Net handle", NetHandleMesh(), Vector3.zero, Vector3.one, CraftMat);

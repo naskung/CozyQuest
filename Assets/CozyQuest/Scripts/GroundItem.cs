@@ -86,7 +86,7 @@ namespace CozyQuest
             if (!collecting) return;
             if (!collector || !collector.PickingUp || collector.PickupTicket != ticket || !model) { Destroy(gameObject); return; }
             float t = collector.PickupClock;
-            Vector3 palm = collector.PickupPalm;
+            Vector3 palm = collector.HoldingPalm;
             if (t < VillageWalkAnimation.ReachTime)
             {
                 model.position = Vector3.Lerp(groundAt, palm, Mathf.SmoothStep(.55f, 1f, t / VillageWalkAnimation.ReachTime));

@@ -43,9 +43,17 @@ namespace CozyQuest.Editor
             (Act.Use, "Use_Item", VillageWalkAnimation.PourTime),
             (Act.Cast, "Throw", VillageWalkAnimation.CastTime),
             (Act.PickUp, "PickUp", VillageWalkAnimation.PickupTime),
+            (Act.Interact, "Interact", InteractTime),
         };
+        /// <summary>A hand put out to a chest, a door, the well or a station. The game gives this no time of its own, so the
+        /// pack's gesture is kept brisk.</summary>
+        const float InteractTime = .9f;
         // The villagers' gestures, by the number their VillageNpc asks for.
         static readonly string[] VillagerGestures = { null, "Interact", "Cheer", "Use_Item", "PickUp" };
+        // How a villager's right arm is held while they stand or walk with something in that hand, one layer each (their
+        // VillageNpc.carryLayer): a tool as the pack's idle holds a weapon, forward at the side with the head level (the walk
+        // alone swings it head down behind them), and a cup held up in front, upright (the idle tips it on its side).
+        static readonly (string layer, string clip)[] VillagerCarries = { ("Carry tool", "Idle"), ("Carry cup", "Unarmed_Idle") };
 
         [MenuItem("CozyQuest/Install imported characters")]
         public static void InstallCharactersMenu()
@@ -175,20 +183,6 @@ namespace CozyQuest.Editor
             foreach (Transform t in model.GetComponentsInChildren<Transform>(true)) if (t.name == name) return t;
             return null;
         }
-        // A KayKit accessory (mug, book, axe) in a hand slot, where the pack's own weapons sit.
-        static void InHand(GameObject model, string slot, string accessory, Material material)
-        {
-            Transform hand = Bone(model, slot);
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(KayKitAccessories + "/" + accessory + ".fbx");
-            if (!hand || !prefab) return;
-            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-            PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
-            go.name = "Held " + accessory;
-            go.transform.SetParent(hand, false);
-            go.transform.localPosition = Vector3.zero; go.transform.localRotation = Quaternion.identity; go.transform.localScale = Vector3.one;
-            foreach (Renderer r in go.GetComponentsInChildren<Renderer>()) r.sharedMaterial = material;
-        }
-
         // ---- Animator controllers.
         static AnimatorController NewController(string name)
         {
@@ -264,6 +258,17 @@ namespace CozyQuest.Editor
             sm.defaultState = move;
             AnimatorState sit = sm.AddState("Seated"); sit.motion = Clip("Sit_Floor_Idle");
             Link(move, sit, "Seated", true, .3f); Link(sit, move, "Seated", false, .3f);
+            AvatarMask arm = CarryingArm();
+            foreach (var (layerName, clipName) in VillagerCarries)
+            {
+                c.AddLayer(layerName);
+                AnimatorControllerLayer[] layers = c.layers;
+                AnimatorControllerLayer layer = layers[layers.Length - 1];
+                layer.avatarMask = arm; layer.defaultWeight = 0f; layer.blendingMode = AnimatorLayerBlendingMode.Override;
+                c.layers = layers;
+                AnimatorState hold = layer.stateMachine.AddState("Hold"); hold.motion = Clip(clipName);
+                layer.stateMachine.defaultState = hold;
+            }
             for (int g = 1; g < VillagerGestures.Length; g++)
             {
                 AnimatorState state = sm.AddState(VillagerGestures[g]); state.motion = Clip(VillagerGestures[g]);
@@ -276,6 +281,25 @@ namespace CozyQuest.Editor
             }
             EditorUtility.SetDirty(c);
             return c;
+        }
+        /// <summary>The right arm, from the shoulder down, of the villagers' model: what the carry layers move.</summary>
+        static AvatarMask CarryingArm()
+        {
+            string path = CharactersFolder + "/Villager carrying arm.mask";
+            AssetDatabase.DeleteAsset(path);
+            var model = (GameObject)Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(KayKitCharacters + "/" + VillagerModel + ".fbx"));
+            model.hideFlags = HideFlags.HideAndDontSave;
+            Transform arm = Bone(model, "upperarm.r");
+            Transform[] all = model.GetComponentsInChildren<Transform>(true);
+            var mask = new AvatarMask { transformCount = all.Length };
+            for (int i = 0; i < all.Length; i++)
+            {
+                mask.SetTransformPath(i, AnimationUtility.CalculateTransformPath(all[i], model.transform));
+                mask.SetTransformActive(i, arm && all[i].IsChildOf(arm));
+            }
+            Object.DestroyImmediate(model);
+            AssetDatabase.CreateAsset(mask, path);
+            return mask;
         }
         /// <summary>An animal or monster: its idle, and its walk (or flight) while Moving.</summary>
         static AnimatorController CreatureController(string name, AnimationClip idle, AnimationClip moving)
@@ -307,6 +331,10 @@ namespace CozyQuest.Editor
             var belt = player.GetComponent<PlayerToolbelt>();
             animated.animator = animator; animated.puppet = puppet.transform;
             animated.rightHand = Bone(puppet, "handslot.r"); animated.chest = Bone(puppet, "chest"); animated.hips = Bone(puppet, "hips");
+            // The arms, for reaching over the clips: to where a tool rides, and down to a thing being picked up.
+            animated.rightUpper = Bone(puppet, "upperarm.r"); animated.rightFore = Bone(puppet, "lowerarm.r");
+            animated.leftUpper = Bone(puppet, "upperarm.l"); animated.leftFore = Bone(puppet, "lowerarm.l"); animated.leftHand = Bone(puppet, "handslot.l");
+            animated.spine = Bone(puppet, "spine");
             // Its own parts, and the other characters' heads, hats, bodies, arms and capes on its bones, for the wardrobe.
             var parts = new List<AnimatedWanderer.Part>();
             foreach (Renderer r in puppet.GetComponentsInChildren<Renderer>(true)) parts.Add(new AnimatedWanderer.Part { name = r.name, go = r.gameObject, ownAtlas = true });
@@ -376,7 +404,7 @@ namespace CozyQuest.Editor
             Quaternion slung = Slung, tucked = Tucked;
             Vector3 back0 = new Vector3(0f, .12f, -.46f), eye = new Vector3(.3f, .18f, -.36f);
             animated.backTurn = slung; animated.backAt = back0 - slung * new Vector3(0, .28f, 0) / PuppetScale;
-            animated.beltTurn = tucked; animated.beltAt = eye - tucked * new Vector3(0, .63f * Hatchet, 0) / PuppetScale;
+            animated.beltTurn = tucked; animated.beltAt = eye - tucked * new Vector3(0, AxeHeadHeight * Hatchet, 0) / PuppetScale;
             // Seated, the hand-built hips rest a hip-height above the root; lift the puppet so its sitting hips meet them.
             AnimationClip sitting = Clip("Sit_Chair_Idle");
             Transform hips = animated.hips;
@@ -461,9 +489,11 @@ namespace CozyQuest.Editor
             // Swatches of the Rogue's atlas: 0 skin, 1 hair, 8 and 9 the tunic and its trim (and cape).
             var looks = new[]
             {
-                (name: "Baker", swatch: new Dictionary<int, Color> { [1] = C("E3BE6E"), [8] = C("B64B3A"), [9] = C("EFE0BF") }, hold: "mug_full", holdTex: "barbarian", drop: new[]{ "Rogue_Cape" }),
-                (name: "Scholar", swatch: new Dictionary<int, Color> { [0] = C("C98A62"), [1] = C("2F2623"), [8] = C("3E5C9C"), [9] = C("D9AC45") }, hold: "spellbook_closed", holdTex: "mage", drop: new string[0]),
-                (name: "Woodcutter", swatch: new Dictionary<int, Color> { [1] = C("8E3F24"), [8] = C("6B7A3A"), [9] = C("8A5A34") }, hold: "axe_1handed", holdTex: "barbarian", drop: new[]{ "Rogue_Cape" }),
+                // What each holds is another KayKit character's own (the Barbarian's mug and axe, the Mage's book), in the hand
+                // slot and the exact pose that character holds it in.
+                (name: "Baker", swatch: new Dictionary<int, Color> { [1] = C("E3BE6E"), [8] = C("B64B3A"), [9] = C("EFE0BF") }, from: "Barbarian", hold: "Mug", drop: new[]{ "Rogue_Cape" }),
+                (name: "Scholar", swatch: new Dictionary<int, Color> { [0] = C("C98A62"), [1] = C("2F2623"), [8] = C("3E5C9C"), [9] = C("D9AC45") }, from: "Mage", hold: "Spellbook", drop: new string[0]),
+                (name: "Woodcutter", swatch: new Dictionary<int, Color> { [1] = C("8E3F24"), [8] = C("6B7A3A"), [9] = C("8A5A34") }, from: "Barbarian", hold: "1H_Axe", drop: new[]{ "Rogue_Cape" }),
             };
             foreach (var look in looks)
             {
@@ -471,14 +501,16 @@ namespace CozyQuest.Editor
                 var root = new GameObject("Villager " + look.name);
                 root.transform.SetParent(group, false);
                 GameObject model = KayKitModel(VillagerModel, "Model", root.transform, dress, controller, look.drop);
-                InHand(model, look.hold == "spellbook_closed" ? "handslot.l" : "handslot.r", look.hold, StorybookTextured("Held " + look.hold, Atlas(look.holdTex), Color.white));
+                GameObject held = Borrow(model, look.from, look.hold, StorybookTextured("Villager " + AtlasOf(look.from), Atlas(AtlasOf(look.from)), Color.white));
+                if (held) { held.name = "Held " + look.hold; held.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.On; }
+                else Debug.LogError("CozyQuest: " + look.from + " has no " + look.hold + " to lend the " + look.name + ".");
                 var npc = root.AddComponent<VillageNpc>();
                 npc.animator = model.GetComponent<Animator>();
                 switch (look.name)
                 {
                     case "Baker":
-                        // At the market stall, calling to passers-by.
-                        npc.mode = VillageNpc.Mode.Stand; npc.gestures = new[]{ 1, 2, 3 };
+                        // At the market stall, calling to passers-by, the mug held up.
+                        npc.mode = VillageNpc.Mode.Stand; npc.gestures = new[]{ 1, 2, 3 }; npc.carryLayer = 2;
                         root.transform.SetPositionAndRotation(new Vector3(4.3f, 0f, 5.75f), Quaternion.Euler(0f, 200f, 0f));
                         break;
                     case "Scholar":
@@ -488,7 +520,7 @@ namespace CozyQuest.Editor
                         break;
                     default:
                         // Between the workshop yard and the lane, axe in hand.
-                        npc.mode = VillageNpc.Mode.Stroll; npc.gestures = new[]{ 4, 1 }; npc.pace = 1.3f;
+                        npc.mode = VillageNpc.Mode.Stroll; npc.gestures = new[]{ 4, 1 }; npc.pace = 1.3f; npc.carryLayer = 1;
                         npc.route = new[]{ new Vector3(-2.6f, 0f, 12.6f), new Vector3(.4f, 0f, 10.6f), new Vector3(2.5f, 0f, 12.2f), new Vector3(-.8f, 0f, 15f) };
                         root.transform.SetPositionAndRotation(npc.route[0], Quaternion.identity);
                         break;

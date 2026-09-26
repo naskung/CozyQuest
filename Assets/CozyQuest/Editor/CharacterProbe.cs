@@ -73,6 +73,52 @@ namespace CozyQuest.Editor
                     report.AppendLine();
                 }
             }
+            // How the pack holds its own things: each held piece's parent bone and local pose, and where its far end points.
+            foreach (string name in new[]{ "Barbarian", "Mage", "Knight" })
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CozyQuest/Imported/KayKit/Adventurers/Characters/" + name + ".fbx");
+                var go = (GameObject)Object.Instantiate(prefab); go.hideFlags = HideFlags.HideAndDontSave;
+                foreach (MeshRenderer r in go.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    Transform slot = r.transform.parent;
+                    Bounds b = r.GetComponent<MeshFilter>().sharedMesh.bounds;
+                    report.AppendLine(name + " held " + r.name + " on " + (slot ? slot.name : "-") + " local pos " + r.transform.localPosition.ToString("F3") + " rot " + r.transform.localEulerAngles.ToString("F1")
+                        + " scale " + r.transform.localScale.ToString("F2") + " mesh centre " + b.center.ToString("F3") + " size " + b.size.ToString("F3")
+                        + " centre in slot " + (slot ? slot.InverseTransformPoint(r.transform.TransformPoint(b.center)).ToString("F3") : ""));
+                }
+                Object.DestroyImmediate(go);
+            }
+            foreach (string acc in new[]{ "axe_1handed", "mug_full", "spellbook_closed" })
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CozyQuest/Imported/KayKit/Adventurers/Accessories/" + acc + ".fbx");
+                report.AppendLine("accessory " + acc + " root rot " + prefab.transform.localEulerAngles.ToString("F1") + " scale " + prefab.transform.localScale.ToString("F2")
+                    + " child " + (prefab.transform.childCount > 0 ? prefab.transform.GetChild(0).name + " rot " + prefab.transform.GetChild(0).localEulerAngles.ToString("F1") : "none"));
+            }
+            // Which clips carry a held axe head up: the Barbarian holding its one-handed axe, each clip sampled through, how
+            // far the head's middle is above the fist (in the pack's units), lowest and highest, and how often it is below.
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CozyQuest/Imported/KayKit/Adventurers/Characters/Barbarian.fbx");
+                var go = (GameObject)Object.Instantiate(prefab); go.hideFlags = HideFlags.HideAndDontSave;
+                Renderer axe = null, mug = null;
+                foreach (MeshRenderer r in go.GetComponentsInChildren<MeshRenderer>(true)) { if (r.name == "1H_Axe") axe = r; if (r.name == "Mug") mug = r; }
+                foreach (Object o in AssetDatabase.LoadAllAssetsAtPath("Assets/CozyQuest/Imported/KayKit/Adventurers/Characters/Rogue.fbx"))
+                {
+                    if (!(o is AnimationClip clip) || clip.name.StartsWith("__preview") || !axe) continue;
+                    if (!(clip.name.StartsWith("Walking") || clip.name.StartsWith("Running") || clip.name.Contains("Idle") || clip.name is "Interact" or "PickUp" or "Cheer" or "Use_Item")) continue;
+                    float low = 9f, high = -9f, mugLow = 9f; int below = 0; const int steps = 32;
+                    Vector3 hand = Vector3.zero;
+                    for (int i = 0; i < steps; i++)
+                    {
+                        clip.SampleAnimation(go, clip.length * i / steps);
+                        float above = axe.bounds.center.y - axe.transform.parent.position.y;
+                        low = Mathf.Min(low, above); high = Mathf.Max(high, above); if (above < -.06f) below++;
+                        if (mug) mugLow = Mathf.Min(mugLow, Vector3.Dot(mug.transform.up, Vector3.up));
+                        hand += go.transform.InverseTransformPoint(axe.transform.parent.position) / steps;
+                    }
+                    report.AppendLine("clip " + clip.name + ": axe head " + low.ToString("F2") + " to " + high.ToString("F2") + " above the fist, below it in " + below + "/" + steps + "; mug upright at least " + mugLow.ToString("F2") + "; right hand on average at " + hand.ToString("F2"));
+                }
+                Object.DestroyImmediate(go);
+            }
             File.WriteAllText("Library/CozyQuestProbe.txt", report.ToString());
             Debug.Log("CozyQuest: probe written to Library/CozyQuestProbe.txt");
         }

@@ -109,7 +109,7 @@ namespace CozyQuest.Editor
                     tool.transform.SetPositionAndRotation(centre + right * (hoe ? -.3f : .3f) + Vector3.up * .25f,
                         hoe ? Quaternion.LookRotation(right, Vector3.up) * Quaternion.Euler(-35f, 0, 0) : Quaternion.LookRotation(-back, Vector3.up));
                     foreach (Transform piece in tool.transform)
-                        if (piece.name == "Hoe head" || piece.name == "Axe head") piece.gameObject.SetActive(piece.name == (hoe ? "Hoe head" : "Axe head"));
+                        if (piece.name is "Hoe head" or "Tool handle" or "Axe head" or "Axe handle") piece.gameObject.SetActive(hoe == (piece.name is "Hoe head" or "Tool handle"));
                 }
             Shot(main, "lineup-tools", centre + Vector3.up * .55f, offset.normalized * 2f, 30f);
             foreach (Transform child in root.transform) child.gameObject.SetActive(false);

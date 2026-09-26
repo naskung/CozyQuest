@@ -48,9 +48,16 @@ namespace CozyQuest
         public Vector3 GripOnTool => walkAnimation != null ? walkAnimation.GripOnTool : VillageWalkAnimation.ToolGripPoint;
         public float ToolScale => walkAnimation != null ? walkAnimation.ToolScale : 1f;
         public bool PickingUp => walkAnimation != null && walkAnimation.PickingUp;
+        public bool PickupLeft => walkAnimation != null && walkAnimation.PickupLeft;
+        public float PickupBow => walkAnimation != null ? walkAnimation.PickupBow : 0f;
         public float PickupClock => walkAnimation != null ? walkAnimation.PickupClock : 0f;
         public int PickupTicket => walkAnimation != null ? walkAnimation.PickupTicket : 0;
         public Vector3 PickupPalm => walkAnimation != null ? walkAnimation.PickupPalm : transform.position;
+        /// <summary>Where a thing being picked up rides: the hand that is drawn (the imported adventurer's, which reaches for
+        /// the hand-built palm), else the hand-built palm itself.</summary>
+        public Vector3 HoldingPalm => PickingUp && ShownPalm.HasValue ? ShownPalm.Value : PickupPalm;
+        /// <summary>The drawn hand while it picks something up; set each frame by AnimatedWanderer, null when it is not shown.</summary>
+        public Vector3? ShownPalm { get; set; }
         public ToolKind? PickupKind => walkAnimation?.PickupKind;
         Quaternion? turnTo;
         public bool InputLocked { get; private set; }

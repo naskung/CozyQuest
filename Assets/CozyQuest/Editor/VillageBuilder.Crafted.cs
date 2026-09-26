@@ -28,38 +28,47 @@ namespace CozyQuest.Editor
             EditorUtility.SetDirty(material); return material;
         }
 
-        // ---- Tools. Each piece is authored in metres and stored in its transform's unit box, so the
-        // play check's per-piece probe still measures exactly the envelope it did for the old boxes.
-        static readonly Vector3 HandleScale = new Vector3(.065f, .85f, .065f), HoeScale = new Vector3(.24f, .09f, .34f), AxeScale = new Vector3(.33f, .25f, .08f);
-        static Sculpt InUnitBox(Vector3 scale) => new Sculpt { place = Matrix4x4.Scale(new Vector3(1f / scale.x, 1f / scale.y, 1f / scale.z)) };
-        // The sickle: a short ash handle bound in leather with an iron ferrule, and a thin crescent of steel that
-        // leaves it forward and curls back over, its inner edge honed bright. Authored in the tool's own space (the
-        // fist closes at y 0.06, like the other tools); `place` puts it in a piece's unit box or leaves it as it is.
-        // Two pieces, each in its own box, so the swing check measures the short handle and the thin crescent
-        // separately rather than the empty space between them.
-        public static readonly Vector3 SickleHandleAt = new Vector3(0, .078f, 0), SickleHandleScale = new Vector3(.055f, .31f, .055f);
+        // ---- Tools, in the look of the KayKit adventurers who carry them (Documentation/FREE_CHARACTER_ASSETS.md): thick,
+        // soft-edged shapes in the pack's own colours. The axe is the pack's own; the others are made here to go with it.
+        // Each piece is authored in the held tool's space (the fist closes at y 0.06 with the handle running up +y; the
+        // hoe, sickle, pickaxe, shovel and net lead along +z, the axe and hammer along +x) and kept in the unit box of its
+        // own bounds (ToolPiece), so the play check's per-piece probe measures the piece and not the air round it.
+        // The KayKit adventurers' colours, read from their atlases: steel light to dark and its bright edge, warm wood, the
+        // blue-grey leather their grips are bound in, dark leather and gold. The alpha is the gloss.
+        static readonly Color KitSteel = Hex("AAB8BE", .35f), KitSteelMid = Hex("818C91", .3f), KitSteelDark = Hex("596064", .25f), KitEdge = Hex("E6ECEF", .5f),
+            KitWood = Hex("C8855F", .06f), KitWoodMid = Hex("B16F52", .05f), KitWoodDark = Hex("9B5A45", .04f),
+            KitGrip = Hex("6084A3", .08f), KitGripDark = Hex("4D6C82", .06f), KitLeather = Hex("6B5C53", .05f), KitGold = Hex("F5CB60", .45f), KitGoldDark = Hex("D09745", .35f);
+        /// <summary>A grip bound in the pack's blue-grey leather: turns from `low` to `high`, each a little proud of a stave of
+        /// radius `r`.</summary>
+        static void KitWrap(Sculpt s, float r, float low, float high, int turns, int sides = 8)
+        {
+            float step = (high - low) / turns;
+            for (int i = 0; i < turns; i++)
+            {
+                float a = low + i * step, b = a + step;
+                s.Lathe(new[]{ V(r, a), V(r + .005f, a + step * .12f), V(r + .006f, a + step * .5f), V(r + .005f, b - step * .12f), V(r, b) }, sides, (t, _) => i % 2 == 0 ? KitGrip : KitGripDark);
+            }
+        }
+        // The sickle: a short, thick wooden handle bound in the blue-grey leather with a steel collar, and a crescent of
+        // steel that leaves it forward and curls back over, its inner edge bright. Two pieces, each in its own box, so the
+        // swing check measures the short handle and the thin crescent separately rather than the empty space between them.
+        public static readonly Vector3 SickleHandleAt = new Vector3(0, .078f, 0), SickleHandleScale = new Vector3(.062f, .31f, .062f);
         public static readonly Vector3 SickleBladeAt = new Vector3(0, .39f, .14f), SickleBladeScale = new Vector3(.03f, .36f, .3f);
         static Mesh SickleMesh(Matrix4x4 place, bool handle, bool blade)
         {
             var s = new Sculpt { place = place };
-            Color ash = Hex("C48C57", .18f), grain = Hex("A06C3C", .12f), leather = Hex("6E4631", .1f), iron = Hex("555A61", .6f);
-            Color steel = Hex("9AA3AA", .8f), edge = Hex("E4EAEE", .95f);
             if (handle)
             {
-                s.Lathe(new[]{ V(0, -.075f), V(.02f, -.074f), V(.027f, -.06f), V(.022f, -.045f), V(.021f, .1f), V(.019f, .19f), V(0, .2f) }, 10,
-                    (t, a) => Mix(ash, grain, .5f + .5f * Mathf.Sin(a * 3f + t * 19f)));
-                for (int band = 0; band < 3; band++)
-                {
-                    float low = -.02f + band * .035f;
-                    s.Lathe(new[]{ V(.0215f, low), V(.024f, low + .004f), V(.024f, low + .026f), V(.0215f, low + .03f) }, 10, (t, a) => leather);
-                }
-                s.Lathe(new[]{ V(.02f, .18f), V(.024f, .185f), V(.024f, .222f), V(.016f, .23f), V(0, .232f) }, 10, (t, a) => iron);
+                s.Lathe(new[]{ V(0, -.075f), V(.024f, -.074f), V(.031f, -.064f), V(.03f, -.05f), V(.024f, -.042f), V(.024f, .1f), V(.022f, .19f), V(0, .2f) }, 8,
+                    (t, a) => t < .3f ? KitWoodDark : KitWood);
+                KitWrap(s, .024f, -.035f, .1f, 3);
+                s.Lathe(new[]{ V(.022f, .175f), V(.028f, .182f), V(.029f, .222f), V(.02f, .231f), V(0, .233f) }, 8, (t, a) => t > .6f ? KitSteel : KitSteelDark);
             }
             if (blade)
             {
                 var spine = new List<Vector3>(Curve(new Vector3(0, .22f, 0), new Vector3(0, .25f, .22f), new Vector3(0, .4f, .26f), 7));
                 spine.AddRange(Curve(new Vector3(0, .4f, .26f), new Vector3(0, .55f, .28f), new Vector3(0, .53f, .08f), 7).Skip(1));
-                s.Leaf(spine.ToArray(), Vector3.right, t => .034f * (1f - t) + .003f, 0f, (t, e) => e > .7f ? edge : steel);
+                s.Leaf(spine.ToArray(), Vector3.right, t => .042f * (1f - t) + .005f, 0f, (t, e) => e > .65f ? KitEdge : e > .3f ? KitSteel : KitSteelMid);
             }
             return s.Build(handle && blade ? "Sickle" : handle ? "Sickle handle" : "Sickle blade");
         }
@@ -80,94 +89,82 @@ namespace CozyQuest.Editor
             s.Lathe(new[]{ V(.058f, -.02f), V(.064f, -.012f), V(.064f, .012f), V(.058f, .02f) }, 12, (t, a) => twine);
             return s.Build("Fibre bundle");
         }
+        // The long shaft the hoe, the pickaxe and the shovel share: a thick, soft eight-sided stave of warm wood, bound in the
+        // blue-grey leather where both hands close on it, with a round knob at the foot.
         static Mesh ToolHandleMesh()
         {
-            var s = InUnitBox(HandleScale);
-            Color ash = Hex("C48C57", .18f), grain = Hex("A06C3C", .12f), leather = Hex("6E4631", .1f), stitch = Hex("8C5E3F", .1f), iron = Hex("555A61", .6f);
-            var profile = new[]{ new Vector2(0,-.425f), new Vector2(.026f,-.423f), new Vector2(.031f,-.41f), new Vector2(.03f,-.395f), new Vector2(.024f,-.385f),
-                new Vector2(.0245f,-.3f), new Vector2(.024f,0f), new Vector2(.023f,.3f), new Vector2(.0225f,.42f), new Vector2(0,.425f) };
-            s.Lathe(profile, 10, (t, a) => Mix(ash, grain, .5f + .5f * Mathf.Sin(a * 3f + t * 23f)) * (t < .05f ? .8f : 1f));
-            // A leather wrap where the fist closes, bound in six turns.
-            for (int band = 0; band < 6; band++)
-            {
-                float low = -.375f + band * .037f;
-                s.Lathe(new[]{ new Vector2(.0262f, low), new Vector2(.0295f, low + .004f), new Vector2(.0298f, low + .03f), new Vector2(.0262f, low + .034f) }, 10,
-                    (t, a) => band % 2 == 0 ? leather : stitch);
-            }
-            s.Lathe(new[]{ new Vector2(.0262f,.36f), new Vector2(.0305f,.365f), new Vector2(.0305f,.418f), new Vector2(.02f,.424f), new Vector2(0,.425f) }, 10, (t, a) => iron);
+            var s = new Sculpt();
+            s.Lathe(new[]{ V(0, -.158f), V(.03f, -.156f), V(.041f, -.145f), V(.042f, -.13f), V(.034f, -.118f), V(.034f, .2f), V(.032f, .5f), V(.031f, .66f), V(.027f, .69f), V(0, .695f) }, 8,
+                (t, a) => t < .35f ? KitWoodDark : Mix(KitWood, KitWoodMid, Mathf.InverseLerp(.35f, 1f, t) * .6f));
+            KitWrap(s, .034f, -.112f, .128f, 4);
             return s.Build("Tool handle");
         }
+        // The hoe: a steel collar round the top of the shaft, a short thick neck and a broad, soft-cornered blade that leads
+        // forward (+z), tipped a little down, its front edge bright. Set a little outboard, where it swings past the sleeve.
         static Mesh HoeHeadMesh()
         {
-            var s = InUnitBox(HoeScale); Matrix4x4 unit = s.place;
-            Color iron = Hex("4E535B", .5f), plate = Hex("646B73", .55f), edge = Hex("CDD2D6", .9f), brass = Hex("C8A04E", .7f);
-            // Socket round the top of the shaft, which stands at x -0.03, z -0.12 in this piece.
-            s.At(unit * Matrix4x4.Translate(new Vector3(-.03f, 0, -.12f))).Lathe(new[]{ new Vector2(.034f,-.032f), new Vector2(.037f,-.026f), new Vector2(.037f,.03f), new Vector2(.033f,.04f), new Vector2(.018f,.043f), new Vector2(0,.044f) }, 10, (t, a) => iron);
-            s.At(unit);
-            s.Tube(Curve(new Vector3(-.03f,.018f,-.09f), new Vector3(-.018f,.03f,-.045f), new Vector3(-.004f,.004f,-.012f), 7), t => Mathf.Lerp(.013f,.009f,t), 7, t => iron);
-            // The blade: a forged plate that widens and thins to a bright, honed edge.
-            Plate(s, 9, t => (Mathf.Lerp(-.022f, .164f, t), -.006f - .016f * t * t, Mathf.Lerp(.078f, .107f, Mathf.Sqrt(t))), t => Mathf.Lerp(.016f, .004f, t),
-                (t, top) => t > .8f ? Mix(plate, edge, (t - .8f) / .2f) : top ? plate : iron);
-            foreach (float x in new[]{ -.022f, .022f }) s.Blob(new Vector3(x, .003f, -.008f), Vector3.one * .0065f, 6, 4, new System.Random(3), d => brass, 0f);
+            var s = new Sculpt();
+            s.At(new Vector3(0, .6f, 0)).Lathe(new[]{ V(.034f, 0f), V(.045f, .012f), V(.046f, .082f), V(.04f, .098f), V(.02f, .106f), V(0, .108f) }, 8, (t, a) => t > .55f ? KitSteel : KitSteelDark);
+            s.At(Matrix4x4.identity).Tube(Curve(new Vector3(.01f, .665f, .03f), new Vector3(.018f, .668f, .08f), new Vector3(.02f, .658f, .12f), 5), t => Mathf.Lerp(.026f, .02f, t), 8, t => KitSteelDark, false);
+            s.At(new Vector3(.02f, .648f, .195f), Quaternion.Euler(14f, 0f, 0f)).Pillow(Vector3.zero, new Vector3(.105f, .019f, .085f), 4f, 16, 8,
+                d => d.z > .74f ? KitEdge : d.y > .4f ? KitSteel : KitSteelMid);
+            s.At(Matrix4x4.identity);
             return s.Build("Hoe head");
         }
-        static Mesh AxeHeadMesh()
-        {
-            var s = InUnitBox(AxeScale);
-            Color iron = Hex("464B52", .5f), cheek = Hex("5B6169", .55f), edge = Hex("CBD1D5", .92f), wedge = Hex("8F5F37", .15f);
-            const int columns = 14;
-            var top = new Vector3[columns + 1, 2]; var bottom = new Vector3[columns + 1, 2]; var paints = new Color[columns + 1];
-            // Sides, top and underside get their own corners so the head keeps crisp forged edges.
-            int T(int i, int side) => s.Point(top[i, side], paints[i]);
-            int B(int i, int side) => s.Point(bottom[i, side], paints[i]);
-            for (int i = 0; i <= columns; i++)
-            {
-                float t = i / (float)columns, x = Mathf.Lerp(-.14f, .15f, t);
-                float blade = Mathf.InverseLerp(-.045f, .15f, x);
-                float high = x < -.045f ? .075f : .075f + .022f * blade * blade;
-                float low = x < -.045f ? -.06f : -.06f - .055f * Mathf.Pow(blade, 1.5f);
-                float thick = x < -.045f ? .028f : Mathf.Lerp(.026f, .0035f, blade);
-                if (i == columns) { high -= .004f; low += .004f; }
-                paints[i] = blade > .78f ? Mix(cheek, edge, (blade - .78f) / .22f) : x < -.045f ? iron : cheek;
-                float edgeX = x + (i == columns ? .012f : 0);
-                top[i, 0] = new Vector3(edgeX, high, thick); top[i, 1] = new Vector3(edgeX, high, -thick);
-                bottom[i, 0] = new Vector3(edgeX, low, thick); bottom[i, 1] = new Vector3(edgeX, low, -thick);
-            }
-            for (int i = 0; i < columns; i++)
-            {
-                s.Quad(B(i + 1, 0), T(i + 1, 0), T(i, 0), B(i, 0));
-                s.Quad(B(i, 1), T(i, 1), T(i + 1, 1), B(i + 1, 1));
-                s.Quad(T(i, 1), T(i, 0), T(i + 1, 0), T(i + 1, 1));
-                s.Quad(B(i, 1), B(i + 1, 1), B(i + 1, 0), B(i, 0));
-            }
-            s.Quad(B(0, 0), T(0, 0), T(0, 1), B(0, 1));
-            s.Quad(B(columns, 1), T(columns, 1), T(columns, 0), B(columns, 0));
-            s.Block(new Vector3(-.09f, .0765f, 0), new Vector3(.05f, .004f, .03f), wedge);
-            return s.Build("Axe head");
-        }
-        // A curved plate from a back edge (t 0) to a front edge (t 1). shape(t) is (z, y, half width).
-        static void Plate(Sculpt s, int rows, Func<float, (float z, float y, float half)> shape, Func<float, float> thickness, Func<float, bool, Color> paint)
-        {
-            var edges = new Vector3[rows + 1, 4];
-            for (int i = 0; i <= rows; i++)
-            {
-                float t = i / (float)rows; var (z, y, half) = shape(t); float h = thickness(t) * .5f;
-                edges[i, 0] = new Vector3(-half, y + h, z); edges[i, 1] = new Vector3(half, y + h, z);
-                edges[i, 2] = new Vector3(-half, y - h, z); edges[i, 3] = new Vector3(half, y - h, z);
-            }
-            for (int i = 0; i < rows; i++)
-            {
-                float t = i / (float)rows, next = (i + 1) / (float)rows;
-                int P(int row, int corner, bool top) => s.Point(edges[row, corner], paint(row == i ? t : next, top));
-                s.Quad(P(i, 0, true), P(i + 1, 0, true), P(i + 1, 1, true), P(i, 1, true));
-                s.Quad(P(i, 2, false), P(i, 3, false), P(i + 1, 3, false), P(i + 1, 2, false));
-                s.Quad(P(i + 1, 2, false), P(i + 1, 0, false), P(i, 0, false), P(i, 2, false));
-                s.Quad(P(i, 3, false), P(i, 1, false), P(i + 1, 1, false), P(i + 1, 3, false));
-            }
-            s.Quad(s.Point(edges[0, 2], paint(0, false)), s.Point(edges[0, 0], paint(0, false)), s.Point(edges[0, 1], paint(0, false)), s.Point(edges[0, 3], paint(0, false)));
-            s.Quad(s.Point(edges[rows, 3], paint(1, false)), s.Point(edges[rows, 1], paint(1, false)), s.Point(edges[rows, 0], paint(1, false)), s.Point(edges[rows, 2], paint(1, false)));
-        }
 
+        // ---- The axe: the KayKit adventurers' own one-handed axe, the one the Woodcutter carries, taken from the pack's
+        // accessory with its colours read from the Barbarian's atlas into the mesh, at the villagers' scale, the fist where
+        // the pack's hand slot holds it. The accessory leads with its blade along +x, as the axe does here. Two pieces: the
+        // steel head, and the handle with its grip.
+        const string KayKitAxe = "axe_1handed", KayKitAxeAtlas = "barbarian";
+        /// <summary>Where the pack's hand slots hold a one-handed weapon's origin (the same for the Barbarian's axe).</summary>
+        static readonly Vector3 KayKitWeaponInSlot = new Vector3(0f, .033f, 0f);
+        /// <summary>The swatch of the Barbarian's atlas the axe head is painted from.</summary>
+        const int KayKitAxeSteel = 11;
+        static Mesh KayKitAxeMesh(bool head, bool handle)
+        {
+            string path = KayKitAccessories + "/" + KayKitAxe + ".fbx";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            MeshFilter filter = prefab ? prefab.GetComponentInChildren<MeshFilter>(true) : null;
+            var mesh = new Mesh { name = head && handle ? "Axe" : head ? "Axe head" : "Axe handle" };
+            if (!filter || !filter.sharedMesh) { Debug.LogError("CozyQuest: the KayKit axe is missing from " + path + "."); return mesh; }
+            Mesh source = filter.sharedMesh;
+            // Laid under the hand slot as the pack lays it: the accessory's own root replaced by the slot.
+            Matrix4x4 place = Matrix4x4.TRS(VillageWalkAnimation.ToolGripPoint, Quaternion.identity, Vector3.one * PuppetScale) * Matrix4x4.Translate(KayKitWeaponInSlot)
+                * prefab.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+            var atlas = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            atlas.LoadImage(System.IO.File.ReadAllBytes(KayKitCharacters + "/" + KayKitAxeAtlas + "_texture.png"));
+            Vector3[] points = source.vertices, normals = source.normals; Vector2[] uv = source.uv; int[] triangles = source.triangles;
+            var vertices = new List<Vector3>(); var turned = new List<Vector3>(); var colours = new List<Color>(); var kept = new List<int>(); var made = new Dictionary<int, int>();
+            static int Swatch(Vector2 at) => Mathf.Clamp(Mathf.FloorToInt((1f - at.y) * 4f), 0, 3) * 8 + Mathf.Clamp(Mathf.FloorToInt(at.x * 8f), 0, 7);
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                bool steel = Swatch((uv[triangles[i]] + uv[triangles[i + 1]] + uv[triangles[i + 2]]) / 3f) == KayKitAxeSteel;
+                if (steel ? !head : !handle) continue;
+                for (int k = 0; k < 3; k++)
+                {
+                    int j = triangles[i + k];
+                    if (!made.TryGetValue(j, out int at))
+                    {
+                        at = made[j] = vertices.Count;
+                        vertices.Add(place.MultiplyPoint3x4(points[j]));
+                        turned.Add(place.MultiplyVector(normals[j]).normalized);
+                        // The atlas is sRGB; the craft material takes linear colours, as Sculpt gives it.
+                        Color c = atlas.GetPixelBilinear(uv[j].x, uv[j].y).linear;
+                        c.a = steel ? .3f : .05f;
+                        colours.Add(c);
+                    }
+                    kept.Add(at);
+                }
+            }
+            UnityEngine.Object.DestroyImmediate(atlas);
+            mesh.SetVertices(vertices); mesh.SetNormals(turned); mesh.SetColors(colours); mesh.SetTriangles(kept, 0); mesh.RecalculateBounds();
+            return mesh;
+        }
+        static Mesh AxeHeadMesh() => KayKitAxeMesh(true, false);
+        static Mesh AxeHandleMesh() => KayKitAxeMesh(false, true);
+        /// <summary>The middle of the axe head, up the handle, in the tool's space (where a tucked axe hangs from).</summary>
+        static float AxeHeadHeight { get { Mesh head = AxeHeadMesh(); float y = head.bounds.center.y; UnityEngine.Object.DestroyImmediate(head); return y; } }
         // ---- Crops. Plant nodes sit six centimetres above the soil, so local y -0.06 is the soil line.
         public enum Crop { Turnip, Cabbage, Beet }
         static Mesh CropRoot(Crop crop)

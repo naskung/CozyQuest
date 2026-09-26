@@ -37,13 +37,23 @@ namespace CozyQuest
         public Vector3 beltAt; public Quaternion beltTurn = Quaternion.identity;
         [Tooltip("How far the puppet is lifted while seated, so its hips rest on the seat the hand-built hips were placed on.")]
         public float seatLift;
+        [Header("Reaching (laid over the animation)")]
+        [Tooltip("The arms' upper and lower bones, and the left hand slot, for reaching to where a tool rides and down to a thing.")]
+        public Transform rightUpper, rightFore, leftUpper, leftFore, leftHand;
+        [Tooltip("The spine, bent further over a thing being picked up than the pack's pick-up bends it, so the short arms reach it.")]
+        public Transform spine;
+        [Tooltip("How far, in degrees, the spine bends over at the bottom of a pick-up.")] public float pickupBend = 35f;
+        /// <summary>How far the arm has gone over to reaching, and how far the reaching hand is from where it reaches for
+        /// (for the checks).</summary>
+        public float Reaching { get; private set; }
+        public float ReachGap { get; private set; }
         /// <summary>The adventurer's own head, body and legs, shown when nothing worn names another.</summary>
         public const string OwnHead = "Rogue_Head";
         static readonly string[] OwnBody = { "Rogue_Body", "Rogue_ArmLeft", "Rogue_ArmRight" }, OwnLegs = { "Rogue_LegLeft", "Rogue_LegRight" };
         /// <summary>Swatches of the adventurer's own atlas: the gloves (for bare hands).</summary>
         public const int GloveSwatch = 21;
         /// <summary>The actions the Animator knows, by tool.</summary>
-        public enum Act { None, Dig, Chop, Swipe, Hammer, Use, Cast, PickUp }
+        public enum Act { None, Dig, Chop, Swipe, Hammer, Use, Cast, PickUp, Interact }
         public static Act ActionFor(ToolKind kind) => kind switch
         {
             ToolKind.Hoe or ToolKind.Shovel or ToolKind.Pickaxe => Act.Dig,
@@ -63,6 +73,9 @@ namespace CozyQuest
         VillagePlayer player;
         PlayerToolbelt belt;
         Wardrobe wardrobe;
+        PlayerInteractor interactor;
+        Vector3 reachTo;
+        bool reachLeft;
         Transform grip;
         MaterialPropertyBlock block;
         float airborne, seat;
@@ -72,6 +85,7 @@ namespace CozyQuest
             player = GetComponent<VillagePlayer>();
             belt = GetComponent<PlayerToolbelt>();
             wardrobe = GetComponent<Wardrobe>();
+            interactor = GetComponent<PlayerInteractor>();
             if (player && player.model)
                 foreach (Transform t in player.model.GetComponentsInChildren<Transform>(true)) if (t.name == VillageWalkAnimation.GripName) grip = t;
         }
@@ -79,12 +93,14 @@ namespace CozyQuest
         {
             if (!player) Awake();
             if (player) { player.ToolAction += Play; player.PickedUp += PickUp; player.Posed += Posed; }
+            if (interactor) interactor.Used += Used;
             Apply();
             Dress(wardrobe);
         }
         void OnDisable()
         {
-            if (player) { player.ToolAction -= Play; player.PickedUp -= PickUp; player.Posed -= Posed; }
+            if (player) { player.ToolAction -= Play; player.PickedUp -= PickUp; player.Posed -= Posed; player.ShownPalm = null; }
+            if (interactor) interactor.Used -= Used;
             foreach (Renderer r in handBuilt) if (r) r.enabled = true;
             foreach (Renderer r in puppetRenderers) if (r) r.enabled = false;
             SeedPouch(true);
@@ -96,6 +112,7 @@ namespace CozyQuest
             foreach (Renderer r in handBuilt) if (r) r.enabled = !on;
             foreach (Renderer r in puppetRenderers) if (r) r.enabled = on;
             if (animator) animator.enabled = on;
+            if (player && !on) player.ShownPalm = null;
             // The seed pouch hangs on a strap made for the hand-built body; the puppet goes without it.
             SeedPouch(!on);
         }
@@ -155,6 +172,14 @@ namespace CozyQuest
         // ---- Actions.
         void Play(ToolKind kind) => Trigger(ActionFor(kind));
         void PickUp() => Trigger(Act.PickUp);
+        // Using things: a crop is pulled and a furnishing lifted with the pick-up; anything else (a chest, a station, a door,
+        // the well, the stall) gets a hand put out to it. A thing picked up off the ground has already started its own
+        // pick-up; a seat or a bed has its own pose.
+        void Used(IInteractable target, bool held)
+        {
+            if (!player || player.Seated || player.PickingUp) return;
+            Trigger(held || target is FarmPlot ? Act.PickUp : Act.Interact);
+        }
         void Trigger(Act act)
         {
             LastAct = act;
@@ -167,10 +192,10 @@ namespace CozyQuest
         static bool FollowsHand(Act act) => act is Act.Dig or Act.Chop or Act.Swipe or Act.Hammer;
         bool InAction => animator.GetCurrentAnimatorStateInfo(0).tagHash == ActionTag
             || animator.IsInTransition(0) && animator.GetNextAnimatorStateInfo(0).tagHash == ActionTag;
-        /// <summary>How a tool lies in the hand slot for a swing: the pack's weapons have the handle along the slot's y and
-        /// the edge along its x, like the axe and hammer; the hoe, sickle, pickaxe, shovel and net have their blade along
-        /// z, so they turn a quarter round to lead with it.</summary>
-        public static Quaternion SwingTurn(ToolKind kind) => kind is ToolKind.Axe or ToolKind.Hammer ? Quaternion.identity : Quaternion.Euler(0f, 90f, 0f);
+        /// <summary>How a tool lies in the hand slot for a swing. The pack's right-hand weapons have the handle along the
+        /// slot's y and the edge towards its -x (the axe it gives the Barbarian). A tool's own leading side is +x for the axe
+        /// and hammer (a half turn) and +z for the hoe, sickle, pickaxe, shovel and net (a quarter turn).</summary>
+        public static Quaternion SwingTurn(ToolKind kind) => kind is ToolKind.Axe or ToolKind.Hammer ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.Euler(0f, -90f, 0f);
 
         void Update() => Drive(Time.deltaTime);
         void LateUpdate() => Hold(Time.deltaTime);
@@ -193,20 +218,64 @@ namespace CozyQuest
             if (!Showing) return;
             if (player)
             {
+                // Only through the tool's own swing: picking up or reaching for something, it stays as carried.
                 ToolKind kind = player.InHand ?? player.CarriedTool;
-                SwingHold = Mathf.MoveTowards(SwingHold, FollowsHand(ActionFor(kind)) && InAction ? 1f : 0f, dt * 12f);
+                bool swinging = LastAct == ActionFor(kind) && FollowsHand(LastAct) && InAction;
+                SwingHold = Mathf.MoveTowards(SwingHold, swinging ? 1f : 0f, dt * 12f);
             }
             seat = Mathf.MoveTowards(seat, player && player.Seated ? 1f : 0f, dt * 5f);
+            // Reaching, over the clip: while tools change hands the right hand goes where the hand-built rig's does (to
+            // where the tool rides on the back or the belt, and back); picking up, the picking hand goes down to the thing
+            // and carries it where the hand-built palm does, so the thing is always in a visible hand.
+            if (player && grip)
+            {
+                bool switching = player.Switching, picking = player.PickingUp;
+                if (switching) { reachTo = posed ? posedGrip : grip.position; reachLeft = false; }
+                else if (picking) { reachTo = player.PickupPalm; reachLeft = player.PickupLeft; }
+                Reaching = Mathf.MoveTowards(Reaching, switching || picking ? 1f : 0f, dt * 7f);
+                // Bent over the thing as the hand-built body bends, round the model's own left-right line.
+                if (picking && spine) spine.rotation = Quaternion.AngleAxis(pickupBend * player.PickupBow, player.model.right) * spine.rotation;
+                if (Reaching > 0f)
+                {
+                    Vector3 hint = -player.model.up + player.model.right * (reachLeft ? -.4f : .4f) - player.model.forward * .3f;
+                    if (reachLeft) Reach(leftUpper, leftFore, leftHand, reachTo, Reaching, hint);
+                    else Reach(rightUpper, rightFore, rightHand, reachTo, Reaching, hint);
+                }
+                Transform palm = reachLeft ? leftHand : rightHand;
+                player.ShownPalm = picking && palm ? palm.position : null;
+                ReachGap = Reaching > 0f && palm ? Vector3.Distance(palm.position, reachTo) : 0f;
+            }
             Settle();
             posed = false;
         }
+        /// <summary>Two bones, upper arm and forearm, turned so the hand slot reaches a point (as far as the arm goes),
+        /// the elbow keeping to the side it bends now; blended over the pose by `weight`.</summary>
+        static void Reach(Transform upper, Transform fore, Transform end, Vector3 target, float weight, Vector3 hint)
+        {
+            if (!upper || !fore || !end || weight <= 0f) return;
+            Vector3 a = upper.position, b = fore.position, c = end.position;
+            float ab = Vector3.Distance(a, b), bc = Vector3.Distance(b, c);
+            if (ab < 1e-4f || bc < 1e-4f) return;
+            Vector3 toTarget = target - a;
+            float d = Mathf.Clamp(toTarget.magnitude, Mathf.Abs(ab - bc) + 1e-3f, ab + bc - 1e-3f);
+            Vector3 dir = toTarget.sqrMagnitude > 1e-8f ? toTarget.normalized : (c - a).normalized;
+            Vector3 bend = Vector3.ProjectOnPlane(b - a, dir);
+            if (bend.sqrMagnitude < 1e-6f) bend = Vector3.ProjectOnPlane(hint, dir);
+            bend = bend.sqrMagnitude > 1e-8f ? bend.normalized : Vector3.down;
+            float along = (ab * ab - bc * bc + d * d) / (2f * d);
+            Vector3 elbow = a + dir * along + bend * Mathf.Sqrt(Mathf.Max(0f, ab * ab - along * along));
+            upper.rotation = Quaternion.Slerp(upper.rotation, Quaternion.FromToRotation(b - a, elbow - a) * upper.rotation, weight);
+            b = fore.position; c = end.position;
+            fore.rotation = Quaternion.Slerp(fore.rotation, Quaternion.FromToRotation(c - b, a + dir * d - b) * fore.rotation, weight);
+        }
         // The angle the hand-built rig gave the tool this frame, kept when it posed, before the tool moved to the puppet.
         Quaternion posedTurn;
+        Vector3 posedGrip;
         bool posed;
         void Posed()
         {
             if (!grip) return;
-            posedTurn = grip.rotation; posed = true;
+            posedTurn = grip.rotation; posedGrip = grip.position; posed = true;
             Settle();
         }
         /// <summary>Puts the tools on the puppet as it stands now: straight after the hand-built rig has posed itself in play,
@@ -218,10 +287,10 @@ namespace CozyQuest
             if (grip && rightHand && player)
             {
                 // Carried, a tool keeps the angle the hand-built pose gives it (head up and forward at the side, the can hanging,
-                // the rod up), only in the adventurer's hand; while tools change hands it is simply held as carried. Through a
-                // swing it turns over to follow the hand, and back after.
+                // the rod up; going onto the back or the belt, turning to lie as it rides there), only in the adventurer's hand,
+                // which reaches where the hand-built one does. Through a swing it turns over to follow the hand, and back after.
                 ToolKind kind = player.InHand ?? player.CarriedTool;
-                Quaternion carried = player.Switching ? player.model.rotation * VillageWalkAnimation.CarryRotation(kind) : posed ? posedTurn : grip.rotation;
+                Quaternion carried = posed ? posedTurn : grip.rotation;
                 grip.SetPositionAndRotation(rightHand.position, Quaternion.Slerp(carried, rightHand.rotation * SwingTurn(kind), SwingHold));
             }
             if (belt)

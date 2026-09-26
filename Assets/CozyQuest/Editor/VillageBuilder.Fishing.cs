@@ -424,77 +424,70 @@ namespace CozyQuest.Editor
             return s.Build(id + " bait");
         }
 
-        // ---- The rod: a cork grip with a reel under it, and a long tapered cane. Authored in the held tool's space (the
-        // fist at y 0.06, the reel hanging towards +z, which is down while fishing); two pieces, each in its own box.
+        // ---- The rod, in the KayKit adventurers' colours like the other tools: a wooden grip bound in their blue-grey
+        // leather with a steel reel under it, and a long tapered cane with gold-tipped guides. Authored in the held tool's
+        // space (the fist at y 0.06, the reel hanging towards +z, which is down while fishing); two pieces, each in its own box.
         static Mesh RodButtMesh()
         {
             var s = new Sculpt();
-            Color cork = Hex("C8A06A", .12f), corkDark = Hex("A8804E", .1f), seat = Hex("3A3A40", .7f), brass = Hex("C9A15A", .85f), reel = Hex("5A6A74", .8f), knob = Hex("2A2420", .3f);
-            s.Lathe(new[]{ V(0, -.13f), V(.017f, -.128f), V(.021f, -.117f), V(.02f, -.08f), V(.019f, -.02f), V(.017f, .01f), V(.013f, .016f), V(.012f, .09f), V(.016f, .1f), V(.018f, .16f), V(.013f, .21f), V(.011f, .22f), V(0, .222f) }, 10,
-                (t, a) => t < .08f ? seat : t > .45f && t < .6f ? seat : Mathf.Repeat(t * 30f, 1f) < .5f ? cork : corkDark);
+            s.Lathe(new[]{ V(0, -.13f), V(.02f, -.128f), V(.025f, -.117f), V(.023f, -.08f), V(.022f, -.02f), V(.019f, .01f), V(.015f, .016f), V(.014f, .09f), V(.018f, .1f), V(.02f, .16f), V(.015f, .21f), V(.013f, .22f), V(0, .222f) }, 8,
+                (t, a) => t < .08f ? KitWoodDark : t > .45f && t < .6f ? KitSteelDark : t > .6f ? KitWood : Mathf.Repeat(t * 24f, 1f) < .5f ? KitGrip : KitGripDark);
             // The reel: a round spool across the rod, on a short foot.
-            s.Block(new Vector3(0, .05f, .02f), new Vector3(.012f, .03f, .02f), seat);
-            s.place = Matrix4x4.TRS(new Vector3(0, .05f, .058f), Quaternion.Euler(0, 0, 90), Vector3.one);
-            s.Lathe(new[]{ V(0, -.02f), V(.034f, -.02f), V(.036f, -.016f), V(.036f, -.012f), V(.026f, -.01f), V(.026f, .01f), V(.036f, .012f), V(.036f, .016f), V(.034f, .02f), V(0, .02f) }, 14,
-                (t, a) => t > .35f && t < .65f ? Hex("E8E0C8", .3f) : Odd(a, 14) ? reel : Shade(reel, 1.15f));
+            s.Block(new Vector3(0, .05f, .02f), new Vector3(.014f, .032f, .022f), KitSteelDark);
+            s.place = Matrix4x4.TRS(new Vector3(0, .05f, .06f), Quaternion.Euler(0, 0, 90), Vector3.one);
+            s.Lathe(new[]{ V(0, -.022f), V(.036f, -.022f), V(.039f, -.017f), V(.039f, -.012f), V(.028f, -.01f), V(.028f, .01f), V(.039f, .012f), V(.039f, .017f), V(.036f, .022f), V(0, .022f) }, 12,
+                (t, a) => t > .35f && t < .65f ? Hex("EFE8D6", .1f) : t < .2f || t > .8f ? KitSteelMid : KitSteel);
             s.place = Matrix4x4.identity;
-            s.Tube(new[]{ new Vector3(.02f, .05f, .058f), new Vector3(.03f, .05f, .058f), new Vector3(.03f, .076f, .07f) }, t => .003f, 5, t => brass, false);
-            s.Blob(new Vector3(.034f, .078f, .071f), new Vector3(.006f, .008f, .006f), 6, 4, new System.Random(3), d => knob, .02f);
+            s.Tube(new[]{ new Vector3(.022f, .05f, .06f), new Vector3(.032f, .05f, .06f), new Vector3(.032f, .076f, .072f) }, t => .004f, 5, t => KitGold, false);
+            s.Blob(new Vector3(.036f, .078f, .073f), new Vector3(.008f, .01f, .008f), 6, 4, new System.Random(3), d => KitWoodDark, .02f);
             return s.Build("Rod butt");
         }
         public const float RodTop = 2.05f;
         static Mesh RodShaftMesh()
         {
             var s = new Sculpt();
-            Color cane = Hex("B88A4A", .45f), whip = Hex("C49A58", .5f), thread = Hex("8A2A22", .5f), ring = Hex("C8CDD0", .9f), tip = Hex("E8E4D8", .5f);
             const float from = .215f, to = RodTop;
-            var profile = new List<Vector2> { V(0, from), V(.0105f, from) };
-            for (int i = 1; i <= 10; i++) { float t = i / 10f; profile.Add(V(Mathf.Lerp(.0105f, .0028f, Mathf.Pow(t, .8f)), Mathf.Lerp(from, to, t))); }
+            var profile = new List<Vector2> { V(0, from), V(.0125f, from) };
+            for (int i = 1; i <= 10; i++) { float t = i / 10f; profile.Add(V(Mathf.Lerp(.0125f, .0032f, Mathf.Pow(t, .8f)), Mathf.Lerp(from, to, t))); }
             profile.Add(V(0, to + .004f));
-            s.Lathe(profile.ToArray(), 8, (t, a) => t > .96f ? tip : Color.Lerp(cane, whip, t));
-            // Line guides: small rings standing off the side the reel hangs on, bound with red thread.
+            s.Lathe(profile.ToArray(), 8, (t, a) => t > .96f ? KitGold : Color.Lerp(KitWoodMid, KitWood, t));
+            // Line guides: small rings standing off the side the reel hangs on, bound in the blue-grey leather.
             foreach (float y in new[]{ .45f, .8f, 1.12f, 1.42f, 1.7f, 1.95f })
             {
-                float r = Mathf.Lerp(.0105f, .0028f, Mathf.Pow((y - from) / (to - from), .8f));
-                s.Lathe(new[]{ V(r + .0005f, y - .012f), V(r + .0016f, y - .01f), V(r + .0016f, y + .01f), V(r + .0005f, y + .012f) }, 8, (t, a) => thread);
+                float r = Mathf.Lerp(.0125f, .0032f, Mathf.Pow((y - from) / (to - from), .8f));
+                s.Lathe(new[]{ V(r + .0005f, y - .012f), V(r + .002f, y - .01f), V(r + .002f, y + .01f), V(r + .0005f, y + .012f) }, 8, (t, a) => KitGrip);
                 float g = Mathf.Lerp(.009f, .0045f, (y - from) / (to - from));
                 s.place = Matrix4x4.TRS(new Vector3(0, y, r + g + .002f), Quaternion.Euler(90, 0, 0), Vector3.one);
-                s.Lathe(new[]{ V(g, -.0012f), V(g + .0015f, 0), V(g, .0012f), V(g - .0015f, 0), V(g, -.0012f) }, 8, (t, a) => ring);
+                s.Lathe(new[]{ V(g, -.0014f), V(g + .0018f, 0), V(g, .0014f), V(g - .0018f, 0), V(g, -.0014f) }, 8, (t, a) => KitGold);
                 s.place = Matrix4x4.identity;
-                s.Tube(new[]{ new Vector3(0, y - .006f, r), new Vector3(0, y, r + .002f + g * .2f) }, t => .0009f, 3, t => ring, false);
+                s.Tube(new[]{ new Vector3(0, y - .006f, r), new Vector3(0, y, r + .002f + g * .2f) }, t => .001f, 3, t => KitGold, false);
             }
             return s.Build("Rod shaft");
         }
-        // ---- The hammer: a hickory handle with a leather grip, and an iron head across it, striking face towards +x (the
-        // way the axe's blade leads) and a split claw behind.
+        // ---- The hammer: a thick wooden handle bound in the blue-grey leather, and a chunky steel head across it, its
+        // bright striking face towards +x (the way the axe's blade leads) and a split claw behind.
         static Mesh HammerHandleMesh()
         {
             var s = new Sculpt();
-            Color ash = Hex("C8955E", .18f), grain = Hex("A06C3C", .12f), leather = Hex("6E4631", .1f), stitch = Hex("8C5E3F", .1f);
-            s.Lathe(new[]{ V(0, -.13f), V(.02f, -.128f), V(.024f, -.115f), V(.021f, -.1f), V(.019f, .1f), V(.016f, .3f), V(.018f, .44f), V(.017f, .48f), V(0, .482f) }, 10,
-                (t, a) => Mix(ash, grain, .5f + .5f * Mathf.Sin(a * 3f + t * 21f)));
-            for (int band = 0; band < 5; band++)
-            {
-                float low = -.1f + band * .036f;
-                s.Lathe(new[]{ V(.0205f, low), V(.0235f, low + .004f), V(.0238f, low + .03f), V(.0205f, low + .034f) }, 10, (t, a) => band % 2 == 0 ? leather : stitch);
-            }
+            s.Lathe(new[]{ V(0, -.13f), V(.024f, -.128f), V(.03f, -.117f), V(.03f, -.104f), V(.024f, -.096f), V(.024f, .1f), V(.021f, .3f), V(.022f, .44f), V(.02f, .48f), V(0, .482f) }, 8,
+                (t, a) => t < .3f ? KitWoodDark : KitWood);
+            KitWrap(s, .024f, -.09f, .09f, 3);
             return s.Build("Hammer handle");
         }
         static Mesh HammerHeadMesh()
         {
             var s = new Sculpt();
-            Color iron = Hex("50555C", .55f), face = Hex("B8BEC4", .9f), dark = Hex("3A3E44", .5f), wedge = Hex("8A6A40", .2f);
             // The eye round the top of the handle.
-            s.Pillow(new Vector3(0, .5f, 0), new Vector3(.03f, .034f, .026f), 3f, 12, 8, d => iron);
+            s.Pillow(new Vector3(0, .5f, 0), new Vector3(.036f, .04f, .032f), 3.4f, 12, 8, d => d.y > .5f ? KitSteel : KitSteelMid);
             // Neck and striking face along +x.
-            s.place = Matrix4x4.TRS(new Vector3(.02f, .5f, 0), Quaternion.Euler(0, 0, -90), Vector3.one);
-            s.Lathe(new[]{ V(0, 0f), V(.02f, 0f), V(.018f, .03f), V(.021f, .055f), V(.026f, .062f), V(.026f, .085f), V(.023f, .09f), V(0, .091f) }, 12, (t, a) => t > .85f ? face : iron);
+            s.place = Matrix4x4.TRS(new Vector3(.024f, .5f, 0), Quaternion.Euler(0, 0, -90), Vector3.one);
+            s.Lathe(new[]{ V(0, 0f), V(.024f, 0f), V(.022f, .028f), V(.026f, .05f), V(.032f, .058f), V(.032f, .084f), V(.028f, .09f), V(0, .091f) }, 8, (t, a) => t > .85f ? KitEdge : t > .5f ? KitSteel : KitSteelMid);
             s.place = Matrix4x4.identity;
-            // The claw: two tines curving down and back, towards -x.
+            // The claw: two thick tines curving down and back, towards -x.
             foreach (float side in new[]{ -1f, 1f })
-                s.Tube(Curve(new Vector3(-.02f, .51f, side * .008f), new Vector3(-.08f, .515f, side * .012f), new Vector3(-.105f, .47f, side * .016f), 7),
-                    t => Mathf.Lerp(.013f, .004f, t), 6, t => t > .8f ? dark : iron);
-            s.Block(new Vector3(0, .536f, 0), new Vector3(.03f, .006f, .012f), wedge);
+                s.Tube(Curve(new Vector3(-.02f, .51f, side * .01f), new Vector3(-.08f, .515f, side * .014f), new Vector3(-.105f, .47f, side * .018f), 7),
+                    t => Mathf.Lerp(.016f, .005f, t), 6, t => t > .8f ? KitEdge : KitSteelMid);
+            s.Block(new Vector3(0, .54f, 0), new Vector3(.034f, .007f, .014f), KitWoodDark);
             return s.Build("Hammer head");
         }
         // ---- Stone: a couple of broken grey chunks.

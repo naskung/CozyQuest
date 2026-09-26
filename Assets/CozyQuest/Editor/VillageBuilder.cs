@@ -360,17 +360,18 @@ namespace CozyQuest.Editor
             grip.SetLocalPositionAndRotation(VillageWalkAnimation.CarryGrip,VillageWalkAnimation.CarryRotation(ToolKind.Hoe));
             belt.tool = Node("Held tool",VillageWalkAnimation.ToolHold(Quaternion.identity),grip);
             // Each piece keeps the envelope of the box it replaced; the model is fitted inside that box.
-            belt.handle = MeshObject("Handle",SaveMesh("Tool handle",ToolHandleMesh()),new Vector3(0,.28f,0),HandleScale,CraftMat,belt.tool);
+            belt.handle = ToolPiece("Tool handle",ToolHandleMesh(),belt.tool);
             // The sickle brings its own short handle; the long one hides while it is in the hand.
             belt.sickleHandle = MeshObject("Sickle handle",SaveMesh("Sickle handle",SickleMesh(Fit(SickleHandleAt,SickleHandleScale),true,false)),SickleHandleAt,SickleHandleScale,CraftMat,belt.tool);
             belt.sickleHead = MeshObject("Sickle blade",SaveMesh("Sickle blade",SickleMesh(Fit(SickleBladeAt,SickleBladeScale),false,true)),SickleBladeAt,SickleBladeScale,CraftMat,belt.tool);
             belt.sickleHandle.SetActive(false); belt.sickleHead.SetActive(false);
             InstallWateringCan(player, belt);
             InstallRodAndHammer(player, belt);
-            // Blade set a little outboard of the shaft, where it swings past the sleeve instead of through it.
-            belt.hoeHead = MeshObject("Hoe head",SaveMesh("Hoe head",HoeHeadMesh()),new Vector3(.03f,.66f,.12f),HoeScale,CraftMat,belt.tool);
-            belt.axeHead = MeshObject("Axe head",SaveMesh("Axe head",AxeHeadMesh()),new Vector3(.09f,.63f,0),AxeScale,CraftMat,belt.tool);
-            belt.axeHead.SetActive(false);
+            belt.hoeHead = ToolPiece("Hoe head",HoeHeadMesh(),belt.tool);
+            // The axe is the KayKit one, handle and all; the long shaft hides while it is in the hand.
+            belt.axeHandle = ToolPiece("Axe handle",AxeHandleMesh(),belt.tool);
+            belt.axeHead = ToolPiece("Axe head",AxeHeadMesh(),belt.tool);
+            belt.axeHandle.SetActive(false); belt.axeHead.SetActive(false);
             if (!belt.marker)
             {
                 Transform marker = Node("Tool footprint",Vector3.zero,field.transform);

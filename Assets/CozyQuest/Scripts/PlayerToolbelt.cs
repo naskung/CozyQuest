@@ -31,8 +31,8 @@ namespace CozyQuest
         public MeadowFarming field;
         public Transform tool;
         public GameObject hoeHead;
-        public GameObject axeHead;
-        [Tooltip("The long shaft the hoe and the axe share; the sickle has its own short one.")] public GameObject handle;
+        [Tooltip("The axe (the KayKit adventurers' own): its steel head, and its handle with the grip.")] public GameObject axeHead, axeHandle;
+        [Tooltip("The long shaft the hoe, the pickaxe and the shovel share; the sickle and the axe have their own.")] public GameObject handle;
         public GameObject sickleHead, sickleHandle;
         [Tooltip("The watering can in the hand: its body, its spout with the rose, and the handle at its back.")]
         public GameObject canBody, canSpout, canHandle;
@@ -51,8 +51,9 @@ namespace CozyQuest
         [Tooltip("A short tool, tucked in the belt at the hip.")] public GameObject axeHolster;
         [Tooltip("The seed pouch on its shoulder strap.")] public GameObject seedHolster;
         /// <summary>Where the hand takes each tool when fetching it from the body or putting it back, in the tool's own
-        /// space: the hoe high on the handle behind the right shoulder, the axe just under its head at the belt.</summary>
-        public static readonly Vector3 HoeGrab = new Vector3(0, .55f, 0), AxeGrab = new Vector3(0, .5f, 0), SickleGrab = new Vector3(0, .06f, 0), CanGrab = new Vector3(0, .06f, 0);
+        /// space: the hoe high on the handle behind the right shoulder, the axe just under its head at the belt (the KayKit
+        /// axe's head starts 0.35 m up its handle).</summary>
+        public static readonly Vector3 HoeGrab = new Vector3(0, .55f, 0), AxeGrab = new Vector3(0, .3f, 0), SickleGrab = new Vector3(0, .06f, 0), CanGrab = new Vector3(0, .06f, 0);
         /// <summary>The sickle is too short for the back and would catch a swinging arm at the hip, so it is kept in the
         /// bag: taken out and put away through the top of whichever bag is worn.</summary>
         public const string FibreItem = Items.Fibre;
@@ -847,7 +848,7 @@ namespace CozyQuest
         {
             ToolKind? hand = player ? player.InHand : Held;
             if (hoeHead) hoeHead.SetActive(hand == ToolKind.Hoe);
-            if (handle) handle.SetActive(hand is ToolKind.Hoe or ToolKind.Axe or ToolKind.Pickaxe or ToolKind.Shovel);
+            if (handle) handle.SetActive(hand is ToolKind.Hoe or ToolKind.Pickaxe or ToolKind.Shovel);
             if (pickHead) pickHead.SetActive(hand == ToolKind.Pickaxe);
             if (shovelBlade) shovelBlade.SetActive(hand == ToolKind.Shovel);
             if (netHandle) netHandle.SetActive(hand == ToolKind.BugNet);
@@ -871,6 +872,7 @@ namespace CozyQuest
             if (sickleHead) sickleHead.SetActive(hand == ToolKind.Sickle);
             if (sickleHandle) sickleHandle.SetActive(hand == ToolKind.Sickle);
             if (axeHead) axeHead.SetActive(hand == ToolKind.Axe);
+            if (axeHandle) axeHandle.SetActive(hand == ToolKind.Axe);
             if (!tool || !hand.HasValue) return;
             // The grip point slides along the handle while a tool is drawn or put away, and a tool that rides smaller on
             // the body grows back to full size.
