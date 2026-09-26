@@ -55,6 +55,13 @@ namespace CozyQuest.Editor
             Shot(main, "bridge", new Vector3(13.8f, .2f, 6.1f), offset * .38f);
             Shot(main, "spring", new Vector3(16.3f, .6f, 20.2f), offset * .42f);
             Shot(main, "lane", new Vector3(2.5f, 0, 3.5f), offset * .55f);
+            // The highland: the north cliff and its steps, the spring falling from its rim, the west bench, and a low
+            // view that shows how high the land stands.
+            Shot(main, "highland", new Vector3(0f, 1f, 18.5f), offset * .72f);
+            Shot(main, "highland-steps", new Vector3(-1.2f, 1.2f, 19.4f), offset * .38f);
+            Shot(main, "highland-falls", new Vector3(15.6f, 1.2f, 20.8f), offset * .45f);
+            Shot(main, "highland-west", new Vector3(-17f, .6f, -8.5f), offset * .45f);
+            Shot(main, "highland-low", new Vector3(1f, 1.6f, 19f), new Vector3(7f, 5.5f, -17f));
             Lineup(main, offset, player.GetComponent<PlayerToolbelt>());
             // Close-ups are for judging the model, so the lens blur is off for them.
             bool blur = focus && focus.active;

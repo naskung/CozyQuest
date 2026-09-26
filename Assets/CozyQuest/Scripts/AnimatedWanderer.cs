@@ -1,0 +1,225 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace CozyQuest
+{
+    /// <summary>Shows the wanderer as an imported, animated character (a CC0 KayKit adventurer, see
+    /// Documentation/FREE_CHARACTER_ASSETS.md). The hand-built rig still runs underneath, unseen, for everything the game
+    /// measures (tool timing, reach, picking up, the checks); this drives the puppet's Animator from the wanderer's state,
+    /// dresses it from the wardrobe, and puts the held tool, and the tools that ride on the body, on the puppet's own
+    /// bones. Turned off (or `show` false), the hand-built wanderer shows again.</summary>
+    [DefaultExecutionOrder(-20)]
+    public sealed class AnimatedWanderer : MonoBehaviour
+    {
+        /// <summary>A part of the puppet the wardrobe shows or hides: a head, a hat, a body, arms, legs or a cape.</summary>
+        [Serializable]
+        public sealed class Part
+        {
+            public string name;
+            public GameObject go;
+            [Tooltip("Painted from the adventurer's own atlas, so the wardrobe's colours repaint it.")] public bool ownAtlas;
+        }
+        public Animator animator;
+        [Tooltip("The puppet's root, its right hand slot, chest and hips.")] public Transform puppet, rightHand, chest, hips;
+        [Tooltip("The hand-built body's renderers, hidden while the puppet shows.")] public Renderer[] handBuilt = new Renderer[0];
+        [Tooltip("The puppet's renderers.")] public Renderer[] puppetRenderers = new Renderer[0];
+        public bool show = true;
+        [Header("Dressing")]
+        public Part[] parts = new Part[0];
+        [Tooltip("The mean brightness of each of the 32 swatches of the adventurer's own atlas (linear).")] public float[] swatchLight = new float[32];
+        [Tooltip("The hands with no gloves on.")] public Color bareHands = new Color(.94f, .69f, .55f);
+        [Tooltip("Where hats, glasses and masks made for the hand-made head are worn: on the puppet's head, scaled to it.")]
+        public MeshFilter hatWear, eyesWear, mouthWear, maskWear;
+        [Tooltip("Where a bag made for the hand-made back is worn (the chest), and a belt pouch (the hips).")] public MeshFilter bagWear, pouchWear;
+        [Header("Where the carried tools ride, in the puppet's chest and hips space")]
+        public Vector3 backAt; public Quaternion backTurn = Quaternion.identity;
+        public Vector3 beltAt; public Quaternion beltTurn = Quaternion.identity;
+        [Tooltip("How far the puppet is lifted while seated, so its hips rest on the seat the hand-built hips were placed on.")]
+        public float seatLift;
+        /// <summary>The adventurer's own head, body and legs, shown when nothing worn names another.</summary>
+        public const string OwnHead = "Rogue_Head";
+        static readonly string[] OwnBody = { "Rogue_Body", "Rogue_ArmLeft", "Rogue_ArmRight" }, OwnLegs = { "Rogue_LegLeft", "Rogue_LegRight" };
+        /// <summary>Swatches of the adventurer's own atlas: the gloves (for bare hands).</summary>
+        public const int GloveSwatch = 21;
+        /// <summary>The actions the Animator knows, by tool.</summary>
+        public enum Act { None, Dig, Chop, Swipe, Hammer, Use, Cast, PickUp }
+        public static Act ActionFor(ToolKind kind) => kind switch
+        {
+            ToolKind.Hoe or ToolKind.Shovel or ToolKind.Pickaxe => Act.Dig,
+            ToolKind.Axe => Act.Chop,
+            ToolKind.Sickle or ToolKind.BugNet => Act.Swipe,
+            ToolKind.Hammer => Act.Hammer,
+            ToolKind.FishingRod => Act.Cast,
+            _ => Act.Use,
+        };
+        public static readonly int SpeedId = Animator.StringToHash("Speed"), AirborneId = Animator.StringToHash("Airborne"), SeatedId = Animator.StringToHash("Seated"),
+            FishingId = Animator.StringToHash("Fishing"), ActionId = Animator.StringToHash("Action"), ActId = Animator.StringToHash("Act"), ActionTag = Animator.StringToHash("Action");
+        public bool Showing => enabled && show && animator;
+        /// <summary>The last action started, for the checks.</summary>
+        public Act LastAct { get; private set; }
+        /// <summary>How far the held tool has gone over from being carried to following the hand through a swing.</summary>
+        public float SwingHold { get; private set; }
+        VillagePlayer player;
+        PlayerToolbelt belt;
+        Wardrobe wardrobe;
+        Transform grip;
+        MaterialPropertyBlock block;
+        float airborne, seat;
+
+        void Awake()
+        {
+            player = GetComponent<VillagePlayer>();
+            belt = GetComponent<PlayerToolbelt>();
+            wardrobe = GetComponent<Wardrobe>();
+            if (player && player.model)
+                foreach (Transform t in player.model.GetComponentsInChildren<Transform>(true)) if (t.name == VillageWalkAnimation.GripName) grip = t;
+        }
+        void OnEnable()
+        {
+            if (!player) Awake();
+            if (player) { player.ToolAction += Play; player.PickedUp += PickUp; }
+            Apply();
+            Dress(wardrobe);
+        }
+        void OnDisable()
+        {
+            if (player) { player.ToolAction -= Play; player.PickedUp -= PickUp; }
+            foreach (Renderer r in handBuilt) if (r) r.enabled = true;
+            foreach (Renderer r in puppetRenderers) if (r) r.enabled = false;
+            SeedPouch(true);
+        }
+        /// <summary>Shows the puppet or the hand-built body, as `show` says.</summary>
+        public void Apply()
+        {
+            bool on = Showing;
+            foreach (Renderer r in handBuilt) if (r) r.enabled = !on;
+            foreach (Renderer r in puppetRenderers) if (r) r.enabled = on;
+            if (animator) animator.enabled = on;
+            // The seed pouch hangs on a strap made for the hand-built body; the puppet goes without it.
+            SeedPouch(!on);
+        }
+        void SeedPouch(bool on)
+        {
+            if (belt && belt.seedHolster) foreach (Renderer r in belt.seedHolster.GetComponentsInChildren<Renderer>(true)) r.enabled = on;
+        }
+
+        // ---- Dressing, from what the wardrobe says is worn.
+        /// <summary>Shows the parts the worn things name (the adventurer's own where none do), repaints its own atlas in
+        /// the worn colours, and puts on the hats, glasses, masks and bags made for the hand-made wanderer, scaled to fit.</summary>
+        public void Dress(Wardrobe from)
+        {
+            if (!from || parts == null) return;
+            WardrobeItem hat = from.Item(from.hat), eyes = from.Item(from.eyes), mouth = from.Item(from.mouth), mask = from.Item(from.mask),
+                shirt = from.Item(from.shirt), pants = from.Item(from.pants), shoes = from.Item(from.shoes), gloves = from.Item(from.gloves), bag = from.Bag;
+            var worn = new[]{ hat, eyes, mouth, mask, shirt, pants, shoes, gloves, bag };
+            var shown = new HashSet<string>();
+            foreach (WardrobeItem item in worn) if (item?.puppetParts != null) shown.UnionWith(item.puppetParts);
+            bool Named(string kind) { foreach (string n in shown) if (n.Contains(kind)) return true; return false; }
+            if (!Named("_Head")) shown.Add(OwnHead);
+            if (!Named("_Body")) shown.UnionWith(OwnBody);
+            if (!Named("_Leg")) shown.UnionWith(OwnLegs);
+            foreach (Part part in parts) if (part != null && part.go) part.go.SetActive(shown.Contains(part.name));
+
+            var paint = new Vector4[32];
+            if (gloves == null) Paint(paint, GloveSwatch, bareHands);
+            foreach (WardrobeItem item in new[]{ shirt, pants, shoes, gloves })
+                if (item?.puppetCells != null) for (int i = 0; i < item.puppetCells.Length && i < item.puppetColours.Length; i++) Paint(paint, item.puppetCells[i], item.puppetColours[i]);
+            block ??= new MaterialPropertyBlock();
+            block.Clear();
+            block.SetVectorArray("_Swatch", paint);
+            block.SetFloatArray("_SwatchLight", swatchLight != null && swatchLight.Length == 32 ? swatchLight : new float[32]);
+            foreach (Part part in parts)
+                if (part != null && part.go && part.ownAtlas) foreach (Renderer r in part.go.GetComponentsInChildren<Renderer>(true)) r.SetPropertyBlock(block);
+
+            bool ownHat = hat != null && (hat.puppetParts == null || hat.puppetParts.Length == 0);
+            Wear(hatWear, ownHat ? hat.head : null);
+            Wear(eyesWear, eyes?.head); Wear(mouthWear, mouth?.head); Wear(maskWear, mask?.head);
+            bool pouch = bag != null && bag.depth <= 0f;
+            Wear(bagWear, bag != null && !pouch ? bag.bag : null);
+            Wear(pouchWear, pouch ? bag.bag : null);
+        }
+        static void Paint(Vector4[] paint, int cell, Color colour)
+        {
+            if (cell < 0 || cell >= paint.Length) return;
+            Color c = colour.linear;
+            paint[cell] = new Vector4(c.r, c.g, c.b, 1f);
+        }
+        static void Wear(MeshFilter at, Mesh mesh)
+        {
+            if (!at) return;
+            at.sharedMesh = mesh;
+            at.gameObject.SetActive(mesh);
+        }
+
+        // ---- Actions.
+        void Play(ToolKind kind) => Trigger(ActionFor(kind));
+        void PickUp() => Trigger(Act.PickUp);
+        void Trigger(Act act)
+        {
+            LastAct = act;
+            if (!Showing) return;
+            animator.SetInteger(ActionId, (int)act);
+            animator.SetTrigger(ActId);
+        }
+        /// <summary>A swing the tool follows the hand through: digging, chopping, swiping and hammering. Pouring, sowing and
+        /// casting keep the tool's own angle (the can tips, the rod points), carried in the adventurer's hand.</summary>
+        static bool FollowsHand(Act act) => act is Act.Dig or Act.Chop or Act.Swipe or Act.Hammer;
+        bool InAction => animator.GetCurrentAnimatorStateInfo(0).tagHash == ActionTag
+            || animator.IsInTransition(0) && animator.GetNextAnimatorStateInfo(0).tagHash == ActionTag;
+        /// <summary>How a tool lies in the hand slot for a swing: the pack's weapons have the handle along the slot's y and
+        /// the edge along its x, like the axe and hammer; the hoe, sickle, pickaxe, shovel and net have their blade along
+        /// z, so they turn a quarter round to lead with it.</summary>
+        public static Quaternion SwingTurn(ToolKind kind) => kind is ToolKind.Axe or ToolKind.Hammer ? Quaternion.identity : Quaternion.Euler(0f, 90f, 0f);
+
+        void Update() => Drive(Time.deltaTime);
+        void LateUpdate() => Hold(Time.deltaTime);
+        /// <summary>Feeds the Animator the wanderer's pace, whether they are in the air, sitting or fishing.</summary>
+        public void Drive(float dt)
+        {
+            if (!Showing || !player) return;
+            // A step off a kerb is not a jump: in the air for a moment, or rising or falling fast.
+            airborne = player.Grounded || player.Seated ? 0f : airborne + dt;
+            bool flying = airborne > .18f || !player.Grounded && Mathf.Abs(player.VerticalSpeed) > 4f;
+            animator.SetFloat(SpeedId, player.Grounded ? player.PlanarVelocity.magnitude : 0f, .06f, dt);
+            animator.SetBool(AirborneId, flying);
+            animator.SetBool(SeatedId, player.Seated);
+            animator.SetBool(FishingId, player.Fishing);
+        }
+        /// <summary>After the Animator: the held tool into the puppet's hand, the carried ones onto its back and belt, and
+        /// the puppet lifted onto a seat.</summary>
+        public void Hold(float dt)
+        {
+            if (!Showing) return;
+            if (grip && rightHand && player)
+            {
+                // Carried, a tool keeps the angle the hand-built pose gives it (head up and forward at the side, the can hanging,
+                // the rod up), only in the adventurer's hand; while tools change hands it is simply held as carried. Through a
+                // swing it turns over to follow the hand, and back after.
+                ToolKind kind = player.InHand ?? player.CarriedTool;
+                Quaternion carried = player.Switching ? player.model.rotation * VillageWalkAnimation.CarryRotation(kind) : grip.rotation;
+                SwingHold = Mathf.MoveTowards(SwingHold, FollowsHand(ActionFor(kind)) && InAction ? 1f : 0f, dt * 12f);
+                grip.SetPositionAndRotation(rightHand.position, Quaternion.Slerp(carried, rightHand.rotation * SwingTurn(kind), SwingHold));
+            }
+            if (belt)
+            {
+                Place(belt.hoeHolster, chest, backAt, backTurn);
+                Place(belt.axeHolster, hips, beltAt, beltTurn);
+            }
+            seat = Mathf.MoveTowards(seat, player && player.Seated ? 1f : 0f, dt * 5f);
+            if (puppet) puppet.localPosition = Vector3.up * seatLift * seat;
+        }
+        static void Place(GameObject holster, Transform bone, Vector3 at, Quaternion turn)
+        {
+            if (holster && bone) holster.transform.SetPositionAndRotation(bone.TransformPoint(at), bone.rotation * turn);
+        }
+        /// <summary>Steps the puppet by hand, for reviews and checks that step the wanderer without real frames.</summary>
+        public void Step(float dt)
+        {
+            if (!Showing) return;
+            Drive(dt);
+            animator.Update(dt);
+            Hold(dt);
+        }
+    }
+}

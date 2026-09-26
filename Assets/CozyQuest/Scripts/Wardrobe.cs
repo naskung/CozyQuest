@@ -16,7 +16,7 @@ namespace CozyQuest
         public string bag = "satchel";
         public const int DefaultSlots = 12, DefaultCapacity = 99;
         /// <summary>Where a tool slung across the back sits, before the bag pushes it further out.</summary>
-        public const float BackHolsterZ = -.27f;
+        public const float BackHolsterZ = -.15f;
         public event Action Changed;
 
         public WardrobeItem Item(string id) => catalog ? catalog.Find(id) : null;
@@ -88,7 +88,8 @@ namespace CozyQuest
         }
 
         void Awake() => Apply();
-        /// <summary>Dresses the model: each body part takes the mesh of whatever is worn over it.</summary>
+        /// <summary>Dresses the model: each body part takes the mesh of whatever is worn over it. The shirt and the
+        /// trousers are skinned, one mesh each on the Tunic and the Hips, bending with the arm and leg bones.</summary>
         public void Apply()
         {
             var player = GetComponent<VillagePlayer>();
@@ -119,11 +120,26 @@ namespace CozyQuest
             }
             var bagHold = GetComponent<PlayerBag>();
             if (bagHold) bagHold.capacity = BagCapacity;
+            // The imported adventurer, when it is what shows, is dressed from the same choices.
+            var animated = GetComponent<AnimatedWanderer>();
+            if (animated) animated.Dress(this);
         }
         static void Dress(Transform part, Mesh mesh)
         {
+            if (!mesh) return;
             var filter = part.GetComponent<MeshFilter>();
-            if (filter && mesh) filter.sharedMesh = mesh;
+            if (filter) filter.sharedMesh = mesh;
+            var skin = part.GetComponent<SkinnedMeshRenderer>();
+            if (skin) skin.sharedMesh = mesh;
+        }
+        /// <summary>The mesh a part is drawn with, rigid or skinned.</summary>
+        public static Mesh Drawn(Transform part)
+        {
+            if (!part) return null;
+            var skin = part.GetComponent<SkinnedMeshRenderer>();
+            if (skin) return skin.sharedMesh;
+            var filter = part.GetComponent<MeshFilter>();
+            return filter ? filter.sharedMesh : null;
         }
         // Put away entirely when nothing is worn there, so an empty slot costs no draw call.
         static void Show(Transform part, Mesh mesh)

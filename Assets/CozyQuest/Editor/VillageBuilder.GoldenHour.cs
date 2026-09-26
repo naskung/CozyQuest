@@ -48,6 +48,7 @@ namespace CozyQuest.Editor
             InstallFurniture(player, hud);
             InstallMap(player, hud);
             InstallWildlife(player);
+            InstallCharacters(player);
             BuildGoldenHour(player);
             BuildHomestead(player);
             InstallWorld(player);

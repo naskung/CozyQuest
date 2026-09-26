@@ -95,6 +95,10 @@ namespace CozyQuest.Editor
             foreach (GameObject top in SceneManager.GetActiveScene().GetRootGameObjects())
                 if (top.GetComponent<MeshFilter>() && top.GetComponent<MeshFilter>().sharedMesh && top.GetComponent<MeshFilter>().sharedMesh.name == "Cube") { loose++; first ??= top.name; }
             Check(loose == 0, "No prop in the village is a bare primitive (" + (first ?? "none") + ")");
+            IEnumerator highland = HighlandChecks(player, belt);
+            while (highland.MoveNext()) yield return highland.Current;
+            IEnumerator characters = CharacterChecks(player, belt);
+            while (characters.MoveNext()) yield return characters.Current;
             player.ReturnHome();
         }
     }

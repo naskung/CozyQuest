@@ -11,30 +11,50 @@ using Object = UnityEngine.Object;
 
 namespace CozyQuest.Editor
 {
-    // The wanderer: a hand-modelled body whose clothes are swapped part by part, the wardrobe of things to wear,
-    // and the tools that ride on the body while they sit in the quick slots.
+    // The wanderer: a hand-modelled body about five heads tall whose clothes are swapped part by part, the wardrobe of
+    // things to wear, and the tools that ride on the body while they sit in the quick slots. The shirt and the trousers
+    // are skinned: one mesh each, bending at the shoulders, elbows, waist, hips and knees with the parts the rig moves.
+    // The head and what is worn on it, the hands, the shoes and the bag are rigid.
     public static partial class VillageBuilder
     {
         const string WardrobeFolder = Root + "/Wardrobe";
-        // Every part keeps the box it has always had: the rig reads arm lengths from these scales and the play
-        // check probes them as solids. The meshes are authored in metres, in model space, and stored in those boxes.
-        static readonly Vector3 TunicAt = new Vector3(0, .95f, 0), TunicScale = new Vector3(.6f, .7f, .4f);
-        static readonly Vector3 SleeveAt = new Vector3(.31f, 1.08f, 0), SleeveScale = new Vector3(.17f, .34f, .21f);
-        static readonly Vector3 ForearmAt = new Vector3(.31f, .74f, .01f), ForearmScale = new Vector3(.14f, .32f, .16f);
-        static readonly Vector3 HandAt = new Vector3(.31f, .55f, .02f);
-        const float HandSize = .17f, TorsoDepth = .74f, LegAxis = .14f, KneeY = .33f;
-        static readonly Vector3 BootAt = new Vector3(.18f, .25f, .045f), BootScale = new Vector3(.23f, .5f, .34f);
-        static readonly Vector3 HeadAt = new Vector3(0, 1.53f, 0), HipsAt = new Vector3(0, .58f, 0);
-        static readonly Vector3 SatchelAt = new Vector3(0, 1f, -.28f), SatchelScale = new Vector3(.42f, .44f, .22f);
+        // Proportions in model space: feet on y 0, facing +z, x to the right, in metres.
+        const float ShoulderX = .215f, ShoulderY = 1.33f, ElbowY = 1.02f, PalmY = .655f, HipY = .88f, LegAxis = .095f, KneeY = .47f;
+        // Every part is a box the rig and the play check read: arm lengths come from the sleeve's and forearm's scales, the
+        // hip hinge from the top of the thigh (Boot), and the check probes them as solids. The arms hang straight down in
+        // the bind pose, so the rig's rest rotations are all identity.
+        static readonly Vector3 TunicAt = new Vector3(0, 1.14f, 0), TunicScale = new Vector3(.38f, .52f, .25f);
+        static readonly Vector3 SleeveAt = new Vector3(ShoulderX, (ShoulderY + ElbowY) * .5f, 0), SleeveScale = new Vector3(.13f, ShoulderY - ElbowY, .135f);
+        static readonly Vector3 ForearmAt = new Vector3(ShoulderX, ElbowY - .15f, 0), ForearmScale = new Vector3(.11f, .3f, .115f);
+        static readonly Vector3 HandAt = new Vector3(ShoulderX, PalmY, 0);
+        const float HandSize = .15f;
+        static readonly Vector3 BootAt = new Vector3(LegAxis, (HipY + KneeY) * .5f, 0), BootScale = new Vector3(.17f, HipY - KneeY, .19f);
+        static readonly Vector3 HipsAt = new Vector3(0, .93f, 0);
+        static readonly Vector3 SatchelAt = new Vector3(0, 1.12f, -.2f), SatchelScale = new Vector3(.36f, .38f, .19f);
+        // The head, hats and face items are modelled at the size below and drawn at HeadScale, the chin at 1.425 m.
+        static readonly Vector3 HeadAt = new Vector3(0, 1.59f, 0);
+        const float HeadScale = .7f;
         static readonly Vector3 HeadRadius = new Vector3(.232f, .236f, .222f), HeadCentre = new Vector3(0, .005f, 0);
-        static readonly Vector2[] Torso =
+        // Bags were drawn on an older, rounder body; this carries them onto the back of this one.
+        static readonly Matrix4x4 OnBack = Matrix4x4.Translate(new Vector3(0, 1.13f, -.112f)) * Matrix4x4.Scale(Vector3.one * .82f) * Matrix4x4.Translate(new Vector3(0, -1f, .196f));
+        // The torso as rings from the seat to the neck: height, half width, half depth, and how far forward the ring's
+        // middle sits (the chest). Each ring is a soft square (TorsoSquare), not a barrel.
+        static readonly Vector4[] Torso =
         {
-            V(0, .61f), V(.252f, .615f), V(.262f, .64f), V(.25f, .72f), V(.246f, .8f), V(.256f, .92f), V(.272f, 1.04f),
-            V(.273f, 1.14f), V(.27f, 1.2f), V(.24f, 1.25f), V(.17f, 1.29f), V(.1f, 1.312f), V(0, 1.32f),
+            new Vector4(.86f, .166f, .116f, 0f), new Vector4(.95f, .158f, .112f, 0f), new Vector4(1.02f, .154f, .111f, .003f),
+            new Vector4(1.1f, .157f, .114f, .008f), new Vector4(1.18f, .163f, .12f, .013f), new Vector4(1.25f, .167f, .124f, .016f),
+            new Vector4(1.3f, .166f, .12f, .012f), new Vector4(1.34f, .158f, .108f, .006f), new Vector4(1.37f, .138f, .095f, .001f),
+            new Vector4(1.39f, .112f, .082f, -.004f), new Vector4(1.402f, .07f, .064f, -.008f),
         };
+        const float TorsoSquare = 2.25f;
+        // The bones every skinned garment is weighted to, in this order: left before right for each pair.
+        static readonly string[] BodyBones = { "Tunic", "Hips", "Head", "Sleeve", "Sleeve", "Forearm", "Forearm", "Boot", "Boot", "Shin", "Shin" };
+        const int BTunic = 0, BHips = 1, BHead = 2, BSleeve = 3, BForearm = 5, BThigh = 7, BShin = 9;
+        static float BoneSide(int bone) => bone < BSleeve ? 0f : (bone - BSleeve) % 2 == 0 ? -1f : 1f;
         static Vector2 V(float x, float y) => new Vector2(x, y);
         static Matrix4x4 Fit(Vector3 at, Vector3 scale) => Matrix4x4.Scale(new Vector3(1f / scale.x, 1f / scale.y, 1f / scale.z)) * Matrix4x4.Translate(-at);
         static bool Odd(float angle, int sides) => Mathf.RoundToInt(angle * sides / (Mathf.PI * 2f)) % 2 == 1;
+        static float Ramp(float from, float to, float v) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, v));
 
         [MenuItem("CozyQuest/Rebuild wanderer and wardrobe")]
         public static void RebuildWanderer()
@@ -61,6 +81,7 @@ namespace CozyQuest.Editor
             InstallFurniture(player, hud);
             InstallMap(player, hud);
             InstallWildlife(player);
+            InstallCharacters(player);
             InstallWorld(player);
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
             File.WriteAllText("Library/CozyQuestWanderer.result", "PASS: Wanderer, wardrobe and HUD rebuilt.\n");
@@ -76,26 +97,44 @@ namespace CozyQuest.Editor
             foreach (Transform part in m) if (part != grip) stale.Add(part.gameObject);
             foreach (GameObject part in stale) Object.DestroyImmediate(part);
             GameObject Part(string name, Mesh mesh, Vector3 at, Vector3 scale, Transform under = null) => MeshObject(name, mesh, at, scale, CraftMat, under ? under : m);
+            // A bone: a part the rig moves that draws nothing of its own; the skinned clothes bend with it.
+            Transform Bone(string name, Vector3 at, Vector3 scale) { Transform t = Node(name, at, m); t.localScale = scale; return t; }
+            GameObject Skinned(string name, Vector3 at, Vector3 scale)
+            {
+                var go = new GameObject(name, typeof(SkinnedMeshRenderer));
+                go.transform.SetParent(m, false); go.transform.localPosition = at; go.transform.localScale = scale;
+                return go;
+            }
 
-            Part("Tunic", null, TunicAt, TunicScale);
-            Part("Head", SaveMesh("Wanderer head", HeadMesh()), HeadAt, Vector3.one);
-            foreach (string worn in new[]{ "Head hat", "Head glasses", "Head mouth", "Head mask" }) Part(worn, null, HeadAt, Vector3.one);
-            Part("Hips", null, HipsAt, Vector3.one);
+            GameObject tunic = Skinned("Tunic", TunicAt, TunicScale);
+            Part("Head", SaveMesh("Wanderer head", HeadMesh()), HeadAt, Vector3.one * HeadScale);
+            foreach (string worn in new[]{ "Head hat", "Head glasses", "Head mouth", "Head mask" }) Part(worn, null, HeadAt, Vector3.one * HeadScale);
+            GameObject hips = Skinned("Hips", HipsAt, Vector3.one);
             foreach (float side in new[]{ -1f, 1f })
             {
-                // The thigh keeps the old leg box; the shin hangs from the knee and carries the shoe. The left leg is the
-                // right one mirrored, so each is drawn a little in from its box, under the hip.
-                Part("Boot", null, new Vector3(side * BootAt.x, BootAt.y, BootAt.z), new Vector3(side * BootScale.x, BootScale.y, BootScale.z));
-                GameObject shin = Part("Shin", null, new Vector3(side * LegAxis, KneeY, 0), new Vector3(side, 1f, 1f));
-                Part("Shoe", null, Vector3.zero, Vector3.one, shin.transform);
+                Bone("Boot", new Vector3(side * BootAt.x, BootAt.y, BootAt.z), new Vector3(side * BootScale.x, BootScale.y, BootScale.z));
+                Transform shin = Bone("Shin", new Vector3(side * LegAxis, KneeY, 0), new Vector3(side, 1f, 1f));
+                Part("Shoe", null, Vector3.zero, Vector3.one, shin);
             }
             Part("Satchel", null, SatchelAt, SatchelScale);
             Part("Bag strap", null, Vector3.zero, Vector3.one);
             foreach (float side in new[]{ -1f, 1f })
             {
-                Part("Sleeve", null, new Vector3(side * SleeveAt.x, SleeveAt.y, SleeveAt.z), SleeveScale);
-                Part("Forearm", null, new Vector3(side * ForearmAt.x, ForearmAt.y, ForearmAt.z), ForearmScale);
+                Bone("Sleeve", new Vector3(side * SleeveAt.x, SleeveAt.y, SleeveAt.z), SleeveScale);
+                Bone("Forearm", new Vector3(side * ForearmAt.x, ForearmAt.y, ForearmAt.z), ForearmScale);
                 Part("Hand", null, new Vector3(side * HandAt.x, HandAt.y, HandAt.z), new Vector3(side * HandSize, HandSize, HandSize));
+            }
+            // Both garments are weighted to the same bones, in BodyBones' order.
+            var bones = new Transform[BodyBones.Length];
+            for (int i = 0; i < bones.Length; i++)
+                foreach (Transform part in m)
+                    if (part.name == BodyBones[i] && (BoneSide(i) == 0f || Mathf.Sign(part.localPosition.x) == BoneSide(i))) bones[i] = part;
+            foreach (GameObject garment in new[]{ tunic, hips })
+            {
+                var skin = garment.GetComponent<SkinnedMeshRenderer>();
+                skin.bones = bones; skin.rootBone = m; skin.sharedMaterial = palette[CraftMat];
+                skin.quality = SkinQuality.Bone4; skin.updateWhenOffscreen = false;
+                skin.localBounds = new Bounds(new Vector3(0, .95f, 0), new Vector3(1.8f, 2.3f, 1.8f));
             }
 
             var wardrobe = player.GetComponent<Wardrobe>();
@@ -104,20 +143,19 @@ namespace CozyQuest.Editor
             var belt = player.GetComponent<PlayerToolbelt>();
             if (!belt) belt = player.gameObject.AddComponent<PlayerToolbelt>();
 
-            // A long tool rides slung across the back, over the bag, head up behind the right shoulder.
-            Quaternion slung = Quaternion.AngleAxis(-30f, Vector3.forward) * Quaternion.AngleAxis(180f, Vector3.up);
+            // A long tool rides slung across the back, over the bag, head up behind the shoulder.
+            Quaternion slung = Slung;
             WardrobeItem bag = catalog.Find(wardrobe.bag);
-            float depth = bag != null ? bag.depth : .15f;
+            float depth = bag != null ? bag.depth : .12f;
             GameObject back = Part("Holster back", CarriedTool("Slung hoe", ToolKind.Hoe),
-                new Vector3(0, .97f, Wardrobe.BackHolsterZ - depth) - slung * new Vector3(0, .28f, 0), Vector3.one);
+                new Vector3(0, 1.12f, Wardrobe.BackHolsterZ - depth) - slung * new Vector3(0, .28f, 0), Vector3.one);
             back.transform.localRotation = slung;
-            // A short one is pushed through the back of the belt, head at the right hip where the right hand finds it,
-            // handle slanting down across the seat and clear of the legs, blade facing out. The axe is as long as the
-            // wanderer's legs, so the one on the belt is drawn hatchet-sized and grows to full size as it comes out.
-            const float hatchet = .72f;
-            Vector3 eye = new Vector3(.22f, .74f, -.2f), slant = new Vector3(-.8f, -.56f, -.05f).normalized;
-            Vector3 up = -slant, blade = Vector3.ProjectOnPlane(new Vector3(0, .35f, -1f), up).normalized;
-            Quaternion tucked = Quaternion.LookRotation(Vector3.Cross(blade, up), up);
+            // A short one is pushed through the back of the belt, head at the right hip where the right hand finds it, the
+            // handle across the small of the back above the hips, so the thighs never reach it, blade facing out. The axe is
+            // as long as the wanderer's legs, so the one on the belt is drawn hatchet-sized and grows as it comes out.
+            const float hatchet = Hatchet;
+            Vector3 eye = new Vector3(.2f, 1f, -.16f);
+            Quaternion tucked = Tucked;
             GameObject waist = Part("Hips axe", CarriedTool("Tucked axe", ToolKind.Axe), eye - tucked * new Vector3(0, .63f * hatchet, 0), Vector3.one * hatchet);
             waist.transform.localRotation = tucked;
             GameObject seeds = Part("Seed pouch", SeedPouchHolster(), Vector3.zero, Vector3.one);
@@ -125,6 +163,18 @@ namespace CozyQuest.Editor
             wardrobe.Apply();
             EditorUtility.SetDirty(wardrobe); EditorUtility.SetDirty(belt);
         }
+        /// <summary>How a long tool rides slung across the back, and how the axe rides tucked through the back of the belt
+        /// (head at the right hip, the handle across the small of the back, blade out), drawn hatchet-sized.</summary>
+        static Quaternion Slung => Quaternion.AngleAxis(-30f, Vector3.forward) * Quaternion.AngleAxis(180f, Vector3.up);
+        static Quaternion Tucked
+        {
+            get
+            {
+                Vector3 up = -new Vector3(-.9f, -.42f, -.05f).normalized, blade = Vector3.ProjectOnPlane(new Vector3(0, .35f, -1f), up).normalized;
+                return Quaternion.LookRotation(Vector3.Cross(blade, up), up);
+            }
+        }
+        const float Hatchet = .62f;
         // Every part of the wanderer, the held tool included, is drawn on the layer the wardrobe portrait sees.
         static void PortraitLayer(VillagePlayer player)
         {
@@ -154,41 +204,77 @@ namespace CozyQuest.Editor
             Object.DestroyImmediate(handle); Object.DestroyImmediate(head);
             return SaveMesh(name, mesh);
         }
-        // The seed pouch hangs at the right hip from a strap over the left shoulder.
+        // The seed pouch hangs from the belt at the right hip on a strap over the left shoulder.
         static Mesh SeedPouchHolster()
         {
             var s = new Sculpt();
             Color strap = Hex("A8763F", .15f), edge = Hex("8A5E32", .15f);
-            var spine = new List<Vector3> { new Vector3(.2f, .745f, .19f) };
-            for (int i = 0; i <= 12; i++) spine.Add(Wrap(Mathf.Lerp(38f, 116f, i / 12f), Mathf.Lerp(.8f, 1.22f, i / 12f), .026f));
-            spine.Add(new Vector3(-.155f, 1.29f, .05f)); spine.Add(new Vector3(-.155f, 1.3f, -.04f));
-            for (int i = 0; i <= 12; i++) spine.Add(Wrap(Mathf.Lerp(242f, 322f, i / 12f), Mathf.Lerp(1.2f, .8f, i / 12f), .026f));
-            for (int i = 1; i <= 4; i++) spine.Add(Wrap(Mathf.Lerp(322f, 392f, i / 4f), .78f, .026f));
-            spine.Add(new Vector3(.22f, .745f, .17f));
-            s.Tube(spine.ToArray(), t => .013f, 6, t => Odd(t * 80f, 2) ? strap : edge);
+            var spine = new List<Vector3> { new Vector3(.17f, .95f, .135f) };
+            for (int i = 0; i <= 12; i++) spine.Add(Wrap(Mathf.Lerp(40f, 116f, i / 12f), Mathf.Lerp(1.03f, 1.33f, i / 12f), .024f));
+            spine.Add(new Vector3(-.128f, 1.396f, .04f)); spine.Add(new Vector3(-.128f, 1.402f, -.04f));
+            for (int i = 0; i <= 12; i++) spine.Add(Wrap(Mathf.Lerp(244f, 322f, i / 12f), Mathf.Lerp(1.33f, 1.03f, i / 12f), .024f));
+            for (int i = 1; i <= 4; i++) spine.Add(Wrap(Mathf.Lerp(322f, 390f, i / 4f), 1.03f, .024f));
+            spine.Add(new Vector3(.18f, .96f, .125f));
+            s.Tube(spine.ToArray(), t => .012f, 6, t => Odd(t * 80f, 2) ? strap : edge);
             Mesh strapMesh = s.Build("Seed pouch strap"), pouch = SeedPouchMesh(true);
             var mesh = new Mesh();
             mesh.CombineMeshes(new[]
             {
                 new CombineInstance { mesh = strapMesh, transform = Matrix4x4.identity },
-                new CombineInstance { mesh = pouch, transform = Matrix4x4.TRS(new Vector3(.21f, .6f, .2f), Quaternion.Euler(6f, -20f, -8f), Vector3.one * .5f) },
+                new CombineInstance { mesh = pouch, transform = Matrix4x4.TRS(new Vector3(.17f, .905f, .12f), Quaternion.Euler(6f, -30f, -8f), Vector3.one * .46f) },
             }, true, true);
             mesh.RecalculateNormals(); mesh.RecalculateBounds();
             Object.DestroyImmediate(strapMesh); Object.DestroyImmediate(pouch);
             return SaveMesh("Seed pouch on strap", mesh);
         }
-        // How far out the torso is at a height, from the shirt's profile.
-        static float TorsoRadius(float y)
+
+        // ---- The torso's shape, for the shirt and for everything that lies on it.
+        static Vector4 TorsoRing(float y)
         {
+            if (y <= Torso[0].x) return Torso[0];
             for (int i = 1; i < Torso.Length; i++)
-                if (y <= Torso[i].y) return Mathf.Lerp(Torso[i - 1].x, Torso[i].x, Mathf.InverseLerp(Torso[i - 1].y, Torso[i].y, y));
-            return 0f;
+                if (y <= Torso[i].x) return Vector4.Lerp(Torso[i - 1], Torso[i], Mathf.InverseLerp(Torso[i - 1].x, Torso[i].x, y));
+            return Torso[Torso.Length - 1];
         }
-        // A point on the torso, `lift` off it: angle 0 is the right side, 90 the chest, 270 the back.
-        static Vector3 Wrap(float angle, float y, float lift)
+        static float Soft(float v, float e) => Mathf.Sign(v) * Mathf.Pow(Mathf.Abs(v), e);
+        static Vector3 OnRing(Vector4 ring, float angle, float lift)
         {
-            float r = TorsoRadius(y) + lift, a = angle * Mathf.Deg2Rad;
-            return new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r * TorsoDepth);
+            float a = angle * Mathf.Deg2Rad, e = 2f / TorsoSquare;
+            return new Vector3(Soft(Mathf.Cos(a), e) * (ring.y + lift), ring.x, ring.w + Soft(Mathf.Sin(a), e) * (ring.z + lift));
+        }
+        // A point on the torso, `lift` off it: angle 0 is the right side, 90 the chest, 180 the left, 270 the back.
+        static Vector3 Wrap(float angle, float y, float lift) => OnRing(TorsoRing(y), angle, lift);
+        // How far forward the torso's surface is at x, at height y.
+        static float FrontZ(float x, float y)
+        {
+            Vector4 ring = TorsoRing(y);
+            float u = Mathf.Clamp01(Mathf.Abs(x) / ring.y);
+            return ring.w + ring.z * Mathf.Pow(1f - Mathf.Pow(u, TorsoSquare), 1f / TorsoSquare);
+        }
+        // Soft-square rings joined bottom to top, painted by height and angle; the ends may close to a point.
+        static void Rings(Sculpt s, IList<Vector4> rings, int sides, Func<float, float, Color> paint, bool closeBottom, bool closeTop, float lift = 0f)
+        {
+            var ids = new int[rings.Count, sides];
+            for (int r = 0; r < rings.Count; r++)
+                for (int k = 0; k < sides; k++)
+                {
+                    float a = k * 360f / sides;
+                    ids[r, k] = s.Point(OnRing(rings[r], a, lift), paint(rings[r].x, a));
+                }
+            for (int r = 0; r < rings.Count - 1; r++)
+                for (int k = 0; k < sides; k++) { int n = (k + 1) % sides; s.Quad(ids[r, k], ids[r + 1, k], ids[r + 1, n], ids[r, n]); }
+            if (closeTop)
+            {
+                Vector4 top = rings[rings.Count - 1];
+                int pole = s.Point(new Vector3(0, top.x + .004f, top.w), paint(top.x, 90f));
+                for (int k = 0; k < sides; k++) s.Triangle(ids[rings.Count - 1, k], pole, ids[rings.Count - 1, (k + 1) % sides]);
+            }
+            if (closeBottom)
+            {
+                Vector4 low = rings[0];
+                int pole = s.Point(new Vector3(0, low.x - .004f, low.w), paint(low.x, 90f));
+                for (int k = 0; k < sides; k++) s.Triangle(ids[0, k], ids[0, (k + 1) % sides], pole);
+            }
         }
         static Vector2[] Densify(Vector2[] profile, float step)
         {
@@ -199,6 +285,76 @@ namespace CozyQuest.Editor
                 for (int c = 1; c <= cuts; c++) points.Add(Vector2.Lerp(profile[i - 1], profile[i], c / (float)cuts));
             }
             return points.ToArray();
+        }
+
+        // ---- Skinning. Where a garment bends: weights blend across each joint so the cloth stretches instead of
+        // splitting. Ramps are in model space at the bind pose.
+        static BoneWeight Weigh(params (int bone, float weight)[] pairs)
+        {
+            var merged = new Dictionary<int, float>();
+            foreach (var (bone, weight) in pairs) if (weight > 1e-4f) merged[bone] = (merged.TryGetValue(bone, out float w) ? w : 0f) + weight;
+            var list = new List<KeyValuePair<int, float>>(merged);
+            list.Sort((a, b) => b.Value.CompareTo(a.Value));
+            if (list.Count > 4) list.RemoveRange(4, list.Count - 4);
+            float total = 0f;
+            foreach (var pair in list) total += pair.Value;
+            var result = new BoneWeight { boneIndex0 = BTunic, weight0 = 1f };
+            if (total <= 0f) return result;
+            for (int i = 0; i < list.Count; i++)
+            {
+                int b = list[i].Key; float w = list[i].Value / total;
+                if (i == 0) { result.boneIndex0 = b; result.weight0 = w; }
+                else if (i == 1) { result.boneIndex1 = b; result.weight1 = w; }
+                else if (i == 2) { result.boneIndex2 = b; result.weight2 = w; }
+                else { result.boneIndex3 = b; result.weight3 = w; }
+            }
+            return result;
+        }
+        // The shirt's body: the hem goes with the hips, the shoulders a little with the arms, the neck with the head, and
+        // a tunic's skirt partly with the thigh behind it, so a stride swings it instead of passing through.
+        static BoneWeight ShirtSkin(Vector3 p, bool tunic)
+        {
+            int side = p.x >= 0f ? 1 : 0;
+            float hips = Ramp(1.1f, .94f, p.y);
+            float thigh = tunic ? Ramp(.92f, .78f, p.y) * Ramp(0f, .06f, Mathf.Abs(p.x)) * .6f : 0f;
+            float arm = Ramp(.13f, .21f, Mathf.Abs(p.x)) * Ramp(1.2f, 1.32f, p.y) * .5f;
+            float head = Ramp(1.4f, 1.455f, p.y);
+            float body = Mathf.Max(0f, 1f - hips - arm - head);
+            return Weigh((BTunic, body), (BHips, hips * (1f - thigh)), (BThigh + side, hips * thigh), (BSleeve + side, arm), (BHead, head));
+        }
+        // A sleeve: the upper arm, then the forearm below the elbow.
+        static BoneWeight ArmSkin(Vector3 p)
+        {
+            int side = p.x >= 0f ? 1 : 0;
+            float fore = Ramp(1.07f, .97f, p.y);
+            return Weigh((BSleeve + side, 1f - fore), (BForearm + side, fore));
+        }
+        // Trousers: the seat with the hips; each leg with its thigh below the hip and its shin below the knee.
+        static BoneWeight TrouserSkin(Vector3 p)
+        {
+            int side = p.x >= 0f ? 1 : 0;
+            float leg = Mathf.Max(Ramp(.97f, .8f, p.y) * Ramp(0f, .05f, Mathf.Abs(p.x)), Ramp(.84f, .72f, p.y));
+            float shin = Ramp(.54f, .42f, p.y);
+            return Weigh((BHips, 1f - leg), (BThigh + side, leg * (1f - shin)), (BShin + side, leg * shin));
+        }
+        // Where each bone stands when the body is built; a skinned mesh stores the inverse as its bind poses.
+        static Matrix4x4 BoneRest(int bone)
+        {
+            float side = BoneSide(bone);
+            if (bone == BTunic) return Matrix4x4.TRS(TunicAt, Quaternion.identity, TunicScale);
+            if (bone == BHips) return Matrix4x4.TRS(HipsAt, Quaternion.identity, Vector3.one);
+            if (bone == BHead) return Matrix4x4.TRS(HeadAt, Quaternion.identity, Vector3.one * HeadScale);
+            if (bone < BForearm) return Matrix4x4.TRS(new Vector3(side * SleeveAt.x, SleeveAt.y, SleeveAt.z), Quaternion.identity, SleeveScale);
+            if (bone < BThigh) return Matrix4x4.TRS(new Vector3(side * ForearmAt.x, ForearmAt.y, ForearmAt.z), Quaternion.identity, ForearmScale);
+            if (bone < BShin) return Matrix4x4.TRS(new Vector3(side * BootAt.x, BootAt.y, BootAt.z), Quaternion.identity, new Vector3(side * BootScale.x, BootScale.y, BootScale.z));
+            return Matrix4x4.TRS(new Vector3(side * LegAxis, KneeY, 0), Quaternion.identity, new Vector3(side, 1f, 1f));
+        }
+        static Mesh WithBindPoses(Mesh mesh)
+        {
+            var bind = new Matrix4x4[BodyBones.Length];
+            for (int i = 0; i < bind.Length; i++) bind[i] = BoneRest(i).inverse;
+            mesh.bindposes = bind;
+            return mesh;
         }
 
         // Part of an ellipsoid shell round the head. Azimuth 0 faces forward and turns towards the right; polar 0 is
@@ -225,210 +381,283 @@ namespace CozyQuest.Editor
                 for (int r = 0; r < down; r++) s.Quad(ids[a, r], ids[a, r + 1], ids[n, r + 1], ids[n, r]);
             }
         }
+        // A point on the head's shell at an azimuth and polar angle (degrees), puffed off it.
+        static Vector3 OnHead(float az, float polar, float puff)
+        {
+            float a = az * Mathf.Deg2Rad, p = polar * Mathf.Deg2Rad;
+            return HeadCentre + Vector3.Scale(new Vector3(Mathf.Sin(p) * Mathf.Sin(a), Mathf.Cos(p), Mathf.Sin(p) * Mathf.Cos(a)), HeadRadius) * puff;
+        }
 
-        // ---- Head: round, rosy-cheeked, with chestnut hair. Hats and face coverings are separate parts on top.
+        // ---- Head: an oval face that narrows to a small chin, a button nose, dark eyes with a catch of light, ears, and
+        // chestnut hair in soft locks with a fringe swept to one side. Hats and face coverings are separate parts on top.
         static Mesh HeadMesh()
         {
             var s = new Sculpt(); var rng = new System.Random(4);
-            Color skin = Hex("F1C39C", .08f), shade = Hex("DFA27E", .08f), blush = Hex("F29A86", .08f), lip = Hex("A0503F", .15f);
-            Color iris = Hex("2B1E17", .85f), glint = Hex("FFFFFF", .9f), brow = Hex("5A3520", .05f);
-            s.Blob(HeadCentre, HeadRadius, 24, 16, rng, d =>
+            Color skin = Hex("F1C39C", .08f), shade = Hex("DFA27E", .08f), blush = Hex("F0A08A", .08f), lip = Hex("B25F4A", .15f);
+            Color iris = Hex("3A2618", .85f), glint = Hex("FFFFFF", .9f), brow = Hex("5A3520", .05f), lash = Hex("2E1C14", .3f);
+            // The skull, fuller behind; below the cheekbones the jaw narrows and the chin comes a little forward.
+            Vector3 Face(Vector3 d)
             {
-                float cheek = Mathf.Clamp01(1f - Vector2.Distance(new Vector2(Mathf.Abs(d.x), d.y), new Vector2(.52f, -.3f)) / .3f) * Mathf.Clamp01(d.z * 2f);
-                return Mix(Mix(skin, shade, Mathf.Clamp01(-d.y - .45f) * .7f), blush, cheek * .6f);
-            }, 0f);
-            s.Blob(new Vector3(0, -.04f, .212f), new Vector3(.034f, .028f, .03f), 10, 6, rng, d => Mix(skin, blush, .2f), 0f);
+                float low = Mathf.Clamp01((-d.y - .05f) / .95f);
+                Vector3 r = Vector3.Scale(d, HeadRadius);
+                r.x *= 1f - .27f * low * low;
+                r.z *= d.z < 0f ? 1.04f : 1f - .06f * low;
+                if (d.z > 0f) r.z += .03f * low * low * d.z * d.z;
+                r.y *= d.y < 0f ? 1.03f : 1f;
+                return HeadCentre + r;
+            }
+            const int rows = 18, cols = 32;
+            var ids = new int[rows + 1, cols];
+            for (int r = 0; r <= rows; r++)
+                for (int c = 0; c < cols; c++)
+                {
+                    float polar = Mathf.PI * r / rows, around = Mathf.PI * 2f * c / cols;
+                    var d = new Vector3(Mathf.Sin(polar) * Mathf.Sin(around), Mathf.Cos(polar), Mathf.Sin(polar) * Mathf.Cos(around));
+                    float cheek = Mathf.Clamp01(1f - Vector2.Distance(new Vector2(Mathf.Abs(d.x), d.y), new Vector2(.5f, -.28f)) / .28f) * Mathf.Clamp01(d.z * 2f);
+                    Color col = Mix(Mix(skin, shade, Mathf.Clamp01(-d.y - .5f) * .8f), blush, cheek * .55f);
+                    ids[r, c] = r == 0 || r == rows ? (c == 0 ? s.Point(Face(d), col) : ids[r, 0]) : s.Point(Face(d), col);
+                }
+            for (int r = 0; r < rows; r++)
+                for (int c = 0; c < cols; c++)
+                {
+                    int n = (c + 1) % cols;
+                    if (r == 0) s.Triangle(ids[0, 0], ids[1, c], ids[1, n]);
+                    else if (r == rows - 1) s.Triangle(ids[r, c], ids[rows, 0], ids[r, n]);
+                    else s.Quad(ids[r, c], ids[r + 1, c], ids[r + 1, n], ids[r, n]);
+                }
+            // A face feature sits on the surface, turned to face out of it.
+            Vector3 On(float x, float y, float out_)
+            {
+                Vector3 d = new Vector3(x / HeadRadius.x, y / HeadRadius.y, 0f);
+                d.z = Mathf.Sqrt(Mathf.Max(0f, 1f - d.x * d.x - d.y * d.y));
+                Vector3 p = Face(d.normalized);
+                return p + (p - HeadCentre).normalized * out_;
+            }
+            // Nose: a soft button with a darker underside.
+            s.Blob(On(0f, -.052f, .004f), new Vector3(.026f, .03f, .026f), 10, 7, rng, d => d.y < -.4f ? shade : Mix(skin, blush, .25f), 0f);
             foreach (float side in new[]{ -1f, 1f })
             {
-                s.Blob(new Vector3(side * .222f, -.015f, -.01f), new Vector3(.03f, .056f, .042f), 10, 7, rng, d => d.x * side > .3f ? skin : shade, 0f);
-                s.Blob(new Vector3(side * .086f, 0f, .196f), new Vector3(.029f, .042f, .02f), 12, 8, rng, d => iris, 0f);
-                s.Blob(new Vector3(side * .086f + .011f, .016f, .213f), new Vector3(.009f, .011f, .005f), 6, 4, rng, d => glint, 0f);
-                s.Tube(Curve(new Vector3(side * .05f, .07f, .205f), new Vector3(side * .088f, .088f, .208f), new Vector3(side * .125f, .074f, .19f), 5), t => .0085f, 5, t => brow);
+                // Ears, half hidden by the hair.
+                s.Blob(new Vector3(side * .224f, -.02f, -.012f), new Vector3(.03f, .054f, .04f), 10, 7, rng, d => d.x * side > .3f ? skin : shade, 0f);
+                // Eyes: dark and a little tall, lashes along the top, a catch of light.
+                Vector3 eye = On(side * .084f, -.004f, 0f);
+                Quaternion face = Quaternion.LookRotation((eye - HeadCentre).normalized) * Quaternion.Euler(0, 0, side * -8f);
+                s.At(Matrix4x4.TRS(eye, face, Vector3.one));
+                s.Blob(Vector3.zero, new Vector3(.024f, .031f, .012f), 12, 8, rng, d => iris, 0f);
+                s.Tube(Curve(new Vector3(-.028f, .018f, .004f), new Vector3(0f, .036f, .008f), new Vector3(.03f, .02f, .004f), 5), t => .0055f, 5, t => lash);
+                s.Blob(new Vector3(side * -.008f, .01f, .01f), new Vector3(.008f, .009f, .004f), 6, 4, rng, d => glint, 0f);
+                s.At(Matrix4x4.identity);
+                // Brows: short, soft, a little raised at the outer end.
+                s.Tube(Curve(On(side * .045f, .06f, .006f), On(side * .085f, .078f, .008f), On(side * .124f, .066f, .005f), 5), t => .0095f * (1f - .4f * t), 5, t => brow);
             }
-            s.Tube(Curve(new Vector3(-.032f, -.1f, .201f), new Vector3(0, -.114f, .206f), new Vector3(.032f, -.1f, .201f), 6), t => .0065f, 5, t => lip);
-            // Hair: a shell with a fringe in front, down over the tops of the ears and to the nape behind.
+            // A small smile.
+            s.Tube(Curve(On(-.036f, -.112f, .003f), On(0f, -.124f, .004f), On(.036f, -.112f, .003f), 6), t => .0068f, 5, t => lip);
+            // Hair: a cap of soft locks, down over the tops of the ears and to the nape behind.
             Color hair = Hex("7B4A2B", .2f), light = Hex("A06839", .2f), dark = Hex("58331D", .15f);
             Shell(s, -180f, 180f, az => 0f,
-                az => 98f - 34f * Mathf.Cos(az * Mathf.Deg2Rad) + (Mathf.Abs(az) < 60f ? 7f * Mathf.Abs(Mathf.Sin(az * Mathf.Deg2Rad * 5f)) : 0f),
-                36, 9, (az, t) => Mix(Mix(dark, light, .5f + .5f * Mathf.Sin(az * .16f + t * 3f)), dark, t * t * .5f),
-                (az, t) => 1.065f + .022f * Mathf.Sin(az * Mathf.Deg2Rad * 7f) * t + .01f * (1f - t));
+                az => 100f - 36f * Mathf.Cos(az * Mathf.Deg2Rad) + (Mathf.Abs(az) > 60f ? 6f * Mathf.Abs(Mathf.Sin(az * Mathf.Deg2Rad * 6f)) : 0f),
+                40, 10, (az, t) => Mix(Mix(dark, light, .5f + .5f * Mathf.Sin(az * .21f + t * 3f)), dark, t * t * .55f),
+                (az, t) => 1.07f + .03f * Mathf.Sin(az * Mathf.Deg2Rad * 9f) * t + .015f * (1f - t));
+            // The fringe: locks from the crown swept across the forehead to the right, each tip lifting off.
+            for (int k = 0; k < 8; k++)
+            {
+                float az0 = -62f + k * 15f, sweep = 22f - k * 2f;
+                var spine = new Vector3[7];
+                for (int i = 0; i < spine.Length; i++)
+                {
+                    float t = i / (spine.Length - 1f);
+                    spine[i] = OnHead(az0 + sweep * t, Mathf.Lerp(18f, 66f + 6f * Mathf.Sin(k * 1.7f), t), 1.085f + .035f * Arch(t) + .02f * t);
+                }
+                s.Leaf(spine, (spine[3] - HeadCentre).normalized, t => .036f * Arch(Mathf.Lerp(.15f, 1f, t), .6f), .25f,
+                    (t, e) => Mix(Mix(hair, light, t * .6f), dark, e * .45f), .012f);
+            }
+            // Locks at the temples and the nape.
+            foreach (float az in new[]{ -104f, 104f, 150f, -150f, 180f })
+            {
+                var spine = new Vector3[5];
+                for (int i = 0; i < spine.Length; i++) { float t = i / 4f; spine[i] = OnHead(az + 6f * t * Mathf.Sign(az), Mathf.Lerp(70f, 112f, t), 1.08f + .02f * Arch(t)); }
+                s.Leaf(spine, (spine[2] - HeadCentre).normalized, t => .04f * Arch(Mathf.Lerp(.1f, 1f, t), .7f), .3f, (t, e) => Mix(hair, dark, .3f + e * .3f), .01f);
+            }
             return s.Build("Wanderer head");
         }
 
-        // ---- Shirts. cloth(y, angle) paints the torso; angle is 0 at the right side and 90 degrees at the chest.
+        // ---- Shirts: the body, both sleeves and the neck in one skinned mesh. cloth(y, angle) paints the body; angle is
+        // 0 at the right side and 90 degrees at the chest.
         sealed class Shirt
         {
             public string id, title;
             public Func<float, float, Color> cloth;
             public Color sleeve, sleeveDark, cuff, collar, button, skin = Hex("F1C39C", .08f);
-            public bool rolled, tunic, laced, pocket, striped;
+            public bool rolled, tunic, laced, pocket, striped, vest;
         }
-        static Mesh ShirtTorso(Shirt look)
+        static Mesh ShirtMesh(Shirt look)
         {
-            var s = new Sculpt(); Matrix4x4 fit = Fit(TunicAt, TunicScale); var rng = new System.Random(7);
-            Vector2[] profile = look.tunic
-                ? new[]{ V(0, .5f), V(.272f, .505f), V(.279f, .54f), V(.262f, .64f) }
-                : new[]{ Torso[0], Torso[1], Torso[2] };
-            var full = new List<Vector2>(profile);
-            for (int i = 3; i < Torso.Length; i++) full.Add(Torso[i]);
-            Vector2[] rows = Densify(full.ToArray(), .03f);
-            s.At(fit * Matrix4x4.Scale(new Vector3(1, 1, TorsoDepth)));
-            s.Lathe(rows, 28, (t, a) => look.cloth(rows[Mathf.RoundToInt(t * (rows.Length - 1))].y, a * Mathf.Rad2Deg));
-            s.At(fit);
+            var s = new Sculpt(); var rng = new System.Random(7);
+            // The body: tucked into the trousers, or a tunic that flares over the hips.
+            var rings = new List<Vector4>();
+            if (look.tunic) rings.AddRange(new[]{ new Vector4(.76f, .194f, .14f, .008f), new Vector4(.8f, .19f, .135f, .007f), new Vector4(.87f, .18f, .127f, .005f), new Vector4(.95f, .166f, .118f, .002f) });
+            else rings.Add(new Vector4(.9f, .16f, .113f, 0f));
+            for (float y = rings[rings.Count - 1].x + .025f; y < Torso[Torso.Length - 1].x - .005f; y += .025f) rings.Add(TorsoRing(y));
+            rings.Add(Torso[Torso.Length - 1]);
+            s.Skin = p => ShirtSkin(p, look.tunic);
+            Rings(s, rings, 32, look.cloth, false, true);
+            // Collar points folded down over the chest, and the band round the neck.
             foreach (float side in new[]{ -1f, 1f })
-                s.Blob(new Vector3(side * .25f, 1.2f, 0), new Vector3(.08f, .062f, .095f), 14, 8, rng, d => look.cloth(1.2f, side > 0 ? 0f : 180f), 0f);
-            // Neck, then the collar points folded down over the chest.
-            s.Lathe(new[]{ V(.07f, 1.24f), V(.068f, 1.36f), V(0, 1.37f) }, 12, (t, a) => look.skin);
-            foreach (float side in new[]{ -1f, 1f })
-                s.Leaf(Curve(new Vector3(side * .03f, 1.31f, .075f), new Vector3(side * .07f, 1.28f, .13f), new Vector3(side * .1f, 1.235f, .168f), 5),
-                    new Vector3(side * .2f, .5f, 1f), t => .036f * (1f - t * .55f), .15f, (t, e) => e > .8f ? Shade(look.collar, .85f) : look.collar);
-            float Front(float x, float y) => TorsoDepth * Mathf.Sqrt(Mathf.Max(0f, TorsoRadius(y) * TorsoRadius(y) - x * x));
+                s.Leaf(Curve(new Vector3(side * .03f, 1.4f, .058f), new Vector3(side * .07f, 1.382f, .092f), new Vector3(side * .1f, 1.35f, FrontZ(.1f, 1.35f) + .008f), 5),
+                    new Vector3(side * .2f, .5f, 1f), t => .034f * (1f - t * .5f), .15f, (t, e) => e > .8f ? Shade(look.collar, .85f) : look.collar);
+            var band = new Vector3[17];
+            for (int i = 0; i < band.Length; i++) { float a = i * Mathf.PI * 2f / (band.Length - 1); band[i] = new Vector3(Mathf.Cos(a) * .061f, 1.402f + .006f * Mathf.Sin(a), -.006f + Mathf.Sin(a) * .058f); }
+            s.Tube(band, t => .011f, 6, t => look.collar, false);
             if (look.laced)
-            {
                 // An open neck laced across with a cord.
                 for (int i = 0; i < 3; i++)
                 {
-                    float y = 1.2f - i * .045f;
-                    s.Tube(new[]{ new Vector3(-.03f, y, Front(.03f, y) + .006f), new Vector3(0, y - .012f, Front(0, y) + .01f), new Vector3(.03f, y - .024f, Front(.03f, y) + .006f) },
-                        t => .005f, 4, t => look.button);
+                    float y = 1.37f - i * .04f;
+                    s.Tube(new[]{ new Vector3(-.028f, y, FrontZ(.028f, y) + .005f), new Vector3(0, y - .012f, FrontZ(0, y) + .009f), new Vector3(.028f, y - .024f, FrontZ(.028f, y) + .005f) },
+                        t => .0045f, 4, t => look.button);
                 }
-            }
-            else
-                for (int i = 0; i < 4; i++)
-                {
-                    float y = 1.2f - i * .1f;
-                    s.Blob(new Vector3(0, y, Front(0, y) + .004f), new Vector3(.013f, .013f, .007f), 8, 5, rng, d => look.button, 0f);
-                }
+            else if (!look.vest)
+                for (int i = 0; i < 4; i++) { float y = 1.31f - i * .085f; s.Blob(new Vector3(0, y, FrontZ(0, y) + .004f), new Vector3(.011f, .011f, .006f), 8, 5, rng, d => look.button, 0f); }
+            if (look.vest)
+                for (int i = 0; i < 3; i++) { float y = 1.15f - i * .055f; s.Blob(new Vector3(0, y, FrontZ(0, y) + .005f), new Vector3(.012f, .012f, .007f), 8, 5, rng, d => look.button, 0f); }
             if (look.pocket)
             {
-                float x = -.12f, y = 1.07f, z = Front(x, y), r = TorsoRadius(y);
-                float yaw = Mathf.Atan2(x / (r * r), z / (TorsoDepth * TorsoDepth * r * r)) * Mathf.Rad2Deg;
-                Quaternion face = Quaternion.Euler(0, yaw, 0);
+                float angle = 116f, y = 1.23f;
+                Vector3 at = Wrap(angle, y, .004f);
+                Quaternion face = Quaternion.LookRotation(new Vector3(Mathf.Cos(angle * Mathf.Deg2Rad) * .6f, 0f, 1f));
                 Color pocket = look.cloth(y, 110f);
-                s.Block(new Vector3(x, y, z + .004f), new Vector3(.09f, .085f, .012f), face, Shade(pocket, .92f));
-                s.Block(new Vector3(x, y + .038f, z + .012f), new Vector3(.094f, .03f, .012f), face, Shade(pocket, .8f));
+                s.Block(at, new Vector3(.075f, .072f, .01f), face, Shade(pocket, .92f));
+                s.Block(at + face * new Vector3(0, .032f, .007f), new Vector3(.079f, .026f, .01f), face, Shade(pocket, .8f));
             }
-            return s.Build("Wear " + look.id + " torso");
-        }
-        static Mesh SleeveMesh(Shirt look)
-        {
-            var s = new Sculpt(); s.At(Fit(SleeveAt, SleeveScale)); var rng = new System.Random(3);
-            Color Band(float t) => look.striped ? Mix(look.sleeve, look.sleeveDark, Mathf.Clamp01(Mathf.Sin(t * 22f) * 2f) * .35f) : look.sleeve;
-            s.Blob(SleeveAt + new Vector3(0, .1f, 0), new Vector3(.07f, .062f, .075f), 16, 9, rng, d => look.sleeve, 0f);
-            s.Tube(new[]{ SleeveAt + new Vector3(0, .12f, 0), SleeveAt + new Vector3(0, -.03f, 0), SleeveAt + new Vector3(0, -.175f, 0) }, t => Mathf.Lerp(.067f, .057f, t), 12, Band);
-            return s.Build("Wear " + look.id + " sleeve");
-        }
-        static Mesh ForearmMesh(Shirt look)
-        {
-            var s = new Sculpt(); Matrix4x4 fit = Fit(ForearmAt, ForearmScale); s.At(fit); var rng = new System.Random(5);
-            Vector3 c = ForearmAt;
-            if (look.rolled)
+            // The neck, bending into the head.
+            s.Skin = p => Weigh((BTunic, 1f - Ramp(1.4f, 1.455f, p.y)), (BHead, Ramp(1.4f, 1.455f, p.y)));
+            s.Tube(new[]{ new Vector3(0, 1.36f, -.008f), new Vector3(0, 1.42f, -.005f), new Vector3(0, 1.475f, 0f) }, t => Mathf.Lerp(.054f, .05f, t), 12, t => look.skin, false);
+            // The sleeves: a round cap over the shoulder joint, which turns in place with the arm; the upper arm down to the
+            // elbow; then the sleeve to a cuff at the wrist, or rolled at the elbow over a bare forearm.
+            s.Skin = ArmSkin;
+            foreach (float side in new[]{ -1f, 1f })
             {
-                // Sleeves rolled to the elbow: bare forearm, a fat turned-back cuff.
-                s.Blob(c + new Vector3(0, .165f, 0), Vector3.one * .054f, 10, 6, rng, d => look.skin, 0f);
-                s.Tube(new[]{ c + new Vector3(0, .16f, 0), c + new Vector3(0, .02f, 0), c + new Vector3(0, -.15f, 0) }, t => Mathf.Lerp(.052f, .042f, t), 10, t => look.skin);
-                s.At(fit * Matrix4x4.Translate(c));
-                s.Lathe(new[]{ V(.058f, .09f), V(.068f, .1f), V(.07f, .15f), V(.064f, .172f), V(0, .174f) }, 12, (t, a) => t < .3f ? Mix(look.cuff, look.sleeveDark, .3f) : look.cuff);
+                float x = side * ShoulderX;
+                Color Band(float y) => look.striped ? Mix(look.sleeve, look.sleeveDark, Mathf.Clamp01(Mathf.Sin(y * 70f) * 2f) * .35f) : look.sleeve;
+                Vector3 A(float y) => new Vector3(x, y, 0f);
+                s.Blob(A(ShoulderY - .01f), new Vector3(.058f, .06f, .064f), 16, 9, rng, d => look.sleeve, 0f);
+                if (look.rolled)
+                {
+                    float[] ys = { 1.345f, 1.25f, 1.15f, 1.07f, 1.03f };
+                    s.Tube(Array.ConvertAll(ys, A), t => Mathf.Lerp(.056f, .05f, t), 14, t => Band(Mathf.Lerp(1.345f, 1.03f, t)), false);
+                    s.At(Matrix4x4.Translate(new Vector3(x, 0, 0)));
+                    s.Lathe(new[]{ V(.05f, .98f), V(.06f, .985f), V(.064f, 1f), V(.065f, 1.05f), V(.059f, 1.062f), V(.048f, 1.064f) }, 14, (t, a) => t < .3f ? Mix(look.cuff, look.sleeveDark, .3f) : look.cuff);
+                    s.At(Matrix4x4.identity);
+                    float[] arm = { 1.0f, .96f, .9f, .82f, .75f, .7f };
+                    s.Tube(Array.ConvertAll(arm, A), t => Mathf.Lerp(.044f, .033f, t), 12, t => look.skin, false);
+                }
+                else
+                {
+                    float[] ys = { 1.345f, 1.25f, 1.15f, 1.07f, 1.02f, .97f, .9f, .83f, .77f };
+                    s.Tube(Array.ConvertAll(ys, A), t => Mathf.Lerp(.056f, .045f, t), 14, t => Band(Mathf.Lerp(1.345f, .77f, t)), false);
+                    s.At(Matrix4x4.Translate(new Vector3(x, 0, 0)));
+                    s.Lathe(new[]{ V(.044f, .722f), V(.05f, .726f), V(.052f, .772f), V(.046f, .78f) }, 14, (t, a) => look.cuff);
+                    s.At(Matrix4x4.identity);
+                    s.Tube(new[]{ A(.735f), A(.71f), A(.69f) }, t => .033f, 10, t => look.skin, false);
+                }
             }
-            else
-            {
-                s.Blob(c + new Vector3(0, .165f, 0), Vector3.one * .057f, 10, 6, rng, d => look.sleeve, 0f);
-                s.Tube(new[]{ c + new Vector3(0, .17f, 0), c + new Vector3(0, .03f, 0), c + new Vector3(0, -.105f, 0) }, t => Mathf.Lerp(.056f, .049f, t), 10, t => look.sleeve);
-                s.Tube(new[]{ c + new Vector3(0, -.11f, 0), c + new Vector3(0, -.155f, 0) }, t => .045f, 10, t => look.skin);
-                s.At(fit * Matrix4x4.Translate(c));
-                s.Lathe(new[]{ V(.05f, -.14f), V(.056f, -.135f), V(.056f, -.098f), V(.049f, -.092f) }, 12, (t, a) => look.cuff);
-            }
-            return s.Build("Wear " + look.id + " forearm");
+            return WithBindPoses(s.Build("Wear " + look.id + " shirt"));
         }
 
-        // ---- Hands: a closed fist round the handle line (the handle runs front to back through the centre).
+        // ---- Hands: a closed fist round the handle line (the handle runs front to back through the centre), in the
+        // hand's box. The fingers curl round the outside; the thumb closes over them in front.
         static Mesh HandMesh(string name, Color main, Color cuff, bool mitten, bool bare)
         {
-            var s = new Sculpt(); s.At(Matrix4x4.Scale(Vector3.one / HandSize)); var rng = new System.Random(9);
-            Color knuckle = Shade(main, .94f);
-            s.Blob(new Vector3(0, -.012f, 0), mitten ? new Vector3(.05f, .062f, .06f) : new Vector3(.046f, .056f, .056f), 14, 10, rng, d => main, 0f);
-            if (!mitten)
+            var s = new Sculpt(); s.At(Matrix4x4.Scale(Vector3.one / HandSize));
+            Color knuckle = Shade(main, .93f);
+            s.Pillow(new Vector3(-.004f, .004f, 0f), new Vector3(.033f, .044f, .041f), 3f, 16, 10, d => main);
+            if (mitten) s.Pillow(new Vector3(.014f, -.034f, 0f), new Vector3(.031f, .03f, .043f), 3f, 14, 8, d => main);
+            else
                 for (int k = 0; k < 4; k++)
-                    s.Blob(new Vector3(.03f, -.05f, -.03f + k * .02f), new Vector3(.018f, .019f, .012f), 8, 6, rng, d => knuckle, 0f);
-            s.Blob(new Vector3(-.024f, -.004f, .043f), new Vector3(.019f, .03f, .02f), 8, 6, rng, d => main, 0f);
+                {
+                    float z = -.029f + k * .0195f, l = k == 0 ? .82f : k == 3 ? .92f : 1f;
+                    s.Pillow(new Vector3(.015f, -.034f, z), new Vector3(.026f * l, .021f, .0094f), 3f, 10, 6, d => d.x > .55f ? knuckle : main);
+                }
+            s.Tube(Curve(new Vector3(-.027f, .012f, .026f), new Vector3(-.03f, -.018f, .048f), new Vector3(-.006f, -.028f, .05f), 5), t => Mathf.Lerp(.0145f, .0115f, t), 8, t => main);
+            // The wrist, up into the sleeve.
+            s.Lathe(new[]{ V(0, .02f), V(.029f, .026f), V(.03f, .08f), V(0, .084f) }, 10, (t, a) => main);
             if (!bare)
-                s.Lathe(new[]{ V(.046f, .02f), V(.06f, .028f), V(.066f, .07f), V(.056f, .076f), V(0, .077f) }, 12, (t, a) => cuff);
+                s.Lathe(new[]{ V(.034f, .026f), V(.045f, .034f), V(.047f, .078f), V(.04f, .084f), V(0, .085f) }, 12, (t, a) => cuff);
             return s.Build(name);
         }
 
-        // ---- Trousers: the seat and belt on the hips, and one leg, mirrored for the other.
+        // ---- Trousers: the seat, belt and both legs in one skinned mesh.
         sealed class Trousers
         {
             public string id, title;
             public Color cloth, dark, seam, belt, buckle = Hex("D8B25A", .75f), patch;
             public bool seams, patched;
         }
-        static Mesh HipsMesh(Trousers look)
+        static Mesh TrousersMesh(Trousers look)
         {
-            var s = new Sculpt();
-            s.At(Matrix4x4.Translate(-HipsAt) * Matrix4x4.Scale(new Vector3(1, 1, TorsoDepth)));
-            s.Lathe(new[]{ V(0, .42f), V(.17f, .43f), V(.232f, .48f), V(.255f, .55f), V(.258f, .62f), V(.25f, .66f), V(0, .67f) }, 24,
-                (t, a) => look.seams && (Odd(a, 24) && Mathf.Abs(Mathf.Cos(a)) > .95f) ? look.seam : look.cloth);
-            s.Lathe(new[]{ V(.262f, .598f), V(.271f, .603f), V(.271f, .652f), V(.262f, .657f) }, 24, (t, a) => look.belt);
-            s.At(Matrix4x4.Translate(-HipsAt));
-            float front = .271f * TorsoDepth;
-            s.Block(new Vector3(0, .627f, front + .005f), new Vector3(.07f, .058f, .014f), look.buckle);
-            s.Block(new Vector3(0, .627f, front + .009f), new Vector3(.045f, .034f, .012f), look.belt);
-            return s.Build("Wear " + look.id + " hips");
-        }
-        static Mesh LegMesh(Trousers look)
-        {
-            var s = new Sculpt(); s.At(Fit(BootAt, BootScale) * Matrix4x4.Translate(new Vector3(LegAxis, 0, 0)));
-            Vector2[] rows = Densify(new[]{ V(0, .29f), V(.086f, .295f), V(.093f, .33f), V(.095f, .42f), V(.104f, .52f), V(.109f, .6f), V(.1f, .66f), V(0, .67f) }, .04f);
-            s.Lathe(rows, 16, (t, a) => look.seams && Mathf.Abs(Mathf.Cos(a)) > .97f ? look.seam : look.cloth);
-            return s.Build("Wear " + look.id + " leg");
-        }
-        // The lower leg, in the shin's own space: the knee at the origin, the trouser hem at the ankle.
-        static Mesh ShinMesh(Trousers look)
-        {
-            var s = new Sculpt(); s.At(Matrix4x4.Translate(new Vector3(0, -KneeY, 0))); var rng = new System.Random(6);
-            bool Front(Vector3 d) => d.z > .55f && Mathf.Abs(d.x) < .7f;
-            s.Blob(new Vector3(0, KneeY, .004f), new Vector3(.094f, .075f, .098f), 16, 9, rng, d => look.patched && Front(d) ? look.patch : look.cloth, 0f);
-            Vector2[] rows = Densify(new[]{ V(0, .13f), V(.087f, .132f), V(.094f, .15f), V(.093f, .19f), V(.088f, .21f), V(.089f, .3f), V(.092f, .34f), V(0, .35f) }, .04f);
-            s.Lathe(rows, 16, (t, a) =>
+            var s = new Sculpt(); var rng = new System.Random(6);
+            s.Skin = TrouserSkin;
+            bool Seam(float angle) => look.seams && Mathf.Abs(Mathf.Cos(angle * Mathf.Deg2Rad)) > .985f;
+            // The seat, up to a waistband that turns in under the shirt.
+            var seat = new[]
             {
-                float y = rows[Mathf.RoundToInt(t * (rows.Length - 1))].y;
-                if (y < .2f && y > .13f) return look.dark;
-                if (look.patched && y > .26f && Mathf.Abs(Mathf.DeltaAngle(a * Mathf.Rad2Deg, 90f)) < 40f) return look.patch;
-                if (look.seams && Mathf.Abs(Mathf.Cos(a)) > .97f) return look.seam;
-                return look.cloth;
-            });
-            return s.Build("Wear " + look.id + " shin");
+                new Vector4(.775f, .05f, .045f, -.012f), new Vector4(.8f, .125f, .09f, -.01f), new Vector4(.84f, .16f, .111f, -.007f),
+                new Vector4(.88f, .171f, .118f, -.005f), new Vector4(.93f, .175f, .122f, -.002f), new Vector4(.975f, .176f, .123f, 0f),
+                new Vector4(.998f, .175f, .122f, 0f), new Vector4(1.001f, .148f, .104f, 0f),
+            };
+            Rings(s, seat, 28, (y, a) => Seam(a) ? look.seam : look.cloth, true, false);
+            Rings(s, new[]{ new Vector4(.95f, .176f, .123f, 0f), new Vector4(.954f, .18f, .127f, 0f), new Vector4(.992f, .18f, .127f, 0f), new Vector4(.996f, .176f, .123f, 0f) },
+                28, (y, a) => look.belt, false, false);
+            float front = .127f + .002f;
+            s.Block(new Vector3(0, .973f, front + .004f), new Vector3(.056f, .046f, .012f), look.buckle);
+            s.Block(new Vector3(0, .973f, front + .008f), new Vector3(.034f, .026f, .01f), look.belt);
+            // Each leg, hip to ankle, a little full at the thigh and knee and tapering to the hem.
+            // The knee and the calf show through the cloth, and the leg narrows to the ankle.
+            Vector2[] profile = Densify(new[]{ V(.051f, .1f), V(.058f, .086f), V(.057f, .12f), V(.058f, .18f), V(.066f, .26f), V(.07f, .33f), V(.067f, .4f),
+                V(.066f, .45f), V(.071f, .49f), V(.07f, .53f), V(.076f, .6f), V(.084f, .69f), V(.09f, .78f), V(.093f, .88f), V(.092f, .99f) }, .04f);
+            foreach (float side in new[]{ -1f, 1f })
+            {
+                s.At(Matrix4x4.Translate(new Vector3(side * LegAxis, 0, 0)));
+                s.Lathe(profile, 16, (t, a) =>
+                {
+                    float y = profile[Mathf.RoundToInt(t * (profile.Length - 1))].y, deg = a * Mathf.Rad2Deg;
+                    if (y < .125f) return look.dark;
+                    if (look.patched && y > .43f && y < .56f && Mathf.Abs(Mathf.DeltaAngle(deg, 90f)) < 42f) return look.patch;
+                    return Seam(deg) ? look.seam : look.cloth;
+                });
+            }
+            s.At(Matrix4x4.identity);
+            return WithBindPoses(s.Build("Wear " + look.id + " trousers"));
         }
 
-        // ---- Footwear, in the leg's box, round the same axis.
+        // ---- Footwear, on the shin, round the leg's axis.
         static Mesh ShoeMesh(string id, Color upper, Color sole, Color trim, float shaft, bool clog, bool laces)
         {
             Matrix4x4 knee = Matrix4x4.Translate(new Vector3(0, -KneeY, 0));
             var s = new Sculpt(); s.At(knee); var rng = new System.Random(11);
             if (clog)
             {
-                s.Pillow(new Vector3(0, .03f, .03f), new Vector3(.068f, .03f, .14f), 3.5f, 16, 8, d => Shade(upper, .82f));
-                s.Blob(new Vector3(0, .085f, .04f), new Vector3(.066f, .068f, .135f), 16, 10, rng, d => d.y > .7f ? Shade(upper, 1.08f) : upper, 0f);
-                s.Blob(new Vector3(0, .085f, .17f), new Vector3(.03f, .03f, .035f), 8, 6, rng, d => upper, 0f);
-                s.Blob(new Vector3(0, .14f, .01f), new Vector3(.058f, .02f, .07f), 10, 6, rng, d => trim, 0f);
+                s.Pillow(new Vector3(0, .03f, .03f), new Vector3(.062f, .03f, .132f), 3.5f, 16, 8, d => Shade(upper, .82f));
+                s.Blob(new Vector3(0, .085f, .04f), new Vector3(.06f, .064f, .126f), 16, 10, rng, d => d.y > .7f ? Shade(upper, 1.08f) : upper, 0f);
+                s.Blob(new Vector3(0, .085f, .16f), new Vector3(.028f, .028f, .033f), 8, 6, rng, d => upper, 0f);
+                s.Blob(new Vector3(0, .14f, .01f), new Vector3(.054f, .02f, .066f), 10, 6, rng, d => trim, 0f);
             }
             else
             {
-                s.Pillow(new Vector3(0, .02f, .03f), new Vector3(.066f, .021f, .132f), 3.5f, 16, 8, d => sole);
-                s.Blob(new Vector3(0, .07f, .035f), new Vector3(.062f, .058f, .118f), 16, 10, rng, d => d.z > .72f && d.y < .6f ? trim : upper, 0f);
+                s.Pillow(new Vector3(0, .02f, .03f), new Vector3(.06f, .021f, .126f), 3.5f, 16, 8, d => sole);
+                s.Blob(new Vector3(0, .07f, .035f), new Vector3(.057f, .056f, .112f), 16, 10, rng, d => d.z > .72f && d.y < .6f ? trim : upper, 0f);
             }
             if (shaft > .12f)
             {
                 s.At(knee);
-                s.Lathe(new[]{ V(.066f, .06f), V(.079f, .09f), V(.082f, shaft - .025f), V(.09f, shaft - .012f), V(.09f, shaft), V(.08f, shaft), V(0, shaft - .01f) }, 14,
+                s.Lathe(new[]{ V(.06f, .06f), V(.072f, .09f), V(.075f, shaft - .025f), V(.082f, shaft - .012f), V(.082f, shaft), V(.073f, shaft), V(0, shaft - .01f) }, 14,
                     (t, a) => t > .5f && t < .9f ? trim : upper);
             }
             if (laces)
                 for (int i = 0; i < 3; i++)
                 {
-                    float y = .1f + i * .038f;
-                    s.Tube(new[]{ new Vector3(-.04f, y, .064f), new Vector3(0, y + .008f, .084f), new Vector3(.04f, y + .016f, .064f) }, t => .0045f, 4, t => Hex("EAD9B5", .1f));
+                    float y = .1f + i * .036f;
+                    s.Tube(new[]{ new Vector3(-.036f, y, .058f), new Vector3(0, y + .008f, .077f), new Vector3(.036f, y + .016f, .058f) }, t => .0042f, 4, t => Hex("EAD9B5", .1f));
                 }
             return s.Build("Wear " + id);
         }
@@ -562,17 +791,20 @@ namespace CozyQuest.Editor
             return s.Build("Wear fox mask");
         }
 
+
         // ---- Bags, in the satchel's box, and the straps that hold them on.
         static Mesh BagMesh(string id)
         {
-            var s = new Sculpt(); s.At(Fit(SatchelAt, SatchelScale)); var rng = new System.Random(21);
+            var s = new Sculpt(); s.At(Fit(SatchelAt, SatchelScale) * OnBack); var rng = new System.Random(21);
             Color leather = Hex("8E5A34", .25f), dark = Hex("6E4226", .25f), brass = Hex("D8B25A", .75f);
             switch (id)
             {
                 case "belt-pouch":
-                    s.Pillow(new Vector3(-.17f, .6f, .19f), new Vector3(.068f, .062f, .038f), 4f, 16, 10, d => leather);
-                    s.Pillow(new Vector3(-.17f, .638f, .226f), new Vector3(.07f, .034f, .008f), 4f, 16, 6, d => dark);
-                    s.Blob(new Vector3(-.17f, .622f, .236f), Vector3.one * .01f, 6, 4, rng, d => brass, 0f);
+                    // On the belt at the front of the left hip.
+                    s.At(Fit(SatchelAt, SatchelScale) * Matrix4x4.TRS(new Vector3(-.15f, .935f, .1f), Quaternion.Euler(0f, -38f, 0f), Vector3.one * .9f));
+                    s.Pillow(new Vector3(0f, 0f, .02f), new Vector3(.068f, .062f, .036f), 4f, 16, 10, d => leather);
+                    s.Pillow(new Vector3(0f, .038f, .054f), new Vector3(.07f, .034f, .008f), 4f, 16, 6, d => dark);
+                    s.Blob(new Vector3(0f, .022f, .064f), Vector3.one * .01f, 6, 4, rng, d => brass, 0f);
                     break;
                 case "satchel":
                     s.Pillow(new Vector3(0, .99f, -.29f), new Vector3(.17f, .15f, .065f), 5f, 20, 12, d => d.y < -.85f ? dark : leather);
@@ -603,7 +835,7 @@ namespace CozyQuest.Editor
                     foreach (float side in new[]{ -1f, 1f })
                     {
                         s.Block(new Vector3(side * .07f, 1.02f, -.528f), new Vector3(.028f, .024f, .008f), brass);
-                        s.Tube(new[]{ new Vector3(side * .225f, .74f, -.3f), new Vector3(side * .232f, 1.1f, -.31f), new Vector3(side * .225f, 1.46f, -.3f) }, t => .016f, 6, t => wood);
+                        s.Tube(new[]{ new Vector3(side * .225f, .8f, -.3f), new Vector3(side * .232f, 1.1f, -.31f), new Vector3(side * .225f, 1.46f, -.3f) }, t => .016f, 6, t => wood);
                         s.Pillow(new Vector3(side * .235f, .98f, -.37f), new Vector3(.035f, .09f, .07f), 4f, 12, 8, d => canvasDark);
                     }
                     s.Tube(new[]{ new Vector3(-.26f, 1.4f, -.35f), new Vector3(0, 1.405f, -.35f), new Vector3(.26f, 1.4f, -.35f) }, t => .075f, 14,
@@ -618,42 +850,44 @@ namespace CozyQuest.Editor
             var s = new Sculpt();
             Color strap = Hex("5E3B24", .2f), edge = Hex("4A2E1C", .2f);
             Func<float, Color> paint = t => Odd(t * 60f, 2) ? strap : edge;
+            // Up the back from `back` degrees, over the shoulder on `side`, and down onto the chest at `front` degrees.
             List<Vector3> Over(float side, float back, float front)
             {
                 var path = new List<Vector3>();
-                for (int i = 0; i <= 3; i++) path.Add(Wrap(Mathf.Lerp(back, back + side * -10f, i / 3f), Mathf.Lerp(1.12f, 1.22f, i / 3f), .016f));
-                path.Add(new Vector3(side * .155f, 1.29f, -.05f)); path.Add(new Vector3(side * .155f, 1.3f, .03f));
-                path.Add(Wrap(front, 1.22f, .016f));
+                for (int i = 0; i <= 3; i++) path.Add(Wrap(Mathf.Lerp(back, back + side * -8f, i / 3f), Mathf.Lerp(1.24f, 1.34f, i / 3f), .014f));
+                path.Add(new Vector3(side * .128f, 1.396f, -.045f)); path.Add(new Vector3(side * .128f, 1.401f, .035f));
+                path.Add(Wrap(front, 1.33f, .014f));
                 return path;
             }
             if (id == "satchel")
             {
-                var path = new List<Vector3> { new Vector3(.13f, 1.12f, -.3f) };
+                // From the top of the bag over the right shoulder, across the chest to the left hip and round to the bag.
+                var path = new List<Vector3> { new Vector3(.1f, 1.23f, -.17f) };
                 path.AddRange(Over(1f, 300f, 64f));
-                for (int i = 1; i <= 14; i++) path.Add(Wrap(Mathf.Lerp(64f, 152f, i / 14f), Mathf.Lerp(1.22f, .8f, i / 14f), .016f));
-                for (int i = 1; i <= 6; i++) path.Add(Wrap(Mathf.Lerp(152f, 222f, i / 6f), Mathf.Lerp(.8f, .84f, i / 6f), .016f));
-                path.Add(new Vector3(-.14f, .88f, -.3f));
-                s.Tube(path.ToArray(), t => .015f, 6, paint);
+                for (int i = 1; i <= 14; i++) path.Add(Wrap(Mathf.Lerp(64f, 152f, i / 14f), Mathf.Lerp(1.33f, 1.045f, i / 14f), .014f));
+                for (int i = 1; i <= 6; i++) path.Add(Wrap(Mathf.Lerp(152f, 222f, i / 6f), Mathf.Lerp(1.045f, 1.06f, i / 6f), .014f));
+                path.Add(new Vector3(-.11f, 1.07f, -.17f));
+                s.Tube(path.ToArray(), t => .013f, 6, paint);
             }
             else if (id == "rucksack" || id == "travel-pack")
             {
-                float bagZ = id == "rucksack" ? -.26f : -.27f;
+                float bagZ = id == "rucksack" ? -.15f : -.16f;
                 foreach (float side in new[]{ -1f, 1f })
                 {
                     float Side(float angle) => side > 0 ? angle : 180f - angle;
-                    var path = new List<Vector3> { new Vector3(side * .1f, 1.2f, bagZ) };
+                    var path = new List<Vector3> { new Vector3(side * .09f, 1.27f, bagZ) };
                     path.AddRange(Over(side, Side(302f), Side(66f)));
-                    for (int i = 1; i <= 6; i++) path.Add(Wrap(Side(Mathf.Lerp(66f, 40f, i / 6f)), Mathf.Lerp(1.22f, .88f, i / 6f), .016f));
-                    for (int i = 1; i <= 5; i++) path.Add(Wrap(Side(Mathf.Lerp(40f, -35f, i / 5f)), .86f, .016f));
-                    path.Add(new Vector3(side * .15f, .84f, bagZ - .03f));
-                    s.Tube(path.ToArray(), t => .017f, 6, paint);
+                    for (int i = 1; i <= 6; i++) path.Add(Wrap(Side(Mathf.Lerp(66f, 38f, i / 6f)), Mathf.Lerp(1.33f, 1.14f, i / 6f), .014f));
+                    for (int i = 1; i <= 5; i++) path.Add(Wrap(Side(Mathf.Lerp(38f, -35f, i / 5f)), 1.12f, .014f));
+                    path.Add(new Vector3(side * .12f, 1.1f, bagZ - .03f));
+                    s.Tube(path.ToArray(), t => .015f, 6, paint);
                 }
                 if (id == "travel-pack")
                 {
                     var chest = new List<Vector3>();
-                    for (int i = 0; i <= 8; i++) chest.Add(Wrap(Mathf.Lerp(122f, 58f, i / 8f), 1.1f, .022f));
-                    s.Tube(chest.ToArray(), t => .012f, 5, t => strap);
-                    s.Block(Wrap(90f, 1.1f, .03f), new Vector3(.03f, .028f, .01f), Hex("D8B25A", .75f));
+                    for (int i = 0; i <= 8; i++) chest.Add(Wrap(Mathf.Lerp(120f, 60f, i / 8f), 1.22f, .02f));
+                    s.Tube(chest.ToArray(), t => .011f, 5, t => strap);
+                    s.Block(Wrap(90f, 1.22f, .026f), new Vector3(.028f, .026f, .01f), Hex("D8B25A", .75f));
                 }
             }
             else return null;
@@ -695,23 +929,22 @@ namespace CozyQuest.Editor
             {
                 new Shirt { id = "work-shirt", title = "Teal work shirt", rolled = true, pocket = true, sleeve = Hex("3F8F8A", .1f), sleeveDark = Hex("2F706C", .1f),
                     cuff = Hex("58A7A0", .1f), collar = Hex("367E79", .1f), button = Hex("F0E4C6", .3f),
-                    cloth = (y, a) => y < .66f ? Hex("2F706C", .1f) : Mix(Hex("3F8F8A", .1f), Hex("48998F", .1f), .5f + .5f * Mathf.Sin(a * .05f)) },
+                    cloth = (y, a) => Mix(Hex("3F8F8A", .1f), Hex("48998F", .1f), .5f + .5f * Mathf.Sin(a * .05f)) },
                 new Shirt { id = "flannel", title = "Red flannel", striped = true, sleeve = Hex("B9442F", .08f), sleeveDark = Hex("7A2A1F", .08f), cuff = Hex("8E3223", .08f),
                     collar = Hex("9A3726", .08f), button = Hex("5A3A24", .2f), cloth = (y, a) => Plaid(y, a, Hex("B9442F", .08f), Hex("6E241A", .08f), Hex("E8CFA0", .08f)) },
                 new Shirt { id = "linen-tunic", title = "Linen tunic", tunic = true, laced = true, sleeve = Hex("EADFC2", .06f), sleeveDark = Hex("D2C4A0", .06f),
                     cuff = Hex("D8C9A5", .06f), collar = Hex("E2D5B4", .06f), button = Hex("7A4E2E", .1f),
-                    cloth = (y, a) => y < .56f ? Hex("D2C4A0", .06f) : Mix(Hex("EADFC2", .06f), Hex("E2D5B6", .06f), .5f + .5f * Mathf.Sin(a * .12f)) },
-                new Shirt { id = "waistcoat", title = "Green waistcoat", sleeve = Hex("F3EFE3", .06f), sleeveDark = Hex("DCD6C6", .06f), cuff = Hex("E6E0D0", .06f),
+                    cloth = (y, a) => y < .8f ? Hex("D2C4A0", .06f) : Mix(Hex("EADFC2", .06f), Hex("E2D5B6", .06f), .5f + .5f * Mathf.Sin(a * .12f)) },
+                new Shirt { id = "waistcoat", title = "Green waistcoat", vest = true, sleeve = Hex("F3EFE3", .06f), sleeveDark = Hex("DCD6C6", .06f), cuff = Hex("E6E0D0", .06f),
                     collar = Hex("F6F2E8", .06f), button = Hex("D8B25A", .75f),
-                    cloth = (y, a) => y > .98f && Mathf.Abs(Mathf.DeltaAngle(a, 90f)) < (y - .98f) * 120f ? Hex("F3EFE3", .06f)
+                    cloth = (y, a) => y > 1.17f && Mathf.Abs(Mathf.DeltaAngle(a, 90f)) < (y - 1.17f) * 170f ? Hex("F3EFE3", .06f)
                         : Mix(Hex("4F7B3C", .15f), Hex("5C8A47", .15f), .5f + .5f * Mathf.Sin(a * .09f)) },
             };
             foreach (Shirt look in shirts)
             {
                 WardrobeItem item = Add(look.id, look.title, Garment.Shirt);
-                item.torso = SaveMesh("Wear " + look.id + " torso", ShirtTorso(look));
-                item.sleeve = SaveMesh("Wear " + look.id + " sleeve", SleeveMesh(look));
-                item.forearm = SaveMesh("Wear " + look.id + " forearm", ForearmMesh(look));
+                item.torso = SaveMesh("Wear " + look.id + " shirt", ShirtMesh(look));
+                Retire("Wear " + look.id + " torso", "Wear " + look.id + " sleeve", "Wear " + look.id + " forearm");
             }
             var trousers = new[]
             {
@@ -723,9 +956,8 @@ namespace CozyQuest.Editor
             foreach (Trousers look in trousers)
             {
                 WardrobeItem item = Add(look.id, look.title, Garment.Pants);
-                item.hips = SaveMesh("Wear " + look.id + " hips", HipsMesh(look));
-                item.leg = SaveMesh("Wear " + look.id + " leg", LegMesh(look));
-                item.shin = SaveMesh("Wear " + look.id + " shin", ShinMesh(look));
+                item.hips = SaveMesh("Wear " + look.id + " trousers", TrousersMesh(look));
+                Retire("Wear " + look.id + " hips", "Wear " + look.id + " leg", "Wear " + look.id + " shin");
             }
             Add("work-boots", "Work boots", Garment.Shoes).shoe = SaveMesh("Wear work boots", ShoeMesh("work boots", Hex("6B4428", .2f), Hex("3A2A20", .1f), Hex("573520", .2f), .23f, false, true));
             Add("leather-shoes", "Leather shoes", Garment.Shoes).shoe = SaveMesh("Wear leather shoes", ShoeMesh("leather shoes", Hex("4A2E22", .45f), Hex("2A1E18", .1f), Hex("5C3A2A", .5f), 0f, false, false));
@@ -746,14 +978,80 @@ namespace CozyQuest.Editor
                 item.strap = strap ? SaveMesh("Wear " + id + " strap", strap) : null;
             }
             Bag("belt-pouch", "Belt pouch", 6, 50, 0f);
-            Bag("satchel", "Satchel", 12, 99, .15f);
-            Bag("rucksack", "Rucksack", 18, 150, .24f);
-            Bag("travel-pack", "Traveller's pack", 24, 200, .3f);
+            Bag("satchel", "Satchel", 12, 99, .12f);
+            Bag("rucksack", "Rucksack", 18, 150, .2f);
+            Bag("travel-pack", "Traveller's pack", 24, 200, .25f);
+
+            // The imported adventurer (AnimatedWanderer) wears the same things: the clothes repaint its own atlas's swatches
+            // (8 and 9 tunic and trim, 15 trousers, 19 boots, 21 gloves); hats, glasses, masks and bags are worn as they are.
+            var colours = new Dictionary<string, (int cell, string hex)[]>
+            {
+                ["work-shirt"] = new[]{ (8, "3F8F8A"), (9, "2F706C") }, ["flannel"] = new[]{ (8, "B9442F"), (9, "7A2A1F") },
+                ["linen-tunic"] = new[]{ (8, "EADFC2"), (9, "C9B58C") }, ["waistcoat"] = new[]{ (8, "4F7B3C"), (9, "F3EFE3") },
+                ["brown-trousers"] = new[]{ (15, "7A5536") }, ["denim"] = new[]{ (15, "4A6891") }, ["olive"] = new[]{ (15, "6E7545") },
+                ["work-boots"] = new[]{ (19, "6B4428") }, ["leather-shoes"] = new[]{ (19, "4A2E22") }, ["clogs"] = new[]{ (19, "D9A765") }, ["rain-boots"] = new[]{ (19, "E8B53A") },
+                ["leather-gloves"] = new[]{ (21, "8A5A35") }, ["garden-gloves"] = new[]{ (21, "6DA55A") }, ["mittens"] = new[]{ (21, "C14B3C") },
+            };
+            foreach (WardrobeItem item in items)
+                if (colours.TryGetValue(item.id, out var cells))
+                {
+                    item.puppetCells = System.Array.ConvertAll(cells, c => c.cell);
+                    item.puppetColours = System.Array.ConvertAll(cells, c => Hex(c.hex));
+                }
+            // And the other KayKit characters' hats and outfits, which only it can wear.
+            void Kay(string id, string title, Garment garment, params string[] parts)
+            {
+                WardrobeItem item = Add(id, title, garment);
+                item.puppetParts = parts; item.puppetOnly = true;
+            }
+            Kay("hood", "Green hood", Garment.Hat, "Rogue_Head_Hooded");
+            Kay("wizard-hat", "Wizard's hat", Garment.Hat, "Mage_Hat");
+            Kay("horned-helm", "Horned helm", Garment.Hat, "Barbarian_Hat");
+            Kay("knight-helm", "Knight's helm", Garment.Hat, "Knight_Helmet");
+            Kay("ranger-cloak", "Ranger's cloak", Garment.Shirt, "Rogue_Cape");
+            Kay("knight-mail", "Knight's mail", Garment.Shirt, "Knight_Body", "Knight_ArmLeft", "Knight_ArmRight", "Knight_Cape");
+            Kay("mage-robe", "Mage's robe", Garment.Shirt, "Mage_Body", "Mage_ArmLeft", "Mage_ArmRight", "Mage_Cape");
+            Kay("barbarian-furs", "Barbarian's furs", Garment.Shirt, "Barbarian_Body", "Barbarian_ArmLeft", "Barbarian_ArmRight", "Barbarian_Cape");
 
             catalog.items = items.ToArray();
             BakeWardrobeIcons(catalog);
             EditorUtility.SetDirty(catalog);
             return catalog;
+        }
+
+        // The meshes a garment used before it was one skinned piece.
+        static void Retire(params string[] names)
+        {
+            foreach (string name in names)
+                if (AssetDatabase.LoadAssetAtPath<Mesh>(Root + "/Meshes/" + name + ".asset")) AssetDatabase.DeleteAsset(Root + "/Meshes/" + name + ".asset");
+        }
+
+        // A KayKit piece's picture: its parts (and, for an outfit, the body under a cape) from their own model in the bind
+        // pose, baked into plain meshes in the icon's pose.
+        static void KayKitIcon(WardrobeItem item, Transform model)
+        {
+            string first = item.puppetParts[0];
+            string source = first == "Rogue_Head_Hooded" ? "RogueHooded" : first.Substring(0, first.IndexOf('_'));
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(KayKitCharacters + "/" + source + ".fbx");
+            if (!prefab) return;
+            var go = (GameObject)Object.Instantiate(prefab, model, false);
+            var shown = new HashSet<string>(item.puppetParts);
+            if (item.garment == Garment.Shirt && source == "Rogue") shown.UnionWith(new[]{ "Rogue_Body", "Rogue_ArmLeft", "Rogue_ArmRight" });
+            Material skin = StorybookTextured("Wanderer " + AtlasOf(source), Atlas(AtlasOf(source)), Color.white);
+            foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!shown.Contains(r.name)) continue;
+                Mesh mesh;
+                if (r is SkinnedMeshRenderer skinned) { mesh = new Mesh(); skinned.BakeMesh(mesh, true); }
+                else mesh = r.GetComponent<MeshFilter>().sharedMesh;
+                var piece = new GameObject("Piece", typeof(MeshFilter), typeof(MeshRenderer));
+                piece.transform.SetParent(model, false);
+                piece.transform.SetPositionAndRotation(r.transform.position, r.transform.rotation);
+                piece.transform.localScale = r is SkinnedMeshRenderer ? Vector3.one : r.transform.lossyScale;
+                piece.GetComponent<MeshFilter>().sharedMesh = mesh;
+                piece.GetComponent<MeshRenderer>().sharedMaterial = skin;
+            }
+            Object.DestroyImmediate(go);
         }
 
         static void BakeWardrobeIcons(WardrobeCatalog catalog)
@@ -780,24 +1078,12 @@ namespace CozyQuest.Editor
                 };
                 model.SetPositionAndRotation(IconStudio, view * pose);
                 void Piece(Mesh mesh, Vector3 at, Vector3 scale) { if (mesh) MeshObject("Piece", mesh, at, scale, CraftMat, model); }
-                switch (item.garment)
+                if (item.puppetOnly && item.puppetParts != null && item.puppetParts.Length > 0) KayKitIcon(item, model);
+                else switch (item.garment)
                 {
-                    case Garment.Shirt:
-                        Piece(item.torso, TunicAt, TunicScale);
-                        foreach (float side in new[]{ -1f, 1f })
-                        {
-                            Piece(item.sleeve, new Vector3(side * SleeveAt.x, SleeveAt.y, 0), SleeveScale);
-                            Piece(item.forearm, new Vector3(side * ForearmAt.x, ForearmAt.y, ForearmAt.z), ForearmScale);
-                        }
-                        break;
-                    case Garment.Pants:
-                        Piece(item.hips, HipsAt, Vector3.one);
-                        foreach (float side in new[]{ -1f, 1f })
-                        {
-                            Piece(item.leg, new Vector3(side * BootAt.x, BootAt.y, BootAt.z), new Vector3(side * BootScale.x, BootScale.y, BootScale.z));
-                            Piece(item.shin, new Vector3(side * LegAxis, KneeY, 0), new Vector3(side, 1f, 1f));
-                        }
-                        break;
+                    // The skinned shirt and trousers are modelled where they are worn, so they are drawn as they are.
+                    case Garment.Shirt: Piece(item.torso, Vector3.zero, Vector3.one); break;
+                    case Garment.Pants: Piece(item.hips, Vector3.zero, Vector3.one); break;
                     case Garment.Shoes:
                         foreach (float side in new[]{ -1f, 1f }) Piece(item.shoe, new Vector3(side * LegAxis, KneeY, 0), new Vector3(side, 1f, 1f));
                         break;

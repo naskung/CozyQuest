@@ -34,7 +34,7 @@ namespace CozyQuest.Editor
         {
             if(EditorApplication.timeSinceStartup < nextWatch) return;
             nextWatch = EditorApplication.timeSinceStartup + 1d;
-            if(EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if(EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isPlaying) return;
             // A quick run of the starter homestead's checks alone, for work on the homestead's art.
             if(File.Exists("Library/CozyQuestStarterCheck.request")) {File.Delete("Library/CozyQuestStarterCheck.request");SessionState.SetBool("CozyQuest.CheckStarter",true);Run();return;}
             if(!File.Exists("Library/CozyQuestCheck.request")) return;
@@ -119,7 +119,7 @@ namespace CozyQuest.Editor
             Check(iconless == 0 && kinds == CharacterWindow.Slots.Length, "Every garment slot offers at least three things, each with an icon ("+wardrobe.catalog.items.Length+" items, "+iconless+" without)");
             Transform Part(string name) { foreach (Transform part in player.model.GetComponentsInChildren<Transform>(true)) if (part.name == name) return part; return null; }
             bool Shown(string name) { Transform part = Part(name); return part && part.gameObject.activeSelf; }
-            Check(Shown("Head hat") && !Shown("Head glasses") && !Shown("Head mask") && Part("Tunic").GetComponent<MeshFilter>().sharedMesh == wardrobe.Item("work-shirt").torso,
+            Check(Shown("Head hat") && !Shown("Head glasses") && !Shown("Head mask") && Wardrobe.Drawn(Part("Tunic")) == wardrobe.Item("work-shirt").torso,
                 "The wanderer starts in a straw hat and the teal work shirt");
 
             inventory.SetOpen(true); yield return null;

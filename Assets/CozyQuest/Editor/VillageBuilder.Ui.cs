@@ -361,20 +361,21 @@ namespace CozyQuest.Editor
             turn.rectTransform.anchoredPosition = new Vector2(0, -16); turn.alignment = TextAnchor.MiddleCenter; turn.color = InkMuted;
 
             var choicesTitle = Label("Choices title", panel, "HATS", new Vector2(572, -64), new Vector2(228, 18), 13, FontStyle.Bold); choicesTitle.color = Ink;
-            var cards = new RectTransform[6];
+            // Twelve choices, three across and four down: up to eight hats or shirts and "nothing".
+            var cards = new RectTransform[12];
             for (int i = 0; i < cards.Length; i++)
             {
-                RectTransform card = Panel("Choice " + (i + 1), panel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(572 + i % 2 * 118, -88 - i / 2 * 122), new Vector2(110, 114));
+                RectTransform card = Panel("Choice " + (i + 1), panel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(572 + i % 3 * 78, -88 - i / 3 * 92), new Vector2(74, 88));
                 Skin(card, "Card", 2.2f).raycastTarget = true;
-                Picture("Icon", card, new Vector2(.5f, 1), new Vector2(0, -42), new Vector2(66, 66));
-                var none = Label("None", card, "—", Vector2.zero, new Vector2(66, 40), 30, FontStyle.Bold);
+                Picture("Icon", card, new Vector2(.5f, 1), new Vector2(0, -30), new Vector2(50, 50));
+                var none = Label("None", card, "—", Vector2.zero, new Vector2(50, 30), 24, FontStyle.Bold);
                 none.rectTransform.anchorMin = none.rectTransform.anchorMax = none.rectTransform.pivot = new Vector2(.5f, 1);
-                none.rectTransform.anchoredPosition = new Vector2(0, -22); none.alignment = TextAnchor.MiddleCenter; none.color = InkMuted;
-                var title = Label("Title", card, "", new Vector2(6, -78), new Vector2(98, 18), 12, FontStyle.Bold);
-                title.alignment = TextAnchor.UpperCenter; title.color = Ink; title.resizeTextForBestFit = true; title.resizeTextMinSize = 9; title.resizeTextMaxSize = 12;
-                var info = Label("Info", card, "", new Vector2(6, -95), new Vector2(98, 14), 10, FontStyle.Normal);
-                info.alignment = TextAnchor.UpperCenter; info.color = InkMuted;
-                Picture("Worn", card, new Vector2(1, 1), new Vector2(-14, -14), new Vector2(22, 22)).sprite = Ui("Tick");
+                none.rectTransform.anchoredPosition = new Vector2(0, -16); none.alignment = TextAnchor.MiddleCenter; none.color = InkMuted;
+                var title = Label("Title", card, "", new Vector2(4, -58), new Vector2(66, 16), 10, FontStyle.Bold);
+                title.alignment = TextAnchor.UpperCenter; title.color = Ink; title.resizeTextForBestFit = true; title.resizeTextMinSize = 7; title.resizeTextMaxSize = 10;
+                var info = Label("Info", card, "", new Vector2(4, -73), new Vector2(66, 12), 8, FontStyle.Normal);
+                info.alignment = TextAnchor.UpperCenter; info.color = InkMuted; info.resizeTextForBestFit = true; info.resizeTextMinSize = 6; info.resizeTextMaxSize = 8;
+                Picture("Worn", card, new Vector2(1, 1), new Vector2(-10, -10), new Vector2(18, 18)).sprite = Ui("Tick");
                 cards[i] = card;
             }
             var detail = Label("Detail", panel, "", new Vector2(left, -464), new Vector2(width - left * 2, 22), 13, FontStyle.Normal); detail.color = InkMuted;

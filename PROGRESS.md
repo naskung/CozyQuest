@@ -2,7 +2,7 @@
 
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
-- Last updated: 2026-09-26
+- Last updated: 2026-09-27
 - Last updated by: Claude Code
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
@@ -20,8 +20,12 @@
   furnishings with their own models**, and now **every one of them working** (stores, stations with fuel and recipes,
   planters, animals, lamps, beds, seats and more), 69 goods, buffs, and a recorded sound for every action, station,
   animal and bird, then a **starter homestead art pass** (a shared palette, flagstone paths, a brook with a spring and a
-  footbridge, a workshop and yard, four kinds of tree, every village prop redrawn without primitives).
-  Latest full Unity play-mode run: **490 checks, RESULT: PASS** (2026-09-26).
+  footbridge, a workshop and yard, four kinds of tree, every village prop redrawn without primitives), then a
+  **highland** (a 3 m plateau in the north with the mine in its cliff and the spring falling from it, a 1.5 m bench in
+  the west, stone steps up both) and a **new, better-proportioned wanderer** with skinned clothes, then **free CC0
+  characters**: the wanderer shown as a KayKit adventurer with its own walk, run and tool animations, three villagers from
+  one model, and Quaternius animals and a slime (`Documentation/FREE_CHARACTER_ASSETS.md`).
+  Latest full Unity play-mode run: **499 checks, RESULT: PASS** (2026-09-26).
   Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
@@ -33,6 +37,89 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## Free CC0 characters: an animated adventurer, villagers, animals — 2026-09-27
+
+Manas (in Thai, a task list): find and install free character models, only from the Unity Asset Store, Kenney, itch.io
+or official sources with a clear licence that allows commercial games (nothing ripped, trial, unclear or bought);
+stylized low-poly fantasy, soft, bright, readable from the isometric camera, at home in the warm village (not realistic,
+anime, pixel art or hard-edged low poly); a rigged player with at least idle, walk, run and use-tool animations; NPCs on
+the same skeleton; animals (a bird, rabbit, frog or cat); monsters if free (slime, wolf, mushroom). Summarise each pack
+before importing; import without overwriting what exists; hook the player to the controller (walk, run, dig, chop, hold
+tools); make at least three NPCs from one model; match materials to the scene's light; compile and play-test; write it
+all up. Not done until the model is tested walking, running and using tools.
+
+Handoff: **`Documentation/FREE_CHARACTER_ASSETS.md`** (what, licences, links, how to use, limits).
+
+- [x] **Packs** (all CC0, summarised to Manas before import): KayKit Character Pack: Adventurers 1.0 (official GitHub; 5
+      characters on one rig, 75 animations, accessories), Quaternius Animal Pack Vol.2 and Animated Monster Pack (OpenGameArt,
+      by the author). Licences and our notes beside the files in `Imported/KayKit/` and `Imported/Quaternius/`.
+- [x] **The wanderer as a KayKit adventurer** (the hooded Rogue, about 1.7 m, `AnimatedWanderer`): the hand-built rig still
+      runs unseen for all gameplay; the puppet's Animator (`Characters/Wanderer.controller`) walks and runs at the game's pace
+      and plays a clip for every action (dig/till, chop, swipe, hammer, water/sow, cast and fish, pick up, jump, sit); the
+      held tool is in its hand slot every frame, the hoe on its back and the axe at its belt. The hand-made wanderer is kept
+      (`CozyQuest → Wanderer: show the hand-made wanderer`).
+- [x] **Three villagers from one model** (the KayKit Rogue, atlas repainted, `VillageNpc`): a baker with a mug at the
+      stall, a scholar with a book reading on the grass, a woodcutter with an axe strolling a round.
+- [x] **Animals and a monster** (`AmbientCreature`): a cat, a dog, a wolf on the plateau, an eagle circling the highland,
+      a slime by the mine. The village's own wildlife is unchanged.
+- [x] **Materials**: `CozyQuest/Storybook textured`, the storybook light (wrap, rim, fog, shadows, occlusion) on each
+      model's own atlas or colours.
+- [x] **Checks** (`VillagePlayCheck.Characters.cs`, in real frames): only the adventurer is drawn; walking and running
+      play at the wanderer's pace with striding feet; the hoe, axe, sickle, watering can and shovel each play their clip with
+      the tool in the puppet's hand all the way through; the hoe rides on its back; three villagers from one model differ
+      and live their day; the creatures move. Close-ups: `Library/CozyQuestPoses/Puppet-*.png`.
+- Limits (honest): the KayKit look is chibi; the wardrobe's clothes show only on the hand-made wanderer; no free clip is a
+  real dig or pour (overhead chop and "use item", sped up); switching tools and picking up are not re-created on the
+  puppet; villagers and creatures follow set places. See the document.
+
+## Highland and a new wanderer — 2026-09-26
+
+Manas (in Thai): make it feel like there is depth and height, and remodel the character better, like other games; the
+current one is oddly boxy and round. Asked how, Manas chose: remodel in-house (not an imported model), more realistic
+low-poly proportions (about five heads, not chibi), and ground on several levels that can be walked up and down, with
+the farm in the middle staying level.
+
+Handoff: **`Documentation/ART_DIRECTION.md` → "Highland" and "The wanderer and the HUD"**. Review images:
+`Documentation/ArtReview/Highland-*.png`, `Wanderer-front.png`, `Wanderer-poses.png`.
+
+- [x] **The highland** (`Editor/VillageBuilder.Highland.cs`, built by `BuildHomestead`): the north rise, a grassy
+      plateau 3 m up along the village's north edge, and the west bench, 1.5 m up under the western woods. Cliffs in
+      rock strata (lit mossy ledges, stone fronts, shadowed undercuts, cracks, fallen boulders), a grass lip curling over,
+      tops in the meadow's own ground with grass blades and wildflowers, and a walkable slope down behind to the wild
+      forest (at most about 33°). Both fade into the ground at their ends. Each rise is a row in `Rises`.
+- [x] **The mine** now stands in the north cliff (its rocky hill is a crag against the face); **the spring** rises on the
+      plateau in a stony pool, runs to the rim and **falls 3 m** into its pool below (the brook is unchanged from there).
+- [x] **Stone steps** up both rises: pale treads over laid stone, against the face, climbing away from the camera so the
+      risers face the view; a ramp collider through the treads and a landing at the top.
+- [x] **Trees** that stood there were raised onto the highland (27 now stand on it); one on the rim or in the steps'
+      way steps back onto the top. Loose dressing the land buried was cleared.
+- [x] **Rules kept**: the meadow is still level; nothing is tilled or built on the highland or its steps (its boxes are in
+      `protectedGround` and `keepClear`); furniture can be placed on the tops; chunk (0, 0) grows nothing under it.
+      Ground raised above the meadow carries `RaisedGround`; `Wildlife.SurfaceAt` finds it from above, and walking
+      creatures never sink below a rising surface.
+- [x] **The wanderer** (`Editor/VillageBuilder.Wanderer.cs`): about five heads tall (was about three and a half): hips at
+      0.88 m (was 0.56), knees 0.47, shoulders 1.33, head drawn at 0.7 of its modelled size. A soft-square torso instead
+      of a barrel, narrower shoulders with small caps, long legs with knees and calves, a new face (oval, narrowing to
+      the chin; button nose; dark eyes with lashes and a catch of light; brows; a small smile) and soft chestnut locks
+      with a swept fringe, and a better fist.
+- [x] **Skinned clothes**: each shirt (body, sleeves, neck) and each pair of trousers is one skinned mesh on the `Tunic` /
+      `Hips` parts, weighted to the parts the rig already moves, so the body bends at the shoulders, elbows, waist, hips
+      and knees. `Sculpt.Skin` records weights; `Refill` keeps weights and bind poses. The rig reads the new proportions
+      (`HipHeight` 0.88, `WaistHeight`, `NeckHeight`, the hip hinge from the thigh's box); a few hand keys moved in by a
+      few centimetres for the new reach. Hats, glasses and masks still fit (the head keeps its modelled size). Bags and
+      straps were refit to the new back (`OnBack`, `Wrap`). The old per-part sleeve, forearm, leg and shin meshes are gone.
+- [x] **Checks**: 9 new (`VillagePlayCheck.Highland.cs`): up both flights of steps, the cliff blocks from below, down the
+      back slope without a fall, no tilling on the highland, trees stand on it, the spring falls from the rim, the clothes
+      are skinned to the rig. The chair check now asks that the hips rest on the seat. **Full run: 499 checks, RESULT:
+      PASS.** Pose review: no tool passes through the body.
+- [x] Budgets: **551 renderers (596 with every crop ripe), 231 shadow casters** (was 527 / 572 / 227).
+- [x] Review shots: `highland`, `highland-steps`, `highland-falls`, `highland-west`, `highland-low` in `VillageShots`.
+- Limits (honest): the streamed world past the village is still flat; farming and building are not allowed on the
+  highland (only furniture); creatures and the wanderer cannot climb the cliffs, only the steps and the back slopes; the
+  wanderer's clothes use linear skinning, so a deep knee or elbow bend pinches a little; the wardrobe's icons and the
+  held tools are unchanged; the camera angle is unchanged (45°).
+- [ ] Manas to judge the look in the Game view (the character up close with C, and the north end of the village).
 
 ## Starter homestead art pass — 2026-09-26
 
@@ -1168,6 +1255,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-26 | Claude Code | Highland and a new wanderer: a 3 m north plateau (the mine in its cliff, the spring falling from its rim) and a 1.5 m west bench with strata cliffs, grassy tops, back slopes and stone steps (`VillageBuilder.Highland.cs`); trees raised onto it; `RaisedGround` and creatures finding raised ground; a five-heads-tall wanderer with skinned shirt and trousers, new face and hair, refit bags and straps, rig constants for the new proportions; 9 new checks, chair check reworded; 499 Unity checks passed; 551 renderers |
 | 2026-09-26 | Claude Code | Starter homestead art pass: shared `ArtPalette`; flagstone paths with soft verges; a brook with a spring, waterfall and flowing-water shader into the pond; arched footbridge; open-fronted workshop with its own cutaway; open furniture yard; firs, birches and willows with carved trunks; every village prop (fences, signs, bench, boulders, lanterns, stall, mine, barrel, flowers, cottage furniture and door) redrawn without primitives; stray root Cube removed; quieter day grade; `FurnitureInstance.Start` → `StartWork`; primitive audit, quick homestead check and in-play homestead review; 490 Unity checks passed; 527 renderers (was 788) |
 | 2026-09-26 | Claude Code | Every one of the 200 furnishings works (48 stations with recipes and fuel, 40 stores, planters, animals, lamps, beds, seats, 60 one-off actions, effects round them), {Use} uses / hold {Use} picks up; 69 goods with pictures; 66 recipes; bench tiers and made materials in furniture costs; buffs; a recorded CC0 sound for every action, station, animal and bird (96 new Freesound sources + Kenney packs); ~420 keys in 7 languages; save v5; 480 Unity checks passed |
 | 2026-09-26 | Claude Code | 200 furnishings each modelled on their own with Sculpt (one mesh, one renderer, own picture; replaces 12 primitive shapes); CRAFT page with 12 category tabs and pages; furniture names and messages in all 7 languages (230 keys); wildlife stands on real surfaces and never walks, hops, flies or swims through things; fixed Unity-null `??` in the furniture preview; 427 Unity checks passed |

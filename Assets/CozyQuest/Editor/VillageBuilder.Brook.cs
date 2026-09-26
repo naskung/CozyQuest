@@ -201,17 +201,19 @@ namespace CozyQuest.Editor
                 plants.At(Matrix4x4.identity);
             }
         }
-        // The spring's thin fall of water from a notch in the rocks down into the pool, all foam, running down.
+        // The spring's fall: over the lip of the northern cliff, down across the rocks into the pool, all foam.
         static void SpringFall(Transform brook)
         {
-            var points = new[]{ new Vector3(SpringAt.x + .05f, .95f, SpringAt.y + 1.05f), new Vector3(SpringAt.x + .03f, .55f, SpringAt.y + .92f), new Vector3(SpringAt.x, BrookWater + .01f, SpringAt.y + .55f) };
+            Rise north = Rises[0];
+            Vector3 lip = north.At(SpringAt.x + .05f, -.16f, north.Tall(SpringAt.x) + .03f);
+            var points = new[]{ lip, new Vector3(SpringAt.x + .03f, 1.5f, Mathf.Lerp(lip.z, SpringAt.y + .6f, .55f)), new Vector3(SpringAt.x, BrookWater + .01f, SpringAt.y + .6f) };
             Vector3[] spine = Curve(points[0], points[1], points[2], 7);
             var vertices = new List<Vector3>(); var colors = new List<Color>(); var flow = new List<Vector2>(); var foam = new List<Vector2>(); var tris = new List<int>();
             float down = 0f;
             for (int i = 0; i < spine.Length; i++)
             {
                 if (i > 0) down += Vector3.Distance(spine[i], spine[i - 1]);
-                float width = Mathf.Lerp(.16f, .3f, i / (spine.Length - 1f));
+                float width = Mathf.Lerp(.24f, .42f, i / (spine.Length - 1f));
                 foreach (float u in new[]{ -1f, 0f, 1f })
                 {
                     vertices.Add(spine[i] + Vector3.right * u * width); colors.Add(new Color(.6f, .8f, .8f, .55f).linear);

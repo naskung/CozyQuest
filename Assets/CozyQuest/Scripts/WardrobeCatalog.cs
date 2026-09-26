@@ -19,6 +19,13 @@ namespace CozyQuest
         public Sprite icon;
         [Tooltip("One mesh for each body part this item dresses. A part left empty keeps what it has.")]
         public Mesh torso, sleeve, forearm, hand, hips, leg, shin, shoe, head, bag, strap;
+        [Header("On the imported adventurer (AnimatedWanderer)")]
+        [Tooltip("Parts of the adventurer this item shows, by name (a hood, a helmet, a knight's body…). The other parts of the "
+            + "same kind hide; with none named, the adventurer's own part shows.")] public string[] puppetParts = new string[0];
+        [Tooltip("Swatches of the adventurer's own atlas this item repaints (0 skin, 1 hair, 8 and 9 tunic and trim, 15 trousers, "
+            + "19 boots, 21 gloves), and the colour of each.")] public int[] puppetCells = new int[0];
+        public Color[] puppetColours = new Color[0];
+        [Tooltip("Shown on the adventurer only: the hand-made wanderer keeps what it had.")] public bool puppetOnly;
         [Header("Bags")]
         [Tooltip("Backpack slots this bag gives.")] public int slots;
         [Tooltip("How many things it holds altogether.")] public int capacity;

@@ -6,7 +6,8 @@ using Object = UnityEngine.Object;
 
 namespace CozyQuest
 {
-    /// <summary>Procedural pose, footsteps and pooled dust for the original primitive character.</summary>
+    /// <summary>Procedural pose, footsteps and pooled dust for the wanderer. The body parts are the bones: the rig moves
+    /// them, and the skinned shirt and trousers bend with them.</summary>
     public sealed class VillageWalkAnimation : IDisposable
     {
         readonly Transform body;
@@ -55,7 +56,9 @@ namespace CozyQuest
         public bool Seated { get; set; }
         float seat;
         /// <summary>Where the hips hinge standing, and how far above a seat's top they rest sitting.</summary>
-        public const float HipHeight = .56f, SeatedHip = .05f;
+        public const float HipHeight = .88f, SeatedHip = .05f;
+        /// <summary>Where the upper body bends and turns, and where the head nods, above the feet.</summary>
+        public const float WaistHeight = .96f, NeckHeight = 1.43f;
         public float Tension { get; set; }
         /// <summary>The can is tipped far enough for water to run from the spout.</summary>
         public bool Pouring => usingTool && toolKind == ToolKind.WateringCan && toolClock >= PourStart && toolClock <= PourEnd;
@@ -129,9 +132,9 @@ namespace CozyQuest
             }
         }
         // Carried in one hand at the side by the end of the handle, head forward and up, blade facing down and ahead.
-        static readonly Vector3 CarryHand = new Vector3(.4f, .62f, .16f), CarryShaft = new Vector3(.1f, .7f, .7f), CarryBlade = new Vector3(0f, -.7f, .7f);
+        static readonly Vector3 CarryHand = new Vector3(.3f, .69f, .13f), CarryShaft = new Vector3(.1f, .7f, .7f), CarryBlade = new Vector3(0f, -.7f, .7f);
         // On the way from the side to both hands, the tool is brought forward first so its end clears the body.
-        static readonly Vector3 LiftHand = new Vector3(.4f, .82f, .38f), LiftShaft = new Vector3(.1f, .8f, .6f);
+        static readonly Vector3 LiftHand = new Vector3(.36f, .84f, .36f), LiftShaft = new Vector3(.1f, .8f, .6f);
         // Both hands meet near the middle of the chest, where both arms can reach; turning the torso is what
         // carries the tool out to the side.
         static readonly Key[] HoeKeys =
@@ -143,7 +146,7 @@ namespace CozyQuest
             // Up past the right shoulder, over the top in front, and down.
             new Key(.36f, new Vector3(.12f, 1.45f, .3f), new Vector3(.35f, .8f, -.48f), new Vector3(0, .48f, .8f), 18, -8, 0, 1),
             new Key(.46f, new Vector3(.1f, 1.38f, .42f), new Vector3(.08f, .72f, .69f), new Vector3(0, -.69f, .72f), 6, 2, .02f, 1),
-            new Key(StrikeAt, new Vector3(.08f, .9f, .52f), new Vector3(-.05f, -.82f, .57f), new Vector3(0, -.57f, -.82f), -4, 20, .1f, 1, true),
+            new Key(StrikeAt, new Vector3(.1f, .92f, .5f), new Vector3(-.05f, -.82f, .57f), new Vector3(0, -.57f, -.82f), -4, 20, .1f, 1, true),
             new Key(.64f, new Vector3(.08f, .95f, .5f), new Vector3(-.04f, -.75f, .66f), new Vector3(0, -.66f, -.75f), -3, 16, .08f, 1),
             new Key(.82f, LiftHand, LiftShaft, new Vector3(0, -.6f, .8f), 0, 4, .01f, .3f),
             new Key(1f, CarryHand, CarryShaft, CarryBlade, 0, 0, 0, 0),
@@ -157,7 +160,7 @@ namespace CozyQuest
             new Key(.36f, new Vector3(.42f, .85f, .32f), new Vector3(.45f, -.25f, .85f), new Vector3(-.9f, 0f, .4f), 28, 18, .08f, 0),
             // The crescent leads left and a little forward the whole way, out in front of the knees, never back
             // towards the legs.
-            new Key(StrikeAt, new Vector3(.05f, .84f, .47f), new Vector3(-.15f, -.3f, .95f), new Vector3(-.95f, .05f, .25f), -22, 34, .15f, 0, true),
+            new Key(StrikeAt, new Vector3(.07f, .88f, .45f), new Vector3(-.15f, -.3f, .95f), new Vector3(-.95f, .05f, .25f), -22, 34, .15f, 0, true),
             new Key(.68f, new Vector3(-.05f, .88f, .42f), new Vector3(-.45f, -.25f, .85f), new Vector3(-.8f, .05f, .5f), -28, 28, .12f, 0),
             // Back up and out to the side, the way the hoe and the axe come back, so the short handle clears the shirt.
             new Key(.84f, LiftHand, LiftShaft, new Vector3(0, -.6f, .8f), -6, 6, .02f, 0),
@@ -166,7 +169,7 @@ namespace CozyQuest
         // The watering can hangs upright from its back handle at the side, spout forward. Watering, it comes up and
         // forward in front of the knees, tips until the spout points down at the soil, sways a little across the rows
         // while the water runs, and is set upright again.
-        static readonly Vector3 CanCarryHand = new Vector3(.44f, .66f, .1f), CanShaft = new Vector3(.06f, 1f, 0f), CanLead = new Vector3(0f, 0f, 1f);
+        static readonly Vector3 CanCarryHand = new Vector3(.32f, .69f, .08f), CanShaft = new Vector3(.06f, 1f, 0f), CanLead = new Vector3(0f, 0f, 1f);
         static readonly Key[] WaterKeys =
         {
             new Key(0f, CanCarryHand, CanShaft, CanLead, 0, 0, 0, 0),
@@ -214,10 +217,11 @@ namespace CozyQuest
             chest.SetParent(body, false);
             head = new GameObject("Head counter-motion pivot").transform;
             head.SetParent(chest, false);
-            head.localPosition = new Vector3(0, 1.53f, 0);
+            head.localPosition = new Vector3(0, NeckHeight, 0);
             var parts = new List<Transform>();
             var shins = new List<Transform>();
-            foreach (Transform part in model) if (part != body) parts.Add(part);
+            // An animated puppet shown in the body's place (AnimatedWanderer) keeps its own bones: it is not a part.
+            foreach (Transform part in model) if (part != body && !part.GetComponent<Animator>()) parts.Add(part);
             foreach (Transform part in parts)
             {
                 if (part.name == "Shin") { part.SetParent(body, false); shins.Add(part); continue; }
@@ -229,7 +233,7 @@ namespace CozyQuest
                 {
                     part.SetParent(body, false);
                     legs.Add(new Limb { part = part, restPosition = part.localPosition, restRotation = part.localRotation,
-                        pivot = new Vector3(part.localPosition.x, .56f, 0), side = part.localPosition.x < 0 ? -1f : 1f });
+                        pivot = new Vector3(part.localPosition.x, part.localPosition.y + Mathf.Abs(part.localScale.y) * .5f, 0), side = part.localPosition.x < 0 ? -1f : 1f });
                     continue;
                 }
                 part.SetParent(chest, false);
@@ -333,8 +337,8 @@ namespace CozyQuest
             if (pickingUp) { pickupClock += deltaTime; if (pickupClock >= PickupTime) FinishPickup(); }
             float bow = Bow();
             // Sinking the hips, for a strike, a landing or picking something up, bends both knees so the feet stay on the ground.
-            float sink = crouch + landing * .09f + bow * .3f;
-            float sit = sink > 0f ? Mathf.Acos(Mathf.Clamp01(1f - sink / .56f)) * Mathf.Rad2Deg : 0f;
+            float sink = crouch + landing * .09f + bow * .42f;
+            float sit = sink > 0f ? Mathf.Acos(Mathf.Clamp01(1f - sink / HipHeight)) * Mathf.Rad2Deg : 0f;
             foreach (Limb leg in legs)
             {
                 float stride = swing * leg.side * Mathf.Lerp(36f, 49f, runBlend) * weight + air * (leg.side > 0f ? -26f : 12f);
@@ -355,7 +359,7 @@ namespace CozyQuest
             body.localRotation = Quaternion.Euler(lean - recoil * 9f + landing * 7f, swing * 2f * weight, -swing * 2.8f * weight + drift * 1.3f);
             // The torso turns into the swing and bends over the strike, about the hips. Walking, the shoulders turn
             // against the hips; reaching behind for a tool, the right shoulder turns back.
-            Vector3 hip = new Vector3(0, .62f, 0);
+            Vector3 hip = new Vector3(0, WaistHeight, 0);
             Quaternion torso = usingTool ? Quaternion.Euler(action.lean, action.twist, 0)
                 : Quaternion.Euler(bow * 55f, (-swing * Mathf.Lerp(6f, 9f, runBlend) * weight + SwitchTwist()) * (1f - bow) + bow * (pickupLeft ? 10f : -10f), 0);
             chest.SetLocalPositionAndRotation(hip - torso * hip, torso);
@@ -498,7 +502,7 @@ namespace CozyQuest
         Vector3 BagMouth(float side)
         {
             var filter = satchel ? satchel.GetComponent<MeshFilter>() : null;
-            if (!filter || !filter.sharedMesh) return new Vector3(side * .15f, 1.05f, -.3f);
+            if (!filter || !filter.sharedMesh) return new Vector3(side * .12f, 1.3f, -.2f);
             Bounds b = filter.sharedMesh.bounds;
             return chest.InverseTransformPoint(satchel.TransformPoint(new Vector3(b.center.x + side * b.extents.x * .4f, b.max.y, b.center.z)));
         }

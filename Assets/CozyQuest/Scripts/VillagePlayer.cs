@@ -176,9 +176,14 @@ namespace CozyQuest
             BuildWorld world = BuildWorld.Active;
             TeleportTo(world != null && world.HasHome ? world.HomeSpawn : spawn);
         }
+        /// <summary>A tool swing, pour or sowing has begun (an animated body plays its own clip for it).</summary>
+        public event System.Action<ToolKind> ToolAction;
+        /// <summary>The wanderer has bent down to pick something up.</summary>
+        public event System.Action PickedUp;
         public void PlayToolAction(ToolKind kind)
         {
             walkAnimation?.UseTool(kind);
+            ToolAction?.Invoke(kind);
         }
         public void SetInHand(ToolKind? kind) => walkAnimation?.SetInHand(kind);
         /// <summary>Turns to face a thing on the ground and bends down for it; see VillageWalkAnimation.PickUp.
@@ -187,6 +192,7 @@ namespace CozyQuest
         {
             Vector3 toward = Vector3.ProjectOnPlane(item - transform.position, Vector3.up);
             if (toward.sqrMagnitude > .01f) turnTo = Quaternion.LookRotation(toward);
+            PickedUp?.Invoke();
             return walkAnimation != null ? walkAnimation.PickUp(item, stashAt, grab, toolToStash) : 0;
         }
         public void FinishPickup() => walkAnimation?.FinishPickup();

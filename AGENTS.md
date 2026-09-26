@@ -30,7 +30,7 @@ this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/`, builders in
 
 | System | Runtime scripts | Data / assets | Built by (Editor) |
 |---|---|---|---|
-| The wanderer: walking, running, jumping, the rig, picking up, wardrobe | `VillagePlayer`, `VillageWalkAnimation`, `PlayerInteractor`, `Wardrobe`, `CharacterWindow` | `Wardrobe/` catalogue | `VillageBuilder.Wanderer.cs` |
+| The wanderer: walking, running, jumping, the rig, picking up, wardrobe (about five heads tall; the shirt and trousers are skinned to the rig's parts) | `VillagePlayer`, `VillageWalkAnimation`, `PlayerInteractor`, `Wardrobe`, `CharacterWindow` | `Wardrobe/` catalogue | `VillageBuilder.Wanderer.cs` (proportions and `BodyBones` at the top) |
 | Camera and HUD (place, date, cards, hotbar, prompts) | `VillageCamera`, `VillageHud`, `UiFonts`, `LocalizedText` | `Textures/UI/` | `VillageBuilder.cs` (`BuildHudLayout`), `VillageBuilder.Ui.cs` |
 | Windows: bag (BAG / CRAFT tabs), Settings (controls, sound, language, saves, display), How to play, seed stall, map | `InventoryWindow`, `CraftPanel`, `SettingsWindow`, `InfoWindow`, `SeedWindow`, `WorldMap` | | `VillageBuilder.Menus.cs`, `.Building.cs` (craft tab), `.Map.cs` |
 | Tools in hand (`ToolKind`): hoe, axe, seeds, sickle, watering can, fertiliser, fishing rod, hammer, pickaxe, shovel, bug net, hand lantern | `PlayerToolbelt` (use, hints, pieces), `VillageToolAudio`, `GroundItems` | `Textures/Icons/`, `Crops/Item icons.asset` | `VillageBuilder.cs` (`BuildTools`), `.Crafted.cs`, `.Watering.cs`, `.Fishing.cs`, `.Tools.cs`, `.Icons.cs` |
@@ -52,16 +52,20 @@ this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/`, builders in
 | Seven languages | `Lang`, `ArabicText`, `LocalizedText`, `UiFonts` | `Resources/Languages/*.txt`, `Imported/Fonts/` | `Documentation/Tools/make_fonts.py` |
 | Sound: every action, station, animal and bird; a night bed of crickets; loops for working stations | `VillageSounds` (`Play`, `PlayAt`), `VillageSoundBank` (`Sfx`, `Loop`), `VillageFootstepAudio`, `FurnitureAudio`, `Wildlife.AnimalCall` | `Imported/Freesound/` (`manifest.json`, README credits), `Imported/Kenney/` (its own `manifest.json`) | `VillageBuilder.Audio.cs` |
 | Art: the shared palette and the starter homestead (paths, brook and spring, footbridge, workshop, yard, four kinds of tree, props in the furniture kit's hand) | `ArtPalette` (every colour), `WorldChunk.Tone` (the ground's colour, meadow and chunks alike); `Shaders/BrookWater.shader` | `Materials/Brook water.mat`, `Meshes/` (path pieces, brook, bridge, workshop, crowns, trunks…) | `VillageBuilder.Homestead.cs` (the plan, paths, clearing, pipeline), `.Brook.cs`, `.Workshop.cs`, `.Props.cs` — see `Documentation/ART_DIRECTION.md` "Starter homestead" |
+| Imported CC0 characters: the wanderer shown as a KayKit adventurer (the hand-built rig still runs unseen underneath), three villagers from one model, a few Quaternius animals and a slime | `AnimatedWanderer` (drives the puppet's Animator, holds tools in its hand), `VillageNpc`, `AmbientCreature`; `Shaders/StorybookTextured.shader` | `Imported/KayKit/`, `Imported/Quaternius/` (licences beside them), `Characters/` (controllers, materials, recoloured atlases) | `VillageBuilder.Characters.cs` (`InstallCharacters`), `CharacterImport.cs` (import rules) — see `Documentation/FREE_CHARACTER_ASSETS.md` |
+| The highland: a 3 m plateau in the north (the mine's cliff, the spring's fall) and a 1.5 m bench in the west, stone steps up both | `RaisedGround` (marks its colliders; `Wildlife.SurfaceAt` finds it from above) | `Meshes/North rise *`, `West bench *`, `Highland steps *` | `VillageBuilder.Highland.cs` (`Rises`, `HighlandSteps`; built by `BuildHomestead`) — see `Documentation/ART_DIRECTION.md` "Highland" |
 | Checks and reviews | | `Library/CozyQuestValidation.txt`, `Library/CozyQuestUi/`, `Library/CozyQuestPoses/`, `Library/CozyQuestMap.png` | `VillagePlayCheck.cs`, `VillageUiReview.cs`, `VillagePoseReview.cs`, `VillageMap.cs` |
 
 Every rebuild path (`Build`, the wanderer rebuild, the golden-hour pass) ends with the same install steps, in order:
 `InstallCrops`, `InstallTime`, `InstallCraft` (catalogues, pond, well, build world, rocks, palette, craft tab, starter
 tools, purse and order board), `InstallFurniture` (bakes the 200 models and pictures when their design number is newer,
-then the CRAFT page and its tabs, and the furniture window), `InstallMap`, `InstallWildlife`, then `InstallWorld` (last: after the golden-hour art
+then the CRAFT page and its tabs, and the furniture window), `InstallMap`, `InstallWildlife`, `InstallCharacters` (the
+imported wanderer puppet, villagers and creatures), then `InstallWorld` (last: after the golden-hour art
 in `Build` and the golden-hour pass, which no longer paint land past the meadow). A new system adds its install step
 there. The golden-hour pass starts with `ReshapeHomestead` (the paths, village props, mine, fences, flowers, trees and
 cottage furnishings, so the install steps measure them) and adds `BuildHomestead` (brook, footbridge, workshop, the
-ground cleared and kept clear under them) after `BuildGoldenHour`; `Build` calls `BuildHomestead` at the same point.
+ground cleared and kept clear under them, and the highland with its steps) after `BuildGoldenHour`; `Build` calls
+`BuildHomestead` at the same point. `ReshapeHomestead` also raises the trees that stand where the highland rises.
 
 ### The world past the village
 
@@ -71,6 +75,11 @@ ground is `MeadowFarming.IsGround` (the meadow or a `GroundTile`), not the meado
 `VillagePlayer.TeleportTo` (it loads the ground first); chunk contents come from their seed and are never saved, only
 the player's changes by id (`WorldGrid.ResourceId`); change how chunks grow and you bump
 `WorldStreamer.LayoutVersion`; a chunk is three renderers, so never give wild things a renderer each.
+
+The village is no longer flat everywhere: the highland rises round its north and west. Its ground is not the meadow
+(`IsGround` is false there, and its boxes are in `protectedGround` and `keepClear`), so nothing is tilled or built on
+it. Anything that looks for the ground with a short ray from just above y 0 will start inside it: cast from above onto
+`RaisedGround` instead, as `Wildlife.SurfaceAt` does.
 
 ### Adding a tool
 
@@ -157,7 +166,8 @@ renderer still drawn with a primitive to `Library/CozyQuestPrimitives.txt`, `Coz
 homestead's checks (about a minute), `CozyQuestUiHomestead.request` captures six in-play homestead frames to
 `Library/CozyQuestUi/homestead-*.png`,
 `CozyQuestMap.request` saves a straight-down map of the whole village to `Library/CozyQuestMap.png` (the middle pixel is
-world 0,0, x to the right, z up, about 40 pixels a metre; handy for finding open ground), and `CozyQuestPose.request` renders the wanderer's tool poses
+world 0,0, x to the right, z up, about 40 pixels a metre; handy for finding open ground), `CozyQuestCharacters.request` rebuilds the imported characters (puppet, villagers, creatures), `CozyQuestProbe.request`
+reports the imported models' sizes, bones, clips and atlas swatches to `Library/CozyQuestProbe.txt`, and `CozyQuestPose.request` renders the wanderer's tool poses
 to `Library/CozyQuestPoses/` with a clipping report. After editing scripts, give Unity a few seconds in front to recompile
 before queuing a request, or the request runs the old code. Scripts recompiled during Manas's Play session reset
 non-serialized state; `VillageSounds` rebuilds its voices after that, but other components may not. **The editor only ticks while it has focus**, so a queued

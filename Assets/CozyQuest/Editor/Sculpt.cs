@@ -12,9 +12,14 @@ namespace CozyQuest.Editor
         readonly List<Vector3> vertices = new List<Vector3>();
         readonly List<Color> colors = new List<Color>();
         readonly List<int> triangles = new List<int>();
+        readonly List<BoneWeight> weights = new List<BoneWeight>();
+        bool skinned;
         // Where the next part goes. Compose with `root * Matrix4x4.TRS(...)` for parts of parts.
         public Matrix4x4 place = Matrix4x4.identity;
         public int VertexCount => vertices.Count;
+        /// <summary>Bone weights for the points added from now on, from where each lands (after `place`). Set it and the
+        /// built mesh carries weights for a SkinnedMeshRenderer; points added while it is null go wholly to bone 0.</summary>
+        public Func<Vector3, BoneWeight> Skin;
 
         public static Color Hex(string hex, float gloss = 0f)
         {
@@ -41,7 +46,14 @@ namespace CozyQuest.Editor
         public Sculpt At(Vector3 position, Quaternion rotation) => At(Matrix4x4.TRS(position, rotation, Vector3.one));
         public Sculpt At(Vector3 position) => At(Matrix4x4.Translate(position));
 
-        public int Point(Vector3 position, Color color) { vertices.Add(place.MultiplyPoint3x4(position)); colors.Add(color); return vertices.Count - 1; }
+        public int Point(Vector3 position, Color color)
+        {
+            Vector3 at = place.MultiplyPoint3x4(position);
+            vertices.Add(at); colors.Add(color);
+            skinned |= Skin != null;
+            weights.Add(Skin != null ? Skin(at) : new BoneWeight { weight0 = 1f });
+            return vertices.Count - 1;
+        }
         public void Triangle(int a, int b, int c) { triangles.Add(a); triangles.Add(b); triangles.Add(c); }
         public void Quad(int a, int b, int c, int d) { Triangle(a, b, c); Triangle(a, c, d); }
         public void Facet(Vector3 a, Vector3 b, Vector3 c, Color color) => Triangle(Point(a, color), Point(b, color), Point(c, color));
@@ -226,6 +238,7 @@ namespace CozyQuest.Editor
             foreach (Color color in colors) linear.Add(color.linear);
             mesh.SetColors(linear);
             mesh.SetTriangles(triangles, 0);
+            if (skinned) mesh.boneWeights = weights.ToArray();
             mesh.RecalculateNormals(); mesh.RecalculateBounds();
             return mesh;
         }

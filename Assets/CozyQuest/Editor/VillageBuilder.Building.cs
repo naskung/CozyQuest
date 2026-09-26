@@ -461,6 +461,7 @@ namespace CozyQuest.Editor
                     clear.Add(bounds);
                 }
             }
+            clear.AddRange(HomesteadKeep());
             world.keepClear = clear.ToArray();
             var bushes = new List<Transform>();
             foreach (Transform node in parent.GetComponentsInChildren<Transform>(true)) if (node.name == "Leafy bush") bushes.Add(node);

@@ -190,7 +190,11 @@ namespace CozyQuest.Editor
             FurnitureInstance chair = Put("dining_chair");
             Vector3 stood = player.transform.position;
             chair.Interact(player); yield return null;
-            Check(player.Seated && Homestead.Seated == chair && clock.hurry > 5f && player.transform.position.y > stood.y - .3f, "{Use} on a chair sits the wanderer down, and time passes faster");
+            // Sitting, the hips rest on the seat (the standing root drops below it, the shins hanging from the knees).
+            float hips = player.transform.position.y + VillageWalkAnimation.HipHeight - VillageWalkAnimation.SeatedHip;
+            bool onSeat = System.Array.Exists(chair.Use.seats, seat => Mathf.Abs(chair.transform.TransformPoint(seat).y - hips) < .05f);
+            Check(player.Seated && Homestead.Seated == chair && clock.hurry > 5f && onSeat && hips > stood.y,
+                "{Use} on a chair sits the wanderer down on its seat, and time passes faster");
             Homestead.Stand(null); yield return null;
             Check(!player.Seated && clock.hurry == 1f, "Getting up puts time back to its pace");
             FurnitureInstance bed = Put("sturdy_bed");

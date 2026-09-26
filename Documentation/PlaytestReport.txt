@@ -509,3 +509,29 @@ Primitive audit (Library/CozyQuestPrimitives.txt): 33 left — the cottage's wal
 footing (31), the soil slab under the meadow and the dark inside of the mine.
 UI review (CozyQuestUiHomestead): the green, the workshop, the yard, on the footbridge and by the spring at 16:00, and the
 green at dusk with the lanterns lit (Documentation/ArtReview/Starter-*.png).
+
+2026-09-26 — Claude Code — Highland and a new wanderer
+Unity 6000.4.10f1, CozyQuest → Validate playable village: 499 checks, RESULT: PASS (was 490).
+New checks (VillagePlayCheck.Highland.cs, run with the starter checks and by Library/CozyQuestStarterCheck.request): the
+village has its north rise and west bench with ground colliders; the wanderer walks up the stone steps onto the north
+plateau (3.00 m up, 97% of the flight climbed on the ramp, feet never inside a tread) and onto the west bench (1.51 m);
+walking at the north cliff from below stops at its foot; from the top of the back slope the wanderer walks down to the
+woods (0.03 m) without a fall (steepest 3.9 m/s down); the hoe is refused on the highland and on the ground it covers
+("Keep paths, buildings and plants clear."); 27 trees stand on the highland, none floating or buried; the spring falls
+from the plateau's rim into its pool; the shirt and trousers are skinned to the rig's parts (Tunic, Sleeve, Forearm,
+Head; Hips, Boot, Shin), with a bind pose and weights for every vertex.
+Changed check: sitting on a chair now asks that the hips rest on its seat. The old one expected the wanderer's root to
+stay within 0.3 m of where they stood, which only held for the old short legs (the root now drops 0.38 m as the shins
+hang from the knees).
+  NOTE: the first step check failed at 2.0 m: the rim wanders, and the flight, laid straight between its ends, let the
+        cliff's wall into the walk. The flight now stands off the rim's outermost point along its length, with a landing
+        that reaches back into the rock.
+  NOTE: the first back-slope check failed on a 45° middle (the wanderer left the ground at 7 m/s); the slopes are now
+        7 m (north) and 4.5 m (west) long, about 33° and 27° at most.
+  NOTE: the full run first failed on "no creature under the ground": a mouse on the west bench's slope. Creatures looked
+        for the ground with a ray from 0.6 m, inside anything higher. The highland's colliders now carry RaisedGround,
+        Wildlife.SurfaceAt also casts down onto it from 4 m, and a walking creature never lags below a rising surface.
+Pose review (CozyQuestPose): no tool passes through the wanderer in any frame (hoe, axe, sickle, can, hammer, rod,
+pickaxe, shovel, net, fishing, switching, picking up).
+Budgets: 551 renderers (596 with every crop ripe), 231 shadow casters (was 527 / 572 / 227).
+Review images: Documentation/ArtReview/Highland-*.png, Wanderer-front.png, Wanderer-poses.png.

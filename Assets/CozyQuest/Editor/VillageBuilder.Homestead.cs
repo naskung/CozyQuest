@@ -163,7 +163,7 @@ namespace CozyQuest.Editor
         /// crafted forms, so the farming, the hammer and the ground map measure the new shapes.</summary>
         static void ReshapeHomestead()
         {
-            pathLines = null; brookLine = null;
+            pathLines = null; brookLine = null; rises = null; springLine = null;
             Transform lanes = parent.Find("Stone lanes");
             if (lanes) Object.DestroyImmediate(lanes.gameObject);
             Transform verges = parent.Find("Lane verges");
@@ -207,6 +207,8 @@ namespace CozyQuest.Editor
                 if (planted) Object.DestroyImmediate(planted.gameObject);
                 PlantHomesteadTrees(woods);
                 ResculptWildflowers(woods);
+                // Trees where the land now rises stand on it; what it buries goes.
+                RaiseOntoHighland(woods);
             }
         }
         /// <summary>After the install steps: the brook, the bridge and the workshop, and the ground cleared under them.</summary>
@@ -218,8 +220,30 @@ namespace CozyQuest.Editor
             BuildBrook(root);
             BuildFootbridge(root);
             BuildWorkshop(root);
+            BuildHighland(root);
             ClearHomesteadGround(field);
-            // Nothing is tilled, dug or built in the water, on the bridge or in the workshop.
+            List<Bounds> keep = HomesteadKeep();
+            if (field)
+            {
+                var protectedGround = new List<Bounds>(field.protectedGround);
+                foreach (Bounds b in keep) if (!protectedGround.Contains(b)) protectedGround.Add(b);
+                field.protectedGround = protectedGround.ToArray();
+                EditorUtility.SetDirty(field);
+            }
+            var world = parent.GetComponentInChildren<BuildWorld>(true);
+            if (world)
+            {
+                var clear = new List<Bounds>(world.keepClear);
+                foreach (Bounds b in keep) if (!clear.Contains(b)) clear.Add(b);
+                world.keepClear = clear.ToArray();
+                EditorUtility.SetDirty(world);
+            }
+        }
+
+        /// <summary>Nothing is tilled, dug or built in the water, on the bridge, in the workshop, or on the highland and its
+        /// steps. Every path that resets the protected ground adds these back.</summary>
+        static List<Bounds> HomesteadKeep()
+        {
             var keep = new List<Bounds>();
             List<Vector2> line = BrookLine;
             for (int i = 0; i < line.Count; i += 4)
@@ -231,21 +255,9 @@ namespace CozyQuest.Editor
             Vector2 bridgeMid = (BridgeFrom + BridgeTo) * .5f;
             keep.Add(new Bounds(new Vector3(bridgeMid.x, .5f, bridgeMid.y), new Vector3((BridgeTo - BridgeFrom).magnitude + .6f, 2f, BridgeWidth + .6f)));
             keep.Add(new Bounds(new Vector3(WorkshopAt.x, .5f, WorkshopAt.z), new Vector3(WorkshopWidth + .5f, 2f, WorkshopDepth + .5f)));
-            if (field)
-            {
-                var protectedGround = new List<Bounds>(field.protectedGround);
-                protectedGround.AddRange(keep);
-                field.protectedGround = protectedGround.ToArray();
-                EditorUtility.SetDirty(field);
-            }
-            var world = parent.GetComponentInChildren<BuildWorld>(true);
-            if (world)
-            {
-                var clear = new List<Bounds>(world.keepClear);
-                clear.AddRange(keep);
-                world.keepClear = clear.ToArray();
-                EditorUtility.SetDirty(world);
-            }
+            // Nor on the highland, its cliffs or its steps: its ground is not the meadow's.
+            keep.AddRange(HighlandBounds());
+            return keep;
         }
 
         /// <summary>Lists every renderer in the village still drawn with a primitive (Unity's cube, sphere, cylinder or

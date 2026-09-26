@@ -658,11 +658,20 @@ namespace CozyQuest
         }
         static bool Solid(Vector3 at, float radius) => Physics.CheckSphere(at, radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         /// <summary>The top of whatever a creature stands on here: the ground, a floor or deck, or the pond's raised bank.</summary>
+        static readonly RaycastHit[] raised = new RaycastHit[8];
         public float SurfaceAt(Vector3 at)
         {
             float top = Ground;
             if (Physics.Raycast(new Vector3(at.x, top + .6f, at.z), Vector3.down, out RaycastHit hit, 1.2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
                 && hit.normal.y > .6f && !hit.collider.GetComponentInParent<VillagePlayer>()) top = hit.point.y;
+            // Raised ground (the highland) stands higher than that ray starts, so it is found from above.
+            if (RaisedGround.Any)
+            {
+                int count = Physics.RaycastNonAlloc(new Vector3(at.x, Ground + RaisedGround.Highest, at.z), Vector3.down, raised, RaisedGround.Highest + .2f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < count; i++)
+                    if (RaisedGround.Is(raised[i].collider) && raised[i].normal.y > .6f) top = Mathf.Max(top, raised[i].point.y);
+            }
             FishingWater pond = Pond;
             if (pond) top = Mathf.Max(top, pond.BankHeight(at));
             return top;
@@ -712,7 +721,9 @@ namespace CozyQuest
                     c.yaw = Mathf.LerpAngle(c.yaw, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, dt * 6f);
                 }
             }
-            c.pos.y = Mathf.MoveTowards(c.pos.y, SurfaceAt(c.pos), dt * 2f);
+            // Down a step it eases; up a slope it never lags into the ground.
+            float surface = SurfaceAt(c.pos);
+            c.pos.y = c.pos.y < surface ? surface : Mathf.MoveTowards(c.pos.y, surface, dt * 2f);
             return arrived;
         }
         /// <summary>Seek for flying things: a step that would enter something solid is not taken, and it looks elsewhere.</summary>

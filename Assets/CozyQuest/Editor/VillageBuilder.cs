@@ -33,7 +33,7 @@ namespace CozyQuest.Editor
         {
             if (EditorApplication.timeSinceStartup < nextWatch) return;
             nextWatch = EditorApplication.timeSinceStartup + 1d;
-            if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isPlaying) return;
             if (Requested("Library/CozyQuestBuild.request")) Build();
             else if (Requested("Library/CozyQuestCottage.request")) RebuildCottage();
             else if (Requested("Library/CozyQuestGarden.request")) RebuildGarden();
@@ -46,6 +46,7 @@ namespace CozyQuest.Editor
             else if (Requested("Library/CozyQuestWanderer.request")) RebuildWanderer();
             else if (Requested("Library/CozyQuestHomestead.request")) ApplyStarterHomestead();
             else if (Requested("Library/CozyQuestPrimitives.request")) AuditPrimitives();
+            else if (Requested("Library/CozyQuestCharacters.request")) InstallCharactersMenu();
         }
         static bool Requested(string path)
         {
@@ -98,6 +99,7 @@ namespace CozyQuest.Editor
             InstallFurniture(player, Object.FindAnyObjectByType<VillageHud>());
             InstallMap(player, Object.FindAnyObjectByType<VillageHud>());
             InstallWildlife(player);
+            InstallCharacters(player);
             PortraitLayer(player);
             ApplyStorybookArt();
             BuildGoldenHour(player);
@@ -333,6 +335,8 @@ namespace CozyQuest.Editor
                 // A felled tree topples instead of vanishing: the trunk above the cut rides down with its crown.
                 DressFelledTrunk(tree,felledTrunk); tree.leafBurst = fallingLeaves;
             }
+            // The homestead's brook, bridge, workshop and highland, whichever rebuild this is.
+            excluded.AddRange(HomesteadKeep());
             field.protectedGround = excluded.ToArray(); field.grassCarpets = carpets.ToArray(); field.tufts = tufts.ToArray();
             field.clippings = fallingLeaves;
             // Every wanderer starts with a sickle for cutting the grass before tilling. Unity saves an empty slot as a
@@ -1157,6 +1161,8 @@ namespace CozyQuest.Editor
             for(int channel=0;channel<4;channel++) {from.GetUVs(channel,uv);if(uv.Count>0) to.SetUVs(channel,uv);}
             to.subMeshCount=from.subMeshCount;
             for(int sub=0;sub<from.subMeshCount;sub++) to.SetTriangles(from.GetTriangles(sub),sub,false);
+            // A skinned garment keeps its weights and bind poses; anything else is left with none.
+            to.boneWeights=from.boneWeights.Length==from.vertexCount?from.boneWeights:new BoneWeight[0];to.bindposes=from.bindposes;
             to.bounds=from.bounds;
         }
         static Mesh SoftBox()

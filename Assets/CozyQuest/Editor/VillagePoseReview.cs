@@ -58,24 +58,27 @@ namespace CozyQuest.Editor
             if (!player || !belt) { File.WriteAllText(Folder + "/pose-report.txt", "FAIL: no player or toolbelt\n"); EditorApplication.isPlaying = false; yield break; }
             var follow = FindAnyObjectByType<VillageCamera>(); if (follow) follow.enabled = false;
             player.enabled = false;
+            // The imported character, when it is what shows, is stepped with the rig and holds the tool in its own hand.
+            var animated = player.GetComponent<AnimatedWanderer>();
+            const float dt = 1f / 60f;
+            void Puppet() { if (animated && animated.Showing) animated.Step(dt); }
             var solids = new List<Transform>();
             foreach (Transform part in player.model.GetComponentsInChildren<Transform>())
                 if (part.name == "Sleeve" || part.name == "Tunic" || part.name == "Boot" || part.name == "Satchel") solids.Add(part);
             Vector3 spot = new Vector3(9f, .06f, -13.5f);
-            const float dt = 1f / 60f;
             foreach (ToolKind kind in new[]{ ToolKind.Hoe, ToolKind.Axe, ToolKind.Sickle, ToolKind.WateringCan, ToolKind.Hammer, ToolKind.FishingRod, ToolKind.Pickaxe, ToolKind.Shovel, ToolKind.BugNet })
             {
                 player.TeleportTo(spot); player.model.rotation = Quaternion.identity; Physics.SyncTransforms();
                 // Tools that are crafted rather than carried from the start are handed over for the review.
                 if (!belt.Select(kind)) { belt.Receive(new ToolStack { kind = kind }); belt.Select(kind); }
                 player.CarriedTool = kind; player.Carrying = true;
-                for (int n = 0; n < 40; n++) { player.Move(Vector2.zero, dt); belt.PoseTool(); }
+                for (int n = 0; n < 40; n++) { player.Move(Vector2.zero, dt); Puppet(); belt.PoseTool(); }
                 Render(player, kind + "-0-carry");
-                for (int n = 0; n < 17; n++) { player.Move(Vector2.up, dt); belt.PoseTool(); }
+                for (int n = 0; n < 17; n++) { player.Move(Vector2.up, dt); Puppet(); belt.PoseTool(); }
                 player.model.rotation = Quaternion.identity;
                 Render(player, kind + "-1-walk");
                 player.TeleportTo(spot); player.model.rotation = Quaternion.identity; Physics.SyncTransforms();
-                for (int n = 0; n < 30; n++) { player.Move(Vector2.zero, dt); belt.PoseTool(); }
+                for (int n = 0; n < 30; n++) { player.Move(Vector2.zero, dt); Puppet(); belt.PoseTool(); }
                 player.PlayToolAction(kind);
                 float duration = VillageWalkAnimation.Duration(kind);
                 int frames = Mathf.CeilToInt(duration / dt) + 2, shot = 2;
@@ -84,8 +87,8 @@ namespace CozyQuest.Editor
                 int nextMark = 0;
                 for (int n = 1; n <= frames; n++)
                 {
-                    player.Move(Vector2.zero, dt); belt.PoseTool();
-                    string hit = Pierce(belt.tool, solids);
+                    player.Move(Vector2.zero, dt); Puppet(); belt.PoseTool();
+                    string hit = animated && animated.Showing ? null : Pierce(belt.tool, solids);
                     if (hit != null) report.AppendLine(kind + " frame " + n + " (" + (n * dt / duration).ToString("0.00") + "): " + hit);
                     if (nextMark < marks.Length && n * dt / duration >= marks[nextMark])
                         Render(player, kind + "-" + shot++ + "-at-" + marks[nextMark++].ToString("0.00"));
@@ -95,15 +98,15 @@ namespace CozyQuest.Editor
             // Fishing: the rod held out over the water, then bent by a fish on the line.
             player.TeleportTo(spot); player.model.rotation = Quaternion.identity; Physics.SyncTransforms();
             belt.Select(ToolKind.FishingRod); player.CarriedTool = ToolKind.FishingRod; player.Carrying = true;
-            for (int n = 0; n < 30; n++) { player.Move(Vector2.zero, dt); belt.PoseTool(); }
+            for (int n = 0; n < 30; n++) { player.Move(Vector2.zero, dt); Puppet(); belt.PoseTool(); }
             // Cast first, as in play: the float leaves at StrikeAt and the hold follows on from the end of the cast.
             player.PlayToolAction(ToolKind.FishingRod);
-            for (float t = 0f; t < VillageWalkAnimation.CastTime * VillageWalkAnimation.StrikeAt; t += dt) { player.Move(Vector2.zero, dt); belt.PoseTool(); }
+            for (float t = 0f; t < VillageWalkAnimation.CastTime * VillageWalkAnimation.StrikeAt; t += dt) { player.Move(Vector2.zero, dt); Puppet(); belt.PoseTool(); }
             player.Fishing = true;
             for (int n = 0; n < 120; n++)
             {
                 player.Tension = n < 60 ? 0f : 1f;
-                player.Move(Vector2.zero, dt); belt.PoseTool();
+                player.Move(Vector2.zero, dt); Puppet(); belt.PoseTool();
                 string hit = Pierce(belt.tool, solids);
                 if (hit != null) report.AppendLine("Fishing frame " + n + ": " + hit);
                 if (n == 59) Render(player, "FishingRod-8-waiting");
@@ -115,7 +118,7 @@ namespace CozyQuest.Editor
             // a time so the toolbelt shows and hides the tools on the body as it does in play.
             player.TeleportTo(spot); player.model.rotation = Quaternion.identity; Physics.SyncTransforms();
             belt.Select(ToolKind.Hoe);
-            for (int n = 0; n < 20; n++) { player.Move(Vector2.zero, dt); belt.PoseTool(); yield return null; }
+            for (int n = 0; n < 20; n++) { player.Move(Vector2.zero, dt); Puppet(); belt.PoseTool(); yield return null; }
             int axeSlot = 0;
             for (int i = 0; i < PlayerToolbelt.QuickSlotCount; i++) if (belt.StackAt(i) != null && belt.StackAt(i).kind == ToolKind.Axe) axeSlot = i;
             belt.PressSlot(axeSlot);
@@ -124,13 +127,13 @@ namespace CozyQuest.Editor
             int moment = 0;
             while (clock < total + .05f)
             {
-                player.Move(Vector2.zero, dt); belt.PoseTool(); clock += dt;
+                player.Move(Vector2.zero, dt); Puppet(); belt.PoseTool(); clock += dt;
                 if (moment < moments.Length && clock >= moments[moment]) Render(player, "Switch-" + moment + "-at-" + moments[moment++].ToString("0.00"));
                 yield return null;
             }
             // Picking the axe back up: bend down, take it, tuck it in the belt.
             belt.DropSelected();
-            for (int n = 0; n < 40; n++) { player.Move(Vector2.zero, dt); belt.PoseTool(); yield return null; }
+            for (int n = 0; n < 40; n++) { player.Move(Vector2.zero, dt); Puppet(); belt.PoseTool(); yield return null; }
             GroundItem dropped = FindAnyObjectByType<GroundItem>();
             if (dropped)
             {
@@ -139,7 +142,7 @@ namespace CozyQuest.Editor
                 var times = new[]{ .2f, .36f, .5f, .66f, .8f, 1.0f };
                 while (player.PickingUp && bent < 2f)
                 {
-                    player.Move(Vector2.zero, dt); belt.PoseTool(); bent += dt;
+                    player.Move(Vector2.zero, dt); Puppet(); belt.PoseTool(); bent += dt;
                     yield return null;
                     if (shot < times.Length && bent >= times[shot]) Render(player, "Pickup-" + shot + "-at-" + times[shot++].ToString("0.00"));
                 }
@@ -161,7 +164,7 @@ namespace CozyQuest.Editor
             };
             for (int i = 0; i < views.Length; i++) Shoot(focus, views[i], Folder + "/" + name + "-" + "abc"[i] + ".png");
         }
-        static void Shoot(Vector3 focus, Vector3 offset, string path)
+        internal static void Shoot(Vector3 focus, Vector3 offset, string path)
         {
             var go = new GameObject("Pose camera") { hideFlags = HideFlags.HideAndDontSave };
             var camera = go.AddComponent<Camera>();
