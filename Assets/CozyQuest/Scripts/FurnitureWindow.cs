@@ -443,7 +443,7 @@ namespace CozyQuest
             if (over(makeOne) || over(makeFive))
             {
                 int times = over(makeFive) ? 5 : 1;
-                string refused = Piece.Start(ChosenWork, times, Stock);
+                string refused = Piece.StartWork(ChosenWork, times, Stock);
                 if (refused == null && times == 5) refused = null;
                 VillageSounds.Play(refused == null ? Sfx.PutIn : Sfx.Bump, refused == null ? .7f : .3f);
                 if (refused == null && Piece.Use.fuel == FuelKind.Wood) VillageSounds.PlayAt(Sfx.Ignite, Piece.transform.position, .4f);

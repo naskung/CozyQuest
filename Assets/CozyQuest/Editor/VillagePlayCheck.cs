@@ -35,6 +35,8 @@ namespace CozyQuest.Editor
             if(EditorApplication.timeSinceStartup < nextWatch) return;
             nextWatch = EditorApplication.timeSinceStartup + 1d;
             if(EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
+            // A quick run of the starter homestead's checks alone, for work on the homestead's art.
+            if(File.Exists("Library/CozyQuestStarterCheck.request")) {File.Delete("Library/CozyQuestStarterCheck.request");SessionState.SetBool("CozyQuest.CheckStarter",true);Run();return;}
             if(!File.Exists("Library/CozyQuestCheck.request")) return;
             // Let a pending rebuild bake into the scene first, or the checks run against the old one.
             foreach(string pending in new[]{"Build","Cottage","Garden","Tools","Inventory","Art","Hud","Look","Audio","Wanderer"})
@@ -703,6 +705,13 @@ namespace CozyQuest.Editor
             player?.GetComponent<PlayerToolbelt>()?.SetSnapRows(false,false);
             player?.GetComponent<PlayerToolbelt>()?.SetPattern(0,false);
             Check(player && player.model && player.view,"Player, model and view references exist");
+            if(SessionState.GetBool("CozyQuest.CheckStarter",false))
+            {
+                SessionState.SetBool("CozyQuest.CheckStarter",false);
+                IEnumerator quick=StarterHomesteadChecks(player,player.GetComponent<PlayerToolbelt>());
+                while(quick.MoveNext()) yield return quick.Current;
+                yield break;
+            }
             Check(Object.FindObjectsByType<VillagePlayer>().Length==1,"Exactly one playable character");
             Check(Object.FindObjectsByType<AudioListener>().Length==1,"Exactly one audio listener");
             foreach(var go in Object.FindObjectsByType<GameObject>())
@@ -776,7 +785,7 @@ namespace CozyQuest.Editor
             InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
             var interactor=player.GetComponent<PlayerInteractor>();
             var frontDoor=Object.FindAnyObjectByType<HingedDoor>();
-            var cottage=Object.FindAnyObjectByType<BuildingCutaway>();
+            var cottage=GameObject.Find("Willowmere Village/Timber cottage").GetComponent<BuildingCutaway>();
             Check(interactor && frontDoor && cottage,"The cottage has a hinged door and its own cutaway");
             Check(Object.FindObjectsByType<VillagePlayer>()[0].GetComponentInChildren<BuildingCutaway>()==null,"No cutaway rides on the character; each building owns its own");
             bool ownShellOnly=cottage.shell.Length>0;
@@ -1298,6 +1307,8 @@ namespace CozyQuest.Editor
             while (furnitureSteps.MoveNext()) yield return furnitureSteps.Current;
             IEnumerator homesteadSteps = HomesteadChecks(player, belt, hud);
             while (homesteadSteps.MoveNext()) yield return homesteadSteps.Current;
+            IEnumerator starterSteps = StarterHomesteadChecks(player, belt);
+            while (starterSteps.MoveNext()) yield return starterSteps.Current;
             IEnumerator wildSteps = WildChecks(player, belt, hud);
             while (wildSteps.MoveNext()) yield return wildSteps.Current;
             IEnumerator economySteps = EconomyAndSettlementChecks(player, belt, hud);

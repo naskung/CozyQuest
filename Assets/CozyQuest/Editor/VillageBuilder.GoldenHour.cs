@@ -28,6 +28,8 @@ namespace CozyQuest.Editor
             parent = GameObject.Find("Willowmere Village")?.transform;
             if (!parent) { Build(); return; }
             LoadPalette();
+            // The homestead's paths, props, mine, fences and trees first, so every install step below measures them.
+            ReshapeHomestead();
             ApplyStorybookArt();
             Transform garden = parent.Find("Kitchen garden");
             if (garden) Object.DestroyImmediate(garden.gameObject);
@@ -47,6 +49,7 @@ namespace CozyQuest.Editor
             InstallMap(player, hud);
             InstallWildlife(player);
             BuildGoldenHour(player);
+            BuildHomestead(player);
             InstallWorld(player);
             BuildAudio(player);
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
@@ -82,17 +85,9 @@ namespace CozyQuest.Editor
         }
 
         // ---- The meadow's colour; the chunks of the streamed world past it use the same tones (WorldChunk.Tone).
-        static Color MeadowTone(float x, float z)
-        {
-            float cloud = Mathf.PerlinNoise(x * .13f + 28, z * .13f + 39), small = Mathf.PerlinNoise(x * .69f + 10, z * .69f + 18);
-            Color color = Color.Lerp(ColorHex("5C963E"), ColorHex("95BF4E"), Mathf.SmoothStep(0, 1, cloud));
-            return Color.Lerp(color, ColorHex("C2D46E"), small * .2f);
-        }
-        static readonly string[][] Canopies =
-        {
-            new[]{"2F6A36","5E9A3E","9CC45A"}, new[]{"3E7A35","79A843","B6D163"}, new[]{"587F2E","9AAE42","CFD06A"},
-            new[]{"A2461B","DD7A2A","F4B04A"}, new[]{"8E2E1E","C9502A","EC8544"}, new[]{"B47E1F","E2B53F","F6DB78"},
-        };
+        // In sRGB, like every colour the builders paint with.
+        static Color MeadowTone(float x, float z) => WorldChunk.Tone(x, z).gamma;
+        static Color[][] Canopies => ArtPalette.Crowns;
         // ---- Hedgerows behind the fences: one autumn run, the rest in two greens.
         static void BuildHedgerows(Transform root)
         {

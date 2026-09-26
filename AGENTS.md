@@ -51,6 +51,7 @@ this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/`, builders in
 | Saving and loading (version 5: the world's changes by id; what each furnishing holds and does; the homestead; buffs) | `SaveGame` (`SaveData`), `PersistentWorldId`, `WorldStreamer` (`Saved`, `Restore`) | JSON in `persistentDataPath/Saves` | |
 | Seven languages | `Lang`, `ArabicText`, `LocalizedText`, `UiFonts` | `Resources/Languages/*.txt`, `Imported/Fonts/` | `Documentation/Tools/make_fonts.py` |
 | Sound: every action, station, animal and bird; a night bed of crickets; loops for working stations | `VillageSounds` (`Play`, `PlayAt`), `VillageSoundBank` (`Sfx`, `Loop`), `VillageFootstepAudio`, `FurnitureAudio`, `Wildlife.AnimalCall` | `Imported/Freesound/` (`manifest.json`, README credits), `Imported/Kenney/` (its own `manifest.json`) | `VillageBuilder.Audio.cs` |
+| Art: the shared palette and the starter homestead (paths, brook and spring, footbridge, workshop, yard, four kinds of tree, props in the furniture kit's hand) | `ArtPalette` (every colour), `WorldChunk.Tone` (the ground's colour, meadow and chunks alike); `Shaders/BrookWater.shader` | `Materials/Brook water.mat`, `Meshes/` (path pieces, brook, bridge, workshop, crowns, trunks…) | `VillageBuilder.Homestead.cs` (the plan, paths, clearing, pipeline), `.Brook.cs`, `.Workshop.cs`, `.Props.cs` — see `Documentation/ART_DIRECTION.md` "Starter homestead" |
 | Checks and reviews | | `Library/CozyQuestValidation.txt`, `Library/CozyQuestUi/`, `Library/CozyQuestPoses/`, `Library/CozyQuestMap.png` | `VillagePlayCheck.cs`, `VillageUiReview.cs`, `VillagePoseReview.cs`, `VillageMap.cs` |
 
 Every rebuild path (`Build`, the wanderer rebuild, the golden-hour pass) ends with the same install steps, in order:
@@ -58,7 +59,9 @@ Every rebuild path (`Build`, the wanderer rebuild, the golden-hour pass) ends wi
 tools, purse and order board), `InstallFurniture` (bakes the 200 models and pictures when their design number is newer,
 then the CRAFT page and its tabs, and the furniture window), `InstallMap`, `InstallWildlife`, then `InstallWorld` (last: after the golden-hour art
 in `Build` and the golden-hour pass, which no longer paint land past the meadow). A new system adds its install step
-there.
+there. The golden-hour pass starts with `ReshapeHomestead` (the paths, village props, mine, fences, flowers, trees and
+cottage furnishings, so the install steps measure them) and adds `BuildHomestead` (brook, footbridge, workshop, the
+ground cleared and kept clear under them) after `BuildGoldenHour`; `Build` calls `BuildHomestead` at the same point.
 
 ### The world past the village
 
@@ -122,7 +125,11 @@ objects, no colliders), a few of each group round the wanderer, and each moves o
   On 2026-09-24 Manas also approved **legally licensed external models** (CC0, or a purchased licence such as Synty).
   Follow "Third-party assets" in `Documentation/ART_DIRECTION.md` before importing anything, and keep the licence with it.
 - New props are modelled with `Sculpt` and drawn with the `Storybook craft` / `Storybook foliage` materials:
-  colour in the vertices, one mesh and one draw call per prop. Avoid new primitive-per-part props.
+  colour in the vertices, one mesh and one draw call per prop. Never draw a visible prop with `Box`/`Sphere`/`Cylinder`
+  (the play check fails any bare primitive outside the cottage's walls); `Kit(sculpt, frame, seed, () => ...)` lets any
+  prop use the furniture's vocabulary (`FPlank`, `FLamp`, `FCask`, `FStones`…).
+- Colours come from `ArtPalette` (`Scripts/ArtPalette.cs`), not from new hex strings. Homestead features (paths, the
+  brook, the workshop, the yard) are laid out in the plan at the top of `VillageBuilder.Homestead.cs`.
 - Nothing is generated at game start. The scene is real, editable objects.
 - Docs in this repo are written in English.
 
@@ -145,12 +152,19 @@ The open editor watches `Library/` for request files: `CozyQuestLook.request` re
 rebuilds the character, wardrobe and HUD, `CozyQuestUi.request` plays the scene and screenshots the HUD, bag and wardrobe to
 `Library/CozyQuestUi/` (`CozyQuestUiCraft.request` does only the crafting, building and fishing views: the CRAFT tab,
 the new well and the pond, a catch from the dock, the hammer's palette and ghost, and each plan built),
+`CozyQuestHomestead.request` runs the golden-hour pass with the starter homestead, `CozyQuestPrimitives.request` lists every
+renderer still drawn with a primitive to `Library/CozyQuestPrimitives.txt`, `CozyQuestStarterCheck.request` plays only the
+homestead's checks (about a minute), `CozyQuestUiHomestead.request` captures six in-play homestead frames to
+`Library/CozyQuestUi/homestead-*.png`,
 `CozyQuestMap.request` saves a straight-down map of the whole village to `Library/CozyQuestMap.png` (the middle pixel is
 world 0,0, x to the right, z up, about 40 pixels a metre; handy for finding open ground), and `CozyQuestPose.request` renders the wanderer's tool poses
 to `Library/CozyQuestPoses/` with a clipping report. After editing scripts, give Unity a few seconds in front to recompile
 before queuing a request, or the request runs the old code. Scripts recompiled during Manas's Play session reset
 non-serialized state; `VillageSounds` rebuilds its voices after that, but other components may not. **The editor only ticks while it has focus**, so a queued
 request waits until Unity is the front window. Do not keep pulling focus if Manas is using the machine.
+
+Before bringing Unity forward, compile outside it: `python3 Documentation/Tools/compile_outside_unity.py` (Unity's own
+Roslyn, about six seconds, both assemblies, new files included).
 
 ## Keys and windows
 

@@ -21,7 +21,7 @@ namespace CozyQuest.Editor
             nextWatch = EditorApplication.timeSinceStartup + 1d;
             if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
             if (!File.Exists("Library/CozyQuestShots.request")) return;
-            foreach (string pending in new[]{ "Build", "Cottage", "Garden", "Tools", "Inventory", "Art", "Hud", "Look", "Audio", "Wanderer" })
+            foreach (string pending in new[]{ "Build", "Cottage", "Garden", "Tools", "Inventory", "Art", "Hud", "Look", "Audio", "Wanderer", "Homestead" })
                 if (File.Exists("Library/CozyQuest" + pending + ".request")) return;
             File.Delete("Library/CozyQuestShots.request");
             Capture();
@@ -48,6 +48,13 @@ namespace CozyQuest.Editor
             Shot(main, "garden-dressing", new Vector3(-4.5f, 0, -9.5f), offset * .45f);
             Shot(main, "crops-close", new Vector3(-7.65f, .45f, -5.4f), offset.normalized * 4.2f);
             Shot(main, "wanderer", home + Vector3.up * .9f, offset.normalized * 7f);
+            // The starter homestead: the whole of it, the workshop and its yard, the brook, the bridge, the spring, the lane.
+            Shot(main, "homestead", new Vector3(-1f, 0, 11f), offset * 1.25f);
+            Shot(main, "workshop", new Vector3(-7.2f, .8f, 14.2f), offset * .42f);
+            Shot(main, "brook", new Vector3(14.2f, 0, 10f), offset * .8f);
+            Shot(main, "bridge", new Vector3(13.8f, .2f, 6.1f), offset * .38f);
+            Shot(main, "spring", new Vector3(16.3f, .6f, 20.2f), offset * .42f);
+            Shot(main, "lane", new Vector3(2.5f, 0, 3.5f), offset * .55f);
             Lineup(main, offset, player.GetComponent<PlayerToolbelt>());
             // Close-ups are for judging the model, so the lens blur is off for them.
             bool blur = focus && focus.active;

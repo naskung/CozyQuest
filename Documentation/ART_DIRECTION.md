@@ -10,6 +10,16 @@ image for Synty's *POLYGON Fantasy Village* as the target look: golden late-afte
 of light, lush hedgerows, autumn trees, worked crop rows and a busy village. That image sets the mood
 and quality bar only. Do not copy its map layout, buildings, characters, logo, textures, or props.
 
+### The target restated — 2026-09-26
+
+Manas (in Thai) restated the target as a **stylized low-poly 3D isometric fantasy farming adventure**: a 3/4 isometric
+camera that shows the play area clearly; low-poly but soft forms with material and light detail, never hard blocks; a
+warm, liveable fantasy with a farm, a house, a workshop, woods, a brook, stone paths and flowers; afternoon sun, warm
+tones, soft shadows and light ambient occlusion; grass in several shades with flowers, rocks, bushes and natural path
+edges; buildings with tiled roofs, wood, stone, windows and props that read from the camera; water with depth, flow and
+light reflections; trees of several kinds and sizes; and an original world, with no scene, model or layout copied from
+any game, pack or reference. The pass that answered it is **"Starter homestead"** below.
+
 ## Third-party assets
 
 Manas approved **legally licensed external assets** on 2026-09-24 (CC0 packs such as Kenney or
@@ -95,6 +105,29 @@ where they are: no teleport, no second copy of the room, no separate interior sc
   another, or anything outside it: hidden walls keep casting their shadow onto the meadow.
 - Keep a clear walking lane from the doorway into the room. Furniture goes to the sides.
 
+## The palette — `ArtPalette` (2026-09-26)
+
+Every colour the world is painted with lives in **`Assets/CozyQuest/Scripts/ArtPalette.cs`** (sRGB; runtime code, so the
+streamed ground and the editor builders share it). Change a family there and the meadow, the chunks, the props and the
+URP materials move together. The furniture's `FP` palette points at it for every shared family (same values, so no
+piece needed re-baking); what is left in `FP` are the furniture's own paints, cloths, glass and produce.
+
+| Family | Swatches (hex) | Used for |
+|---|---|---|
+| Grass | Deep 5C963E, Light 95BF4E, Sun C2D46E, Clover 4E883A, Dry B9B05A, Moss 4A7434, Hill 86944E | The meadow and the streamed ground (`WorldChunk.Tone`, which the village meadow now also uses: one function, no seam), grass tufts, lips of banks |
+| Earth | Path 8E805F, Worn A38E66, Damp 6A5A3A, Wet 4E3E28, Soil 5B4130 | Path beds, the workshop's trodden yard, brook and pond banks, the mine threshold |
+| Stone | Warm B3A48A, Cool 9A968C, Pale C2BAA8, Dark 6F6B64, Moss 6A8A3A, Mortar CFC5B0 | Flagstones, boulders, the mine hillside, bridge footings, plinths |
+| Wood | Oak A0703F, Oak dark 6E4A2C, Pine C99A5E, Walnut 5A3A26, Timber 4B3932, Bark 6E4B34 / 8A6444, Birch E8E0D0 + 4A4640, Weathered 9C9384 | Everything made (FP), trunks, fences (weathered), the footbridge |
+| Roofs & walls | Clay C07B4F, Clay sun C17E62, rose B36851, aged 9E594B, Roof red B95743, Trim 7D4038, Thatch D9BF7A, Slate 5F6770, Plaster F0D6A2, Lime DFD5B9 | Cottage and workshop roofs (the same URP clay materials, so both fade in their cutaways), plaster |
+| Water | Shallow (.44,.70,.66,a .38), Deep (.15,.38,.42,a .76), Foam, Sky | Pond and brook vertex colours (alpha is how much the water hides) |
+| Foliage | Six crown triads (shade, body, tip): three greens, amber, russet, gold; Needle 26513A/4F8454; Birch leaf 8CB84E/D2DC76; Willow 46703A/98B868 | Orchard crowns, wild trees, firs, birches, willows |
+| Flowers | Daisy FFFBEE, Campion F58FAE, Cornflower 93B4F2, Buttercup FFD95C, Lavender B9A3D6, Poppy E2553A | Wildflower clumps, window boxes |
+| Cloth, metal, light | Canvas D9BF8A + stripe C8563E, Teal, Iron 4E545B / 34383D, Brass C9A15A, Lamp glow FFD18A | The market awning, lanterns, fittings, point lights |
+
+`ArtPalette.Materials` holds the flat colour of every URP material the older builders use (`LoadPalette` reads it).
+`Color.Gloss(g)` puts a gloss in the alpha for the Storybook shaders. New art takes its colours from here, not from a
+new hex string.
+
 ## Palette and material language
 
 - **Meadow:** layered olive, moss, spring green, and dry-gold grass.
@@ -147,12 +180,12 @@ a visual change done.
 
 ## Current project state
 
-The current Willowmere scene is an original procedural prototype. It already contains a cottage,
-kitchen garden, paths, fences, a forest edge, a cave entrance, local original materials, layered
-ground cover, wind, swaying plants, drifting leaves, and a third-person playable character.
+Willowmere is an original, fully generated low-poly village and starter homestead: cottage, kitchen garden and meadow
+plots, workshop and yard, brook with a spring and footbridge, pond and dock, well, market stall, mine, flagstone paths,
+four kinds of tree, layered ground cover, wind, wildlife, day and night, and a streamed world round it.
 
-It is **not yet at the visual density or final asset quality of the reference**. The next art pass
-should improve composition and the most visible props before expanding the map.
+It is **still not at the density or finish of a commercial pack**: the cottage's walls are box-built, surfaces carry
+colour in their vertices (no textures, no normal maps), and the ground is flat. See "Starter homestead" for the list.
 
 ## Visual foundation pass — 2026-09-23
 
@@ -172,6 +205,11 @@ and amber highlights.
 
 ## Next art pass: priority order
 
+As of 2026-09-26 the next steps are: (1) the cottage shell as a `Sculpt` building (plastered walls with a timber frame
+modelled in, window joinery), keeping its cutaway; (2) birches and willows in the chunk kit, so the wild matches the
+village; (3) a gentle ground height (banks, a rise under the mine) without breaking flat farming; (4) a second building
+type and small settlement props for the player's own homesteads. The older list below is kept for its history.
+
 1. **The wanderer.** Next to the new crops and tools, the primitive box-and-sphere character is now
    the weakest thing on screen. A proper low-poly model (or a licensed one) with a skinned rig.
 2. **Buildings.** The reference's houses are chunky timber frames with thatch or wooden shingles.
@@ -185,6 +223,73 @@ and amber highlights.
    the future combat route.
 6. **Life:** villagers, chickens and bees, only once a gameplay system needs them.
 
+## Starter homestead — 2026-09-26
+
+The village is now a **starter homestead** vertical slice. It is original: the layout grew out of Willowmere's own map
+(the cottage, garden, well, pond and mine did not move), and every model is generated by the builders.
+
+**The plan** is one table at the top of `Editor/VillageBuilder.Homestead.cs` (x east, z north, metres): `PathPlan`
+(each path a spine and a half width), `BrookPlan` (the spring at 16.4, 20.2 down to the pond's north bank), the
+footbridge (11.8, 6.05 → 15.8, 6.2), `WorkshopAt` (−8, 15.1, 4.8 × 3.4 m) with its grounds, and `HomesteadYard`
+(x −4.3…1.6, z 12.8…18.8). Scatter (`MeadowClear`), trees, flowers, rocks, farming (`protectedGround`), the hammer
+(`keepClear`) and the ground map all read it. Move something by editing the plan, not by moving scene objects.
+
+- **Paths** (`BuildNaturalPaths`): trodden earth with its own soft verge (the meadow's colour at the rim) and flagstones
+  packed in the middle, thinning to the edges, with pebbles and blades along the verge. One mesh every 2.4 m, placed
+  at its middle and turned along the path, so the ground map gives each piece a turned stone patch and farming and the
+  hammer keep only the stone band clear (`PathBounds`). They replace 67 stepping-stone boxes.
+- **The brook** (`VillageBuilder.Brook.cs`): a channel cut out of the meadow surface, grassy lips, damp banks, a
+  sandy bed sunk 27 cm, river stones on the waterline and a few in the stream, reeds and cattails, ferns and flowers at
+  the spring. The spring is a rocky outcrop with a thin fall of water into a round pool. It runs into the pond, whose
+  bank, stones and reeds open at the mouth. Invisible walls on both lips (in short pieces by the bridge, so they meet its
+  rails) keep the wanderer out.
+- **Water** (`Shaders/BrookWater.shader`, `CozyQuest/Brook water`): the pond's look (vertex colour and opacity, the sky
+  at a glancing angle, sun glints, darker at night) plus a current: uv0 is across the stream and metres downstream, so
+  ripples, long pale streaks and a lace of foam along the banks travel with it; uv1 carries foam round the stones and
+  under the fall. It fades out where it meets the pond.
+- **The footbridge**: stone footings on each bank, two arched stringers, a deck of planks following the arch
+  (0.42 m rise), posts and two rails each side. A slab `MeshCollider` to walk on; rail walls down to the ground.
+- **The workshop** (`VillageBuilder.Workshop.cs`): an open-fronted timber shed on a fieldstone plinth, board-and-batten
+  walls up into the gables, a window with shutters, braces, a clay-shingle roof in the cottage's own URP clay materials
+  (its `BuildingCutaway` fades the roof when somebody steps in). Inside and round it stand the furniture catalogue's
+  own carpenter's bench, tool rack, sawbench, woodpile and grindstone (so it matches what the player crafts), a
+  chopping block with an axe, leaning planks, shelves of jars and a lantern with a point light.
+- **The yard**: level, open meadow between the workshop and the lane, kept clear of trees, bushes, flowers and rocks,
+  with its grass left on. It is ordinary ground: furniture, farming and building all work there.
+- **Trees** (`VillageBuilder.Props.cs`): four kinds, chosen by where they stand (`KindOfTree`): broadleaves in the six
+  orchard crowns, firs (six drooping tiers), silver birches (white stem with dark marks, loose clumps, one turning gold)
+  and willows by the water (a round head, drooping side lobes, 90 hanging curtains). Every trunk is carved (root flare,
+  bark ridges, heartwood on the cut, which a stump shows). Felling, stumps, regrowth, sway and perching birds are
+  unchanged.
+- **Props redrawn in the furniture kit's hand** (`Kit(...)` runs the furniture vocabulary into any sculpt): split-rail
+  fences, signposts, the green's bench, the five meadow boulders, the three lanterns, the market stall (posts, planked
+  counter, striped awning with a scalloped edge, crates and baskets of produce, the order board on cords), the mine's
+  hillside (many rounded, mossy rocks over the old cliff boxes, grass tufts, a timber mouth with two lanterns, a gravel
+  threshold), the rain barrel, wildflower clumps (one mesh each: buttercup, lavender, daisy, campion, cornflower), and
+  inside the cottage the catalogue's dining table, bench, cupboard, fireplace and rug, a pendant lamp, and a planked
+  front door. Every old collider, node name and gameplay component is kept.
+- **Light and grade**: the golden-hour set-up is kept; the day grade is a little quieter (saturation 20 → 11, contrast
+  9 → 12) so the meadow reads as grass, not lime.
+
+**What is still placeholder or limited** (be honest about these):
+
+- The cottage's walls, beams, window frames, chimney, floor, step and footing are still soft rounded boxes on flat URP
+  materials (31 renderers). They read as a building and fade in its cutaway, but they are the last box-built fabric;
+  `CozyQuest → Audit placeholder primitives` lists them. The mine's dark inside and the buried soil slab are boxes too.
+- The brook cannot be fished and nothing lives in it; its water is a flat surface (no refraction or real reflections;
+  the "reflection" is the sky colour at a glancing angle). Furniture can be placed over the pond or the brook
+  (`FurnitureWorld.CanPlace` does not look at water; this was already true of the pond).
+- The workshop's bench and tools are part of its model, not working furniture.
+- The streamed world past the village still has only the broadleaves and firs of the chunk kit (no birches or willows).
+- Everything is generated in-house from `Sculpt`; nothing was imported. A licensed pack remains the route to a much
+  higher density of detail (see "Third-party assets").
+
+**Tools**: `CozyQuest → Build starter homestead` (or `Library/CozyQuestHomestead.request`) runs the golden-hour pass
+with the homestead in it. `CozyQuest → Audit placeholder primitives` (`Library/CozyQuestPrimitives.request`) writes
+`Library/CozyQuestPrimitives.txt`. `Library/CozyQuestStarterCheck.request` runs only the homestead's play checks (a
+minute instead of ten). `Library/CozyQuestUiHomestead.request` captures six in-play frames to
+`Library/CozyQuestUi/homestead-*.png`. Review images: `Documentation/ArtReview/Starter-*.png`.
+
 ## Rules for any AI or developer
 
 - Read `PROGRESS.md`, this file, and `START_HERE.md` before editing.
@@ -195,6 +300,9 @@ and amber highlights.
   focal props and lighting without resetting gameplay or the rest of the layout.
 - Respect the renderer and shadow-caster budgets documented in `PROGRESS.md`.
 - Do not claim visual work is done without checking it in Unity's Game view.
+- Take colours from `ArtPalette`; lay homestead features out in the plan in `VillageBuilder.Homestead.cs`; model props
+  with `Sculpt` or the furniture kit through `Kit(...)`, never with `Box`/`Sphere`/`Cylinder` for anything visible. The
+  play check fails on any bare primitive outside the cottage's walls, and on a default cube at the scene's root.
 - When visual direction changes, update this file and add a dated entry to `PROGRESS.md`.
 
 ## Time of day and seasons (2026-09-25)

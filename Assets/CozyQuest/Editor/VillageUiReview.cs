@@ -16,11 +16,11 @@ namespace CozyQuest.Editor
             EditorApplication.playModeStateChanged += state =>
             {
                 if (state != PlayModeStateChange.EnteredPlayMode) return;
-                bool craft = SessionState.GetBool("CozyQuest.UiCraft", false), world = SessionState.GetBool("CozyQuest.UiWorld", false);
-                if (!SessionState.GetBool("CozyQuest.Ui", false) && !craft && !world) return;
-                SessionState.SetBool("CozyQuest.Ui", false); SessionState.SetBool("CozyQuest.UiCraft", false); SessionState.SetBool("CozyQuest.UiWorld", false);
+                bool craft = SessionState.GetBool("CozyQuest.UiCraft", false), world = SessionState.GetBool("CozyQuest.UiWorld", false), home = SessionState.GetBool("CozyQuest.UiHomestead", false);
+                if (!SessionState.GetBool("CozyQuest.Ui", false) && !craft && !world && !home) return;
+                SessionState.SetBool("CozyQuest.Ui", false); SessionState.SetBool("CozyQuest.UiCraft", false); SessionState.SetBool("CozyQuest.UiWorld", false); SessionState.SetBool("CozyQuest.UiHomestead", false);
                 var runner = new GameObject("Temporary UI review").AddComponent<VillageUiReviewRunner>();
-                runner.craftOnly = craft; runner.worldOnly = world;
+                runner.craftOnly = craft; runner.worldOnly = world; runner.homesteadOnly = home;
             };
             EditorApplication.update += Watch;
         }
@@ -29,12 +29,13 @@ namespace CozyQuest.Editor
             if (EditorApplication.timeSinceStartup < nextWatch) return;
             nextWatch = EditorApplication.timeSinceStartup + 1d;
             if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
-            bool craft = File.Exists("Library/CozyQuestUiCraft.request"), world = File.Exists("Library/CozyQuestUiWorld.request");
-            if (!File.Exists("Library/CozyQuestUi.request") && !craft && !world) return;
+            bool craft = File.Exists("Library/CozyQuestUiCraft.request"), world = File.Exists("Library/CozyQuestUiWorld.request"), home = File.Exists("Library/CozyQuestUiHomestead.request");
+            if (!File.Exists("Library/CozyQuestUi.request") && !craft && !world && !home) return;
             foreach (string pending in new[]{ "Build", "Cottage", "Garden", "Tools", "Inventory", "Art", "Hud", "Look", "Audio", "Wanderer", "Check" })
                 if (File.Exists("Library/CozyQuest" + pending + ".request")) return;
             if (craft) { File.Delete("Library/CozyQuestUiCraft.request"); SessionState.SetBool("CozyQuest.UiCraft", true); EditorApplication.isPlaying = true; return; }
             if (world) { File.Delete("Library/CozyQuestUiWorld.request"); SessionState.SetBool("CozyQuest.UiWorld", true); EditorApplication.isPlaying = true; return; }
+            if (home) { File.Delete("Library/CozyQuestUiHomestead.request"); SessionState.SetBool("CozyQuest.UiHomestead", true); EditorApplication.isPlaying = true; return; }
             File.Delete("Library/CozyQuestUi.request");
             Run();
         }
@@ -53,6 +54,8 @@ namespace CozyQuest.Editor
         public bool craftOnly;
         /// <summary>Only the streamed world past the village (Library/CozyQuestUiWorld.request).</summary>
         public bool worldOnly;
+        /// <summary>Only the starter homestead, in play, afternoon and evening (Library/CozyQuestUiHomestead.request).</summary>
+        public bool homesteadOnly;
         IEnumerator Start()
         {
             Directory.CreateDirectory(Folder);
@@ -70,6 +73,12 @@ namespace CozyQuest.Editor
             Lang.Set("en", false);
             VillageClock.Active?.Set(1, Season.Spring, 1, 10 * 60f);
             player.Bag.Add(Items.Crop("turnip", 3), 6); player.Bag.Add(Items.Wood, 12); player.Bag.Add(Items.Crop("beet", 5), 3);
+            if (homesteadOnly)
+            {
+                yield return StarterHomestead(player);
+                File.WriteAllText("Library/CozyQuestUiHomestead.result", "PASS: homestead review saved to " + Folder + "\n");
+                EditorApplication.isPlaying = false; yield break;
+            }
             if (worldOnly)
             {
                 yield return World(player, hud);
@@ -251,6 +260,23 @@ namespace CozyQuest.Editor
         }
         // The streamed world: the village's edge, open meadow and deep woods far out, the edge of the world, the
         // map out there, and the land from above.
+        // The starter homestead as it plays: the green, the workshop and its yard, the bridge, the spring, in the warm
+        // afternoon, and the green again at dusk with the lanterns lit.
+        static IEnumerator StarterHomestead(VillagePlayer player)
+        {
+            VillageClock clock = VillageClock.Active;
+            var view = player.view.GetComponent<VillageCamera>();
+            (string name, Vector3 at, float hour)[] shots = { ("homestead-green", new Vector3(.4f, .06f, -1.5f), 16f), ("homestead-workshop", new Vector3(-6.2f, .06f, 11.6f), 16f),
+                ("homestead-yard", new Vector3(-1f, .06f, 14.5f), 16f), ("homestead-bridge", new Vector3(13.8f, .5f, 6.1f), 16f), ("homestead-spring", new Vector3(15.2f, .06f, 17.2f), 16f),
+                ("homestead-dusk", new Vector3(.4f, .06f, 1.5f), 19.4f) };
+            foreach (var (name, at, hour) in shots)
+            {
+                clock.Set(3, Season.Summer, 1, hour * 60f);
+                player.TeleportTo(at); view.Snap();
+                yield return new WaitForSeconds(2.5f);
+                yield return Capture(name);
+            }
+        }
         static IEnumerator World(VillagePlayer player, VillageHud hud)
         {
             VillageClock clock = VillageClock.Active;
@@ -349,7 +375,7 @@ namespace CozyQuest.Editor
                 }
                 FurnitureInstance fire = furniture.Place("campfire", Free("campfire"), 0);
                 bag.Add(Items.Catch("carp", 3), 2); bag.Add(Items.Crop("potato", 2), 3);
-                fire.AddFuel(bag); fire.Start(Workshop.Find("grilled_fish"), 2, Stock.Round(bag, fire.transform.position));
+                fire.AddFuel(bag); fire.StartWork(Workshop.Find("grilled_fish"), 2, Stock.Round(bag, fire.transform.position));
                 VillageClock.Active.Skip(20f); yield return null; yield return null;
                 FurnitureWindow.Open(fire, player); yield return new WaitForSeconds(.2f); yield return Capture("home-campfire");
                 window.SetOpen(false);

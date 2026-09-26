@@ -94,6 +94,8 @@ namespace CozyQuest.Editor
             var sleep = bed.AddComponent<CottageBed>();
             sleep.fade = hud ? hud.transform.Find("Sleep fade")?.GetComponent<Image>() : null;
             EditorUtility.SetDirty(sleep);
+            // The bench has moved: lay the furnishings again where the pieces now stand.
+            FurnishCottage(room);
         }
 
         // ---- Typefaces. Nunito for English and Russian, Mitr for Thai, Noto Sans (cut down to the characters the

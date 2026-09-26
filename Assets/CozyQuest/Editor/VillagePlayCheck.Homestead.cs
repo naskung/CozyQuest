@@ -81,7 +81,7 @@ namespace CozyQuest.Editor
             bag.Add(fish, 1); bag.Add(Items.Wood, 3);
             int Fish() { int n = 0; foreach (string key in bag.Kinds) if (Items.IsFish(key, out _, out _)) n += bag.Count(key); return n; }
             int fishBefore = Fish(), woodBefore = bag.Count(Items.Wood);
-            string refused = fire.Start(Workshop.Find("grilled_fish"), 1, Stock.Round(bag, fire.transform.position));
+            string refused = fire.StartWork(Workshop.Find("grilled_fish"), 1, Stock.Round(bag, fire.transform.position));
             Check(refused == null && fire.Working && Fish() == fishBefore - 1, "Putting a fish in the campfire starts it grilling; a fish is taken, the smallest first (" + (refused ?? "started") + ")");
             clock.Skip(60f); yield return null; yield return null;
             Check(fire.state.trayCount == 0 && fire.state.progress <= 0f, "Without wood the campfire waits: nothing cooks");

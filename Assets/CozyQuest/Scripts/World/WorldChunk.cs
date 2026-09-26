@@ -130,21 +130,23 @@ namespace CozyQuest
             groundMesh.SetVertices(points); groundMesh.SetColors(tints); groundMesh.SetTriangles(corners, 0);
             groundMesh.RecalculateNormals(); groundMesh.RecalculateBounds();
         }
-        static readonly Color Deep = new Color32(0x5C, 0x96, 0x3E, 255), Light = new Color32(0x95, 0xBF, 0x4E, 255), Sun = new Color32(0xC2, 0xD4, 0x6E, 255),
-            Moss = new Color32(0x4A, 0x74, 0x34, 255), Hill = new Color32(0x86, 0x94, 0x4E, 255), Clover = new Color32(0x4E, 0x88, 0x3A, 255),
-            Ochre = new Color32(0xB9, 0xB0, 0x5A, 255);
-        /// <summary>The ground's colour: the village meadow's own tones, mossier under the woods and duller on the hills
-        /// past the edge. Exactly the meadow's at the village's edge, so there is no seam.</summary>
+        static readonly Color Deep = ArtPalette.GrassDeep, Light = ArtPalette.GrassLight, Sun = ArtPalette.GrassSun, Moss = ArtPalette.GrassMoss,
+            Hill = ArtPalette.GrassHill, Clover = ArtPalette.GrassClover, Ochre = ArtPalette.GrassDry;
+        /// <summary>The ground's colour, in linear space: the meadow's greens with broad patches of clover and sun-dried
+        /// grass, mossier under the woods and duller on the hills past the edge. The village meadow is painted from this
+        /// same function (VillageBuilder.MeadowTone), so there is never a seam at its edge.</summary>
         public static Color Tone(float x, float z)
         {
             float cloud = Mathf.PerlinNoise(x * .13f + 28f, z * .13f + 39f), small = Mathf.PerlinNoise(x * .69f + 10f, z * .69f + 18f);
             Color color = Color.Lerp(Color.Lerp(Deep, Light, Mathf.SmoothStep(0f, 1f, cloud)), Sun, small * .2f);
             float fromVillage = Mathf.Max(Mathf.Abs(x), Mathf.Abs(z));
             float away = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(24f, 36f, fromVillage));
-            // Broad patches of deeper clover and warm, sun-dried grass, so open land is never one flat green.
+            // Broad patches of deeper clover and warm, sun-dried grass, so open land is never one flat green: softer in the
+            // village, where paths and gardens already break it up, and at full strength out in the wild.
+            float varied = Mathf.Lerp(.7f, 1f, away);
             float patch = Mathf.PerlinNoise(x * .031f + 71f, z * .031f + 13f), dry = Mathf.PerlinNoise(x * .022f + 5f, z * .022f + 90f);
-            color = Color.Lerp(color, Clover, Mathf.SmoothStep(.45f, .75f, patch) * .45f * away);
-            color = Color.Lerp(color, Ochre, Mathf.SmoothStep(.55f, .8f, dry) * .35f * away);
+            color = Color.Lerp(color, Clover, Mathf.SmoothStep(.45f, .75f, patch) * .45f * varied);
+            color = Color.Lerp(color, Ochre, Mathf.SmoothStep(.55f, .8f, dry) * .35f * varied);
             float woods = ChunkLayout.Wood(x, z) * away;
             color = Color.Lerp(color, Moss, woods * .55f);
             float outside = ChunkLayout.Outside(x, z);

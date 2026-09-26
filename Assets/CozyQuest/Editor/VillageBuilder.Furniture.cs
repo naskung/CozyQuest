@@ -126,20 +126,22 @@ namespace CozyQuest.Editor
         }
 
         // ---- The palette: the village's own woods, stones, metals, cloths and greens.
+        // The shared families come from ArtPalette (same values as before, so no piece needs baking again); the rest are the
+        // furniture's own accents: paints, cloths, glass and produce.
         static class FP
         {
-            public static readonly Color Oak = Hex("A0703F", .14f), OakDark = Hex("6E4A2C", .12f), Pine = Hex("C99A5E", .12f), Walnut = Hex("5A3A26", .16f),
+            public static readonly Color Oak = ArtPalette.Oak.Gloss(.14f), OakDark = ArtPalette.OakDark.Gloss(.12f), Pine = ArtPalette.Pine.Gloss(.12f), Walnut = ArtPalette.Walnut.Gloss(.16f),
                 Birch = Hex("E0CDA8", .12f), Cherry = Hex("9A4F35", .18f), Drift = Hex("9C9384", .08f), Bark = Hex("74502F", .06f),
                 Blue = Hex("5C85A6", .16f), Green = Hex("6F9A5A", .16f), Red = Hex("B0513E", .16f), CreamPaint = Hex("EDE2C4", .14f), Yellow = Hex("E0B64E", .16f), Teal = Hex("4C8C88", .16f),
-                Stone = Hex("9A968C", .1f), StoneDark = Hex("6F6B64", .08f), StoneWarm = Hex("B3A48A", .1f), Brick = Hex("A85A40", .06f), Clay = Hex("C07B4F", .1f),
-                Terracotta = Hex("C8704A", .12f), Slate = Hex("5F6770", .2f), Mortar = Hex("CFC5B0", .04f),
-                Iron = Hex("4E545B", .5f), IronDark = Hex("34383D", .45f), Brass = Hex("C9A15A", .75f), Copper = Hex("B8713F", .7f), Steel = Hex("9AA4AC", .8f),
+                Stone = ArtPalette.StoneCool.Gloss(.1f), StoneDark = ArtPalette.StoneDark.Gloss(.08f), StoneWarm = ArtPalette.StoneWarm.Gloss(.1f), Brick = Hex("A85A40", .06f), Clay = ArtPalette.Clay.Gloss(.1f),
+                Terracotta = Hex("C8704A", .12f), Slate = ArtPalette.Slate.Gloss(.2f), Mortar = ArtPalette.Mortar.Gloss(.04f),
+                Iron = ArtPalette.Iron.Gloss(.5f), IronDark = ArtPalette.IronDark.Gloss(.45f), Brass = ArtPalette.Brass.Gloss(.75f), Copper = Hex("B8713F", .7f), Steel = Hex("9AA4AC", .8f),
                 Cloth = Hex("B5503F", .04f), Rose = Hex("D98C8C", .04f), Navy = Hex("4E78A8", .04f), Sky = Hex("8FB5D9", .04f), Moss = Hex("5F9150", .04f), Sage = Hex("9DB48A", .04f),
                 Cream = Hex("EFE4C8", .04f), Linen = Hex("DDD2B6", .03f), Mustard = Hex("D9A441", .05f), Plum = Hex("7E5A8C", .05f), Leather = Hex("8A4E2E", .2f),
-                Leaf = Hex("5E9A3E", .1f), LeafLight = Hex("8FC45A", .1f), LeafDark = Hex("3F6E32", .1f), Straw = Hex("D9BF7A", .06f), Hay = Hex("C8A85A", .05f),
-                Soil = Hex("5B4130", .04f), Mossy = Hex("6E8F45", .04f), Water = Hex("5BA7C2", .7f), Glass = Hex("BCE0E6", .85f),
+                Leaf = Hex("5E9A3E", .1f), LeafLight = Hex("8FC45A", .1f), LeafDark = Hex("3F6E32", .1f), Straw = ArtPalette.Thatch.Gloss(.06f), Hay = Hex("C8A85A", .05f),
+                Soil = ArtPalette.Soil.Gloss(.04f), Mossy = Hex("6E8F45", .04f), Water = Hex("5BA7C2", .7f), Glass = Hex("BCE0E6", .85f),
                 Candle = Hex("F2E8CF", .3f), Honey = Hex("E9A93A", .5f), Paper = Hex("F1E6CC", .05f),
-                Ink = Hex("3A3530"), Pink = Hex("F58FAE", .1f), White = Hex("FFFBEE", .1f), Blossom = Hex("FFD95C", .1f), Lilac = Hex("B89BD8", .1f),
+                Ink = Hex("3A3530"), Pink = ArtPalette.Campion.Gloss(.1f), White = ArtPalette.Daisy.Gloss(.1f), Blossom = ArtPalette.Buttercup.Gloss(.1f), Lilac = Hex("B89BD8", .1f),
                 Orange = Hex("F29A4A", .1f), Scarlet = Hex("D9483B", .1f), Gold = Hex("E3B64C", .8f), Snow = Hex("E8EEF2", .3f),
                 Cork = Hex("B98E5A", .05f), Hide = Hex("C49A6C", .08f), Twine = Hex("C8A870", .04f);
             // Fire and lamplight, and how they look put out (the unlit bake of anything that burns or glows).

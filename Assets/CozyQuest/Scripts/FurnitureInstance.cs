@@ -199,7 +199,7 @@ namespace CozyQuest
         }
         static string OutputKey(Work work, string seedCrop) => work.special == WorkSpecial.Seeds ? (seedCrop != null ? "seeds." + seedCrop : null) : work.output;
         /// <summary>Puts in what `times` of this take and starts (or adds to) the job.</summary>
-        public string Start(Work work, int times, Stock stock)
+        public string StartWork(Work work, int times, Stock stock)
         {
             string refused = CannotStart(work, times, stock);
             if (refused != null) return refused;

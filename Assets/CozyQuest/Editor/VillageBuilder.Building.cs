@@ -448,7 +448,8 @@ namespace CozyQuest.Editor
             // Not on the lanes, the cottage, the mine or the garden, the props or the pond; bushes give way instead.
             var clear = new List<Bounds> { PondBounds(.8f) };
             foreach (Vector4 area in keepOut) clear.Add(new Bounds(new Vector3(area.x, .5f, area.y), new Vector3(area.z * 2f, 3f, area.w * 2f)));
-            foreach (string name in new[]{ "Stone lanes", "Timber cottage", "Old forest mine", "Kitchen garden" })
+            clear.AddRange(PathBounds(.18f));
+            foreach (string name in new[]{ "Timber cottage", "Old forest mine", "Kitchen garden" })
             {
                 Transform group = parent.Find(name);
                 if (!group) continue;
@@ -520,7 +521,7 @@ namespace CozyQuest.Editor
             foreach (Transform child in well) stale.Add(child.gameObject);
             foreach (GameObject go in stale) Object.DestroyImmediate(go);
             // The old masonry ring was laid over it in the storybook pass; lay that pass again without it.
-            Mat("Oak grain", "6E4B35");
+            Mat("Oak grain");
             CraftVillageProps();
             var s = new Sculpt(); var rng = new System.Random(51);
             Color stoneA = Hex("A8A294", .14f), stoneB = Hex("C2BAA8", .14f), mortar = Hex("7A7264", .04f), moss = Hex("6E8E3E", .04f), cap = Hex("D0C8B6", .16f);

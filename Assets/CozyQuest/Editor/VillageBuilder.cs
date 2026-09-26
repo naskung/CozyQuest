@@ -44,6 +44,8 @@ namespace CozyQuest.Editor
             else if (Requested("Library/CozyQuestLook.request")) ApplyGoldenHourArt();
             else if (Requested("Library/CozyQuestAudio.request")) RebuildSounds();
             else if (Requested("Library/CozyQuestWanderer.request")) RebuildWanderer();
+            else if (Requested("Library/CozyQuestHomestead.request")) ApplyStarterHomestead();
+            else if (Requested("Library/CozyQuestPrimitives.request")) AuditPrimitives();
         }
         static bool Requested(string path)
         {
@@ -99,6 +101,7 @@ namespace CozyQuest.Editor
             PortraitLayer(player);
             ApplyStorybookArt();
             BuildGoldenHour(player);
+            BuildHomestead(player);
             InstallWorld(player);
             BuildAudio(player);
             EditorSceneManager.MarkSceneDirty(scene);
@@ -298,8 +301,9 @@ namespace CozyQuest.Editor
                 field.plots = grown;
             }
             RefreshMeadowCrops(field);
-            var excluded = new List<Bounds>();
-            foreach(string name in new[]{"Stone lanes","Timber cottage","Old forest mine"})
+            // The paths keep their stone band clear (not their grassy verge); the cottage and the mine all they cover.
+            var excluded = new List<Bounds>(PathBounds(.18f));
+            foreach(string name in new[]{"Timber cottage","Old forest mine"})
             {
                 Transform group = parent.Find(name); if (!group) continue;
                 foreach(var renderer in group.GetComponentsInChildren<MeshRenderer>())
@@ -399,14 +403,8 @@ namespace CozyQuest.Editor
         static void LoadPalette()
         {
             palette.Clear();
-            Mat("Meadow", "86B452"); Mat("Moss", "6E9E48"); Mat("Earth", "78513A"); Mat("Soil", "754530");
-            Mat("Wood", "9B623B"); Mat("Dark timber", "4B3932"); Mat("Plaster", "F0D6A2"); Mat("Roof", "B95743"); Mat("Roof highlight", "D77A58");
-            Mat("Roof trim", "7D4038"); Mat("Stone", "A7A294"); Mat("Rock", "6F837C"); Mat("Rock light", "919A8E");
-            Mat("Leaves", "3F7C45"); Mat("Leaves light", "86B24E"); Mat("Pine", "356557"); Mat("Window", "FFD18A");
-            Mat("Carrot", "F29843"); Mat("Lavender", "B9A3D6"); Mat("Flower", "F1C66D"); Mat("Cream", "FFF0CE");
-            Mat("Coat", "3F9997"); Mat("Skin", "E8B78B"); Mat("Boots", "453934"); Mat("Hat", "DBAC64"); Mat("Dark", "293E43");
-            Mat("Grass", "7BB04A"); Mat("Grass light", "9CC35A"); Mat("Grass dry", "B0B25C");
-            Mat("Bush", "4F8A42"); Mat("Leaf drift", "D58A4E"); Mat("Canvas", "D9BF8A"); Mat("Water", "5BA7A2"); Mat("Accent", "D67C4D");
+            // Every flat material takes its colour from the shared palette (ArtPalette.Materials).
+            foreach (var entry in ArtPalette.Materials) Mat(entry.Key, entry.Value);
             palette["Water"].SetFloat("_Smoothness", .48f);
             CraftMaterials();
         }
@@ -426,18 +424,8 @@ namespace CozyQuest.Editor
         static void BuildPaths()
         {
             Transform p = Group("Stone lanes");
-            for (int i=0; i<28; i++)
-            {
-                float z=-18+i*1.25f;
-                float x=z>8 ? (z-8)*.68f : .3f*Mathf.Sin(i*.6f);
-                for(int j=0;j<2;j++)
-                {
-                    var s=Box("Stepping stone", new Vector3(x+(j-.5f)*1.03f,.04f,z+j*.13f),new Vector3(.91f,.08f,1.05f),"Stone",p,false);
-                    s.transform.rotation=Quaternion.Euler(0,Mathf.Sin(i*7+j)*9,0);
-                }
-            }
-            for(int i=0;i<7;i++) Box("Cottage lane",new Vector3(-1.5f-i,.05f,1),new Vector3(.85f,.1f,1.15f),"Stone",p,false);
-            for(int i=0;i<4;i++) Box("Garden lane",new Vector3(-1.5f-i,.05f,-6),new Vector3(.85f,.1f,1.1f),"Stone",p,false);
+            // Trodden flagstone paths with soft verges, one mesh every 2.4 m (VillageBuilder.Homestead.cs).
+            BuildNaturalPaths(p);
         }
         // A real, hollow cottage. The character walks in through the doorway and stays exactly where
         // they are; only the half of the shell facing the camera fades away behind them.
@@ -535,6 +523,7 @@ namespace CozyQuest.Editor
             NoShadow(Cylinder("Amber lamp",new Vector3(-6.6f,2.94f,5f),new Vector3(.42f,.22f,.42f),"Window",p,false));
             var lamp=new GameObject("Warm cottage light",typeof(Light)); lamp.transform.SetParent(p,false); lamp.transform.localPosition=new Vector3(-6.9f,2.7f,5f);
             var light=lamp.GetComponent<Light>(); light.type=LightType.Point; light.color=ColorHex("FFD18A"); light.range=6.5f; light.intensity=1.9f; light.shadows=LightShadows.None;
+            FurnishCottage(p);
         }
         // Six raised beds, each one a FarmPlot: sow it with E, let it ripen, pick it into the satchel.
         static void BuildGarden()
@@ -574,8 +563,10 @@ namespace CozyQuest.Editor
             }
             Fence(new Vector3(-12,0,-10),new Vector3(-3,0,-10),p);
             Fence(new Vector3(-12,0,-10),new Vector3(-12,0,-1.5f),p);
-            Cylinder("Rain barrel",new Vector3(-3.1f,.55f,-2.4f),new Vector3(.9f,.55f,.9f),"Wood",p,true);
-            Cylinder("Barrel rim",new Vector3(-3.1f,1.05f,-2.4f),new Vector3(.94f,.06f,.94f),"Dark timber",p,false);
+            var barrel=new Sculpt();
+            Kit(barrel,Matrix4x4.Translate(new Vector3(-3.1f,0,-2.4f)),77,()=>FCask(Vector3.zero,1.1f,.45f,FP.Oak,FP.IronDark,Sculpt.Hex("3E6E78",.8f)));
+            MeshObject("Rain barrel",SaveMesh("Rain barrel",barrel.Build("Rain barrel")),Vector3.zero,Vector3.one,CraftMat,p);
+            var hoop=Node("Rain barrel wall",new Vector3(-3.1f,.55f,-2.4f),p).gameObject.AddComponent<CapsuleCollider>(); hoop.radius=.45f; hoop.height=1.1f;
         }
         static void BuildForest()
         {
@@ -587,108 +578,55 @@ namespace CozyQuest.Editor
                 if(i<15) {x=-20+i*2.9f;z=20+(float)rng.NextDouble()*2;}
                 else if(i<28) {x=-20+(float)rng.NextDouble()*3;z=-19+(i-15)*2.9f;}
                 else {x=17+(float)rng.NextDouble()*4;z=-18+(i-28)*3.1f;}
-                Tree(new Vector3(x,0,z),.8f+(float)rng.NextDouble()*.45f,p,i%3==0);
+                float size=.8f+(float)rng.NextDouble()*.45f;
+                // Nothing grows in the brook, on the bridge, in the workshop's yard or on a path.
+                if(HomesteadFeature(x,z,.9f) || InYard(x,z,1.2f) || NearPath(x,z,.5f)) continue;
+                Tree(new Vector3(x,0,z),size,p,i%3==0);
             }
-            foreach(var pos in new[]{new Vector3(7,0,4),new Vector3(12,0,9),new Vector3(-7,0,14),new Vector3(6,0,-11),new Vector3(-13,0,-15)}) Tree(pos,1.1f,p,false);
+            foreach(var pos in new[]{new Vector3(7,0,4),new Vector3(12,0,9),new Vector3(-7,0,14),new Vector3(6,0,-11),new Vector3(-13,0,-15)})
+                if(!HomesteadFeature(pos.x,pos.z,.9f) && !InYard(pos.x,pos.z,1.2f)) Tree(pos,1.1f,p,false);
             for(int i=0;i<110;i++)
             {
                 float x=(float)rng.NextDouble()*36-18,z=(float)rng.NextDouble()*36-18;
-                if(Mathf.Abs(x)<2.5f || (x< -2 && x> -13 && z> -11 && z<10) || z>12) continue;
+                if(Mathf.Abs(x)<2.5f || (x< -2 && x> -13 && z> -11 && z<10) || z>12 || HomesteadFeature(x,z,.2f) || NearPath(x,z,.1f)) continue;
                 Flower(new Vector3(x,0,z),p,i%3==0?"Lavender":"Flower");
             }
+            PlantHomesteadTrees(p);
         }
         static void BuildCave()
         {
             Transform p=Group("Old forest mine");
-            // Open arch with a walkable threshold and a solid dark back wall.
+            // The dark inside of the mouth; the hillside, its timbers, lanterns and threshold are crafted round it.
             Box("Mine interior",new Vector3(8,1.5f,19),new Vector3(3.8f,3,1),"Dark",p);
-            for(int side=-1;side<=1;side+=2) for(int i=0;i<3;i++)
-            {
-                var rock=Box("Faceted cliff",new Vector3(8+side*(2.3f+i*1.05f),1.75f,17.2f+i*.65f),new Vector3(2.3f,3.6f+i*.5f,3.5f),i%2==0?"Rock":"Rock light",p);
-                rock.transform.rotation=Quaternion.Euler(0,side*(i*8+8),side*8);
-            }
-            var arch=Box("Arch capstone",new Vector3(8,3.65f,17.35f),new Vector3(5.5f,1.4f,3.5f),"Rock",p); arch.transform.rotation=Quaternion.Euler(0,0,5);
-            Box("Mine threshold",new Vector3(8,.07f,16.8f),new Vector3(3.6f,.14f,3.6f),"Soil",p,false);
-            foreach(float x in new[]{6.5f,9.5f}) Box("Mine timber support",new Vector3(x,1.45f,16),new Vector3(.27f,2.9f,.35f),"Dark timber",p);
-            Box("Mine timber lintel",new Vector3(8,2.95f,16),new Vector3(3.4f,.35f,.4f),"Wood",p);
+            CraftedMine(p);
             Sign(new Vector3(4.7f,0,13.5f),"OLD MINE",p);
-            foreach(float x in new[]{6.15f,9.85f})
-            {
-                Box("Lantern bracket",new Vector3(x,1.8f,15.65f),new Vector3(.16f,.18f,.65f),"Dark timber",p,false);
-                Box("Warm lantern",new Vector3(x,1.6f,15.35f),new Vector3(.3f,.45f,.3f),"Window",p,false);
-                Box("Lantern lid",new Vector3(x,1.87f,15.35f),new Vector3(.4f,.09f,.4f),"Dark timber",p,false);
-            }
         }
         static void BuildDetails()
         {
             Transform p=Group("Village details");
             Sign(new Vector3(2,0,-2),"WILLOWMERE",p);
-            // Bench beside the green.
-            Box("Bench seat",new Vector3(4,.6f,-3),new Vector3(2.4f,.18f,.8f),"Wood",p);
-            Box("Bench back",new Vector3(4,1.14f,-2.7f),new Vector3(2.4f,.55f,.15f),"Wood",p);
-            foreach(float x in new[]{3.15f,4.85f}) Box("Bench leg",new Vector3(x,.3f,-3),new Vector3(.2f,.6f,.65f),"Dark timber",p);
-            for(int i=0;i<5;i++)
-            {
-                var r=Box("Meadow boulder",new Vector3(10+i*1.1f,.32f,-7+Mathf.Sin(i)*.6f),new Vector3(.85f,.7f,.8f),"Rock light",p);
-                r.transform.rotation=Quaternion.Euler(10,i*31,15);
-            }
+            VillageBench(new Vector3(4,0,-3),p);
+            MeadowBoulders(p);
             BuildVillageWell(new Vector3(3.45f,0,2.8f),p);
             BuildMarketStall(new Vector3(4.25f,0,7.2f),p);
-            foreach(Vector3 at in new[]{new Vector3(-2.1f,0,-.6f),new Vector3(1.45f,0,4.5f),new Vector3(5.85f,0,1.0f)})
+            foreach(Vector3 at in new[]{new Vector3(-2.1f,0,-.6f),new Vector3(1.5f,0,3.3f),new Vector3(5.85f,0,1.0f)})
                 BuildLantern(at,p);
             // Intentional flower clusters read far better from the elevated camera than a uniform sprinkle.
             foreach(Vector3 at in new[]{new Vector3(-3.3f,0,2.3f),new Vector3(-2.8f,0,2.8f),new Vector3(2.0f,0,2.7f),
-                new Vector3(4.9f,0,4.3f),new Vector3(5.8f,0,5.5f),new Vector3(2.0f,0,7.9f),new Vector3(-1.2f,0,6.8f)})
+                new Vector3(5.0f,0,3.75f),new Vector3(6.5f,0,6.9f),new Vector3(2.0f,0,7.9f),new Vector3(-1.2f,0,6.8f)})
             {
                 Flower(at,p,"Flower");
                 Flower(at+new Vector3(.22f,0,.16f),p,"Lavender");
             }
         }
-        // The focal props are small, modular rounded forms. They give the village a recognisable centre
-        // without blocking the lane or adding an imported art dependency.
+        // The well's stonework, windlass and roof are laid by RenovateWell; this is its place in the village.
         static void BuildVillageWell(Vector3 at,Transform p)
         {
-            Transform well=Node("Village well",at,p);
-            NoShadow(Cylinder("Well stone base",Vector3.up*.16f,new Vector3(1.7f,.18f,1.7f),"Stone",well,false));
-            NoShadow(Cylinder("Well lower ring",Vector3.up*.39f,new Vector3(1.37f,.26f,1.37f),"Rock light",well,false));
-            NoShadow(Cylinder("Well upper ring",Vector3.up*.64f,new Vector3(1.18f,.25f,1.18f),"Stone",well,false));
-            NoShadow(Cylinder("Clear well water",Vector3.up*.72f,new Vector3(.85f,.025f,.85f),"Water",well,false));
-            foreach(float x in new[]{-.58f,.58f}) Box("Well post",new Vector3(x,1.65f,0),new Vector3(.16f,2.1f,.16f),"Dark timber",well,false);
-            Box("Well cross beam",new Vector3(0,2.45f,0),new Vector3(1.55f,.14f,.16f),"Dark timber",well,false);
-            Cylinder("Well spindle",new Vector3(0,1.98f,0),new Vector3(.12f,.85f,.12f),"Wood",well,false).transform.localRotation=Quaternion.Euler(0,0,90);
-            NoShadow(Box("Well rope",new Vector3(0,1.37f,0),new Vector3(.035f,1.15f,.035f),"Cream",well,false));
-            NoShadow(Cylinder("Well bucket",new Vector3(0,.9f,0),new Vector3(.32f,.25f,.32f),"Wood",well,false));
-            var canopy=Box("Well canvas canopy",new Vector3(0,2.68f,0),new Vector3(1.9f,.14f,1.7f),"Canvas",well,false);
-            canopy.transform.localRotation=Quaternion.Euler(0,0,-8f);
+            Node("Village well",at,p);
+            RenovateWell();
         }
-        static void BuildMarketStall(Vector3 at,Transform p)
-        {
-            Transform stall=Node("Village market stall",at,p);
-            NoShadow(Box("Market rug",new Vector3(0,.035f,0),new Vector3(3.7f,.04f,2.2f),"Earth",stall,false));
-            foreach(float x in new[]{-1.55f,1.55f}) foreach(float z in new[]{-.78f,.78f})
-                NoShadow(Box("Market post",new Vector3(x,1.45f,z),new Vector3(.14f,2.9f,.14f),"Dark timber",stall,false));
-            var roof=Box("Striped market canopy",new Vector3(0,2.82f,0),new Vector3(3.7f,.14f,2.3f),"Canvas",stall,false);
-            roof.transform.localRotation=Quaternion.Euler(0,0,5f);
-            NoShadow(Box("Canopy stripe",new Vector3(0,2.91f,-.78f),new Vector3(3.8f,.035f,.22f),"Accent",stall,false));
-            NoShadow(Box("Market counter",new Vector3(0,.9f,-.55f),new Vector3(3.1f,.16f,.7f),"Wood",stall,false));
-            foreach(float x in new[]{-1.18f,0f,1.18f})
-            {
-                NoShadow(Box("Market crate",new Vector3(x,.42f,-.04f),new Vector3(.86f,.72f,.74f),"Wood",stall,false));
-                for(int i=0;i<3;i++) NoShadow(Sphere("Market produce",new Vector3(x-.2f+i*.2f,1.1f,-.55f),Vector3.one*.22f,i%2==0?"Carrot":"Leaves light",stall));
-            }
-            var orders = NoShadow(Box("Market order board",new Vector3(-1.18f,1.58f,-.48f),new Vector3(.76f,.52f,.055f),"Dark",stall,false));
-            orders.AddComponent<MarketOrders>();
-            NoShadow(Box("Market sign trim",new Vector3(-1.18f,1.88f,-.48f),new Vector3(.9f,.08f,.08f),"Wood",stall,false));
-        }
-        static void BuildLantern(Vector3 at,Transform p)
-        {
-            Transform lantern=Node("Village lantern",at,p);
-            NoShadow(Box("Lantern post",new Vector3(0,1.1f,0),new Vector3(.12f,2.2f,.12f),"Dark timber",lantern,false));
-            NoShadow(Box("Lantern arm",new Vector3(.27f,2.0f,0),new Vector3(.55f,.1f,.1f),"Dark timber",lantern,false));
-            NoShadow(Box("Amber lantern",new Vector3(.53f,1.75f,0),new Vector3(.25f,.38f,.25f),"Window",lantern,false));
-            var glow=new GameObject("Lantern glow",typeof(Light)); glow.transform.SetParent(lantern,false); glow.transform.localPosition=new Vector3(.53f,1.75f,0);
-            var light=glow.GetComponent<Light>(); light.type=LightType.Point; light.color=ColorHex("FFD18A"); light.range=3.6f; light.intensity=.42f; light.shadows=LightShadows.None;
-        }
+        static void BuildMarketStall(Vector3 at,Transform p) => CraftedMarketStall(at,p);
+        static void BuildLantern(Vector3 at,Transform p) => VillageLantern(at,p);
         static VillagePlayer BuildPlayer()
         {
             var go=new GameObject("Player 1 • Wanderer"); go.transform.SetParent(parent); go.transform.position=new Vector3(0,.12f,-6);
@@ -933,44 +871,27 @@ namespace CozyQuest.Editor
             text.fontStyle=nunito ? FontStyle.Normal : style; text.color=ColorHex("FFF0CE"); text.raycastTarget=false; text.verticalOverflow=VerticalWrapMode.Overflow; return text;
         }
         static Transform Landmark(string name,Vector3 pos) {var go=new GameObject(name);go.transform.SetParent(parent);go.transform.position=pos;return go.transform;}
+        // A tree of the kind that grows here (KindOfTree): a carved trunk with the old trunk's collider, and its crown on
+        // one node, so the breeze bends it from the foot of the trunk and a felled tree falls whole.
         static void Tree(Vector3 pos,float scale,Transform p,bool broad)
         {
-            Cylinder("Tree trunk",pos+Vector3.up*scale,new Vector3(.45f,scale,.45f),"Wood",p,true);
-            // The whole crown hangs off one node, so the breeze bends it from the foot of the trunk.
+            TreeKind kind=KindOfTree(pos);
+            var trunk=MeshObject("Tree trunk",TrunkMesh(kind),pos+Vector3.up*scale,new Vector3(.45f,scale,.45f),CraftMat,p);
+            var solid=trunk.AddComponent<CapsuleCollider>(); solid.height=2f; solid.radius=.5f;
             Transform crown=Node("Tree crown",pos,p);
-            // Every tree uses a single, smooth multi-lobed canopy rather than stacked primitive balls.
-            // The two palettes make the forest read as varied foliage from the elevated game camera.
-            int pick=Mathf.Abs(Mathf.RoundToInt(pos.x*3f+pos.z*7f));
-            string leaves=broad ? (pick%2==0?"Leaves":"Leaves light") : (pick%2==0?"Pine":"Leaves");
-            MeshObject(broad?"Broadleaf canopy":"Evergreen canopy",canopy[pick%canopy.Length],
-                new Vector3(0,-.12f*scale,0),Vector3.one*(broad?scale:scale*1.08f),leaves,crown);
+            VertexMaterial("Orchard foliage");
+            MeshObject(broad?"Broadleaf canopy":"Evergreen canopy",CrownOf(kind,Mathf.Abs(Mathf.RoundToInt(pos.x*11+pos.z*7))),
+                new Vector3(0,-.12f*scale,0),Vector3.one*(broad?scale:scale*1.08f),"Orchard foliage",crown);
             Sway(crown,2.6f,pos.x*.37f+pos.z*.61f,1.15f,.5f);
         }
         static void Flower(Vector3 pos,Transform p,string color)
         {
             Transform stalk=Node("Wildflower",pos,p);
-            NoShadow(Box("Flower stem",Vector3.up*.17f,new Vector3(.045f,.34f,.045f),"Leaves",stalk,false));
-            NoShadow(Sphere("Wildflower bloom",Vector3.up*.36f,new Vector3(.19f,.15f,.19f),color,stalk));
+            DressWildflower(stalk,FlowerVariant(stalk.position,color=="Lavender"));
             Sway(stalk,12.5f,pos.x*1.7f+pos.z*2.3f,2.9f,.45f);
         }
-        static void Sign(Vector3 pos,string title,Transform p)
-        {
-            Box("Signpost",pos+Vector3.up*.7f,new Vector3(.18f,1.4f,.18f),"Dark timber",p);
-            Box(title+" sign",pos+Vector3.up*1.5f,new Vector3(1.9f,.65f,.2f),"Wood",p,false);
-            var go=new GameObject(title);go.transform.SetParent(p);go.transform.position=pos+new Vector3(0,1.5f,-.115f);go.transform.rotation=Quaternion.identity;
-            var text=go.AddComponent<TextMesh>(); text.text=title;text.fontSize=48;text.characterSize=.052f;text.anchor=TextAnchor.MiddleCenter;text.color=ColorHex("FFF0CE");
-            // Face the sign toward the village approach and the elevated camera.
-        }
-        static void Fence(Vector3 a,Vector3 b,Transform p)
-        {
-            int count=Mathf.CeilToInt(Vector3.Distance(a,b)/1.8f); Vector3 step=(b-a)/count;
-            for(int i=0;i<=count;i++) Box("Fence post",a+step*i+Vector3.up*.57f,new Vector3(.18f,1.14f,.18f),"Wood",p);
-            for(int i=0;i<count;i++) foreach(float y in new[]{.4f,.85f})
-            {
-                var rail=Box("Fence rail",a+step*(i+.5f)+Vector3.up*y,new Vector3(.13f,.14f,step.magnitude),"Wood",p);
-                rail.transform.rotation=Quaternion.LookRotation(step);
-            }
-        }
+        static void Sign(Vector3 pos,string title,Transform p) => Signpost(pos,title,p);
+        static void Fence(Vector3 a,Vector3 b,Transform p) => SplitRailFence(a,b,p);
         static Transform Group(string name) {var go=new GameObject(name);go.transform.SetParent(parent);return go.transform;}
         // Shared rounded geometry removes the hard primitive-cube look while the BoxCollider preserves
         // the exact old gameplay footprint for paths, walls, furniture and trees.
@@ -1007,14 +928,14 @@ namespace CozyQuest.Editor
                     {
                         float z=Range(rng,-18.5f,16.5f);
                         float x=(z>8f?(z-8f)*.68f:0f)+(rng.NextDouble()>.5?1f:-1f)*Range(rng,.8f,2.5f);
-                        if(!MeadowClear(x,z,0f,0f)) continue;
+                        if(!MeadowClear(x,z,0f,0f,false)) continue;
                         Shard(v,t,new Vector3(x,.012f,z),Range(rng,.13f,.31f),rng);
                     }
                 else
                     for(int i=0;i<55;i++)
                     {
                         Vector3 at=new Vector3(Range(rng,-21.4f,21.4f),.012f,Range(rng,-21.4f,21.4f));
-                        if(!MeadowClear(at.x,at.z,0f,0f)) continue;
+                        if(!MeadowClear(at.x,at.z,0f,0f,false)) continue;
                         Shard(v,t,at,Range(rng,.22f,.58f),rng);
                     }
                 NoShadow(MeshObject("Ground shading",SaveMesh("Ground shading "+shade,MeshFrom(v,t)),Vector3.zero,Vector3.one,shade,p));
@@ -1026,7 +947,7 @@ namespace CozyQuest.Editor
             for(int i=0;i<4200;i++)
             {
                 Vector3 at=new Vector3(Range(rng,-21.4f,21.4f),0,Range(rng,-21.4f,21.4f));
-                if(!MeadowClear(at.x,at.z,0f,.8f)) continue;
+                if(!MeadowClear(at.x,at.z,0f,.8f,false)) continue;
                 int shade=rng.Next(3);
                 GroundBlades(blades[shade],bladeTris[shade],at,Range(rng,0,360f),.14f+Range(rng,0,.18f),rng);
             }
@@ -1039,7 +960,7 @@ namespace CozyQuest.Editor
                 for(int i=0;i<420;i++)
                 {
                     Vector3 at=new Vector3(Range(rng,-21.4f,21.4f),0,Range(rng,-21.4f,21.4f));
-                    if(!MeadowClear(at.x,at.z,0f,.55f)) continue;
+                    if(!MeadowClear(at.x,at.z,0f,.55f,false)) continue;
                     // Stones gather along the lanes and out toward the mine workings.
                     float near=Mathf.Clamp01(1f-Mathf.Abs(LaneOffset(at.x,at.z))*.12f)+Mathf.Clamp01((at.z-8f)*.06f);
                     if(rng.NextDouble()>.22f+near*.34f) continue;
@@ -1116,12 +1037,15 @@ namespace CozyQuest.Editor
             new Vector4(0f,-6f,1.2f,1.2f),       // where the wanderer starts
             new Vector4(12.1f,.3f,3.6f,3f),      // the pond and its dock
         };
-        static bool MeadowClear(float x,float z,float margin=0f,float lane=1.05f)
+        // lane is how far from the village lane's middle to keep clear (its half width is 1), and the other paths keep
+        // clear by the same margin over their own half widths. yard: keep out of the homestead yard too.
+        static bool MeadowClear(float x,float z,float margin=0f,float lane=1.05f,bool yard=true)
         {
             if(Mathf.Abs(x)>21.6f || Mathf.Abs(z)>21.6f) return false;
             foreach(Vector4 zone in keepOut) if(Mathf.Abs(x-zone.x)<zone.z+margin && Mathf.Abs(z-zone.y)<zone.w+margin) return false;
-            // Leave the stepping stones bare, but let ground detail crowd right up to their edges.
-            return !(lane>0f && z>-19f && z<17f && Mathf.Abs(LaneOffset(x,z))<lane);
+            if(HomesteadFeature(x,z,margin) || yard && InYard(x,z,margin)) return false;
+            // Leave the paths bare, but let ground detail crowd right up to their edges.
+            return !(lane>0f && NearPath(x,z,lane-1.05f));
         }
         static float LaneOffset(float x,float z) => x-(z>8f ? (z-8f)*.68f : 0f);
         static float Range(System.Random rng,float from,float to) => from+(float)rng.NextDouble()*(to-from);
@@ -1184,7 +1108,7 @@ namespace CozyQuest.Editor
             tone.mode.Override(TonemappingMode.ACES);
             if(!profile.TryGet(out ColorAdjustments grade)) grade=profile.Add<ColorAdjustments>(true);
             // Warmth comes from the sun, the white balance and a split tone. The overall colour filter stays neutral.
-            grade.postExposure.Override(.2f);grade.contrast.Override(9f);grade.saturation.Override(20f);grade.colorFilter.Override(Color.white);
+            grade.postExposure.Override(.2f);grade.contrast.Override(12f);grade.saturation.Override(11f);grade.colorFilter.Override(Color.white);
             if(!profile.TryGet(out WhiteBalance balance)) balance=profile.Add<WhiteBalance>(true);
             balance.temperature.Override(3f);balance.tint.Override(2f);
             if(!profile.TryGet(out SplitToning split)) split=profile.Add<SplitToning>(true);
@@ -1201,13 +1125,15 @@ namespace CozyQuest.Editor
                 if(!AssetDatabase.Contains(component)) AssetDatabase.AddObjectToAsset(component,profile);
             EditorUtility.SetDirty(profile);
         }
-        static void Mat(string name,string hex)
+        static void Mat(string name,string hex) => Mat(name,ColorHex(hex));
+        static void Mat(string name) => Mat(name,ArtPalette.Materials[name]);
+        static void Mat(string name,Color color)
         {
             string path=Root+"/Materials/"+name+".mat";
             var mat=AssetDatabase.LoadAssetAtPath<Material>(path);
             if(!mat) {mat=new Material(Shader.Find("Universal Render Pipeline/Lit"));AssetDatabase.CreateAsset(mat,path);}
             mat.SetTexture("_BaseMap",null);
-            mat.color=ColorHex(hex);
+            mat.color=color;
             float smoothness=name=="Water"?.68f:name=="Window"?.42f:name=="Plaster"||name=="Canvas"?.24f:
                 name=="Wood"||name=="Dark timber"?.20f:name=="Roof"||name=="Roof trim"?.16f:.11f;
             mat.SetFloat("_Smoothness",smoothness);mat.SetFloat("_Metallic",0f);EditorUtility.SetDirty(mat);palette[name]=mat;

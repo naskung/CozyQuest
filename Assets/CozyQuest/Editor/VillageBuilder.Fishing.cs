@@ -761,14 +761,16 @@ namespace CozyQuest.Editor
                     Vector2 p = Along(outline, i, rows[r].Item1 + (r > 0 ? (float)rng.NextDouble() * .05f : 0f));
                     bankIds[r, i] = bank.Point(new Vector3(p.x, rows[r].Item2, p.y), rows[r].Item3);
                 }
-            for (int r = 0; r < rows.Length - 1; r++) for (int i = 0; i < n; i++) bank.Quad(bankIds[r, i], bankIds[r, (i + 1) % n], bankIds[r + 1, (i + 1) % n], bankIds[r + 1, i]);
+            // Open where the brook runs in: its own banks carry on down to the water there.
+            for (int r = 0; r < rows.Length - 1; r++) for (int i = 0; i < n; i++)
+                if (!BrookMouth((outline[i] + outline[(i + 1) % n]) * .5f, BrookBank + .25f)) bank.Quad(bankIds[r, i], bankIds[r, (i + 1) % n], bankIds[r + 1, (i + 1) % n], bankIds[r + 1, i]);
             // Round river stones along the edge, a few big ones, none where the dock meets the bank.
             Color stone = Hex("8E8C84", .2f), stoneLight = Hex("B4B0A4", .2f), moss = Hex("6A8A3A", .05f);
             for (int i = 0; i < n; i++)
             {
                 if (rng.NextDouble() < .35) continue;
                 Vector2 p = Along(outline, i, .06f + (float)rng.NextDouble() * .12f);
-                if (OnDock(p)) continue;
+                if (OnDock(p) || BrookMouth(p, BrookBank + .25f)) continue;
                 float size = Range(rng, .09f, .18f) * (i % 7 == 0 ? 1.8f : 1f);
                 bank.Blob(new Vector3(p.x, .08f, p.y), new Vector3(size, size * .6f, size * Range(rng, .8f, 1.2f)), 9, 6, rng, d => d.y > .55f && i % 3 == 0 ? moss : d.y > .3f ? stoneLight : stone, .15f);
             }
@@ -781,7 +783,7 @@ namespace CozyQuest.Editor
             foreach (int at in new[]{ 3, 4, 11, 12, 13, 24, 25, 32, 33 })
             {
                 Vector2 c = Along(outline, at, .05f);
-                if (OnDock(c)) continue;
+                if (OnDock(c) || BrookMouth(c, BrookBank + .25f)) continue;
                 for (int k = 0; k < 9; k++)
                 {
                     Vector2 p = c + new Vector2(Range(rng, -.3f, .3f), Range(rng, -.3f, .3f));
@@ -795,7 +797,7 @@ namespace CozyQuest.Editor
             foreach (int at in new[]{ 3, 12, 24, 33 })
             {
                 Vector2 c = Along(outline, at, .1f);
-                if (OnDock(c)) continue;
+                if (OnDock(c) || BrookMouth(c, BrookBank + .25f)) continue;
                 for (int k = 0; k < 3; k++)
                 {
                     Vector2 p = c + new Vector2(Range(rng, -.2f, .2f), Range(rng, -.2f, .2f));
@@ -868,7 +870,7 @@ namespace CozyQuest.Editor
             for (int i = 0; i < n; i++)
             {
                 Vector2 a = Along(outline, i, .02f), b = Along(outline, i + 1, .02f);
-                if (OnDock((a + b) * .5f)) continue;
+                if (OnDock((a + b) * .5f) || BrookMouth((a + b) * .5f, .3f)) continue;
                 Vector2 mid = (a + b) * .5f, d = b - a;
                 Wall("Pond edge", new Vector3(mid.x, .7f, mid.y), new Vector3(d.magnitude + .08f, 1.4f, .12f), -Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
             }

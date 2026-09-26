@@ -19,7 +19,9 @@
   of 64 m chunks round the village**, where the player can farm, fell, mine, build and settle anywhere, then **200
   furnishings with their own models**, and now **every one of them working** (stores, stations with fuel and recipes,
   planters, animals, lamps, beds, seats and more), 69 goods, buffs, and a recorded sound for every action, station,
-  animal and bird. Latest full Unity play-mode run: **480 checks, RESULT: PASS** (2026-09-26).
+  animal and bird, then a **starter homestead art pass** (a shared palette, flagstone paths, a brook with a spring and a
+  footbridge, a workshop and yard, four kinds of tree, every village prop redrawn without primitives).
+  Latest full Unity play-mode run: **490 checks, RESULT: PASS** (2026-09-26).
   Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
@@ -31,6 +33,64 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## Starter homestead art pass — 2026-09-26
+
+Manas (in Thai): turn the whole game toward a "stylized low-poly 3D isometric fantasy farming adventure" — warm
+afternoon light, soft shadows, light AO, grass in many shades, natural path edges, buildings with tiles, wood, stone and
+windows, water with depth and flow, trees of several kinds; original, nothing copied. Keep every system (walking,
+farming, felling, crafting, the bag, furniture, animals, saving). Change the presentation layer; make a shared material
+palette; finish a "starter homestead" first (house, vegetable plots, small workshop, brook and bridge, paths, woods,
+open space for furniture); the 200 furnishings must still place and pick up; no placeholder cubes in the main scene; fix
+compiler errors; play-test; document everything; be honest about what is still placeholder.
+
+Handoff: **`Documentation/ART_DIRECTION.md` → "The palette" and "Starter homestead"**. Review images:
+`Documentation/ArtReview/Starter-*.png`.
+
+- [x] **Shared palette** (`Scripts/ArtPalette.cs`): grass, earth, stone, wood, roofs and walls, water, foliage, flowers,
+      cloth, metal and light in one place. The URP materials (`LoadPalette`), the ground colour (`WorldChunk.Tone`, which
+      the village meadow now also uses, so meadow and chunks can never seam), the tree crowns and the furniture's `FP`
+      read it. Same values as before for everything already baked.
+- [x] **Ground**: broad clover and sun-dried patches now reach into the village (softer than out in the wild).
+- [x] **Paths** (`BuildNaturalPaths`): the 67 stepping-stone boxes are now trodden-earth paths with soft verges and packed
+      flagstones, 2.4 m a mesh; plus a new east path (to the footbridge and out to the wild) and a workshop path. The
+      ground map turns each piece's stone patch with it; farming and the hammer keep only the stone band clear.
+- [x] **The brook**: a spring in a rocky outcrop under the northern trees with a small waterfall, running 20 m down a
+      channel cut into the meadow (grassy lips, damp banks, a sunk bed, stones, reeds, ferns) into the pond, whose bank
+      opens for it. **Flowing water** (`CozyQuest/Brook water`): ripples, streaks and foam travel downstream; foam round
+      the stones and under the fall. Walls on both lips keep the wanderer out.
+- [x] **The footbridge** on the east path: stone footings, arched stringers, a plank deck following the arch, posts and
+      rails; walked on over its own collider.
+- [x] **The workshop**: an open-fronted timber shed on a stone plinth, clay-shingle roof in the cottage's materials with
+      its own cutaway, the catalogue's carpenter's bench, tool rack, sawbench, woodpile and grindstone, a chopping block,
+      planks, shelves, a lantern (lit at night with the others).
+- [x] **The yard**: open, level meadow between the workshop and the lane, kept clear of trees, bushes, flowers and rocks
+      for the player's furniture. Checked: a chest is placed there and picked up again.
+- [x] **Trees**: broadleaves (six crowns), firs, silver birches and willows by the water, each with a carved trunk (the
+      stump shows the heartwood). Trees in the way of the brook, bridge, workshop, yard and paths gave way; eight were
+      planted beside them.
+- [x] **No primitives left as props**: fences, signposts, bench, boulders, lanterns, the market stall (striped awning,
+      crates of produce, order board on cords), the mine's rocky hillside with timbers and lanterns, the rain barrel,
+      wildflower clumps, and inside the cottage the catalogue's table, bench, cupboard, fireplace and rug, a pendant
+      lamp and a planked door. Colliders, names and components kept. A stray default **Cube** at the scene's root, sunk
+      in the lane (added in commit 026a752), is removed. `CozyQuest → Audit placeholder primitives` lists what is left:
+      the cottage's walls, beams, windows and chimney (31), the buried soil slab and the mine's dark inside.
+- [x] **Grade**: day saturation 20 → 11, contrast 9 → 12 (the golden-hour light is otherwise unchanged).
+- [x] **Console**: `FurnitureInstance.Start(Work, int, Stock)` renamed `StartWork` — Unity took it for a message and logged
+      "Start() can not take parameters" on every reload.
+- [x] **Checks**: 11 new (`VillagePlayCheck.Starter.cs`): the homestead is built; the brook's shader; over the footbridge
+      (0.48 m up at the arch); walking at the brook from three sides never steps in; no digging in the brook or the
+      workshop; the workshop's roof opens and closes and the cottage is untouched; the yard takes a chest and gives it
+      back; four kinds of tree; no bare primitive props and no default cube. The cottage cutaway check now finds the
+      cottage by name (there are two cutaways). **Full run: 490 checks, RESULT: PASS.**
+- [x] Budgets: **527 renderers (572 with every crop ripe), 227 shadow casters** — down from 788 / 828 / 389.
+- [x] Tools: `Documentation/Tools/compile_outside_unity.py`; requests `CozyQuestHomestead`, `CozyQuestPrimitives`,
+      `CozyQuestStarterCheck`, `CozyQuestUiHomestead` (see AGENTS.md).
+- Limits (honest): the cottage's walls are still soft boxes on flat materials; no textures or normal maps anywhere
+  (colour lives in vertices); the ground is flat; the brook can't be fished and holds no fish; furniture can be placed
+  over water (already true of the pond); the workshop's bench is scenery, not a working station; the streamed world has
+  no birches or willows yet. Old saves load; a stump saved for a tree that made way is skipped.
+- [ ] Manas to judge the look in the Game view.
 
 ## Every furnishing at work, and a sound for everything — 2026-09-26
 
@@ -1108,6 +1168,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-26 | Claude Code | Starter homestead art pass: shared `ArtPalette`; flagstone paths with soft verges; a brook with a spring, waterfall and flowing-water shader into the pond; arched footbridge; open-fronted workshop with its own cutaway; open furniture yard; firs, birches and willows with carved trunks; every village prop (fences, signs, bench, boulders, lanterns, stall, mine, barrel, flowers, cottage furniture and door) redrawn without primitives; stray root Cube removed; quieter day grade; `FurnitureInstance.Start` → `StartWork`; primitive audit, quick homestead check and in-play homestead review; 490 Unity checks passed; 527 renderers (was 788) |
 | 2026-09-26 | Claude Code | Every one of the 200 furnishings works (48 stations with recipes and fuel, 40 stores, planters, animals, lamps, beds, seats, 60 one-off actions, effects round them), {Use} uses / hold {Use} picks up; 69 goods with pictures; 66 recipes; bench tiers and made materials in furniture costs; buffs; a recorded CC0 sound for every action, station, animal and bird (96 new Freesound sources + Kenney packs); ~420 keys in 7 languages; save v5; 480 Unity checks passed |
 | 2026-09-26 | Claude Code | 200 furnishings each modelled on their own with Sculpt (one mesh, one renderer, own picture; replaces 12 primitive shapes); CRAFT page with 12 category tabs and pages; furniture names and messages in all 7 languages (230 keys); wildlife stands on real surfaces and never walks, hops, flies or swims through things; fixed Unity-null `??` in the furniture preview; 427 Unity checks passed |
 | 2026-09-25 | Codex | Added the 100-item homestead crafting catalogue and first-slice plan; documented current wildlife-audio gap and the light-weight positional audio design; linked both handoffs from AGENTS and the wildlife documentation |

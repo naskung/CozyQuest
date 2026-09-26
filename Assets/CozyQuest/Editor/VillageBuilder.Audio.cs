@@ -174,8 +174,16 @@ namespace CozyQuest.Editor
                 Add(surface, new Vector3(b.center.x, b.max.y, b.center.z), new Vector2(b.extents.x + grow, b.extents.z + grow));
             }
             Transform Find(string path) => parent.Find(path);
+            // Each piece of path lies along its own direction, so its patch turns with it; its grassy verge is left out.
             Transform lanes = Find("Stone lanes");
-            if (lanes) foreach (Renderer stone in lanes.GetComponentsInChildren<Renderer>()) Top(Surface.Stone, stone, .06f);
+            if (lanes) foreach (MeshFilter piece in lanes.GetComponentsInChildren<MeshFilter>())
+            {
+                if (!piece.sharedMesh) continue;
+                Bounds local = piece.sharedMesh.bounds;
+                Vector3 centre = piece.transform.TransformPoint(local.center);
+                Add(Surface.Stone, new Vector3(centre.x, piece.transform.position.y + local.max.y, centre.z),
+                    new Vector2(Mathf.Max(.2f, local.extents.x - .3f), local.extents.z + .06f), piece.transform.eulerAngles.y);
+            }
             Transform garden = Find("Kitchen garden");
             if (garden) foreach (Transform bed in garden) if (bed.name == "Raised bed") Add(Surface.Soil, bed.position + Vector3.up * .24f, new Vector2(1.08f, 1.46f), bed.eulerAngles.y);
             Add(Surface.Soil, new Vector3(-7.5f, 0f, -14.5f), new Vector2(3.2f, 2.1f));
@@ -192,6 +200,10 @@ namespace CozyQuest.Editor
                 Transform floor = cottage.Find("Wooden floor");
                 if (floor) Top(Surface.Wood, floor.GetComponent<Renderer>(), .02f);
             }
+            Transform shop = Find(HomesteadGroup + "/Workshop/Workshop floor");
+            if (shop) Add(Surface.Wood, shop.position + Vector3.up * WorkshopFloor, new Vector2(WorkshopWidth * .5f, WorkshopDepth * .5f));
+            Transform bridge = Find(HomesteadGroup + "/Footbridge");
+            if (bridge) Add(Surface.Wood, bridge.position + Vector3.up * BridgeRise * .6f, new Vector2((BridgeTo - BridgeFrom).magnitude * .5f + .1f, BridgeWidth * .5f), bridge.eulerAngles.y);
             Transform threshold = Find("Old forest mine/Mine threshold");
             if (threshold) Top(Surface.Gravel, threshold.GetComponent<Renderer>(), .1f);
             ground.patches = patches.ToArray();

@@ -136,8 +136,8 @@ namespace CozyQuest.Editor
                 }
                 return;
             }
-            string[] tones = Canopies[variant];
-            Color shade = Hex(tones[0]), body = Hex(tones[1]), tip = Hex(tones[2]);
+            Color[] tones = Canopies[variant];
+            Color shade = tones[0], body = tones[1], tip = tones[2];
             s.Lathe(new[]{ V(.32f, 0f), V(.21f, .6f), V(.18f, 2f), V(.08f, 2.9f) }, detailed ? 8 : 5, (t, a) => Mix(bark, barkLight, t));
             // The lobes are laid out first, so the tree seen afar has the same shape as the one up close.
             var centres = new List<Vector3>(); var radii = new List<Vector3>();

@@ -29,10 +29,8 @@ namespace CozyQuest.Editor
         static void ApplyStorybookArt()
         {
             ConfigureVillageLighting();
-            Mat("Clay sunlit","C17E62"); Mat("Clay rose","B36851"); Mat("Clay aged","9E594B");
-            Mat("Old mortar","888C7E"); Mat("Lime plaster","DFD5B9"); Mat("Oak grain","6E4B35");
-            Mat("Rose petals","CF8A9F"); Mat("Blue petals","99A9CA"); Mat("Daisy petals","ECE6C9");
-            Mat("Path dust","8E805F");
+            foreach(string name in new[]{"Clay sunlit","Clay rose","Clay aged","Old mortar","Lime plaster","Oak grain","Rose petals","Blue petals","Daisy petals","Path dust"})
+                Mat(name);
             Material foliage = VertexMaterial("Orchard foliage");
             Material meadow = VertexMaterial("Meadow weave");
             var floor = parent.Find("Landscape/Village meadow");
@@ -41,18 +39,9 @@ namespace CozyQuest.Editor
                 floor.GetComponent<MeshFilter>().sharedMesh = SaveMesh("Living meadow surface",MeadowSurface());
                 floor.GetComponent<Renderer>().sharedMaterial = meadow;
             }
-            var variants = new Mesh[6];
-            for (int i=0;i<variants.Length;i++) variants[i]=SaveMesh("Orchard crown "+i,OrchardCrown(i*71+9,i));
-            foreach(var node in parent.GetComponentsInChildren<Transform>(true))
-            {
-                if(node.name != "Tree crown") continue;
-                int index=Mathf.Abs(Mathf.RoundToInt(node.position.x*11+node.position.z*7));
-                foreach(var filter in node.GetComponentsInChildren<MeshFilter>())
-                {
-                    filter.sharedMesh=variants[index%variants.Length];
-                    filter.GetComponent<Renderer>().sharedMaterial=foliage;
-                }
-            }
+            orchardCrowns=null;
+            // Broadleaves in the six orchard crowns, firs, birches, and willows by the water (VillageBuilder.Props.cs).
+            DressVillageTrees();
             CraftCottage();
             CraftLanes();
             CraftMeadow();
@@ -89,7 +78,9 @@ namespace CozyQuest.Editor
                 float wx=x*.5f-24,wz=z*.5f-24;
                 v.Add(new Vector3(wx/48f,.5f,wz/48f));
                 colors.Add(MeadowTone(wx,wz).linear);
-                if(x<steps && z<steps) {int a=z*(steps+1)+x;Quad(t,a,a+steps+1,a+steps+2,a+1);}
+                // The brook's channel is cut out; its own banks carry the meadow's colour down to the water.
+                if(x<steps && z<steps && FromLine(new Vector2(wx+.25f,wz+.25f),BrookLine,out float along)>BrookHalf(along)+BrookBank+.05f)
+                    {int a=z*(steps+1)+x;Quad(t,a,a+steps+1,a+steps+2,a+1);}
             }
             var mesh=MeshFrom(v,t);mesh.SetColors(colors);return mesh;
         }
@@ -98,8 +89,8 @@ namespace CozyQuest.Editor
             var rng=new System.Random(seed);var v=new List<Vector3>();var t=new List<int>();var colors=new List<Color>();
             int lobes=9+variant%3;
             // Three greens and three autumn crowns: amber-orange, gold and russet, like the woods in late September.
-            string[] tones=new[]{new[]{"3B7A38","79AE45","C0D96A"},new[]{"A5471C","E0812D","F6B84E"},new[]{"4A8A3A","8BB84A","CCDD70"},
-                new[]{"B47E1F","E2B53F","F6DB78"},new[]{"8C2F20","C8542B","ED8C48"},new[]{"356E40","6CA24C","B2D26A"}}[variant];
+            // The shared crown palette: green, amber, green, gold, russet, olive.
+            Color[] tones=ArtPalette.Crowns[new[]{0,3,1,5,4,2}[variant]];
             float tall=variant%3==0?1.25f:1f;
             for(int i=0;i<lobes;i++)
             {
@@ -108,11 +99,11 @@ namespace CozyQuest.Editor
                 Vector3 centre=new Vector3(Mathf.Cos(angle)*reach, (i<6?2.25f:3.12f)*tall+Range(rng,-.22f,.25f),Mathf.Sin(angle)*reach);
                 Vector3 radius=new Vector3(Range(rng,.66f,.94f),Range(rng,.63f,.9f),Range(rng,.66f,.94f));
                 int first=v.Count;Blob(v,t,centre,radius,rng);
-                Color baseColor=Color.Lerp(ColorHex(tones[0]),ColorHex(tones[1]),Range(rng,.2f,.9f));
+                Color baseColor=Color.Lerp(tones[0],tones[1],Range(rng,.2f,.9f));
                 for(int j=first;j<v.Count;j++)
                 {
                     float height=Mathf.InverseLerp(centre.y-radius.y,centre.y+radius.y,v[j].y);
-                    colors.Add(Color.Lerp(baseColor*.72f,Color.Lerp(baseColor,ColorHex(tones[2]),.45f),height).linear);
+                    colors.Add(Color.Lerp(baseColor*.72f,Color.Lerp(baseColor,tones[2],.45f),height).linear);
                 }
             }
             // Small leafy clumps over the lobes break the smooth outline into the crunchy, leafy edge of a painted tree.
@@ -121,7 +112,7 @@ namespace CozyQuest.Editor
                 var dir=new Vector3(Range(rng,-1f,1f),Range(rng,-.2f,1f),Range(rng,-1f,1f)).normalized;
                 Vector3 centre=new Vector3(dir.x*1.45f,(2.75f+dir.y*1.1f)*tall,dir.z*1.45f);
                 int first=v.Count;Blob(v,t,centre,Vector3.one*Range(rng,.22f,.36f),rng);
-                Color tip=Color.Lerp(ColorHex(tones[1]),ColorHex(tones[2]),Range(rng,.3f,.9f));
+                Color tip=Color.Lerp(tones[1],tones[2],Range(rng,.3f,.9f));
                 for(int j=first;j<v.Count;j++) colors.Add(Color.Lerp(tip*.8f,tip,Mathf.InverseLerp(centre.y-.3f,centre.y+.3f,v[j].y)).linear);
             }
             // Branch forks share the crown mesh so an axe removes them with the foliage.
@@ -225,21 +216,10 @@ namespace CozyQuest.Editor
                 var renderer=node.gameObject.AddComponent<MeshRenderer>();renderer.sharedMaterial=entry.Key;renderer.shadowCastingMode=ShadowCastingMode.Off;
             }
         }
+        // The paths carry their own trodden verges (BuildNaturalPaths); clear the old per-stone earth.
         static void CraftLanes()
         {
-            Transform lanes=parent.Find("Stone lanes");if(!lanes) return;
-            var rng=new System.Random(130);
-            // Keep every authored stone's position and gameplay footprint; vary only its appearance.
-            foreach(var renderer in lanes.GetComponentsInChildren<MeshRenderer>())
-                renderer.sharedMaterial=palette[rng.Next(4)==0?"Rock light":"Stone"];
-            Transform verges=FreshArt(parent,"Lane verges");
-            var v=new List<Vector3>();var t=new List<int>();
-            foreach(var stone in lanes.GetComponentsInChildren<MeshRenderer>())
-            {
-                Vector3 at=stone.bounds.center;at.y=.008f;
-                Shard(v,t,at,Mathf.Max(stone.bounds.extents.x,stone.bounds.extents.z)+.17f,rng);
-            }
-            NoShadow(MeshObject("Worn lane earth",SaveMesh("Worn lane earth",MeshFrom(v,t)),Vector3.zero,Vector3.one,"Path dust",verges));
+            Transform verges=parent.Find("Lane verges");if(verges) Object.DestroyImmediate(verges.gameObject);
         }
         static void CraftMeadow()
         {
@@ -274,18 +254,11 @@ namespace CozyQuest.Editor
             }
             NoShadow(MeshObject("Meadow ribbon leaves",SaveMesh("Meadow ribbon leaves",MeshFrom(leaves,leafTris)),Vector3.zero,Vector3.one,"Leaves",ribbons));
         }
+        // The market stall is one crafted piece now (CraftedMarketStall); only clear the joinery an older pass laid on it.
         static void CraftVillageProps()
         {
             Transform details=parent.Find("Village details");if(!details) return;
-            Transform craft=FreshArt(details,ArtGroup);
-            // The well brings its own stonework (RenovateWell).
-            var stall=details.Find("Village market stall");
-            if(stall) foreach(float x in new[]{-1.18f,0f,1.18f})
-            {
-                for(int slat=0;slat<4;slat++) Box("Crate joinery",stall.localPosition+new Vector3(x,.14f+slat*.18f,-.423f),new Vector3(.82f,.028f,.013f),"Oak grain",craft,false);
-                foreach(float side in new[]{-1f,1f}) Box("Crate corner",stall.localPosition+new Vector3(x+side*.36f,.42f,-.43f),new Vector3(.065f,.69f,.04f),"Dark timber",craft,false);
-            }
-            Consolidate(craft,"Village craft");
+            Transform stale=details.Find(ArtGroup);if(stale) Object.DestroyImmediate(stale.gameObject);
         }
     }
 }

@@ -488,3 +488,24 @@ sand; a version-2 save is made from an emptied save (furniture now holds nested 
 Budgets: 788 renderers (828 with every crop ripe), 389 shadow casters.
 UI review (CozyQuestUiCraft): the campfire, chest, stall, animal coop, letter (en/th), clay oven (th), signpost windows
 and the homestead in the evening, with close-ups of a planter, a lantern post and the campfire.
+
+2026-09-26 — Claude Code — Starter homestead art pass
+Unity 6000.4.10f1, CozyQuest → Validate playable village: 490 checks, RESULT: PASS (was 480).
+New checks (VillagePlayCheck.Starter.cs, also run alone by Library/CozyQuestStarterCheck.request): the homestead has its
+brook, footbridge and workshop; the brook uses the flowing-water shader; the wanderer walks over the footbridge from the
+village side to the east path (0.48 m up at the arch); walking at the brook from the west bank, the east bank and by the
+pond's mouth never puts them in the water (they slide along the lip); the hoe is refused in the brook ("Keep paths,
+buildings and plants clear.") and in the workshop; stepping into the workshop fades its roof and leaves the cottage
+whole, walking out restores it; a Small Chest is placed in the yard and picked up into the bag again; the village has
+broadleaves, firs, birches and willows; no prop in the village is drawn with a bare primitive and no default cube stands
+at the scene's root. Changed check: the cottage cutaway is found by name (the workshop has one too).
+  NOTE: the first brook check assumed a straight bank ("stops before x 13.45") and failed when the wanderer slid
+        north-east along the real, diagonal lip; the walls were fine. It now asks, frame by frame, whether they ever
+        stand in the water.
+  NOTE: the bank walls were first left out along the bridge's whole approach; they are now laid in short pieces there
+        and left out only between the rails.
+Budgets: 527 renderers (572 with every crop ripe), 227 shadow casters (was 788 / 828 / 389).
+Primitive audit (Library/CozyQuestPrimitives.txt): 33 left — the cottage's walls, beams, windows, chimney, floor, step and
+footing (31), the soil slab under the meadow and the dark inside of the mine.
+UI review (CozyQuestUiHomestead): the green, the workshop, the yard, on the footbridge and by the spring at 16:00, and the
+green at dusk with the lanterns lit (Documentation/ArtReview/Starter-*.png).
