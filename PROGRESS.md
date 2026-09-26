@@ -25,7 +25,7 @@
   the west, stone steps up both) and a **new, better-proportioned wanderer** with skinned clothes, then **free CC0
   characters**: the wanderer shown as a KayKit adventurer with its own walk, run and tool animations, three villagers from
   one model, and Quaternius animals and a slime (`Documentation/FREE_CHARACTER_ASSETS.md`).
-  Latest full Unity play-mode run: **499 checks, RESULT: PASS** (2026-09-26).
+  Latest full Unity play-mode run: **514 checks, RESULT: PASS** (2026-09-27).
   Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
@@ -54,24 +54,42 @@ Handoff: **`Documentation/FREE_CHARACTER_ASSETS.md`** (what, licences, links, ho
 - [x] **Packs** (all CC0, summarised to Manas before import): KayKit Character Pack: Adventurers 1.0 (official GitHub; 5
       characters on one rig, 75 animations, accessories), Quaternius Animal Pack Vol.2 and Animated Monster Pack (OpenGameArt,
       by the author). Licences and our notes beside the files in `Imported/KayKit/` and `Imported/Quaternius/`.
-- [x] **The wanderer as a KayKit adventurer** (the hooded Rogue, about 1.7 m, `AnimatedWanderer`): the hand-built rig still
-      runs unseen for all gameplay; the puppet's Animator (`Characters/Wanderer.controller`) walks and runs at the game's pace
-      and plays a clip for every action (dig/till, chop, swipe, hammer, water/sow, cast and fish, pick up, jump, sit); the
-      held tool is in its hand slot every frame, the hoe on its back and the axe at its belt. The hand-made wanderer is kept
-      (`CozyQuest → Wanderer: show the hand-made wanderer`).
+- [x] **The wanderer as a KayKit adventurer** (the Rogue, about 1.7 m, `AnimatedWanderer`): the hand-built rig still runs
+      unseen for all gameplay; the puppet's Animator (`Characters/Wanderer.controller`) walks and runs at the game's pace and
+      plays a clip for every action (dig/till, chop, swipe, hammer, water/sow, cast and fish, pick up, jump, sit). The
+      hand-made wanderer is kept (`CozyQuest → Wanderer: show the hand-made wanderer`).
+- [x] **Dressing it** (Manas, after the first look: "it should be dressable, change this and that"): the wardrobe (C) now
+      dresses the adventurer. Shirts, trousers, boots and gloves repaint its atlas in the shader
+      (`CozyQuest/Storybook textured` swatches); hats, glasses, masks and bags are worn on its head and back; and **eight
+      new KayKit pieces** (green hood, wizard's hat, horned helm, knight's helm; ranger's cloak, knight's mail, mage's robe,
+      barbarian's furs) borrowed from the other characters on the same skeleton, named in seven languages with pictures. The
+      wardrobe window shows 12 choices (3 × 4).
+- [x] **Holding tools** (Manas: "holding the hoe and tools looks strange"): a carried tool keeps its own angle (head up,
+      the can hanging, the rod up) in the adventurer's hand; only through a dig, chop, swipe or hammer does it follow the hand
+      slot, turned so its blade leads, and back after. Pours and casts keep their own tilt. Checked frame by frame and by
+      close-ups from the side (`Library/CozyQuestPoses/Puppet-*-1/-2.png`).
 - [x] **Three villagers from one model** (the KayKit Rogue, atlas repainted, `VillageNpc`): a baker with a mug at the
       stall, a scholar with a book reading on the grass, a woodcutter with an axe strolling a round.
 - [x] **Animals and a monster** (`AmbientCreature`): a cat, a dog, a wolf on the plateau, an eagle circling the highland,
       a slime by the mine. The village's own wildlife is unchanged.
 - [x] **Materials**: `CozyQuest/Storybook textured`, the storybook light (wrap, rim, fog, shadows, occlusion) on each
       model's own atlas or colours.
-- [x] **Checks** (`VillagePlayCheck.Characters.cs`, in real frames): only the adventurer is drawn; walking and running
-      play at the wanderer's pace with striding feet; the hoe, axe, sickle, watering can and shovel each play their clip with
-      the tool in the puppet's hand all the way through; the hoe rides on its back; three villagers from one model differ
-      and live their day; the creatures move. Close-ups: `Library/CozyQuestPoses/Puppet-*.png`.
-- Limits (honest): the KayKit look is chibi; the wardrobe's clothes show only on the hand-made wanderer; no free clip is a
-  real dig or pour (overhead chop and "use item", sped up); switching tools and picking up are not re-created on the
-  puppet; villagers and creatures follow set places. See the document.
+- [x] **Checks** (`VillagePlayCheck.Characters.cs`, in real frames, also in the quick starter run): only the adventurer is
+      drawn; walking and running play at the wanderer's pace with striding feet; the hoe, axe, sickle, watering can and
+      shovel each play their clip with the tool in the puppet's hand all the way through; the hoe rides on its back, is
+      carried head up and follows the hand through a dig; the wardrobe repaints and re-dresses it; three villagers from one
+      model differ and live their day; the creatures move. Close-ups: `Library/CozyQuestPoses/Puppet-*.png`.
+      **Full run: 514 checks, RESULT: PASS.** Budgets: 556 renderers (601 with every crop ripe), 236 shadow casters.
+- [x] Fixed on the way: a tool read during the frame (the watering can's pour, the rod's cast) was in the hidden hand
+      until the end of the frame; it now moves to the adventurer's hand as soon as the wanderer is posed (`VillagePlayer.Posed`).
+- [x] Fixed on the way: `CozyQuest → Rebuild wanderer and wardrobe` (and every rebuild that resets the meadow's protected
+      ground or the hammer's keep-clear list) dropped the homestead's own zones (brook, bridge, workshop, highland), so
+      after it the hoe could dig in the spring pool. They now come from one place (`HomesteadKeep`) that every reset adds.
+      The request watchers also wait while Play mode is still ending, and `Library/CozyQuestStop.request` leaves Play mode
+      from outside (a check cut short by a lost focus).
+- Limits (honest): the KayKit look is chibi; clothes change the adventurer's colours, not its shape (the three KayKit
+  outfits do); no free clip is a real dig or pour (overhead chop and "use item", sped up); switching tools and picking
+  up are not re-created on the puppet; villagers and creatures follow set places. See the document.
 
 ## Highland and a new wanderer — 2026-09-26
 
@@ -1255,6 +1273,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-27 | Claude Code | Free CC0 characters (KayKit Adventurers, Quaternius animals and monsters, licences beside them): the wanderer shown as the KayKit Rogue with its own walk, run and tool clips (`AnimatedWanderer`), dressed by the wardrobe (atlas repainting in `CozyQuest/Storybook textured`, hand-made hats, glasses and bags worn on it, eight new KayKit hats and outfits in seven languages, a 12-card window), tools held at their own angle and swung with the hand; three villagers from one model (`VillageNpc`); animals and a slime (`AmbientCreature`); homestead zones kept on every rebuild; 514 Unity checks passed; 556 renderers |
 | 2026-09-26 | Claude Code | Highland and a new wanderer: a 3 m north plateau (the mine in its cliff, the spring falling from its rim) and a 1.5 m west bench with strata cliffs, grassy tops, back slopes and stone steps (`VillageBuilder.Highland.cs`); trees raised onto it; `RaisedGround` and creatures finding raised ground; a five-heads-tall wanderer with skinned shirt and trousers, new face and hair, refit bags and straps, rig constants for the new proportions; 9 new checks, chair check reworded; 499 Unity checks passed; 551 renderers |
 | 2026-09-26 | Claude Code | Starter homestead art pass: shared `ArtPalette`; flagstone paths with soft verges; a brook with a spring, waterfall and flowing-water shader into the pond; arched footbridge; open-fronted workshop with its own cutaway; open furniture yard; firs, birches and willows with carved trunks; every village prop (fences, signs, bench, boulders, lanterns, stall, mine, barrel, flowers, cottage furniture and door) redrawn without primitives; stray root Cube removed; quieter day grade; `FurnitureInstance.Start` → `StartWork`; primitive audit, quick homestead check and in-play homestead review; 490 Unity checks passed; 527 renderers (was 788) |
 | 2026-09-26 | Claude Code | Every one of the 200 furnishings works (48 stations with recipes and fuel, 40 stores, planters, animals, lamps, beds, seats, 60 one-off actions, effects round them), {Use} uses / hold {Use} picks up; 69 goods with pictures; 66 recipes; bench tiers and made materials in furniture costs; buffs; a recorded CC0 sound for every action, station, animal and bird (96 new Freesound sources + Kenney packs); ~420 keys in 7 languages; save v5; 480 Unity checks passed |

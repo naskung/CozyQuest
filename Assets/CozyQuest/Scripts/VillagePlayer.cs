@@ -104,14 +104,18 @@ namespace CozyQuest
             {
                 // Any step, a jump or going home gets up again.
                 if (!InputLocked && (move.ReadValue<Vector2>().sqrMagnitude > .1f || jump.WasPressedThisFrame() || reset.WasPressedThisFrame())) Homestead.Stand(null);
-                else { walkAnimation?.Tick(0f, speed, runSpeed, Vector3.zero, true, false, Time.deltaTime); return; }
+                else { walkAnimation?.Tick(0f, speed, runSpeed, Vector3.zero, true, false, Time.deltaTime); Posed?.Invoke(); return; }
             }
             if ((!InputLocked && reset.WasPressedThisFrame()) || transform.position.y < -5f) ReturnHome();
             // Bent down picking something up, the wanderer stays put.
             bool still = InputLocked || PickingUp;
             if (!still && jump.WasPressedThisFrame()) Jump();
             Move(still ? Vector2.zero : move.ReadValue<Vector2>(), Time.deltaTime, !still && run.IsPressed());
+            Posed?.Invoke();
         }
+        /// <summary>The body has been posed for this frame in play (not when a check steps Move by hand): an animated body
+        /// shown in its place (AnimatedWanderer) puts the tool back in its own hand at once.</summary>
+        public event System.Action Posed;
         // A second player's input source can drive its own instance of this motor later.
         public void Move(Vector2 input, float deltaTime, bool running = false)
         {

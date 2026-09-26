@@ -83,6 +83,11 @@ interesting to explore. It is not pixel art and it is not a realistic simulation
 
 ## The wanderer and the HUD
 
+- **Since 2026-09-27 the wanderer is shown as the CC0 KayKit Rogue** (chibi, soft, bright), dressed from the same
+  wardrobe: clothes repaint its atlas, hand-made hats, glasses, masks and bags are worn on it, and eight KayKit hats and
+  outfits borrowed from the pack's other characters are its own. The hand-made wanderer below is still in the project
+  and can be switched back on; see `Documentation/FREE_CHARACTER_ASSETS.md`.
+
 - **Proportions (2026-09-26):** about five heads tall, 1.77 m to the crown: hips hinge at 0.88 m, knees at 0.47 m,
   shoulders at 1.33 m (0.215 m out), the chin at 1.425 m. Manas asked for a character "like other games" instead of the
   old chunky one (big round head, barrel torso, short legs), and chose the in-house, better-proportioned route over an

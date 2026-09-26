@@ -78,13 +78,13 @@ namespace CozyQuest
         void OnEnable()
         {
             if (!player) Awake();
-            if (player) { player.ToolAction += Play; player.PickedUp += PickUp; }
+            if (player) { player.ToolAction += Play; player.PickedUp += PickUp; player.Posed += Posed; }
             Apply();
             Dress(wardrobe);
         }
         void OnDisable()
         {
-            if (player) { player.ToolAction -= Play; player.PickedUp -= PickUp; }
+            if (player) { player.ToolAction -= Play; player.PickedUp -= PickUp; player.Posed -= Posed; }
             foreach (Renderer r in handBuilt) if (r) r.enabled = true;
             foreach (Renderer r in puppetRenderers) if (r) r.enabled = false;
             SeedPouch(true);
@@ -191,14 +191,37 @@ namespace CozyQuest
         public void Hold(float dt)
         {
             if (!Showing) return;
+            if (player)
+            {
+                ToolKind kind = player.InHand ?? player.CarriedTool;
+                SwingHold = Mathf.MoveTowards(SwingHold, FollowsHand(ActionFor(kind)) && InAction ? 1f : 0f, dt * 12f);
+            }
+            seat = Mathf.MoveTowards(seat, player && player.Seated ? 1f : 0f, dt * 5f);
+            Settle();
+            posed = false;
+        }
+        // The angle the hand-built rig gave the tool this frame, kept when it posed, before the tool moved to the puppet.
+        Quaternion posedTurn;
+        bool posed;
+        void Posed()
+        {
+            if (!grip) return;
+            posedTurn = grip.rotation; posed = true;
+            Settle();
+        }
+        /// <summary>Puts the tools on the puppet as it stands now: straight after the hand-built rig has posed itself in play,
+        /// so everything that reads the tool during the frame (the pour, the cast) finds it in the visible hand, and again
+        /// after the Animator.</summary>
+        void Settle()
+        {
+            if (!Showing) return;
             if (grip && rightHand && player)
             {
                 // Carried, a tool keeps the angle the hand-built pose gives it (head up and forward at the side, the can hanging,
                 // the rod up), only in the adventurer's hand; while tools change hands it is simply held as carried. Through a
                 // swing it turns over to follow the hand, and back after.
                 ToolKind kind = player.InHand ?? player.CarriedTool;
-                Quaternion carried = player.Switching ? player.model.rotation * VillageWalkAnimation.CarryRotation(kind) : grip.rotation;
-                SwingHold = Mathf.MoveTowards(SwingHold, FollowsHand(ActionFor(kind)) && InAction ? 1f : 0f, dt * 12f);
+                Quaternion carried = player.Switching ? player.model.rotation * VillageWalkAnimation.CarryRotation(kind) : posed ? posedTurn : grip.rotation;
                 grip.SetPositionAndRotation(rightHand.position, Quaternion.Slerp(carried, rightHand.rotation * SwingTurn(kind), SwingHold));
             }
             if (belt)
@@ -206,7 +229,6 @@ namespace CozyQuest
                 Place(belt.hoeHolster, chest, backAt, backTurn);
                 Place(belt.axeHolster, hips, beltAt, beltTurn);
             }
-            seat = Mathf.MoveTowards(seat, player && player.Seated ? 1f : 0f, dt * 5f);
             if (puppet) puppet.localPosition = Vector3.up * seatLift * seat;
         }
         static void Place(GameObject holster, Transform bone, Vector3 at, Quaternion turn)

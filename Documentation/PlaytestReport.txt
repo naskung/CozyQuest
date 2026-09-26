@@ -535,3 +535,26 @@ Pose review (CozyQuestPose): no tool passes through the wanderer in any frame (h
 pickaxe, shovel, net, fishing, switching, picking up).
 Budgets: 551 renderers (596 with every crop ripe), 231 shadow casters (was 527 / 572 / 227).
 Review images: Documentation/ArtReview/Highland-*.png, Wanderer-front.png, Wanderer-poses.png.
+
+2026-09-27 — Claude Code — Free CC0 characters: an animated, dressable adventurer, villagers, animals
+Unity 6000.4.10f1, CozyQuest → Validate playable village: 514 checks, RESULT: PASS (was 499).
+New checks (VillagePlayCheck.Characters.cs, also in Library/CozyQuestStarterCheck.request), all in real frames: only the
+KayKit adventurer is drawn (the hand-built body hidden), on the portrait layer; walking plays its walk at 4.5 m/s with
+the feet swinging 0.76 m and running its run at 7.5 m/s (0.87 m); the hoe, axe, sickle, watering can and shovel each play
+their clip (Dig, Chop, Swipe, Use, Dig) with the tool in the adventurer's hand slot the whole way (0.000 m off) and the
+hand really moving (0.39–0.61 m); the hoe rides across its back while another tool is in hand, is carried head up (0.70)
+and follows the hand through a dig; the wardrobe repaints it (a red flannel, blue trousers), puts a straw hat and glasses
+on its head, and swaps its parts (a hood, a knight's mail and cape, a rucksack, a wizard's hat and robe); three villagers
+from one model in three colourings hold a mug, a book and an axe, one strolls (4.6 m in 6 s) and one sits reading; five
+imported animals and monsters move about.
+  NOTE: the first stride checks counted frames; at the editor's frame rate the wanderer had not reached running pace.
+        They now run for 1.2 s.
+  NOTE: the first full run failed "Water runs from the rose…": the water was placed from the adventurer's hand, but
+        the check (and anything reading the tool during Update) found the can in the hidden hand-built hand. The tool
+        now moves to the visible hand as soon as the wanderer is posed each frame (VillagePlayer.Posed), and again after
+        the Animator.
+  NOTE: a quick run after "Rebuild wanderer and wardrobe" failed "Nobody digs in the brook": that rebuild reset the
+        protected ground without the homestead's zones (a latent bug). Every reset now adds them (HomesteadKeep).
+Budgets: 556 renderers (601 with every crop ripe), 236 shadow casters (was 551 / 596 / 231).
+Wardrobe window (CozyQuestUi): twelve choice cards; the hats slot shows nine, with pictures of the KayKit hats.
+Review images: Documentation/ArtReview/Adventurer-*.png, Villagers-and-creatures.png; close-ups Library/CozyQuestPoses/Puppet-*.png.
