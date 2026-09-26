@@ -11,7 +11,7 @@ namespace CozyQuest.Editor
     // wanderer that plays them, and a map of what the ground is made of so footsteps match it.
     public static partial class VillageBuilder
     {
-        const string SoundBankPath = Root + "/Audio/Village sounds.asset", Recordings = Root + "/Imported/Freesound";
+        const string SoundBankPath = Root + "/Audio/Village sounds.asset", Recordings = Root + "/Imported/Freesound", KenneyAudio = Root + "/Imported/Kenney";
 
         [MenuItem("CozyQuest/Rebuild sounds")]
         public static void RebuildSounds()
@@ -73,6 +73,61 @@ namespace CozyQuest.Editor
             bank.owl = Set("Wildlife owl", .55f, .94f, 1.05f);
             bank.wings = Set("Wildlife wings", .5f, .92f, 1.08f);
             bank.meadowVolume = .45f; bank.breezeVolume = .3f;
+            // Kenney's CC0 packs: impacts, interface, coins and handling sounds, by set in their own manifest.
+            var kenney = File.Exists(KenneyAudio + "/manifest.json") ? JsonUtility.FromJson<Manifest>(File.ReadAllText(KenneyAudio + "/manifest.json")) : new Manifest { sets = new ManifestSet[0] };
+            VillageSoundBank.Sound Kn(string name, float volume, float low = .95f, float high = 1.06f)
+            {
+                var clips = new List<AudioClip>();
+                foreach (string file in kenney.Files(name))
+                {
+                    string path = KenneyAudio + "/Audio/" + file;
+                    ImportAudio(path, false);
+                    var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                    if (clip) clips.Add(clip);
+                }
+                return new VillageSoundBank.Sound { clips = clips.ToArray(), volume = volume, pitch = new Vector2(low, high) };
+            }
+            VillageSoundBank.Sound Both(VillageSoundBank.Sound a, VillageSoundBank.Sound b)
+            {
+                var clips = new List<AudioClip>(a.clips); clips.AddRange(b.clips);
+                return new VillageSoundBank.Sound { clips = clips.ToArray(), volume = a.volume, pitch = a.pitch };
+            }
+            AudioClip Loop(string name, bool stream = false)
+            {
+                string[] files = manifest.Files(name);
+                if (files.Length == 0) return null;
+                string path = Recordings + "/Audio/" + files[0];
+                ImportAudio(path, stream);
+                return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            }
+            // Tools, rocks and the pond.
+            bank.pickStone = Kn("Kenney mining", .8f, .92f, 1.08f); bank.rockBreak = Set("Rock break", .85f, .92f, 1.05f);
+            bank.hammer = Set("Hammer", .75f, .95f, 1.08f); bank.build = Both(Kn("Kenney plank", .7f, .92f, 1.06f), Kn("Kenney wood heavy", .7f));
+            bank.cast = Set("Cast", .6f, .95f, 1.05f); bank.reel = Set("Reel", .45f, .95f, 1.08f); bank.plop = Set("Plop", .6f, .9f, 1.1f); bank.splash = Set("Splash", .7f, .95f, 1.05f);
+            bank.eat = Set("Eat", .7f, .95f, 1.08f); bank.drink = Set("Drink", .6f, .95f, 1.05f);
+            // The homestead.
+            bank.placeFurniture = Kn("Kenney wood heavy", .75f, .9f, 1.02f);
+            bank.chestOpen = Set("Chest open", .7f, .95f, 1.05f); bank.chestClose = Set("Chest close", .7f, .95f, 1.05f); bank.drawer = Set("Drawer", .6f, .95f, 1.06f);
+            bank.putIn = Both(Kn("Kenney leather", .6f, .92f, 1.1f), Kn("Kenney cloth", .6f)); bank.coins = Both(Set("Coins", .65f, .95f, 1.08f), Kn("Kenney coins", .65f));
+            bank.ding = Set("Ding", .5f, .98f, 1.04f); bank.click = Kn("Kenney click", .45f, .96f, 1.06f); bank.page = Kn("Kenney page", .6f); bank.book = Kn("Kenney book", .6f);
+            bank.map = Set("Map", .6f, .95f, 1.05f); bank.write = Set("Write", .6f, .95f, 1.05f);
+            bank.ignite = Set("Ignite", .6f, .95f, 1.05f); bank.snuff = Set("Snuff", .5f, .95f, 1.05f); bank.lamp = Set("Lamp", .55f, .95f, 1.05f);
+            bank.ovenDoor = Set("Oven door", .6f, .95f, 1.05f); bank.anvil = Set("Anvil", .7f, .95f, 1.05f); bank.chisel = Kn("Kenney metal", .5f, .9f, 1.1f);
+            bank.knife = Kn("Kenney knife", .6f); bank.glass = Kn("Kenney glass", .5f); bank.pot = Kn("Kenney pot", .5f); bank.latch = Kn("Kenney latch", .55f);
+            bank.creak = Both(Set("Creak", .5f, .92f, 1.05f), Kn("Kenney creak", .5f)); bank.bath = Set("Bath", .6f, .95f, 1.05f);
+            bank.bell = Set("Bell", .8f, .98f, 1.02f); bank.handBell = Set("Hand bell", .6f, .98f, 1.02f); bank.chime = Set("Chime", .5f, .96f, 1.04f);
+            bank.clockChime = Set("Clock chime", .55f, .99f, 1.01f); bank.mail = Set("Mail", .6f, .95f, 1.05f); bank.sparkle = Set("Sparkle", .5f, .98f, 1.02f);
+            bank.hen = Set("Hen", .55f, .95f, 1.08f); bank.rooster = Set("Rooster", .6f, .97f, 1.03f); bank.sheep = Set("Sheep", .55f, .95f, 1.06f); bank.goat = Set("Goat", .55f, .95f, 1.06f);
+            // More of the wild.
+            bank.crow = Set("Wildlife crow", .5f, .95f, 1.05f); bank.dove = Set("Wildlife dove", .5f, .96f, 1.04f); bank.woodpecker = Set("Wildlife woodpecker", .55f, .96f, 1.04f);
+            bank.duck = Set("Wildlife duck", .55f, .95f, 1.06f); bank.squirrel = Set("Wildlife squirrel", .45f, .95f, 1.08f); bank.cicada = Set("Wildlife cicada", .4f, .96f, 1.04f);
+            bank.cricket = Set("Wildlife cricket", .4f, .95f, 1.05f); bank.bee = Set("Wildlife bee", .35f, .92f, 1.1f); bank.fish = Set("Wildlife fish", .5f, .92f, 1.08f);
+            // Stations at work, and the rest that runs.
+            bank.fireLoop = Loop("Loop fire"); bank.sizzleLoop = Loop("Loop sizzle"); bank.boilLoop = Loop("Loop boil"); bank.sawLoop = Loop("Loop saw");
+            bank.chiselLoop = Loop("Loop chisel"); bank.anvilLoop = Loop("Loop anvil"); bank.loomLoop = Loop("Loop loom"); bank.spinningLoop = Loop("Loop spinning");
+            bank.millLoop = Loop("Loop mill"); bank.churnLoop = Loop("Loop churn"); bank.chopLoop = Loop("Loop chop"); bank.beesLoop = Loop("Loop bees");
+            bank.fountainLoop = Loop("Loop fountain"); bank.musicBoxLoop = Loop("Loop music box"); bank.clockLoop = Loop("Loop clock"); bank.swingLoop = Loop("Loop swing");
+            bank.night = Loop("Ambience night", true); bank.nightVolume = .4f;
             var equip = new List<AudioClip>();
             foreach (string name in new[]{ "beltHandle1", "beltHandle2" })
             {

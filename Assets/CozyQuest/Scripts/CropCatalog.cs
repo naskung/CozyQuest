@@ -47,6 +47,8 @@ namespace CozyQuest
             Index();
             return !string.IsNullOrEmpty(id) && byId.TryGetValue(id, out CropType crop) ? crop : byId.TryGetValue(Default, out crop) ? crop : null;
         }
+        /// <summary>Whether this is a crop's id (Find falls back to turnips for an old or unknown one; this does not).</summary>
+        public bool Has(string id) { Index(); return !string.IsNullOrEmpty(id) && byId.ContainsKey(id); }
         /// <summary>The crop a harvested thing in the bag is, by its name.</summary>
         public CropType ByTitle(string title)
         {

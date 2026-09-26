@@ -100,6 +100,12 @@ namespace CozyQuest
         void OnDestroy() { move?.Dispose(); reset?.Dispose(); run?.Dispose(); jump?.Dispose(); walkAnimation?.Dispose(); }
         void Update()
         {
+            if (Seated)
+            {
+                // Any step, a jump or going home gets up again.
+                if (!InputLocked && (move.ReadValue<Vector2>().sqrMagnitude > .1f || jump.WasPressedThisFrame() || reset.WasPressedThisFrame())) Homestead.Stand(null);
+                else { walkAnimation?.Tick(0f, speed, runSpeed, Vector3.zero, true, false, Time.deltaTime); return; }
+            }
             if ((!InputLocked && reset.WasPressedThisFrame()) || transform.position.y < -5f) ReturnHome();
             // Bent down picking something up, the wanderer stays put.
             bool still = InputLocked || PickingUp;
@@ -115,7 +121,7 @@ namespace CozyQuest
             Vector3 right = Vector3.Cross(Vector3.up, forward);
             Vector3 direction = forward * input.y + right * input.x;
             Vector3 previousVelocity = velocity;
-            float targetSpeed = running ? Mathf.Max(speed, runSpeed) : speed;
+            float targetSpeed = (running ? Mathf.Max(speed, runSpeed) : speed) * PlayerBuffs.Speed(transform.position);
             Vector3 desiredVelocity = direction * targetSpeed;
             float changeRate = desiredVelocity.magnitude < velocity.magnitude ? braking : acceleration;
             velocity = Vector3.MoveTowards(velocity, desiredVelocity, changeRate * deltaTime);
@@ -193,8 +199,34 @@ namespace CozyQuest
             InputLocked = locked;
             if (locked) { velocity = PlanarVelocity = Vector3.zero; bufferLeft = 0f; }
         }
+        /// <summary>Sitting on a seat of the homestead's, hips on it.</summary>
+        public bool Seated { get; private set; }
+        Vector3 rise;
+        /// <summary>Sits with the hips at a seat's top, facing the way given; getting up puts the wanderer back where
+        /// they stood.</summary>
+        public void Sit(Vector3 seat, Quaternion facing)
+        {
+            if (Seated) Stand();
+            rise = transform.position;
+            Seated = true;
+            controller.enabled = false;
+            velocity = PlanarVelocity = Vector3.zero; fallSpeed = 0f;
+            transform.position = seat - facing * Vector3.forward * .1f + Vector3.up * (VillageWalkAnimation.SeatedHip - VillageWalkAnimation.HipHeight);
+            if (model) model.rotation = facing;
+            turnTo = null;
+            if (walkAnimation != null) walkAnimation.Seated = true;
+        }
+        public void Stand()
+        {
+            if (!Seated) return;
+            Seated = false;
+            transform.position = rise;
+            controller.enabled = true;
+            if (walkAnimation != null) walkAnimation.Seated = false;
+        }
         public void TeleportTo(Vector3 position)
         {
+            if (Seated) Stand();
             // The ground there is loaded first, wherever in the world it is.
             WorldStreamer.Active?.Prepare(position);
             controller.enabled = false;

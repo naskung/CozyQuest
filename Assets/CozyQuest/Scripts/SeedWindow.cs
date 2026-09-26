@@ -172,7 +172,7 @@ namespace CozyQuest
         {
             note = taken ? message : message ?? Lang.T("stall.no_slot");
             noteUntil = Time.unscaledTime + 3f;
-            VillageSounds.Play(taken ? Sfx.BagRustle : Sfx.Bump, taken ? .7f : .3f, taken ? 1.1f : 1f);
+            VillageSounds.Play(taken ? Sfx.Coins : Sfx.Bump, taken ? .7f : .3f);
             int count = Tab == Supplies ? SupplyCount : shown.Length;
             for (int i = 0; i < cards.Length && i < count; i++) if (cards[i]) ShowCount(cards[i], i);
         }
@@ -199,7 +199,7 @@ namespace CozyQuest
             bool Over(RectTransform rect) => rect && rect.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(rect, at, null);
             if (click && Over(closeButton)) { SetOpen(false); return; }
             for (int i = 0; i < tabs.Length; i++)
-                if (click && Over(tabs[i]) && i != Tab) { ShowTab(i); VillageSounds.Play(Sfx.BagRustle, .35f, 1.25f); return; }
+                if (click && Over(tabs[i]) && i != Tab) { ShowTab(i); VillageSounds.Play(Sfx.Click, .45f); return; }
             int hovered = -1, count = Tab == Supplies ? SupplyCount : shown.Length;
             for (int i = 0; i < cards.Length && i < count; i++)
             {

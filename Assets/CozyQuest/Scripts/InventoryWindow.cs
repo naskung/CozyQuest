@@ -145,6 +145,8 @@ namespace CozyQuest
                         SetOpen(false);
                         return;
                     }
+                    // Something to eat or drink is eaten with a click (drag it to move it).
+                    if (entry.IsMaterial && Goods.Edible(entry.material, out _) && Homestead.Eat(player, entry.material)) { Refresh(); return; }
                 }
                 movingSection = section;
                 movingSlot = slot;
@@ -427,7 +429,9 @@ namespace CozyQuest
             if (slot >= OpenSlots) return Lang.T("bag.locked") + "   <color=#8A6A4A>" + Lang.T("bag.locked_hint") + "</color>";
             BackpackEntry entry = backpackView[slot];
             return entry.IsTool ? ToolLabel(entry.tool) + "   <color=#8A6A4A>" + Lang.T("bag.tool_hint") + "</color>"
-                : entry.IsMaterial ? Items.Label(entry.material, Crops) + "  ×" + bag.Count(entry.material) + "   <color=#8A6A4A>" + Lang.T("bag.item_hint") + "</color>" : "";
+                : entry.IsMaterial ? Items.Label(entry.material, Crops) + "  ×" + bag.Count(entry.material) + "   <color=#8A6A4A>" + Lang.T(Goods.Edible(entry.material, out Good food)
+                    ? "bag.food_hint" : Items.IsFurniture(entry.material, out _) ? "bag.furniture_hint" : "bag.item_hint") + "</color>"
+                    + (food != null ? "   " + Lang.F("bag.food_buff", PlayerBuffs.Name(food.buff), food.hours.ToString("0.#")) : "") : "";
         }
 
         void FindReferences()

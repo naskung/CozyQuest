@@ -19,8 +19,17 @@ namespace CozyQuest
             }
         }
         public bool CanInteract(VillagePlayer player) => player && !Sleeping && VillageClock.Active;
-        public void Interact(VillagePlayer player) { if (!Sleeping) StartCoroutine(Sleep(player)); }
-        IEnumerator Sleep(VillagePlayer player)
+        public void Interact(VillagePlayer player) { if (!Sleeping) StartCoroutine(Sleep(player, 6f)); }
+        /// <summary>A night in a bed of the homestead's, anywhere: the cottage bed's fade and morning, then rested for so
+        /// many hours. False when there is no cottage bed to fade the screen with.</summary>
+        public static bool SleepAnywhere(VillagePlayer player, float restHours)
+        {
+            CottageBed bed = FindAnyObjectByType<CottageBed>();
+            if (!bed || bed.Sleeping || !player || !VillageClock.Active) return false;
+            bed.StartCoroutine(bed.Sleep(player, restHours));
+            return true;
+        }
+        IEnumerator Sleep(VillagePlayer player, float restHours)
         {
             VillageClock clock = VillageClock.Active;
             if (!clock) yield break;
@@ -30,6 +39,7 @@ namespace CozyQuest
             clock.Skip(clock.UntilMorning);
             // Two frames: one for the clock to move on, one for every plot to catch up on the night.
             yield return null; yield return null;
+            PlayerBuffs.Active?.Give(Buff.Rested, restHours);
             SaveGame.Save(SaveGame.AutoSlot);
             player.GetComponent<PlayerToolbelt>()?.Say(Lang.F("bed.morning", VillageHud.SeasonName(clock.Season), clock.Day));
             yield return new WaitForSeconds(.3f);

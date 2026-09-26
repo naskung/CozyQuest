@@ -48,6 +48,13 @@ namespace CozyQuest.Editor
             Text clock = Label("Clock", card, "", new Vector2(22, -12), new Vector2(172, 44), 13, FontStyle.Bold);
             clock.color = Ink; clock.lineSpacing = 1.05f;
             hud.clock = clock;
+            Replace(hud, "Buffs");
+            RectTransform buffCard = Panel("Buffs", hud.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -156), new Vector2(214, 35));
+            Skin(buffCard, "Panel", 2.4f);
+            Text buffs = Label("Buffs", buffCard, "", new Vector2(22, -9), new Vector2(172, 90), 12, FontStyle.Bold);
+            buffs.color = new Color(.33f, .52f, .3f); buffs.lineSpacing = 1.05f; buffs.verticalOverflow = VerticalWrapMode.Overflow;
+            hud.buffs = buffs;
+            buffCard.gameObject.SetActive(false);
             var fade = new GameObject("Sleep fade", typeof(RectTransform), typeof(Image)); fade.transform.SetParent(hud.transform, false);
             Stretch((RectTransform)fade.transform, 0f);
             var black = fade.GetComponent<Image>(); black.color = new Color(0, 0, 0, 0); black.raycastTarget = false;

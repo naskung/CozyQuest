@@ -78,7 +78,7 @@ namespace CozyQuest
             Recipe recipe = Recipes.All[Chosen];
             string refused = Recipes.Make(Bag, Belt, recipe);
             Say(refused ?? Lang.F("craft.made", Name(recipe), recipe.amount));
-            VillageSounds.Play(refused == null ? Sfx.Logs : Sfx.Bump, refused == null ? .55f : .3f, refused == null ? 1.25f : 1f);
+            VillageSounds.Play(refused == null ? Sfx.Ding : Sfx.Bump, refused == null ? .55f : .3f);
             Refresh();
             return refused;
         }
@@ -87,7 +87,7 @@ namespace CozyQuest
         {
             if (id == "fish.*") return Lang.T("craft.any_fish");
             if (id.StartsWith(Items.FishPrefix)) return Items.FishName(id.Substring(Items.FishPrefix.Length));
-            if (id == Items.Wood || id == Items.Fibre || id == Items.Stone || id.StartsWith(Items.BaitPrefix)) return Items.Name(id, null);
+            if (id == Items.Wood || id == Items.Fibre || id == Items.Stone || id.StartsWith(Items.BaitPrefix) || Goods.Is(id, out _)) return Items.Name(id, null);
             return Items.CropName(id, null);
         }
         void Say(string text) { if (note) Lang.Show(note, text); noteUntil = Time.unscaledTime + 3f; }
@@ -132,6 +132,8 @@ namespace CozyQuest
                 if (need.ids.Length > 1) name += " " + Lang.T("craft.or_like");
                 list += (list.Length > 0 ? "\n" : "") + (have >= need.count ? "<color=#5E9A4A>" : "<color=#B5543C>") + name + "   " + have + " / " + need.count + "</color>";
             }
+            if (chosen.bench > 0)
+                list += (list.Length > 0 ? "\n" : "") + (Recipes.HasBench(Bag, chosen) ? "<color=#5E9A4A>" : "<color=#B5543C>") + Lang.F("craft.bench_line", Recipes.BenchName(chosen.bench)) + "</color>";
             Lang.Show(needs, list);
             var button = craftButton ? craftButton.GetComponent<Image>() : null;
             if (button) button.color = Recipes.CanMake(Bag, chosen) ? Color.white : new Color(1f, 1f, 1f, .45f);
@@ -152,7 +154,7 @@ namespace CozyQuest
             if (Over(previousPage)) { TurnPage(-1); return; }
             if (Over(nextPage)) { TurnPage(1); return; }
             for (int i = 0; i < tabs.Length; i++)
-                if (Over(tabs[i])) { if (i != (int)Category) { ShowCategory((CraftCategory)i); VillageSounds.Play(Sfx.BagRustle, .35f, 1.2f); } return; }
+                if (Over(tabs[i])) { if (i != (int)Category) { ShowCategory((CraftCategory)i); VillageSounds.Play(Sfx.Click, .45f); } return; }
             for (int i = 0; i < cards.Length; i++)
             {
                 int slot = Page * cards.Length + i;

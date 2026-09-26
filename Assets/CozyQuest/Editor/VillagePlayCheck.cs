@@ -50,7 +50,7 @@ namespace CozyQuest.Editor
         }
     }
     // An editor-only, temporary component drives the real input and real collision motor.
-    public sealed class VillageCheckRunner : MonoBehaviour
+    public sealed partial class VillageCheckRunner : MonoBehaviour
     {
         const string Report = "Library/CozyQuestValidation.txt";
         VillagePlayer player;
@@ -1296,6 +1296,8 @@ namespace CozyQuest.Editor
             while (craftSteps.MoveNext()) yield return craftSteps.Current;
             IEnumerator furnitureSteps = FurnitureChecks(player, belt, hud);
             while (furnitureSteps.MoveNext()) yield return furnitureSteps.Current;
+            IEnumerator homesteadSteps = HomesteadChecks(player, belt, hud);
+            while (homesteadSteps.MoveNext()) yield return homesteadSteps.Current;
             IEnumerator wildSteps = WildChecks(player, belt, hud);
             while (wildSteps.MoveNext()) yield return wildSteps.Current;
             IEnumerator economySteps = EconomyAndSettlementChecks(player, belt, hud);
@@ -1343,7 +1345,8 @@ namespace CozyQuest.Editor
             int worms = bag.Count(Items.Bait("worm")), stones = bag.Count(Items.Stone), coins = wallet ? wallet.Coins : 0;
             Check(belt.UseSelected(), "The shovel digs open meadow");
             yield return new WaitForSeconds(.8f);
-            bool turnedUp = bag.Count(Items.Bait("worm")) > worms || bag.Count(Items.Stone) > stones || (wallet && wallet.Coins > coins) || belt.Message == Lang.T("dig.nothing");
+            bool turnedUp = bag.Count(Items.Bait("worm")) > worms || bag.Count(Items.Stone) > stones || (wallet && wallet.Coins > coins) || belt.Message == Lang.T("dig.nothing")
+                || bag.Count(Goods.Item("clay")) > 0 || bag.Count(Goods.Item("sand")) > 0;
             Check(turnedUp, "Digging turns up worms, a stone, old coins, or just soil (\"" + belt.Message + "\")");
             Check(!belt.UseSelected() && belt.Message == Lang.T("dig.done_today"), "The same square gives up nothing more today (\"" + belt.Message + "\")");
             // The lantern: lit in the hand; the tool key puts it out and lights it again.
@@ -1541,12 +1544,12 @@ namespace CozyQuest.Editor
             FurnitureInstance arch = world.Place("garden_arch", at + Vector3.right * 3f, 0);
             Check(arch && arch.GetComponent<Collider>().isTrigger && !placed.GetComponent<Collider>().isTrigger, "An arch is walked through (its collider only finds it for picking up); a chest is solid");
             world.Remove(arch);
-            Check(placed.CanInteract(player), "A placed furnishing offers a pickup interaction while the backpack has room");
+            Check(placed.CanHold(player) && placed.Prompt.Contains("{Use}"), "A placed furnishing is used with {Use} and picked up by holding it (\"" + VillageKeys.Say(placed.Prompt) + "\")");
             int beforePickup = bag.Count(item);
-            placed.Interact(player);
+            placed.Hold(player);
             yield return null;
             Check(bag.Count(item) == beforePickup + 1 && world.Placed.Count == 0,
-                "E returns a furnishing to the backpack so it can be moved to another settlement");
+                "Holding {Use} returns a furnishing to the backpack so it can be moved to another settlement");
 
             FurnitureInstance saved = world.Place(chest.id, at, 3);
             bool placedForSave = saved;   // Restore replaces it with a copy grown from the snapshot, so ask now.
@@ -2202,7 +2205,10 @@ namespace CozyQuest.Editor
             loaded.TeleportTo(spot); yield return null;
 
             // A save from before the streamed world (version 2, with no world changes in it) still loads.
-            string old = File.ReadAllText(Path.Combine(SaveGame.TestFolder, "slot1.json"));
+            // Furniture now holds nested contents, so it is emptied before the fields a version 2 file never had are cut out.
+            SaveData v2 = SaveGame.Read(1);
+            v2.furnishings.Clear(); v2.worldIds.Clear(); v2.worldDays.Clear(); v2.buffs = null;
+            string old = JsonUtility.ToJson(v2, true);
             old = System.Text.RegularExpressions.Regex.Replace(old, @",\s*""world(Ids|Days)"":\s*\[[^\]]*\]", "");
             old = System.Text.RegularExpressions.Regex.Replace(old, @",\s*""worldLayout"":\s*\d+", "");
             old = System.Text.RegularExpressions.Regex.Replace(old, @",\s*""furnishings"":\s*\[[^\]]*\]", "");

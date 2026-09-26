@@ -291,13 +291,16 @@ namespace CozyQuest.Editor
                     // A square lattice between the uprights.
                     for (int i = -3; i <= 3; i++) FPlank(new Vector3(i * .1f, .98f, .05f), new Vector3(.022f, 1.46f, .02f), FP.Pine);
                     for (int i = 0; i < 9; i++) FPlank(new Vector3(0f, .34f + i * .16f, .065f), new Vector3(.72f, .022f, .02f), FP.Pine);
-                    for (int v = 0; v < 3; v++)
+                    FPlants(() =>
                     {
-                        var vine = new Vector3[8]; float x0 = -.24f + v * .24f;
-                        for (int i = 0; i < 8; i++) vine[i] = new Vector3(x0 + Mathf.Sin(i * 1.3f + v) * .08f, .22f + i * .2f, .02f);
-                        FCurve(vine, .01f, FP.LeafDark, 5, false);
-                        for (int i = 1; i < 8; i++) { FBlob(vine[i] + new Vector3(.04f, 0f, -.01f), new Vector3(.05f, .035f, .02f), FP.Leaf, 6, 4); if (i % 2 == 0) FBlob(vine[i] + new Vector3(-.03f, -.06f, -.02f), new Vector3(.012f, .05f, .012f), FP.LeafLight, 5, 3); }
-                    }
+                        for (int v = 0; v < 3; v++)
+                        {
+                            var vine = new Vector3[8]; float x0 = -.24f + v * .24f;
+                            for (int i = 0; i < 8; i++) vine[i] = new Vector3(x0 + Mathf.Sin(i * 1.3f + v) * .08f, .22f + i * .2f, .02f);
+                            FCurve(vine, .01f, FP.LeafDark, 5, false);
+                            for (int i = 1; i < 8; i++) { FBlob(vine[i] + new Vector3(.04f, 0f, -.01f), new Vector3(.05f, .035f, .02f), FP.Leaf, 6, 4); if (i % 2 == 0) FBlob(vine[i] + new Vector3(-.03f, -.06f, -.02f), new Vector3(.012f, .05f, .012f), FP.LeafLight, 5, 3); }
+                        }
+                    });
                     return true;
                 case "orchard_ladder":
                     foreach (float x in new[]{ -1f, 1f }) FRod(new Vector3(x * .2f, 0f, -.3f), new Vector3(x * .06f, 1.9f, .05f), .025f, FP.Pine);
@@ -312,7 +315,7 @@ namespace CozyQuest.Editor
                     {
                         var at = new Vector3(-.26f + t * .26f, .74f, 0f);
                         FBox(at, new Vector3(.22f, .06f, .4f), FP.Terracotta, 0f, 5f);
-                        for (int r = 0; r < 5; r++) for (int c = 0; c < 2; c++) { var p = at + new Vector3(-.05f + c * .1f, .04f, -.16f + r * .08f); FRod(p, p + Vector3.up * .05f, .005f, FP.LeafDark, 4); FBlob(p + Vector3.up * .06f, new Vector3(.02f, .012f, .02f), FP.LeafLight, 5, 3); }
+                        FPlants(() => { for (int r = 0; r < 5; r++) for (int c = 0; c < 2; c++) { var p = at + new Vector3(-.05f + c * .1f, .04f, -.16f + r * .08f); FRod(p, p + Vector3.up * .05f, .005f, FP.LeafDark, 4); FBlob(p + Vector3.up * .06f, new Vector3(.02f, .012f, .02f), FP.LeafLight, 5, 3); } });
                         FBox(at + new Vector3(0f, .06f, -.21f), new Vector3(.03f, .08f, .004f), FP.Paper, 0f, 6f);
                     }
                     return true;

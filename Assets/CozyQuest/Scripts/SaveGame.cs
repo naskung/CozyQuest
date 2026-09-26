@@ -12,10 +12,11 @@ namespace CozyQuest
     /// back over it: the date and time, where the wanderer stands, what they carry and wear, the meadow (cut grass,
     /// every plot and its crop, water and fertiliser), the kitchen garden, felled trees and things left on the ground.
     /// Out in the streamed world only the player's changes are kept (the day each chunk tree was felled or rock broken,
-    /// by id); the chunks themselves grow from their seeds. Version 3 added those; older saves load with none.</summary>
+    /// by id); the chunks themselves grow from their seeds. Version 3 added those; older saves load with none. Version 5
+    /// added what each furnishing holds and is doing, the homestead's shared state and the wanderer's buffs.</summary>
     public static class SaveGame
     {
-        public const int Slots = 4, AutoSlot = 0, Version = 4;
+        public const int Slots = 4, AutoSlot = 0, Version = 5;
         static SaveData pending;
         public static event Action Saved;
         public static string Folder => Path.Combine(Application.persistentDataPath, "Saves");
@@ -124,7 +125,9 @@ namespace CozyQuest
                 data.hasHome = BuildWorld.Active.HasHome;
                 data.homeCell = BuildWorld.Active.HomeCell;
             }
-            if (FurnitureWorld.Active) data.furnishings = FurnitureWorld.Active.Saved();
+            if (FurnitureWorld.Active) { data.furnishings = FurnitureWorld.Active.Saved(); data.homestead = FurnitureWorld.Active.home; }
+            player.TryGetComponent(out PlayerBuffs buffs);
+            if (buffs) data.buffs = buffs.Saved();
             MarketOrders market = MarketOrders.Active;
             if (market) { data.marketCompleted = market.Completed; data.marketItem = market.RequiredItem; data.marketCrop = market.RequiresCrop; data.marketAmount = market.Amount; data.marketReward = market.Reward; }
             var rod = player.GetComponent<FishingRod>();
@@ -198,7 +201,9 @@ namespace CozyQuest
                 if (rock) rock.Break(i < data.rockDays.Count ? data.rockDays[i] : 0);
             }
             if (BuildWorld.Active) { BuildWorld.Active.Restore(data.blocks); BuildWorld.Active.RestoreHome(data.hasHome, data.homeCell); }
+            if (data.version >= 5 && data.homestead != null) FurnitureWorld.Ensure().home = data.homestead;
             if (data.version >= 4 && data.furnishings != null) FurnitureWorld.Ensure().Restore(data.furnishings);
+            if (player.TryGetComponent(out PlayerBuffs kept)) kept.Restore(data.version >= 5 ? data.buffs : null);
             MarketOrders market = MarketOrders.Active;
             if (market && data.version >= 2) market.Restore(data.marketCompleted, data.marketItem, data.marketCrop, data.marketAmount, data.marketReward);
             var rod = player.GetComponent<FishingRod>();
@@ -244,8 +249,12 @@ namespace CozyQuest
         public List<int> rockDays = new List<int>();
         public List<string> rockIds = new List<string>();
         public List<SavedBlock> blocks = new List<SavedBlock>();
-        [Tooltip("Version 4: crafted furnishings placed anywhere in loaded world space.")]
+        [Tooltip("Version 4: crafted furnishings placed anywhere in loaded world space; version 5 adds what each holds and is doing.")]
         public List<SavedFurniture> furnishings = new List<SavedFurniture>();
+        [Tooltip("Version 5: savings, the expedition chests' store, packed trunks, the letter, the quest board, the dig spot.")]
+        public HomesteadState homestead;
+        [Tooltip("Version 5: village minutes left of each buff (well fed, rested, fresh, lucky, sharp).")]
+        public float[] buffs;
         public bool hasHome;
         public Vector3Int homeCell;
         public int marketCompleted;

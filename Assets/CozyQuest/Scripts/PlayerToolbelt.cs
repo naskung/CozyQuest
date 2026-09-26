@@ -476,6 +476,27 @@ namespace CozyQuest
             Changed?.Invoke();
             return true;
         }
+        /// <summary>Takes a tool out of a quick slot (to put it in a store). The hands empty if it was in them.</summary>
+        public ToolStack TakeQuick(int slot)
+        {
+            ToolStack stack = StackAt(slot);
+            if (stack == null) return null;
+            items[slot] = null;
+            if (slot == SelectedSlot) { SelectedSlot = -1; SyncHand(); }
+            Changed?.Invoke();
+            return stack;
+        }
+        /// <summary>Takes a tool out of a backpack slot (to put it in a store).</summary>
+        public ToolStack TakeStored(int slot)
+        {
+            ToolStack stack = BackpackAt(slot);
+            if (stack == null) return null;
+            backpackItems[slot] = null;
+            Changed?.Invoke();
+            return stack;
+        }
+        /// <summary>Tells the bag and the hotbar that a stack changed in place (seeds sown, water poured).</summary>
+        public void Touch() => Changed?.Invoke();
         void RestoreSelectedTool(ToolStack selected)
         {
             if (selected != null)
@@ -639,6 +660,8 @@ namespace CozyQuest
                 Say(kept > 0 ? Lang.F("dig.worms", kept) : Lang.T("bag.full"));
             }
             else Say(Lang.T("dig.nothing"));
+            string also = Homestead.Dig(at, player);
+            if (also != null) Say(Message.Length > 0 && Message != Lang.T("dig.nothing") ? Message + "   " + also : also);
         }
         // The net sweeps through the air in front and closes on the nearest insect.
         System.Collections.IEnumerator NetAtContact()

@@ -16,10 +16,10 @@ namespace CozyQuest
         public Ingredient[] needs;
     }
 
-    /// <summary>The first 200 craftable settlement items. They share placement, removal, and persistence instead of
-    /// receiving one bespoke script each; detailed interactions are layered onto their categories later. Each has its
-    /// own model and picture in the <see cref="FurnitureCatalog"/>; its name is `furniture.{id}` in the language files
-    /// (the English title here is only the fallback and the scene object's name).</summary>
+    /// <summary>The first 200 craftable settlement items. They share placement, removal and persistence; what each one
+    /// does is its line in <see cref="FurnitureUses"/>. Each has its own model and picture in the
+    /// <see cref="FurnitureCatalog"/>; its name is `furniture.{id}` in the language files (the English title here is
+    /// only the fallback and the scene object's name). From tier 2 each is made at a bench.</summary>
     public static class Furnishings
     {
         const string Prefix = "furniture.";
@@ -64,12 +64,8 @@ namespace CozyQuest
             return null;
         }
         public static string Name(string id) => Lang.T(Prefix + id, Find(id)?.title ?? id);
-        /// <summary>What it is for, by its category (`furniture.about.{category}`).</summary>
-        public static string Description(string id)
-        {
-            FurnitureDefinition definition = Find(id);
-            return definition == null ? "" : Lang.T("furniture.about." + definition.category.ToString().ToLowerInvariant());
-        }
+        /// <summary>What it is for: what it keeps, makes, burns, grows or does (<see cref="FurnitureText"/>).</summary>
+        public static string Description(string id) => Find(id) == null ? "" : FurnitureText.About(id);
         static void Ensure()
         {
             if (all != null) return;
@@ -91,7 +87,7 @@ namespace CozyQuest
             {
                 FurnitureDefinition definition = all[i];
                 recipes[i] = new Recipe { id = "furniture_" + definition.id, group = RecipeGroup.Furniture,
-                    furniture = definition.id, item = Item(definition.id), needs = definition.needs };
+                    furniture = definition.id, item = Item(definition.id), needs = definition.needs, bench = definition.tier >= 2 ? definition.tier : 0 };
             }
         }
         static string Id(string title)
@@ -124,14 +120,31 @@ namespace CozyQuest
             return table;
         }
         static Vector2Int Footprint(string title) => sizes.TryGetValue(Id(title), out Vector2Int size) ? size : Vector2Int.one;
+        // Wood, stone and fibre for the first tier; the later tiers also take what the workshop makes: planks, then
+        // their category's own material (nails for storage, bricks for cooking, glass for lamps…), then a finer one.
         static Ingredient[] Cost(FurnitureCategory category, int tier)
         {
             int wood = 4 + tier * 2, stone = Mathf.Max(1, tier - 1);
-            if (category == FurnitureCategory.Lighting || category == FurnitureCategory.Decor) return new[]{ new Ingredient(wood, Items.Wood), new Ingredient(2 + tier, Items.Fibre) };
-            if (category == FurnitureCategory.Farming) return new[]{ new Ingredient(wood, Items.Wood), new Ingredient(2 + tier, Items.Fibre), new Ingredient(stone, Items.Stone) };
-            if (category == FurnitureCategory.Cooking || category == FurnitureCategory.Workshop || category == FurnitureCategory.Advanced)
-                return new[]{ new Ingredient(wood, Items.Wood), new Ingredient(stone + 2, Items.Stone), new Ingredient(1 + tier, Items.Fibre) };
-            return new[]{ new Ingredient(wood, Items.Wood), new Ingredient(stone + 1, Items.Stone) };
+            var needs = new List<Ingredient>();
+            if (category == FurnitureCategory.Lighting || category == FurnitureCategory.Decor) { needs.Add(new Ingredient(wood, Items.Wood)); needs.Add(new Ingredient(2 + tier, Items.Fibre)); }
+            else if (category == FurnitureCategory.Farming) { needs.Add(new Ingredient(wood, Items.Wood)); needs.Add(new Ingredient(2 + tier, Items.Fibre)); needs.Add(new Ingredient(stone, Items.Stone)); }
+            else if (category == FurnitureCategory.Cooking || category == FurnitureCategory.Workshop || category == FurnitureCategory.Advanced)
+            { needs.Add(new Ingredient(wood, Items.Wood)); needs.Add(new Ingredient(stone + 2, Items.Stone)); needs.Add(new Ingredient(1 + tier, Items.Fibre)); }
+            else { needs.Add(new Ingredient(wood, Items.Wood)); needs.Add(new Ingredient(stone + 1, Items.Stone)); }
+            if (tier >= 2) needs.Add(new Ingredient(2 + tier, Goods.Item("plank")));
+            if (tier >= 3) needs.Add(new Ingredient(2, Goods.Item(First(category))));
+            if (tier >= 4) needs.Add(new Ingredient(2, Goods.Item(Second(category))));
+            return needs.ToArray();
         }
+        static string First(FurnitureCategory category) => category switch
+        {
+            FurnitureCategory.Storage => "nails", FurnitureCategory.Workshop => "iron", FurnitureCategory.Cooking => "brick", FurnitureCategory.Farming => "rope",
+            FurnitureCategory.Home => "cloth", FurnitureCategory.Outdoor => "cut_stone", FurnitureCategory.Lighting => "glass", FurnitureCategory.Decor => "dye",
+            FurnitureCategory.Utility => "rope", _ => "glass",
+        };
+        static string Second(FurnitureCategory category) => category switch
+        {
+            FurnitureCategory.Outdoor => "tile", FurnitureCategory.Lighting => "iron", FurnitureCategory.Decor => "dyed_cloth", FurnitureCategory.Utility => "nails", _ => "iron",
+        };
     }
 }

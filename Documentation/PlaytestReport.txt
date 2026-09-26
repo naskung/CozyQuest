@@ -466,3 +466,25 @@ RESULT: PASS, 427 checks.
   NOTE: The wildlife check caught a snail appearing inside the bee stand; ground creatures now only appear on clear
         spots. Its first version followed "the most recent rabbit", which could be a new one elsewhere; it now follows
         the creatures it released by token.
+
+2026-09-26 — Claude Code — Every furnishing at work, and a sound for everything
+Unity 6000.4.10f1, CozyQuest → Validate playable village: 480 checks, RESULT: PASS (was 427).
+New checks: all 200 furnishings have a use (48 stations, 40 stores, 12 planters, 23 lights, 9 seats, 4 beds, 4 animal
+homes, 60 with an action of their own) and say what it is in their description; every station's recipes exist (66);
+each of the 69 goods has its own picture and name; the campfire is drawn unlit, grills a fish only once wood is on the
+fire, burns and glows while it works, crackles from where it stands, finishes in half an hour of village time burning
+one wood, dies down, and opens its window with three recipes, what it made and its fuel; the grilled fish is collected
+and eaten (well fed, faster); a chest keeps a stack and shows it in its window; crafting takes stone from a chest
+nearby; a pantry keeps food not stone; a tier-2 piece is refused without a simple workbench and made beside one; the
+delivery crate sells overnight; a planter is sown, watered, ripens and is picked; hens eat feed and lay; a hive and a
+mushroom log produce; a lantern post takes oil and lights itself at dusk, out by day; sitting speeds time and getting
+up restores it; a night in a bed with a rug nearby rests you; the wash basin, totem (once a day) and sharpening wheel
+(a rock splits in fewer blows); the gate opens and closes; an irrigation barrel waters a planter; the stall buys a
+stack; the lockbox keeps savings; a letter comes in the morning with a gift; a named sign is on the map; the survey
+tripod's spot gives a hoard; a stone path is quicker and sounds like stone; a full chest is not picked up; a travel
+trunk keeps its contents; expedition chests share a store; every one of 63 effects, 16 loops, the animal and bird
+calls and the night bed has a recording. Fixed checks: pickup is now a hold of {Use}; digging may also give clay or
+sand; a version-2 save is made from an emptied save (furniture now holds nested contents).
+Budgets: 788 renderers (828 with every crop ripe), 389 shadow casters.
+UI review (CozyQuestUiCraft): the campfire, chest, stall, animal coop, letter (en/th), clay oven (th), signpost windows
+and the homestead in the evening, with close-ups of a planter, a lantern post and the campfire.

@@ -190,29 +190,40 @@ namespace CozyQuest
             if (bank == null) return;
             VillageSoundBank.Sound sound = null;
             float wait = 0f, gain = .7f;
-            if (c.type.id == "frog" || c.type.id == "toad")
+            bool day = hour >= 5f && hour < 19.5f;
+            string id = c.type.id;
+            if (id == "frog" || id == "toad")
             {
                 if (hour >= 5f && hour < 18f) return;
-                sound = bank.frog; wait = UnityEngine.Random.Range(8f, 18f);
+                sound = bank.frog; wait = Random.Range(8f, 18f); gain = id == "toad" ? .5f : .65f;
             }
-            else if (c.type.id == "owl")
+            else if (id == "owl" || id == "barnowl")
             {
                 if (hour >= 6f && hour < 20f) return;
-                sound = bank.owl; wait = UnityEngine.Random.Range(42f, 86f); gain = .5f;
+                sound = bank.owl; wait = Random.Range(42f, 86f); gain = .5f;
             }
-            else if (c.type.id == "fox")
+            else if (id == "fox")
             {
                 if (hour >= 7f && hour < 18f) return;
-                sound = bank.fox; wait = UnityEngine.Random.Range(55f, 105f); gain = .42f;
+                sound = bank.fox; wait = Random.Range(55f, 105f); gain = .42f;
             }
+            else if (id is "crow" or "magpie" or "jay") { if (!day) return; sound = bank.crow; wait = Random.Range(25f, 60f); gain = .5f; }
+            else if (id is "pigeon" or "turtledove") { if (!day) return; sound = bank.dove; wait = Random.Range(20f, 45f); gain = .5f; }
+            else if (id == "woodpecker") { if (!day) return; sound = bank.woodpecker; wait = Random.Range(18f, 40f); gain = .55f; }
+            else if (id is "mallard" or "swan") { if (!day) return; sound = bank.duck; wait = Random.Range(20f, 50f); gain = id == "swan" ? .35f : .5f; }
+            else if (id == "squirrel") { if (!day) return; sound = bank.squirrel; wait = Random.Range(25f, 55f); gain = .45f; }
+            else if (id == "cicada") { if (!day || VillageClock.CurrentSeason != Season.Summer) return; sound = bank.cicada; wait = Random.Range(14f, 30f); gain = .35f; }
+            else if (id is "cricket" or "grasshopper") { if (id == "cricket" ? day && hour < 18f : !day) return; sound = bank.cricket; wait = Random.Range(10f, 22f); gain = .35f; }
+            else if (id is "honeybee" or "bumblebee" or "carpenterbee") { sound = bank.bee; wait = Random.Range(8f, 18f); gain = .3f; }
+            else if (c.type.group == CreatureGroup.Fish) { if (Random.value > .2f) { c.nextCall = Time.time + Random.Range(20f, 40f); return; } sound = bank.fish; wait = Random.Range(40f, 90f); gain = .4f; }
             else if (c.type.move == CreatureMove.Songbird)
             {
                 if (hour < 5f || hour >= 19f) return;
-                sound = bank.songbird; wait = UnityEngine.Random.Range(12f, 30f); gain = c.state == 2 ? .75f : .55f;
+                sound = bank.songbird; wait = Random.Range(12f, 30f); gain = c.state == 2 ? .75f : .55f;
             }
             else return;
             c.nextCall = Time.time + wait;
-            if (sound != null && !sound.Empty) VillageSounds.PlayAt(sound, c.pos, gain, UnityEngine.Random.Range(.94f, 1.07f));
+            if (sound != null && !sound.Empty) VillageSounds.PlayAt(sound, c.pos, gain, Random.Range(.94f, 1.07f));
         }
         // Whether this kind has somewhere to be: the pond for pond things, lamps for moths at night.
         bool Lives(CreatureType type, float hour)
@@ -228,6 +239,12 @@ namespace CozyQuest
         {
             for (int attempt = 0; attempt < 12; attempt++)
             {
+                if (attempt < 3 && Drawn(type, me, out at))
+                {
+                    if (type.move != CreatureMove.Songbird) at.y += Random.Range(.4f, 1.2f);
+                    if (Roams(at, 2f) && (!OnGround(type) || Clear(type, at))) return true;
+                    continue;
+                }
                 switch (type.move)
                 {
                     case CreatureMove.Swim: at = InPond(.35f, -.055f); break;
@@ -243,9 +260,25 @@ namespace CozyQuest
                     case CreatureMove.Scurry: at = type.id == "squirrel" ? TreeFoot(me) : Ring(me, 8f, Near); break;
                     default: at = type.group == CreatureGroup.Bird ? Ring(me, 6f, Near * .8f) : Flower(me); break;
                 }
+                // A scarecrow or a wind spinner keeps songbirds off the ground round it.
+                if (type.move == CreatureMove.Songbird && FurnitureWorld.Near(Area.Guard, at)) continue;
                 if (at.x < 9000f && Roams(at, 2f) && (!OnGround(type) || Clear(type, at))) return true;
             }
             at = default; return false;
+        }
+        // A birdhouse, a birdbath, a hedge or a statue draws songbirds to the ground round it; a hive, a brazier or a
+        // pollinator house draws butterflies, moths and bees. Half the time, when one is near the wanderer.
+        bool Drawn(CreatureType type, Vector3 me, out Vector3 at)
+        {
+            at = default;
+            bool bird = type.move == CreatureMove.Songbird, insect = type.move is CreatureMove.Flutter or CreatureMove.Hover;
+            if (!bird && !insect || Random.value > .5f) return false;
+            var near = FurnitureWorld.Within(me, Near, p => bird ? p.Use.area == Area.Birds : p.Use.area is Area.Insects or Area.Pollinate);
+            if (near.Count == 0) return false;
+            FurnitureInstance pick = near[Random.Range(0, near.Count)];
+            Vector2 d = Random.insideUnitCircle.normalized * Random.Range(1f, Mathf.Clamp(pick.Use.radius * .4f, 1.5f, 4f));
+            at = new Vector3(pick.transform.position.x + d.x, Ground, pick.transform.position.z + d.y);
+            return !(Pond && Pond.Contains(at));
         }
         static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
         // Loaded ground anywhere in the world, clear of its edge; without the streamer, the village meadow.
@@ -348,7 +381,8 @@ namespace CozyQuest
         {
             c.frightened = Mathf.Max(0f, c.frightened - dt);
             float speed = c.type.speed;
-            float away = Flat(c.pos - me);
+            // Fresh from a wash or a bath, the wanderer can come twice as close before anything takes fright.
+            float away = Flat(c.pos - me) / PlayerBuffs.Calm;
             switch (c.type.move)
             {
                 case CreatureMove.Swim:

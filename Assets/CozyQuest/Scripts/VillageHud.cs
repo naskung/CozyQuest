@@ -15,6 +15,7 @@ namespace CozyQuest
         public Text satchel;
         public Text tools;
         [Tooltip("The date and the time of day, under the place card.")] public Text clock;
+        [Tooltip("Under the clock: the good turns the wanderer has taken and how long each has left.")] public Text buffs;
         [Header("Economy")]
         [Tooltip("The player's coin purse and the current delivery order, shown in the right-hand card column.")] public Text coins, order;
         public PlayerBag bag;
@@ -84,6 +85,13 @@ namespace CozyQuest
             VillageClock time = VillageClock.Active;
             if (!clock || !time) return;
             Lang.Show(clock, Lang.F("clock.date", SeasonName(time.Season), time.Day, time.Year) + "\n" + time.Clock);
+            if (!buffs) return;
+            string list = PlayerBuffs.Active ? PlayerBuffs.Active.Summary() : "";
+            GameObject card = Card(buffs);
+            if (card.activeSelf != list.Length > 0) card.SetActive(list.Length > 0);
+            if (list.Length == 0) return;
+            Lang.Show(buffs, list);
+            if (card.transform is RectTransform rect) rect.sizeDelta = new Vector2(rect.sizeDelta.x, 18f + 17f * (list.Split('\n').Length));
         }
         void Update()
         {

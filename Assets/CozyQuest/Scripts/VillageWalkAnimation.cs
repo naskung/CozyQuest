@@ -51,6 +51,11 @@ namespace CozyQuest
         public const float CastTime = .9f;
         /// <summary>Fishing: the rod held out over the water in both hands, bending with the fish while reeling.</summary>
         public bool Fishing { get; set; }
+        /// <summary>Sitting: thighs forward along the seat, shins hanging from the knees.</summary>
+        public bool Seated { get; set; }
+        float seat;
+        /// <summary>Where the hips hinge standing, and how far above a seat's top they rest sitting.</summary>
+        public const float HipHeight = .56f, SeatedHip = .05f;
         public float Tension { get; set; }
         /// <summary>The can is tipped far enough for water to run from the spout.</summary>
         public bool Pouring => usingTool && toolKind == ToolKind.WateringCan && toolClock >= PourStart && toolClock <= PourEnd;
@@ -312,6 +317,7 @@ namespace CozyQuest
             carry = Mathf.MoveTowards(carry, Carrying ? 1f : 0f, deltaTime * 4f);
             air = Mathf.MoveTowards(air, grounded ? 0f : 1f, deltaTime * (grounded ? 12f : 6f));
             landing = Mathf.MoveTowards(landing, 0f, deltaTime * 3.5f);
+            seat = Mathf.MoveTowards(seat, Seated ? 1f : 0f, deltaTime * 5f);
             if (toolClock >= 1f) usingTool = false;
             // The pickaxe and the shovel go down into the ground like the hoe; the net sweeps like the sickle.
             Key action = usingTool ? Sample(toolKind == ToolKind.Axe || toolKind == ToolKind.Hammer ? AxeKeys : toolKind is ToolKind.Sickle or ToolKind.BugNet ? SickleKeys : toolKind == ToolKind.WateringCan ? WaterKeys
@@ -334,7 +340,8 @@ namespace CozyQuest
                 float stride = swing * leg.side * Mathf.Lerp(36f, 49f, runBlend) * weight + air * (leg.side > 0f ? -26f : 12f);
                 // The leg swinging through folds at the knee and straightens as the heel lands; in the air both tuck.
                 float fold = Mathf.Max(0f, -Mathf.Cos(phase) * leg.side) * weight * Mathf.Lerp(40f, 75f, runBlend) + air * 40f + sit * 2f;
-                Quaternion rotation = Quaternion.Euler(stride - sit, 0, 0);
+                fold = Mathf.Lerp(fold, 84f + leg.side * 4f, seat);
+                Quaternion rotation = Quaternion.Euler(Mathf.Lerp(stride - sit, -86f, seat), 0, leg.side * 4f * seat);
                 leg.part.localPosition = leg.pivot + rotation * (leg.restPosition - leg.pivot);
                 leg.part.localRotation = rotation * leg.restRotation;
                 if (leg.shin) leg.shin.SetLocalPositionAndRotation(leg.pivot + rotation * (leg.shinRest - leg.pivot), rotation * Quaternion.Euler(fold, 0, 0) * leg.shinRestRotation);

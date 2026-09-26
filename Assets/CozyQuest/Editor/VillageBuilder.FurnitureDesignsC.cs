@@ -19,11 +19,15 @@ namespace CozyQuest.Editor
                     return true;
                 case "wooden_gate":
                     foreach (float x in new[]{ -1f, 1f }) { FPlank(new Vector3(x * .8f, .55f, 0f), new Vector3(.1f, 1.1f, .1f), FP.OakDark); FLathe(new Vector3(x * .8f, 1.1f, 0f), new[]{ V(0, 0), V(.07f, 0), V(.07f, .03f), V(0, .1f) }, FP.OakDark, 4, null, Quaternion.Euler(0f, 45f, 0f)); }
-                    for (float x = -.66f; x <= .67f; x += .12f) FPlank(new Vector3(x, .5f, -.02f), new Vector3(.1f, .8f, .03f), FP.Oak);
-                    foreach (float y in new[]{ .22f, .8f }) FPlank(new Vector3(0f, y, .01f), new Vector3(1.44f, .08f, .03f), FP.Oak);
-                    FPlank(new Vector3(0f, .51f, .01f), new Vector3(.08f, .74f, .03f), FP.Oak, 0f, 0f, 62f);
-                    foreach (float y in new[]{ .22f, .8f }) FBox(new Vector3(-.7f, y, -.03f), new Vector3(.14f, .04f, .01f), FP.Iron, 0f, 6f);
-                    FBox(new Vector3(.7f, .55f, -.04f), new Vector3(.1f, .03f, .02f), FP.Iron, 0f, 6f);
+                    // The leaf hangs from its hinges on the left post and swings out to the front when open.
+                    FUnder(new Vector3(-.72f, 0f, 0f), fOpen ? 85f : 0f, () =>
+                    {
+                        for (float x = -.66f; x <= .67f; x += .12f) FPlank(new Vector3(x + .72f, .5f, -.02f), new Vector3(.1f, .8f, .03f), FP.Oak);
+                        foreach (float y in new[]{ .22f, .8f }) FPlank(new Vector3(.72f, y, .01f), new Vector3(1.44f, .08f, .03f), FP.Oak);
+                        FPlank(new Vector3(.72f, .51f, .01f), new Vector3(.08f, .74f, .03f), FP.Oak, 0f, 0f, 62f);
+                        foreach (float y in new[]{ .22f, .8f }) FBox(new Vector3(.02f, y, -.03f), new Vector3(.14f, .04f, .01f), FP.Iron, 0f, 6f);
+                        FBox(new Vector3(1.42f, .55f, -.04f), new Vector3(.1f, .03f, .02f), FP.Iron, 0f, 6f);
+                    });
                     return true;
                 case "garden_arch":
                     foreach (float x in new[]{ -.72f, .72f })
@@ -117,7 +121,7 @@ namespace CozyQuest.Editor
                     FUnder(new Vector3(-.36f, 0f, 0f), 90f, () => FStones(new Vector3(0f, .25f, 0f), new Vector3(.66f, .5f, .12f), FP.StoneWarm, FP.Stone, .2f));
                     FUnder(new Vector3(.36f, 0f, 0f), 90f, () => FStones(new Vector3(0f, .25f, 0f), new Vector3(.66f, .5f, .12f), FP.StoneWarm, FP.Stone, .2f));
                     FBox(new Vector3(0f, .47f, 0f), new Vector3(.64f, .04f, .66f), FP.Soil, 0f, 5f);
-                    for (int r = 0; r < 3; r++) for (int c = 0; c < 3; c++) FBlob(new Vector3(-.2f + c * .2f, .55f, -.2f + r * .2f), new Vector3(.08f, .06f, .08f), r == 1 ? FP.LeafLight : FP.Leaf, 10, 6, .15f);
+                    FPlants(() => { for (int r = 0; r < 3; r++) for (int c = 0; c < 3; c++) FBlob(new Vector3(-.2f + c * .2f, .55f, -.2f + r * .2f), new Vector3(.08f, .06f, .08f), r == 1 ? FP.LeafLight : FP.Leaf, 10, 6, .15f); });
                     return true;
                 case "garden_pavilion":
                     FShelter(1.72f, 1.72f, 1.9f, .7f, FP.CreamPaint, FP.Red, true);

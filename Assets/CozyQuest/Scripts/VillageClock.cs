@@ -20,6 +20,8 @@ namespace CozyQuest
         [SerializeField] Season season = Season.Spring;
         [SerializeField, Range(0f, DayLength)] float minutes = 9 * 60f;
         [Tooltip("How fast village time runs: 1 in play; the checks speed it up.")] public float speed = 1f;
+        /// <summary>Faster still while the wanderer sits and watches the day go by (not saved).</summary>
+        [System.NonSerialized] public float hurry = 1f;
         float skip;
         public static VillageClock Active { get; private set; }
         /// <summary>Village minutes that passed this frame. Everything that grows or dries uses it.</summary>
@@ -40,7 +42,7 @@ namespace CozyQuest
         void OnDisable() { if (Active == this) { Active = null; DeltaMinutes = 0f; } }
         void Update()
         {
-            float delta = Time.deltaTime * MinutesPerSecond * speed + skip;
+            float delta = Time.deltaTime * MinutesPerSecond * speed * hurry + skip;
             skip = 0f;
             DeltaMinutes = delta;
             if (delta > 0f) Advance(delta);

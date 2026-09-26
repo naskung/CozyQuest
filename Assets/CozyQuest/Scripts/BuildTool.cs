@@ -126,6 +126,7 @@ namespace CozyQuest
             if (Plans)
                 foreach (BlueprintCell cell in Plan.cells) World.Place(Target + BlockCatalog.Turned(cell.at, Turning), Catalog.Find(cell.block), cell.turn + Turning);
             else World.Place(Target, Block, Turning);
+            VillageSounds.PlayLater(Sfx.Build, .32f, .75f);
             said = Lang.F("build.built", Name());
             belt.Say(said);
             forced = null;

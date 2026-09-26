@@ -332,6 +332,63 @@ namespace CozyQuest.Editor
                 yield return Capture("craft-bag-tab");
                 inventory.SetOpen(false);
             }
+            // The homestead at work: a station's window mid-job, a chest, a stall, the lockbox, a letter, a sign's name,
+            // an animal home; then a few pieces out in the evening light, with the buffs on the HUD.
+            var window = hud.GetComponent<FurnitureWindow>();
+            FurnitureWorld furniture = FurnitureWorld.Ensure();
+            if (window)
+            {
+                Vector3 Free(string id)
+                {
+                    for (int ring = 2; ring <= 9; ring++) foreach (Vector3 d in new[]{ Vector3.forward, Vector3.right, Vector3.left, Vector3.back })
+                    {
+                        Vector3 at = FurnitureWorld.Snap(player.transform.position + d * ring);
+                        if (furniture.CanPlace(id, at, 0, player, out _)) return at;
+                    }
+                    return player.transform.position + Vector3.forward * 3f;
+                }
+                FurnitureInstance fire = furniture.Place("campfire", Free("campfire"), 0);
+                bag.Add(Items.Catch("carp", 3), 2); bag.Add(Items.Crop("potato", 2), 3);
+                fire.AddFuel(bag); fire.Start(Workshop.Find("grilled_fish"), 2, Stock.Round(bag, fire.transform.position));
+                VillageClock.Active.Skip(20f); yield return null; yield return null;
+                FurnitureWindow.Open(fire, player); yield return new WaitForSeconds(.2f); yield return Capture("home-campfire");
+                window.SetOpen(false);
+                FurnitureInstance chest = furniture.Place("small_chest", Free("small_chest"), 0);
+                chest.Put(bag, Items.Stone); chest.Put(bag, Items.Bait("worm"));
+                FurnitureWindow.Open(chest, player); yield return new WaitForSeconds(.2f); yield return Capture("home-chest");
+                window.SetOpen(false);
+                FurnitureInstance stall = furniture.Place("market_stall", Free("market_stall"), 0);
+                FurnitureWindow.Open(stall, player); yield return new WaitForSeconds(.2f); yield return Capture("home-stall");
+                window.SetOpen(false);
+                FurnitureInstance coop = furniture.Place("animal_coop", Free("animal_coop"), 0);
+                bag.Add(Items.Crop("wheat", 1), 4); coop.AddFeed(bag); coop.state.stock = 3;
+                FurnitureWindow.Open(coop, player); yield return new WaitForSeconds(.2f); yield return Capture("home-coop");
+                window.SetOpen(false);
+                FurnitureInstance mailbox = furniture.Place("mailbox", Free("mailbox"), 0);
+                Homestead.PostLetter(furniture.home);
+                FurnitureWindow.Open(mailbox, player); yield return new WaitForSeconds(.2f); yield return Capture("home-letter");
+                Lang.Set("th", false); yield return new WaitForSeconds(.2f); yield return Capture("home-letter-th"); Lang.Set("en", false); yield return null;
+                window.SetOpen(false);
+                FurnitureInstance oven = furniture.Place("clay_oven", Free("clay_oven"), 0);
+                FurnitureWindow.Open(oven, player); Lang.Set("th", false); yield return new WaitForSeconds(.2f); yield return Capture("home-oven-th"); Lang.Set("en", false); yield return null;
+                window.SetOpen(false);
+                FurnitureInstance post = furniture.Place("signpost", Free("signpost"), 0);
+                FurnitureWindow.Open(post, player); yield return new WaitForSeconds(.2f); yield return Capture("home-sign");
+                window.SetOpen(false);
+                PlayerBuffs.Active?.Give(Buff.WellFed, 2f); PlayerBuffs.Active?.Give(Buff.Lucky, 5f);
+                VillageClock.Active.Set(VillageClock.Active.Day, VillageClock.Active.Season, VillageClock.Active.Year, 19.5f * 60f);
+                FurnitureInstance lamp = furniture.Place("lantern_post", Free("lantern_post"), 0); bag.Add(Goods.Item("lamp_oil"), 1); lamp.Toggle(player);
+                FurnitureInstance planter = furniture.Place("planter_box", Free("planter_box"), 0); planter.state.crop = "carrot"; planter.state.sown = true; planter.state.growth = .8f;
+                yield return new WaitForSeconds(.6f); yield return Capture("home-evening");
+                player.model.gameObject.SetActive(false);
+                Shoot(planter.transform.position + Vector3.up * .35f, new Vector3(-1.1f, 1f, -1.8f), Folder + "/home-planter.png");
+                Shoot(lamp.transform.position + Vector3.up * 1f, new Vector3(-1.6f, 1.2f, -2.8f), Folder + "/home-lamp.png");
+                Shoot(fire.transform.position + Vector3.up * .3f, new Vector3(-1.2f, 1.1f, -2f), Folder + "/home-fire.png");
+                player.model.gameObject.SetActive(true);
+                furniture.Restore(null);
+                PlayerBuffs.Active?.Clear();
+                VillageClock.Active.Set(VillageClock.Active.Day, VillageClock.Active.Season, VillageClock.Active.Year, 12f * 60f);
+            }
             var seeds = hud.GetComponent<SeedWindow>();
             if (seeds) { seeds.SetOpen(true); seeds.ShowTab(SeedWindow.Supplies); yield return new WaitForSeconds(.2f); yield return Capture("stall-supplies"); seeds.SetOpen(false); }
             MeadowFarming field = belt.field;

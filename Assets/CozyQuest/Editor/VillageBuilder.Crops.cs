@@ -342,9 +342,13 @@ namespace CozyQuest.Editor
         {
             var icons = AssetDatabase.LoadAssetAtPath<ItemIcons>(ItemIconsPath);
             if (!icons) { Directory.CreateDirectory(CropFolder); icons = ScriptableObject.CreateInstance<ItemIcons>(); AssetDatabase.CreateAsset(icons, ItemIconsPath); }
-            if (!AssetDatabase.LoadAssetAtPath<Sprite>(IconFolder + "/WateringCan.png") || !AssetDatabase.LoadAssetAtPath<Sprite>(IconFolder + "/Lantern.png")) BakeIcons();
-            icons.names = IconNames;
-            icons.sprites = Array.ConvertAll(IconNames, name => AssetDatabase.LoadAssetAtPath<Sprite>(IconFolder + "/" + name + ".png"));
+            if (!AssetDatabase.LoadAssetAtPath<Sprite>(IconFolder + "/WateringCan.png") || !AssetDatabase.LoadAssetAtPath<Sprite>(IconFolder + "/FertiliserRich.png")) BakeIcons();
+            BakeGoodsIcons(false);
+            var names = new List<string>(IconNames);
+            var sprites = names.ConvertAll(name => AssetDatabase.LoadAssetAtPath<Sprite>(IconFolder + "/" + name + ".png"));
+            AddGoodsIcons(names, sprites);
+            icons.names = names.ToArray();
+            icons.sprites = sprites.ToArray();
             icons.crops = AssetDatabase.LoadAssetAtPath<CropCatalog>(CatalogPath);
             icons.fish = AssetDatabase.LoadAssetAtPath<FishCatalog>(FishCatalogPath);
             EditorUtility.SetDirty(icons);

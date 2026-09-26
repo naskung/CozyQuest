@@ -37,10 +37,10 @@ namespace CozyQuest
             ImpactCount++;
             LastImpact = kind;
             if (kind == ToolKind.Axe) { VillageSounds.Play(Sfx.AxeHit, Impact); VillageSounds.Play(Sfx.Leaves, Impact * .35f, .9f); }
-            // The hammer knocks: a higher, shorter crack of wood, or of stone.
-            else if (kind == ToolKind.Hammer) VillageSounds.Play(Sfx.AxeHit, Impact * .8f, 1.35f);
-            // The pickaxe rings on stone: the chop pitched right up, and a knock.
-            else if (kind == ToolKind.Pickaxe) { VillageSounds.Play(Sfx.AxeHit, Impact * .85f, 1.7f); VillageSounds.Play(Sfx.Bump, Impact * .4f, 1.4f); }
+            // The hammer knocks on wood.
+            else if (kind == ToolKind.Hammer) VillageSounds.Play(Sfx.Hammer, Impact * .85f);
+            // The pickaxe rings on stone.
+            else if (kind == ToolKind.Pickaxe) VillageSounds.Play(Sfx.PickStone, Impact * .9f);
             // Grass parting: a pluck and a rustle, pitched up for the thin stalks.
             // The can is not a strike: water running from the rose onto the soil.
             else if (kind == ToolKind.WateringCan) VillageSounds.Play(Sfx.Pour, Impact * .8f);

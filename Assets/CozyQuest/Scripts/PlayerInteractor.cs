@@ -13,6 +13,12 @@ namespace CozyQuest
         VillageHud hud;
         IInteractable current;
         string shown = string.Empty;
+        /// <summary>How long {Use} is held on something that can be picked up (a placed furnishing) before it is.</summary>
+        public const float HoldTime = .55f;
+        IHoldable holding;
+        float heldFor;
+        /// <summary>How far through a hold it is, 0 to 1, for the prompt.</summary>
+        public float Held => holding != null ? Mathf.Clamp01(heldFor / HoldTime) : 0f;
 
         void Awake()
         {
@@ -20,17 +26,43 @@ namespace CozyQuest
             hud = Object.FindAnyObjectByType<VillageHud>();
             interact = VillageKeys.Button("Interact", Control.Use);
             interact.performed += OnInteract;
+            interact.canceled += OnRelease;
         }
         void OnEnable() => interact.Enable();
         void OnDisable() { interact.Disable(); SetCurrent(null); }
-        void OnDestroy() { interact.performed -= OnInteract; interact.Dispose(); }
+        void OnDestroy() { interact.performed -= OnInteract; interact.canceled -= OnRelease; interact.Dispose(); }
         void Update()
         {
+            // Holding {Use} on a furnishing picks it up; letting go sooner uses it.
+            if (holding != null)
+            {
+                heldFor += Time.deltaTime;
+                if (heldFor >= HoldTime)
+                {
+                    IHoldable held = holding; holding = null;
+                    if (held.CanHold(player)) held.Hold(player);
+                }
+            }
             // With a window open over the game, nothing in the world offers itself.
             if (VillageWindows.AnyOpen) { SetCurrent(null); return; }
+            if (player.Seated) { SetCurrent(null); return; }
             FindNearest();
         }
-        void OnInteract(InputAction.CallbackContext _) { if (current != null && !player.InputLocked && !VillageKeys.Listening) current.Interact(player); }
+        void OnInteract(InputAction.CallbackContext _)
+        {
+            if (player.InputLocked || VillageKeys.Listening) return;
+            // Seated, {Use} gets up again.
+            if (player.Seated) { Homestead.Stand(null); return; }
+            if (current == null) return;
+            if (current is IHoldable holdable) { holding = holdable; heldFor = 0f; return; }
+            current.Interact(player);
+        }
+        void OnRelease(InputAction.CallbackContext _)
+        {
+            if (holding == null) return;
+            IHoldable released = holding; holding = null;
+            if (released is IInteractable use && ReferenceEquals(use, current) && !player.InputLocked) use.Interact(player);
+        }
         void FindNearest()
         {
             int count = Physics.OverlapSphereNonAlloc(transform.position + Vector3.up, range, nearby, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);

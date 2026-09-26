@@ -56,6 +56,25 @@ for play while allowing future game systems to use the same alert API.
 3. Add the behaviour to `Wildlife.Step` only when it needs a movement the existing `CreatureMove` values cannot express.
 4. Update this file, `PROGRESS.md`, and the play check when the player can observe a new interaction.
 
+## Calls (2026-09-26)
+
+`Wildlife.AnimalCall` plays a creature's call from where it is, through the shared voice pool (never an
+`AudioSource` per creature), with its own cooldown and hours: songbirds by day; crows, magpies and jays caw; wood
+pigeons and turtle doves coo; the woodpecker drums; mallards and swans quack; owls hoot and frogs and toads croak after
+dark; the fox barks at night; squirrels chatter; cicadas buzz on summer days; crickets and grasshoppers chirp at dusk
+and at night; bees hum; now and then a pond fish jumps. A startled bird's wings rush. After dark a bed of crickets
+takes over from the meadow's daytime ambience (`VillageSounds`). Every recording is CC0 and credited in
+`Assets/CozyQuest/Imported/Freesound/README.md`.
+
+## The homestead and wildlife (2026-09-26)
+
+- A birdhouse, birdbath, hedge border or garden statue (`Area.Birds`) draws songbirds: half the time a songbird that
+  appears near the wanderer lands round one of them (`Wildlife.Drawn`). A beehive, a stone brazier or a pollinator
+  house (`Area.Insects`, `Area.Pollinate`) draws butterflies, moths and bees the same way.
+- A scarecrow or a wind spinner (`Area.Guard`) keeps songbirds off the ground round it, and the crops there come a
+  little better.
+- Fresh from a wash or a bath (the `Fresh` buff), the wanderer can come twice as close before anything takes fright.
+
 ## Current limits and next steps
 
 - Village tree crowns have individual transforms, so birds can perch and sway on them. Wild chunk trees are combined
@@ -65,9 +84,8 @@ for play while allowing future game systems to use the same alert API.
   radius, a territory/home point, hunger cooldown, and an authored prey list rather than hard-coded species names.
 - AI actors and multiplayer can call `Wildlife.Alert` exactly as tools do. The reaction is position based, so it works
   for any settler, player or falling prop.
-- Wildlife currently uses only the general meadow and breeze ambience. It does not yet play bird calls, frog croaks,
-  fox calls, insect beds, or animal rustles. The planned light-weight, positional audio design is in
-  `Documentation/HOMESTEAD_CRAFTING_CATALOGUE.md`; do not add one `AudioSource` per rendered creature.
+- Hedgehogs, rabbits, mice, lizards, turtles, bats and most insects are silent: add a call to `Wildlife.AnimalCall`
+  (and a sound set) before giving them one.
 
 ## Validation
 

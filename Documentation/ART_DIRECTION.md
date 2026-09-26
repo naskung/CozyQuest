@@ -280,3 +280,15 @@ village's props:
 - The palette is the `FP` class: the village's own colours, never pure black or white. A piece stands on y 0, faces
   -z, and fits its footprint (0.88 m a square).
 - Its picture is rendered from the model, three-quarter from a little above, in the same light as the tool icons.
+
+## The homestead at work (2026-09-26)
+
+- **Goods** (planks, bricks, cloth, glass, iron, eggs, honey, bread, soups, jams, teas…) are small `Sculpt` models in
+  the furniture's palette and vocabulary (`VillageBuilder.Goods.cs`): jars with a paper label and a lid, bottles with a
+  cork, bowls and plates in cream with a sky-blue rim, soft loaves and lattice pies, stacked planks a shade apart.
+  Their pictures are rendered like the furniture's, three-quarter from a little above, 128 px.
+- **Fires and lamps put out** are baked as their own look: the flame's tongues gone, the embers charcoal, the glass
+  a cool grey. Lit, a piece carries a small warm point light (no shadows) where its flames or lamp are.
+- **Planters** are drawn bare in the world; the crop sown in them grows there in the meadow's own stage models,
+  scaled to the planter.
+- **A gate** has an open look, its leaf swung out to the front on its hinges.

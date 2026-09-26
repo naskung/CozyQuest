@@ -68,7 +68,7 @@ namespace CozyQuest
             TakeMatching(bag, amount);
             wallet.Earn(reward);
             player.GetComponent<PlayerToolbelt>()?.Say(Lang.F("market.done", ItemName, reward));
-            VillageSounds.Play(Sfx.BagRustle, .75f, 1.15f);
+            VillageSounds.Play(Sfx.Coins, .8f);
             completed++;
             CreateOrder();
         }

@@ -130,6 +130,42 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 873a35ed3c7b74a3386fcf191603a50f, type: 3}
     volume: 0.7
     pitch: {x: 0.95, y: 1.08}
+  pickStone:
+    clips:
+    - {fileID: 8300000, guid: c536549a70b554d899a823a83fe9f9dd, type: 3}
+    - {fileID: 8300000, guid: 4313622e8a15648a8862a9e4d6b28421, type: 3}
+    - {fileID: 8300000, guid: 3f21d8296df5143b480c7ef110b63410, type: 3}
+    - {fileID: 8300000, guid: cde7fed78aba94e088b359bf897a14d5, type: 3}
+    - {fileID: 8300000, guid: 37bfddd26cbf14db8816b386d1b879c3, type: 3}
+    volume: 0.8
+    pitch: {x: 0.92, y: 1.08}
+  rockBreak:
+    clips:
+    - {fileID: 8300000, guid: 412823030ff434a1b9f93ab08364ed03, type: 3}
+    - {fileID: 8300000, guid: b5ed3163d8fbf46c9bdfa875f6fafb21, type: 3}
+    volume: 0.85
+    pitch: {x: 0.92, y: 1.05}
+  hammer:
+    clips:
+    - {fileID: 8300000, guid: 20cd0e23e28e54b14b0df0c3bd269a77, type: 3}
+    - {fileID: 8300000, guid: ecbc90b41148e48a89f476ab9b906aac, type: 3}
+    - {fileID: 8300000, guid: 48d60ef54a1374fe0b7f69f2858b8b1b, type: 3}
+    volume: 0.75
+    pitch: {x: 0.95, y: 1.08}
+  build:
+    clips:
+    - {fileID: 8300000, guid: 7d1d84efbaa2749478bf3d3139b5fb61, type: 3}
+    - {fileID: 8300000, guid: 1c1f69fa2078444bab0bcd4660548f3c, type: 3}
+    - {fileID: 8300000, guid: b920ebf07a2104f408041556f5acd413, type: 3}
+    - {fileID: 8300000, guid: 96671a32aee5b4ce9bd57f3d41f6ecd4, type: 3}
+    - {fileID: 8300000, guid: d4eb8117294514180b163d406cf9fa7b, type: 3}
+    - {fileID: 8300000, guid: bc54399d5e1f1469989138a363306b23, type: 3}
+    - {fileID: 8300000, guid: 569e83110390941398699686090008fb, type: 3}
+    - {fileID: 8300000, guid: 4eeab553b748e4d25bf376a381e9fe30, type: 3}
+    - {fileID: 8300000, guid: 446e8c50dbb8d45ad8cedd19b083c3bf, type: 3}
+    - {fileID: 8300000, guid: 9b0c2871498ef46469452b5d5999008b, type: 3}
+    volume: 0.7
+    pitch: {x: 0.92, y: 1.06}
   harvest:
     clips:
     - {fileID: 8300000, guid: eeaad9d81e3b34d8aaa2009f416e5bec, type: 3}
@@ -159,6 +195,30 @@ MonoBehaviour:
     - {fileID: 8300000, guid: dba3f2d72071f4d779c422bd04a8ac96, type: 3}
     - {fileID: 8300000, guid: bd660d39ef3994a838821b55596e790c, type: 3}
     volume: 0.75
+    pitch: {x: 0.95, y: 1.05}
+  cast:
+    clips:
+    - {fileID: 8300000, guid: 2bc35848c8f8c4bbeb05b2c7cf7068ed, type: 3}
+    - {fileID: 8300000, guid: 1b74ece5fef754c7ea25dc9eb9213d5e, type: 3}
+    volume: 0.6
+    pitch: {x: 0.95, y: 1.05}
+  reel:
+    clips:
+    - {fileID: 8300000, guid: 8ea72580a00654463bb57ecdce4759ec, type: 3}
+    - {fileID: 8300000, guid: 7925a760e043c4898a897d10fc538969, type: 3}
+    volume: 0.45
+    pitch: {x: 0.95, y: 1.08}
+  plop:
+    clips:
+    - {fileID: 8300000, guid: 0fd9a4fbe66664e2a93867fa246f95d0, type: 3}
+    - {fileID: 8300000, guid: 4b45f732bda4d4e50b17fd52f0285e00, type: 3}
+    volume: 0.6
+    pitch: {x: 0.9, y: 1.1}
+  splash:
+    clips:
+    - {fileID: 8300000, guid: 975dfbb5213ed420bb4dd03fe0f20a06, type: 3}
+    - {fileID: 8300000, guid: 15698932c77f7417290d99d174199278, type: 3}
+    volume: 0.7
     pitch: {x: 0.95, y: 1.05}
   doorOpen:
     clips:
@@ -205,27 +265,379 @@ MonoBehaviour:
     - {fileID: 8300000, guid: f689781bf7f3f48f1884d60c36dbde77, type: 3}
     volume: 0.5
     pitch: {x: 0.78, y: 0.9}
+  eat:
+    clips:
+    - {fileID: 8300000, guid: adb57a5e0c4314ae59cce21e6c582ce5, type: 3}
+    - {fileID: 8300000, guid: 7c6857d5bea6544f7a932c9e257ec282, type: 3}
+    - {fileID: 8300000, guid: a565f276284c84a87b4cfd564d928ad8, type: 3}
+    - {fileID: 8300000, guid: 7c6f9f8711a3641c3a2341ab480c0441, type: 3}
+    volume: 0.7
+    pitch: {x: 0.95, y: 1.08}
+  drink:
+    clips:
+    - {fileID: 8300000, guid: 1816b3b1fd59c42c685a241cef747bed, type: 3}
+    volume: 0.6
+    pitch: {x: 0.95, y: 1.05}
+  placeFurniture:
+    clips:
+    - {fileID: 8300000, guid: bc54399d5e1f1469989138a363306b23, type: 3}
+    - {fileID: 8300000, guid: 569e83110390941398699686090008fb, type: 3}
+    - {fileID: 8300000, guid: 4eeab553b748e4d25bf376a381e9fe30, type: 3}
+    - {fileID: 8300000, guid: 446e8c50dbb8d45ad8cedd19b083c3bf, type: 3}
+    - {fileID: 8300000, guid: 9b0c2871498ef46469452b5d5999008b, type: 3}
+    volume: 0.75
+    pitch: {x: 0.9, y: 1.02}
+  chestOpen:
+    clips:
+    - {fileID: 8300000, guid: 686f8bab95b9f4d1fa58e02890c1e4e8, type: 3}
+    - {fileID: 8300000, guid: 2979b2d7c4f4b4227a1e575c9e18fe5f, type: 3}
+    volume: 0.7
+    pitch: {x: 0.95, y: 1.05}
+  chestClose:
+    clips:
+    - {fileID: 8300000, guid: 20c80686a3112486cbfaa18d5cc942ab, type: 3}
+    - {fileID: 8300000, guid: 5dfbee9cbb04b4e61ae837c03960e8a5, type: 3}
+    volume: 0.7
+    pitch: {x: 0.95, y: 1.05}
+  drawer:
+    clips:
+    - {fileID: 8300000, guid: b7761e66e9b264946b2d3da223a2f904, type: 3}
+    - {fileID: 8300000, guid: 1737f975446304ec4a064a4a2011e69a, type: 3}
+    - {fileID: 8300000, guid: 4349c5b9d3e95483ba0acd5b9367d505, type: 3}
+    volume: 0.6
+    pitch: {x: 0.95, y: 1.06}
+  putIn:
+    clips:
+    - {fileID: 8300000, guid: 8684ff327f55a4e41bd2ccd358dddb76, type: 3}
+    - {fileID: 8300000, guid: f8dcb26f122b747b48ff658a69063f19, type: 3}
+    - {fileID: 8300000, guid: 4db36167afadd4794bcb15741ad9f3b2, type: 3}
+    - {fileID: 8300000, guid: fd6e3b44c4da846469babc5f24545de3, type: 3}
+    - {fileID: 8300000, guid: f3d7e9738b95b48fe8d811b145629d98, type: 3}
+    - {fileID: 8300000, guid: 0daca33369d754d86855511703b7a826, type: 3}
+    - {fileID: 8300000, guid: 6957c8de38c224a5d8ed75fae52bba0d, type: 3}
+    volume: 0.6
+    pitch: {x: 0.92, y: 1.1}
+  coins:
+    clips:
+    - {fileID: 8300000, guid: 9850ce5947ee049839538722b40f68f5, type: 3}
+    - {fileID: 8300000, guid: ec7912fac3b2b4867a7db4af8403a619, type: 3}
+    - {fileID: 8300000, guid: f5c78de2bf071425181c65c8060e90b7, type: 3}
+    volume: 0.65
+    pitch: {x: 0.95, y: 1.08}
+  ding:
+    clips:
+    - {fileID: 8300000, guid: a6ba9f4c16c43436fb9b54643af4d70f, type: 3}
+    volume: 0.5
+    pitch: {x: 0.98, y: 1.04}
+  click:
+    clips:
+    - {fileID: 8300000, guid: 82b5d3a3c156a4250bcc845cc5a37b93, type: 3}
+    - {fileID: 8300000, guid: d015923990b5a455198f93b3f431dba2, type: 3}
+    - {fileID: 8300000, guid: e8f2159bfe9e84389a5da9ffad003d34, type: 3}
+    volume: 0.45
+    pitch: {x: 0.96, y: 1.06}
+  page:
+    clips:
+    - {fileID: 8300000, guid: 176ea543e58f048abaeaf5d6fe5f014f, type: 3}
+    - {fileID: 8300000, guid: 0d5ed26e2af3443c798da0209fecb2c9, type: 3}
+    - {fileID: 8300000, guid: 23ce96c75e7e2452097169c86a583ce7, type: 3}
+    volume: 0.6
+    pitch: {x: 0.95, y: 1.06}
+  book:
+    clips:
+    - {fileID: 8300000, guid: 35be67616d44a4cdcbadf720bdbf3cd9, type: 3}
+    - {fileID: 8300000, guid: b1948c70d4b88425db056f9c8f4d4851, type: 3}
+    volume: 0.6
+    pitch: {x: 0.95, y: 1.06}
+  map:
+    clips:
+    - {fileID: 8300000, guid: acb835a747a4c47c187a53fe39e3833e, type: 3}
+    volume: 0.6
+    pitch: {x: 0.95, y: 1.05}
+  write:
+    clips:
+    - {fileID: 8300000, guid: 5c6faf90238c345e193b34ad4b7c4ce7, type: 3}
+    volume: 0.6
+    pitch: {x: 0.95, y: 1.05}
+  ignite:
+    clips:
+    - {fileID: 8300000, guid: 4a96d195e27754a0d9e2b357a8beb217, type: 3}
+    volume: 0.6
+    pitch: {x: 0.95, y: 1.05}
+  snuff:
+    clips:
+    - {fileID: 8300000, guid: e4d9c95496e154588ad6a150f3180741, type: 3}
+    - {fileID: 8300000, guid: 4b6696a93d56a439faec0dfe1b87ba8e, type: 3}
+    volume: 0.5
+    pitch: {x: 0.95, y: 1.05}
+  lamp:
+    clips:
+    - {fileID: 8300000, guid: 907618c1051e347389d36ac4e506e184, type: 3}
+    - {fileID: 8300000, guid: 8f679313b0b414b1bb73ace69cb6572c, type: 3}
+    volume: 0.55
+    pitch: {x: 0.95, y: 1.05}
+  ovenDoor:
+    clips:
+    - {fileID: 8300000, guid: 5bd1ae8be71a6475e95c04ff44ff4b78, type: 3}
+    - {fileID: 8300000, guid: fda1059bc6bf147cd8ef6f815191d7dc, type: 3}
+    volume: 0.6
+    pitch: {x: 0.95, y: 1.05}
+  anvil:
+    clips:
+    - {fileID: 8300000, guid: cfa550ae8c7074c9b857c50045f64642, type: 3}
+    - {fileID: 8300000, guid: 7ef0494c662b3406c906e15f0d44fc21, type: 3}
+    - {fileID: 8300000, guid: 246bb9be8df044966a9ae976598e7d03, type: 3}
+    volume: 0.7
+    pitch: {x: 0.95, y: 1.05}
+  chisel:
+    clips:
+    - {fileID: 8300000, guid: f419c6ebd1fb543e39abbea5a43657d8, type: 3}
+    - {fileID: 8300000, guid: 2aabe642b3f964a1bbe711d0e13fffaa, type: 3}
+    - {fileID: 8300000, guid: 9462e97786d4849ffa37a91cba4a1aa3, type: 3}
+    - {fileID: 8300000, guid: bb66fa67a29f34da095de61abce0a102, type: 3}
+    - {fileID: 8300000, guid: 3a89aa8b0efa247ebad5456eff07b013, type: 3}
+    volume: 0.5
+    pitch: {x: 0.9, y: 1.1}
+  knife:
+    clips:
+    - {fileID: 8300000, guid: 5800847e91f6e42a6a69257470510abb, type: 3}
+    - {fileID: 8300000, guid: 41c056bbc6be246168d63a96b1eb53d8, type: 3}
+    - {fileID: 8300000, guid: 2bbdfbce98c544ac3883f0a96ff9286a, type: 3}
+    volume: 0.6
+    pitch: {x: 0.95, y: 1.06}
+  glass:
+    clips:
+    - {fileID: 8300000, guid: 79da750ccfd19491ea383642a6380b10, type: 3}
+    - {fileID: 8300000, guid: 2619987d4c1d34ea7ad4b8ee796ae098, type: 3}
+    - {fileID: 8300000, guid: 4c0957bb0e0294bdbbb5e6bd80d10643, type: 3}
+    - {fileID: 8300000, guid: 75386fdf2b31b459891901319543723f, type: 3}
+    - {fileID: 8300000, guid: e10d30026460f4bada1042d05e9a9a29, type: 3}
+    volume: 0.5
+    pitch: {x: 0.95, y: 1.06}
+  pot:
+    clips:
+    - {fileID: 8300000, guid: 852bdf20f7ca842ba800709e5a102e4e, type: 3}
+    - {fileID: 8300000, guid: 3336a2f96d1c4494aa2b7175f0b67086, type: 3}
+    - {fileID: 8300000, guid: 93649991ff3e7449b9eb90d49f8ef038, type: 3}
+    volume: 0.5
+    pitch: {x: 0.95, y: 1.06}
+  latch:
+    clips:
+    - {fileID: 8300000, guid: 4162dfc9cb9224e7f991b64e098e9bb0, type: 3}
+    - {fileID: 8300000, guid: 149d5fc354881467c9407145fed2b569, type: 3}
+    volume: 0.55
+    pitch: {x: 0.95, y: 1.06}
+  creak:
+    clips:
+    - {fileID: 8300000, guid: 25ae92c2df80c42d6a2fd8d13f8e11f6, type: 3}
+    - {fileID: 8300000, guid: 2eb619f437ec74b87bd12a418944ce02, type: 3}
+    - {fileID: 8300000, guid: 0dd86f2f1894a4b2081abfc39288a2dc, type: 3}
+    - {fileID: 8300000, guid: 50f55d4f3c9cf4b0387da609aea11da0, type: 3}
+    - {fileID: 8300000, guid: bff07f3553a2e421aab1e26d610c1ca0, type: 3}
+    volume: 0.5
+    pitch: {x: 0.92, y: 1.05}
+  bath:
+    clips:
+    - {fileID: 8300000, guid: 8af772eaebf824231b9d10131a33a89a, type: 3}
+    - {fileID: 8300000, guid: 1a6d02ea76f0242a6853563f8572cdbf, type: 3}
+    volume: 0.6
+    pitch: {x: 0.95, y: 1.05}
+  bell:
+    clips:
+    - {fileID: 8300000, guid: e7db837e889934cce8159622cfdfdb0a, type: 3}
+    volume: 0.8
+    pitch: {x: 0.98, y: 1.02}
+  handBell:
+    clips:
+    - {fileID: 8300000, guid: c1ae57b214ecf41beb4f018bb7bcae68, type: 3}
+    volume: 0.6
+    pitch: {x: 0.98, y: 1.02}
+  chime:
+    clips:
+    - {fileID: 8300000, guid: e70c3c297b3e743ee8fd73ccb52db48f, type: 3}
+    - {fileID: 8300000, guid: b6d539955f18742eebc65a6338afc29d, type: 3}
+    - {fileID: 8300000, guid: bab9ac8f9bfd246d0bf9762b1b8be953, type: 3}
+    - {fileID: 8300000, guid: b25ae6296536d48a38600a2eab2a0481, type: 3}
+    volume: 0.5
+    pitch: {x: 0.96, y: 1.04}
+  clockChime:
+    clips:
+    - {fileID: 8300000, guid: 693ba46b482d641608e92a25accc3f19, type: 3}
+    volume: 0.55
+    pitch: {x: 0.99, y: 1.01}
+  mail:
+    clips:
+    - {fileID: 8300000, guid: 115275704a1a74efaa19b474234dc355, type: 3}
+    - {fileID: 8300000, guid: c28be7c86df7c4b77b0a34c8908fe24c, type: 3}
+    volume: 0.6
+    pitch: {x: 0.95, y: 1.05}
+  sparkle:
+    clips:
+    - {fileID: 8300000, guid: 9273dd10f25d445029ddf201d94e8eb9, type: 3}
+    volume: 0.5
+    pitch: {x: 0.98, y: 1.02}
+  hen:
+    clips:
+    - {fileID: 8300000, guid: 1efbf50847a6e491b8a47ec8ddc203d1, type: 3}
+    - {fileID: 8300000, guid: b08d9d50aebec4645a1cb678c9c2bf4e, type: 3}
+    - {fileID: 8300000, guid: e5b44e8dba030423fb8d51be2a9f7832, type: 3}
+    - {fileID: 8300000, guid: 77cdc7d22f94145ca83ed280b4df5518, type: 3}
+    volume: 0.55
+    pitch: {x: 0.95, y: 1.08}
+  rooster:
+    clips:
+    - {fileID: 8300000, guid: 82055ff3a85784c8cbf5a32b5fe36747, type: 3}
+    volume: 0.6
+    pitch: {x: 0.97, y: 1.03}
+  sheep:
+    clips:
+    - {fileID: 8300000, guid: 12cfac3469abb473a8973a1ec68f1345, type: 3}
+    - {fileID: 8300000, guid: d6eb56367f0194b0babf75363e0298b1, type: 3}
+    - {fileID: 8300000, guid: c624071e60b724e09b1e9ed646374118, type: 3}
+    volume: 0.55
+    pitch: {x: 0.95, y: 1.06}
+  goat:
+    clips:
+    - {fileID: 8300000, guid: 05c24012259fe4937a91c7adb1724486, type: 3}
+    - {fileID: 8300000, guid: 51c1bfae0d2074cabb275c356496ce51, type: 3}
+    - {fileID: 8300000, guid: 3557b6db12445426f98f1bfc38f4a1fc, type: 3}
+    volume: 0.55
+    pitch: {x: 0.95, y: 1.06}
   songbird:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 2c6c11558b02f4f07bc826078598df39, type: 3}
+    - {fileID: 8300000, guid: b369f2683575f4a1dafc537ac4d3c696, type: 3}
+    - {fileID: 8300000, guid: af61d1a448dee49699f2841003e9c885, type: 3}
+    - {fileID: 8300000, guid: dd110e9341f1743d28189aa36c25347d, type: 3}
+    - {fileID: 8300000, guid: 1b5692488245245cdae8a034fb0acfd5, type: 3}
+    - {fileID: 8300000, guid: 560768cc7a5d8499399372e620a22025, type: 3}
+    - {fileID: 8300000, guid: 4d81c91eab7ab40ce8b47cc91aef9e25, type: 3}
+    - {fileID: 8300000, guid: 650adb21efbc74346a92973e1eeda19c, type: 3}
+    - {fileID: 8300000, guid: 9efcd12609b6e4a68a3d5e4e8478954a, type: 3}
+    - {fileID: 8300000, guid: 4a5b00be9faa549f5b7ac88c46c53a93, type: 3}
+    - {fileID: 8300000, guid: 79bc93582860646d3a4339988d6612cd, type: 3}
+    - {fileID: 8300000, guid: 78e634b56a8d74d03972400f8fea1b24, type: 3}
     volume: 0.65
     pitch: {x: 0.94, y: 1.06}
   frog:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: e4ea61341e6944dc8bf0d4424cfddd4c, type: 3}
+    - {fileID: 8300000, guid: 9c651a7a98fb44bb289eb53ef4d3ac9c, type: 3}
+    - {fileID: 8300000, guid: 231ed126a2cf8408a9766aab58d9b2b5, type: 3}
+    - {fileID: 8300000, guid: 7e26fcc90ffca497b81d99a2cb97eeb6, type: 3}
+    - {fileID: 8300000, guid: a4f15b1b966d6408fbb4915ef0e8b5a2, type: 3}
+    - {fileID: 8300000, guid: da3a6accfd5374d80b0d7f95fe566215, type: 3}
     volume: 0.65
     pitch: {x: 0.92, y: 1.05}
   fox:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 0991117d2811b48599e96a50a22bfb2a, type: 3}
+    - {fileID: 8300000, guid: 60e103adeb6f34d8b99cbfac1c889678, type: 3}
+    - {fileID: 8300000, guid: 0a8cdee1624664381a4e49e982df2daa, type: 3}
     volume: 0.5
     pitch: {x: 0.94, y: 1.04}
   owl:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: f0b5f17b3673c4fb88632223feb80d72, type: 3}
+    - {fileID: 8300000, guid: de78baf353d824f30a59e80aea55f1c9, type: 3}
+    - {fileID: 8300000, guid: 0d8a0b014b4c04403b55ad56e4205c80, type: 3}
+    - {fileID: 8300000, guid: 59a8f6f2df41c4ecdbf2ba984cfdcf65, type: 3}
+    - {fileID: 8300000, guid: f24696ab6b1c14c3c931eb639442c5b7, type: 3}
+    - {fileID: 8300000, guid: 9cb36a8a0bf874bc39ff0c848971e9d3, type: 3}
     volume: 0.55
     pitch: {x: 0.94, y: 1.05}
   wings:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: ab94b09b2317543d5972599ebf535182, type: 3}
+    - {fileID: 8300000, guid: f19a38f8bfb9840d79816886ef6e58b6, type: 3}
+    - {fileID: 8300000, guid: c328e7bc0093348c59ad9e6f9de63a59, type: 3}
     volume: 0.5
     pitch: {x: 0.92, y: 1.08}
+  crow:
+    clips:
+    - {fileID: 8300000, guid: 31683e6471fe44a6ca001c04fe48adc4, type: 3}
+    - {fileID: 8300000, guid: 5b6522e8b677747f3b5dd06cb6d7d8fd, type: 3}
+    - {fileID: 8300000, guid: e518219e72c614e58aadd08477b7f90f, type: 3}
+    - {fileID: 8300000, guid: e8f14ab6057784856aa1c9ea29071dd1, type: 3}
+    - {fileID: 8300000, guid: ef0c602d4105f48d792aa600a8ba62a9, type: 3}
+    volume: 0.5
+    pitch: {x: 0.95, y: 1.05}
+  dove:
+    clips:
+    - {fileID: 8300000, guid: 94c09f5f74a8b41579a4da1161a10ac2, type: 3}
+    - {fileID: 8300000, guid: 703b06d20487f4dc5883b1af916ce6b3, type: 3}
+    - {fileID: 8300000, guid: de27dd2eb222a4506aac7ec58fed454c, type: 3}
+    - {fileID: 8300000, guid: ca30fe980b3054df5a6d0eb07adc6537, type: 3}
+    - {fileID: 8300000, guid: 639d6ca4577734b3bbd8af265fc6bce0, type: 3}
+    volume: 0.5
+    pitch: {x: 0.96, y: 1.04}
+  woodpecker:
+    clips:
+    - {fileID: 8300000, guid: 17e915d0c644647f8a5a1652920ef10e, type: 3}
+    - {fileID: 8300000, guid: 014f825518d2a4732b8c84efa2d2fd95, type: 3}
+    - {fileID: 8300000, guid: b41e96ab07d63434f969a27894b434c5, type: 3}
+    - {fileID: 8300000, guid: 4f876727f67d2402b83dd2e9391f7a98, type: 3}
+    volume: 0.55
+    pitch: {x: 0.96, y: 1.04}
+  duck:
+    clips:
+    - {fileID: 8300000, guid: 18c284b93f9a940be82297668a51629a, type: 3}
+    - {fileID: 8300000, guid: 8605061da927a4eee85a2eb14a77e2c4, type: 3}
+    volume: 0.55
+    pitch: {x: 0.95, y: 1.06}
+  squirrel:
+    clips:
+    - {fileID: 8300000, guid: e5cdc28fbd8e340299011c4af5095a42, type: 3}
+    - {fileID: 8300000, guid: 3de2e02793caf4a4591ace5cb8edc9a4, type: 3}
+    volume: 0.45
+    pitch: {x: 0.95, y: 1.08}
+  cicada:
+    clips:
+    - {fileID: 8300000, guid: da9ca650829d1465da5c12a5e2ac7646, type: 3}
+    - {fileID: 8300000, guid: 8a9cb121d69c044219869a2fc955270d, type: 3}
+    volume: 0.4
+    pitch: {x: 0.96, y: 1.04}
+  cricket:
+    clips:
+    - {fileID: 8300000, guid: f55a83da1fe7c4dfeb4cce2e3e125349, type: 3}
+    - {fileID: 8300000, guid: a37becc5c8a284b84aa3142f456c6a13, type: 3}
+    - {fileID: 8300000, guid: 2a50ec62e39094b949580344a1d8b817, type: 3}
+    volume: 0.4
+    pitch: {x: 0.95, y: 1.05}
+  bee:
+    clips:
+    - {fileID: 8300000, guid: ae8c441a62d0c4b809ed655958448747, type: 3}
+    - {fileID: 8300000, guid: bd028ee6b9c0c42aab5f52eab0f9fd1b, type: 3}
+    - {fileID: 8300000, guid: ba65ee962456d40c8a38d0c59b9d3274, type: 3}
+    volume: 0.35
+    pitch: {x: 0.92, y: 1.1}
+  fish:
+    clips:
+    - {fileID: 8300000, guid: d7374c02e058a414aa75a70236da0992, type: 3}
+    - {fileID: 8300000, guid: b466fa0f60670481cbc7051b85899278, type: 3}
+    - {fileID: 8300000, guid: 9b78211028e07482e8998129ea0de620, type: 3}
+    - {fileID: 8300000, guid: 4a03d42d9d7844351b1fae6496fb757d, type: 3}
+    volume: 0.5
+    pitch: {x: 0.92, y: 1.08}
+  fireLoop: {fileID: 8300000, guid: 091f2dc6dc4ed4b498064bc4ef06e558, type: 3}
+  sizzleLoop: {fileID: 8300000, guid: 7ae69a51b78434d5e83ffb546704ca2c, type: 3}
+  boilLoop: {fileID: 8300000, guid: d00fe3855d1dd43369ada320a2af26d4, type: 3}
+  sawLoop: {fileID: 8300000, guid: 657d504fcefe5402eaf4fe958dabce4d, type: 3}
+  chiselLoop: {fileID: 8300000, guid: 939e67c6036c04b45b31dfc4e4fda611, type: 3}
+  anvilLoop: {fileID: 8300000, guid: 4b5a3cc44451b4a3aadaafda76f2cbad, type: 3}
+  loomLoop: {fileID: 8300000, guid: a7dadd6d2f060466da36a259000a23c5, type: 3}
+  spinningLoop: {fileID: 8300000, guid: 2f5c5a54e902f4133a534ab5cc5d31a3, type: 3}
+  millLoop: {fileID: 8300000, guid: 2f186a40e9bfa4250a870a7f82dfb56e, type: 3}
+  churnLoop: {fileID: 8300000, guid: 3875d6d8ab3044c628d3b7c159fa93a1, type: 3}
+  chopLoop: {fileID: 8300000, guid: c8fb77e2047b644c3a318fca8a55ea83, type: 3}
+  beesLoop: {fileID: 8300000, guid: aa3e81193198b4738ab79d9e18b6d6a9, type: 3}
+  fountainLoop: {fileID: 8300000, guid: 237433816a1cc42609b5d66fa48e71cf, type: 3}
+  musicBoxLoop: {fileID: 8300000, guid: 532da76b4448f44dfb0b1e6eddd68668, type: 3}
+  clockLoop: {fileID: 8300000, guid: 3b0be4230eba840dea579d13947d4be4, type: 3}
+  swingLoop: {fileID: 8300000, guid: d116c33eb5dbb4002ad78f864692d311, type: 3}
   meadow: {fileID: 8300000, guid: 2e0868702840a495e9b518ed3109e780, type: 3}
   meadowVolume: 0.45
   breeze: {fileID: 8300000, guid: 686992b6d0bed474982e223eb084aaa7, type: 3}
   breezeVolume: 0.3
+  night: {fileID: 8300000, guid: 88bae32be97094ac0bdf93056fc3290e, type: 3}
+  nightVolume: 0.4

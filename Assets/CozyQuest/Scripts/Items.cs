@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace CozyQuest
 {
-    /// <summary>What a fertiliser does for a plot: grow faster, or grow better.</summary>
-    public enum FertiliserMix { None, Growth, Quality }
+    /// <summary>What a fertiliser does for a plot: grow faster, or grow better, or (rich, from the mixer) both.</summary>
+    public enum FertiliserMix { None, Growth, Quality, Rich }
 
     /// <summary>Names for things in the bag. The bag keeps each by a key that never changes with the language: a crop
     /// by its id and its quality in stars (<c>carrot@3</c>), a fish the same way (<c>fish.carp@4</c>), bait by its kind
@@ -48,7 +48,7 @@ namespace CozyQuest
             return true;
         }
         /// <summary>Whether a key is a crop, and which, and how good.</summary>
-        public static bool IsCrop(string key, out string id, out int stars) => Graded(key, out id, out stars) && !id.StartsWith(FishPrefix);
+        public static bool IsCrop(string key, out string id, out int stars) => Graded(key, out id, out stars) && !id.StartsWith(FishPrefix) && !id.StartsWith(Goods.Prefix);
         public static bool IsFish(string key, out string id, out int stars)
         {
             bool graded = Graded(key, out id, out stars) && id.StartsWith(FishPrefix);
@@ -73,6 +73,7 @@ namespace CozyQuest
             if (IsBait(key, out string bait)) return Lang.T("bait." + bait);
             if (IsBug(key, out string bug)) return CreatureName(bug);
             if (IsFurniture(key, out string furniture)) return Furnishings.Name(furniture);
+            if (Goods.Is(key, out Good good)) return Goods.Name(good.id);
             if (key == Wood) return Lang.T("item.wood");
             if (key == Fibre) return Lang.T("item.fibre");
             if (key == Stone) return Lang.T("item.stone");
@@ -94,6 +95,6 @@ namespace CozyQuest
             int stars = Stars(key);
             return stars > 0 ? Name(key, crops) + " " + StarText(stars) : Name(key, crops);
         }
-        public static string MixName(FertiliserMix mix) => Lang.T(mix == FertiliserMix.Quality ? "item.fertiliser_quality" : "item.fertiliser_growth");
+        public static string MixName(FertiliserMix mix) => Lang.T(mix == FertiliserMix.Quality ? "item.fertiliser_quality" : mix == FertiliserMix.Rich ? "item.fertiliser_rich" : "item.fertiliser_growth");
     }
 }

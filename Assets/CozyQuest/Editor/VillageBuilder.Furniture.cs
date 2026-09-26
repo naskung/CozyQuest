@@ -19,7 +19,7 @@ namespace CozyQuest.Editor
         const string FurnitureFolder = Root + "/Furniture", FurnitureIconFolder = Root + "/Textures/Icons/Furniture";
         const string FurnitureCatalogPath = FurnitureFolder + "/Furniture catalogue.asset";
         /// <summary>Bump when a design changes: every rebuild path bakes the catalogue again when the saved one is older.</summary>
-        const int FurnitureDesigns = 4;
+        const int FurnitureDesigns = 5;
         // Walked through, under or over: their colliders only find them for picking up.
         static readonly HashSet<string> OpenFurniture = new HashSet<string>{ "garden_arch", "pergola", "porch_deck", "wooden_path", "stone_path", "footbridge_kit",
             "cloth_rug", "stone_steps", "water_channel", "garden_pavilion", "workshop_pavilion", "stable_shelter", "rain_canopy", "sun_awning", "clothesline",
@@ -42,9 +42,11 @@ namespace CozyQuest.Editor
             var world = parent.GetComponent<FurnitureWorld>() ?? parent.gameObject.AddComponent<FurnitureWorld>();
             world.catalog = catalog; EditorUtility.SetDirty(world);
             FurniturePlacement.Ensure(player);
+            if (!player.GetComponent<PlayerBuffs>()) player.gameObject.AddComponent<PlayerBuffs>();
             var icons = AssetDatabase.LoadAssetAtPath<ItemIcons>(ItemIconsPath);
             if (icons) { icons.furniture = catalog; EditorUtility.SetDirty(icons); }
             BuildCraftTab(hud, player);
+            BuildFurnitureWindow(hud, player);
         }
 
         static FurnitureCatalog BuildFurnitureCatalog(bool force)
@@ -54,6 +56,7 @@ namespace CozyQuest.Editor
             var catalog = AssetDatabase.LoadAssetAtPath<FurnitureCatalog>(FurnitureCatalogPath);
             if (!catalog) { catalog = ScriptableObject.CreateInstance<FurnitureCatalog>(); AssetDatabase.CreateAsset(catalog, FurnitureCatalogPath); }
             catalog.material = palette[CraftMat];
+            if (palette.ContainsKey(FoliageMat)) catalog.leaves = palette[FoliageMat];
             var build = Object.FindAnyObjectByType<BuildTool>();
             if (build) { catalog.ghostGood = build.ghostGood; catalog.ghostBad = build.ghostBad; }
             bool current = catalog.version == FurnitureDesigns && catalog.entries.Length == Furnishings.All.Count
@@ -63,15 +66,26 @@ namespace CozyQuest.Editor
             var kept = new Dictionary<string, Mesh>();
             foreach (Object sub in AssetDatabase.LoadAllAssetRepresentationsAtPath(FurnitureCatalogPath)) if (sub is Mesh mesh) kept[mesh.name] = mesh;
             var entries = new List<FurnitureCatalog.Entry>();
+            Mesh Keep(Mesh built, string name)
+            {
+                built.name = name;
+                if (kept.TryGetValue(name, out Mesh saved)) { Refill(saved, built); Object.DestroyImmediate(built); EditorUtility.SetDirty(saved); kept.Remove(name); return saved; }
+                AssetDatabase.AddObjectToAsset(built, catalog);
+                return built;
+            }
             foreach (FurnitureDefinition definition in Furnishings.All)
             {
-                Mesh built = FurnitureModel(definition);
-                string name = "Furniture " + definition.id;
-                built.name = name;
-                Mesh mesh;
-                if (kept.TryGetValue(name, out Mesh saved)) { Refill(saved, built); Object.DestroyImmediate(built); mesh = saved; EditorUtility.SetDirty(saved); kept.Remove(name); }
-                else { AssetDatabase.AddObjectToAsset(built, catalog); mesh = built; }
-                entries.Add(new FurnitureCatalog.Entry { id = definition.id, mesh = mesh, open = OpenFurniture.Contains(definition.id) });
+                fGlows.Clear();
+                Mesh mesh = Keep(FurnitureModel(definition), "Furniture " + definition.id);
+                Vector3 glow = Vector3.zero;
+                foreach (Vector3 at in fGlows) glow += at / fGlows.Count;
+                // The other look: put out, bare soil, or open.
+                FurnitureUse use = FurnitureUses.For(definition.id);
+                Mesh alt = null;
+                if (use.light || use.Burns) { fUnlit = true; alt = Keep(FurnitureModel(definition), "Furniture " + definition.id + " unlit"); fUnlit = false; }
+                else if (use.Planter) { fBare = true; alt = Keep(FurnitureModel(definition), "Furniture " + definition.id + " bare"); fBare = false; }
+                else if (use.special == Special.Gate) { fOpen = true; alt = Keep(FurnitureModel(definition), "Furniture " + definition.id + " open"); fOpen = false; }
+                entries.Add(new FurnitureCatalog.Entry { id = definition.id, mesh = mesh, alt = alt, glow = glow, open = OpenFurniture.Contains(definition.id) });
             }
             foreach (Mesh stale in kept.Values) Object.DestroyImmediate(stale, true);
             catalog.entries = entries.ToArray();
@@ -123,14 +137,30 @@ namespace CozyQuest.Editor
                 Cloth = Hex("B5503F", .04f), Rose = Hex("D98C8C", .04f), Navy = Hex("4E78A8", .04f), Sky = Hex("8FB5D9", .04f), Moss = Hex("5F9150", .04f), Sage = Hex("9DB48A", .04f),
                 Cream = Hex("EFE4C8", .04f), Linen = Hex("DDD2B6", .03f), Mustard = Hex("D9A441", .05f), Plum = Hex("7E5A8C", .05f), Leather = Hex("8A4E2E", .2f),
                 Leaf = Hex("5E9A3E", .1f), LeafLight = Hex("8FC45A", .1f), LeafDark = Hex("3F6E32", .1f), Straw = Hex("D9BF7A", .06f), Hay = Hex("C8A85A", .05f),
-                Soil = Hex("5B4130", .04f), Mossy = Hex("6E8F45", .04f), Water = Hex("5BA7C2", .7f), Glass = Hex("BCE0E6", .85f), Flame = Hex("FF9E3D", .3f),
-                FlameCore = Hex("FFE08A", .4f), Ember = Hex("E2552F", .2f), Candle = Hex("F2E8CF", .3f), Honey = Hex("E9A93A", .5f), Paper = Hex("F1E6CC", .05f),
+                Soil = Hex("5B4130", .04f), Mossy = Hex("6E8F45", .04f), Water = Hex("5BA7C2", .7f), Glass = Hex("BCE0E6", .85f),
+                Candle = Hex("F2E8CF", .3f), Honey = Hex("E9A93A", .5f), Paper = Hex("F1E6CC", .05f),
                 Ink = Hex("3A3530"), Pink = Hex("F58FAE", .1f), White = Hex("FFFBEE", .1f), Blossom = Hex("FFD95C", .1f), Lilac = Hex("B89BD8", .1f),
-                Orange = Hex("F29A4A", .1f), Scarlet = Hex("D9483B", .1f), Glow = Hex("FFD27A", .6f), Gold = Hex("E3B64C", .8f), Snow = Hex("E8EEF2", .3f),
+                Orange = Hex("F29A4A", .1f), Scarlet = Hex("D9483B", .1f), Gold = Hex("E3B64C", .8f), Snow = Hex("E8EEF2", .3f),
                 Cork = Hex("B98E5A", .05f), Hide = Hex("C49A6C", .08f), Twine = Hex("C8A870", .04f);
+            // Fire and lamplight, and how they look put out (the unlit bake of anything that burns or glows).
+            static readonly Color flame = Hex("FF9E3D", .3f), flameCore = Hex("FFE08A", .4f), ember = Hex("E2552F", .2f), glow = Hex("FFD27A", .6f),
+                ash = Hex("5E5750", .04f), charcoal = Hex("3E3A36", .04f), dark = Hex("8E949A", .7f);
+            public static Color Flame => fUnlit ? ash : flame;
+            public static Color FlameCore => fUnlit ? ash : flameCore;
+            public static Color Ember => fUnlit ? charcoal : ember;
+            public static Color Glow => fUnlit ? dark : glow;
         }
 
         // ---- The modelling vocabulary. Everything goes through fx, placed by fRoot (the piece's own frame).
+        // A piece is baked twice when it has another look: put out (fUnlit), its planter bare for the crop that grows
+        // there (fBare), or its gate swung open (fOpen). Parts left out are still built, into nothing, so the random
+        // choices after them come out the same and the two looks match.
+        static bool fUnlit, fBare, fOpen;
+        static readonly System.Collections.Generic.List<Vector3> fGlows = new System.Collections.Generic.List<Vector3>();
+        static void FSkip(Action draw) { Sculpt keep = fx; fx = new Sculpt(); draw(); fx = keep; }
+        /// <summary>Plants that grow in a planter: left out of its bare look, where the crop sown there is drawn instead.</summary>
+        static void FPlants(Action draw) { if (fBare) FSkip(draw); else draw(); }
+        static void FGlowAt(Vector3 at) => fGlows.Add(fRoot.MultiplyPoint3x4(at));
         static Sculpt fx;
         static System.Random fr;
         static Matrix4x4 fRoot = Matrix4x4.identity;
@@ -189,7 +219,13 @@ namespace CozyQuest.Editor
         /// at the tip, and two smaller tongues leaning out from it.</summary>
         static void FFlame(Vector3 bottom, float size)
         {
+            FGlowAt(bottom + Vector3.up * size * .5f);
             FBlob(bottom + Vector3.up * size * .06f, new Vector3(size * .5f, size * .1f, size * .5f), FP.Ember, 8, 4);
+            if (fUnlit) { FSkip(() => FTongues(bottom, size)); return; }
+            FTongues(bottom, size);
+        }
+        static void FTongues(Vector3 bottom, float size)
+        {
             Func<float, float, Color> heat = (t, a) => t < .35f ? FP.FlameCore : t < .7f ? Mix(FP.FlameCore, FP.Flame, (t - .35f) / .35f) : Mix(FP.Flame, FP.Ember, (t - .7f) / .3f);
             FLathe(bottom + Vector3.up * size * .04f, new[]{ V(0, 0), V(size * .26f, size * .08f), V(size * .3f, size * .26f), V(size * .2f, size * .56f), V(size * .07f, size * .84f), V(0, size) }, FP.Flame, 10, heat);
             foreach (float turn in new[]{ 35f, -145f })
@@ -199,6 +235,7 @@ namespace CozyQuest.Editor
         /// <summary>A leafy mound of a few lobes.</summary>
         static void FLeaves(Vector3 c, float r, Color dark, Color light, int lobes = 5)
         {
+            if (fBare) { fBare = false; FSkip(() => FLeaves(c, r, dark, light, lobes)); fBare = true; return; }
             for (int i = 0; i < lobes; i++)
             {
                 float a = i * 2.4f, spread = i == 0 ? 0f : r * .55f;
@@ -209,6 +246,7 @@ namespace CozyQuest.Editor
         /// <summary>A few flower heads over leaves.</summary>
         static void FBlooms(Vector3 c, float r, Color petal, int count)
         {
+            if (fBare) { fBare = false; FSkip(() => FBlooms(c, r, petal, count)); fBare = true; return; }
             for (int i = 0; i < count; i++)
             {
                 float a = i * 2.39f + Range(fr, 0f, .5f), d = r * Mathf.Sqrt((i + .5f) / count);
@@ -257,6 +295,7 @@ namespace CozyQuest.Editor
         static void FLamp(Vector3 bottom, float size, Color frame, bool hook = true)
         {
             float w = size * .45f, h = size;
+            FGlowAt(bottom + Vector3.up * h * .45f);
             FBox(bottom + Vector3.up * .03f * size, new Vector3(w * 1.2f, .06f * size, w * 1.2f), frame);
             FBox(bottom + Vector3.up * h * .45f, new Vector3(w * .9f, h * .72f, w * .9f), FP.Glow, 0f, 3f);
             foreach (float x in new[]{ -1f, 1f }) foreach (float z in new[]{ -1f, 1f })

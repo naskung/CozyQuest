@@ -16,9 +16,10 @@
   rebuilt well** (2026-09-25). The next pass adds a coin economy, market orders, paid supplies, persistent world ids,
   and a player-chosen homestead, then a **minimap and a whole-village map on M**, then **100 kinds of wildlife, a
   pickaxe, shovel, bug net and hand lantern, and the minimap's side in Settings**, then **a streamed 512 × 512 m world
-  of 64 m chunks round the village**, where the player can farm, fell, mine, build and settle anywhere. Latest full
-  Unity play-mode run: **427 checks, RESULT: PASS** (2026-09-26), including the 200 furnishings with their own models,
-  the CRAFT page by category, and wildlife that keeps out of things.
+  of 64 m chunks round the village**, where the player can farm, fell, mine, build and settle anywhere, then **200
+  furnishings with their own models**, and now **every one of them working** (stores, stations with fuel and recipes,
+  planters, animals, lamps, beds, seats and more), 69 goods, buffs, and a recorded sound for every action, station,
+  animal and bird. Latest full Unity play-mode run: **480 checks, RESULT: PASS** (2026-09-26).
   Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
@@ -30,6 +31,62 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## Every furnishing at work, and a sound for everything — 2026-09-26
+
+Manas (in Thai): put in all the sound effects — animals, things, how each appliance works; and every craftable must
+have its own use: a stove, what is it for, what must be put in it to use it — not just stand there for show.
+
+- [x] **What every piece does** (`FurnitureUses`, one line per piece; `FurnitureInstance` runs it in village minutes,
+      so sleeping catches it up; saved per piece in `FurnitureState`): 48 **stations**, 40 **stores**, 12
+      **planters**, 23 **lights**, 9 seats, 4 beds, 4 animal homes, and 60 pieces with an action of their own. The play
+      check fails any piece that does nothing. {Use} **uses** a piece; **holding {Use} picks it up** (a store must be
+      emptied first; a travel trunk packs its contents; expedition chests share one store).
+- [x] **Stations make things from what is put in** (`Workshop`, 66 recipes; `FurnitureWindow`): pick a recipe, make
+      one or five; what it needs is taken from the bag and from any store within 6 m; fire stations burn wood or
+      charcoal put in their fire and wait without it (a woodpile nearby tops them up); what they make waits to be
+      collected. The campfire grills fish, bakes potatoes and pops corn; the sawbench makes planks; the kiln bricks,
+      pots, charcoal, glass and jars; the forge iron from ore; the spinning wheel thread, yarn and rope; the loom cloth;
+      the ovens bread and pies; the churn butter; the barrel sauerkraut and kimchi… Each piece's description (card and
+      window) is made from its line (`FurnitureText`) and lists what goes in.
+- [x] **69 goods** (`Goods`, bag keys `goods.<id>`, each with its own model and picture, `VillageBuilder.Goods.cs`):
+      materials, produce, meals and drinks, with prices. **New materials from the land**: ore from rocks (pickaxe),
+      clay and sand dug with the shovel, eggs, wool and milk from animals, honeycomb, mushrooms, apples, fireflies.
+- [x] **Furniture from tier 2 is made near a bench** (simple workbench, carpenter's bench, joiner's table) and takes
+      planks and, later, its category's material (nails, iron, bricks, rope, cloth, cut stone, glass, dye, then tiles
+      and dyed cloth). Crafting also draws on stores within 6 m.
+- [x] **Buffs** (`PlayerBuffs`, a card under the clock): meals make you well fed (faster), a bed rested (harvests a
+      star better), a wash or bath fresh (creatures let you closer), tea, the totem or the stars lucky (fish bite
+      sooner and better), the sharpening wheel sharp (fewer blows). Food is eaten with a click in the bag, or at a table
+      where it lasts longer.
+- [x] **Everything else a homestead does**: planters grow real crops; hens, sheep, goats and rabbits eat feed and give
+      eggs, wool, milk and manure; hives honeycomb; lamps light at dusk and burn oil, candles, wood or fireflies (drawn
+      without flame when out); beds sleep you anywhere; seats make time pass six times faster; paths are quicker and
+      sound like wood or stone; the delivery crate sells overnight; stalls buy; the notice board takes market orders;
+      the quest board wants a creature; the mailbox brings a letter each morning; the lockbox keeps savings; signposts
+      are named on the map; the survey tripod finds a hoard; the writing desk saves; sprinklers, scarecrows,
+      pollinators, awnings, spice racks and troughs help what is round them; birdhouses and hives draw wildlife; comfort
+      lengthens a night's rest. See `Documentation/HOMESTEAD_CRAFTING_CATALOGUE.md` (every piece, in the game's words).
+- [x] **A sound for everything** (`VillageSoundBank`, 63 effects and 16 loops; `FurnitureAudio` plays the four nearest
+      working stations where they stand): chests, drawers, coins, pages, the knife, pots, the oven door, the anvil, the
+      bell, chimes, the clock, the mailbox, eating and drinking, lighting and snuffing, the bath; the fishing cast, plop,
+      reel and splash; the pickaxe on stone and rocks breaking; building; hens, the rooster, sheep and goats; crows,
+      doves, the woodpecker, ducks, squirrels, cicadas, crickets, bees, fish jumping; a night bed of crickets. All CC0:
+      96 more Freesound sources (checked one by one on their pages, credited in the README) and Kenney's RPG Audio,
+      Impact Sounds and UI Audio packs (licences kept). The music box plays Brahms (public domain).
+- [x] **Text in all seven languages**: about 420 new keys (prompts, windows, descriptions, 69 goods, 8 letters, 10
+      tips, 6 stories); fonts re-cut.
+- [x] Save version 5 (what each piece holds and does, the homestead, buffs); version 2–4 saves load.
+- [x] Full play run: **480 checks, RESULT: PASS** (was 427). New: every piece has a use and says it; the campfire
+      grills a fish only with wood, burns and glows while it does, crackles, and opens its window; a chest keeps a
+      stack; crafting draws on a chest nearby; a tier-2 piece needs a bench; the crate sells overnight; a planter grows
+      and gives carrots; hens lay, a hive and a log produce; a lamp lights at dusk; a chair, a bed and its rest; wash,
+      totem and sharpening (a rock splits in fewer blows); the gate; a stall, the lockbox, a letter, a named sign, a
+      hoard; a path; picking up with contents; trunks and shared chests; and every sound present.
+- Budgets: 788 renderers in the village (828 with every crop ripe), 389 shadow casters (placed furniture is one
+  renderer a piece, and the checks leave none behind).
+- Limits: animals are in their homes' models, not walking about; lamps' point lights are small and shadowless; the
+  planter crop is drawn with `Graphics.RenderMesh` (no shadow of its own); the quest board asks only for bugs and fish.
 
 ## Furniture that looks like itself, a CRAFT page by category, and wildlife that keeps out of things — 2026-09-26
 
@@ -1051,6 +1108,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-26 | Claude Code | Every one of the 200 furnishings works (48 stations with recipes and fuel, 40 stores, planters, animals, lamps, beds, seats, 60 one-off actions, effects round them), {Use} uses / hold {Use} picks up; 69 goods with pictures; 66 recipes; bench tiers and made materials in furniture costs; buffs; a recorded CC0 sound for every action, station, animal and bird (96 new Freesound sources + Kenney packs); ~420 keys in 7 languages; save v5; 480 Unity checks passed |
 | 2026-09-26 | Claude Code | 200 furnishings each modelled on their own with Sculpt (one mesh, one renderer, own picture; replaces 12 primitive shapes); CRAFT page with 12 category tabs and pages; furniture names and messages in all 7 languages (230 keys); wildlife stands on real surfaces and never walks, hops, flies or swims through things; fixed Unity-null `??` in the furniture preview; 427 Unity checks passed |
 | 2026-09-25 | Codex | Added the 100-item homestead crafting catalogue and first-slice plan; documented current wildlife-audio gap and the light-weight positional audio design; linked both handoffs from AGENTS and the wildlife documentation |
 | 2026-09-25 | Codex | Reactive wildlife: shared alerts from axe blows and falling village or streamed trees; birds perch at a local crown point and sway with the wind; prey flee and foxes hunt with data-backed creature instincts; added wildlife handoff documentation; 401 Unity checks passed |

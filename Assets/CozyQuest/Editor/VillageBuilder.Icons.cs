@@ -14,7 +14,7 @@ namespace CozyQuest.Editor
     public static partial class VillageBuilder
     {
         static readonly string[] IconNames = { "Hoe", "Axe", "Seeds", "Sickle", "WateringCan", "FertiliserGrowth", "FertiliserQuality", "Turnip", "Cabbage", "Beet", "Wood", "Fibre",
-            "Hammer", "FishingRod", "Stone", "Pickaxe", "Shovel", "BugNet", "Lantern", "Item" };
+            "Hammer", "FishingRod", "Stone", "Pickaxe", "Shovel", "BugNet", "Lantern", "FertiliserRich", "Item" };
         const string IconFolder = Root + "/Textures/Icons";
         static readonly Vector3 IconStudio = new Vector3(0, -300f, 0);
 
@@ -63,7 +63,7 @@ namespace CozyQuest.Editor
                 case "Sickle": return Quaternion.AngleAxis(-35f, Vector3.forward) * Quaternion.AngleAxis(-90f, Vector3.up);
                 case "WateringCan": return Quaternion.AngleAxis(-6f, Vector3.forward) * Quaternion.AngleAxis(-12f, Vector3.right) * Quaternion.AngleAxis(65f, Vector3.up);
                 case "Fibre": return Quaternion.AngleAxis(-40f, Vector3.forward) * Quaternion.AngleAxis(-20f, Vector3.right);
-                case "Seeds": case "Item": case "FertiliserGrowth": case "FertiliserQuality": return Quaternion.AngleAxis(-8f, Vector3.forward) * Quaternion.AngleAxis(-28f, Vector3.right);
+                case "Seeds": case "Item": case "FertiliserGrowth": case "FertiliserQuality": case "FertiliserRich": return Quaternion.AngleAxis(-8f, Vector3.forward) * Quaternion.AngleAxis(-28f, Vector3.right);
                 case "Cabbage": return Quaternion.AngleAxis(-35f, Vector3.right);
                 case "Wood": return Quaternion.AngleAxis(-12f, Vector3.right) * Quaternion.AngleAxis(30f, Vector3.up);
                 default: return Quaternion.AngleAxis(-35f, Vector3.forward) * Quaternion.AngleAxis(-20f, Vector3.right);
@@ -117,6 +117,7 @@ namespace CozyQuest.Editor
                 case "Item": Part("Sack", SeedPouchMesh(false), Vector3.zero, Vector3.one, CraftMat); break;
                 case "FertiliserGrowth": Part("Fertiliser", FertiliserMesh(false), Vector3.zero, Vector3.one, CraftMat); break;
                 case "FertiliserQuality": Part("Fertiliser", FertiliserMesh(true), Vector3.zero, Vector3.one, CraftMat); break;
+                case "FertiliserRich": Part("Fertiliser", FertiliserMesh(true, true), Vector3.zero, Vector3.one, CraftMat); break;
                 case "Wood":
                     var logs = new Sculpt();
                     Log(logs, Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(0, 0, 90f), Vector3.one), .62f, .11f, 1);
@@ -206,10 +207,11 @@ namespace CozyQuest.Editor
         }
         // A tall sack of fertiliser, rolled open at the top over dark granules, with a painted band: a green sprout for
         // growth, a gold star for quality.
-        static Mesh FertiliserMesh(bool quality)
+        static Mesh FertiliserMesh(bool quality, bool rich = false)
         {
             var s = new Sculpt(); var rng = new System.Random(quality ? 12 : 11);
-            Color cloth = Hex("D8C08E", .08f), weave = Shade(cloth, .86f), band = quality ? Hex("D9A43A", .45f) : Hex("6FA64A", .25f), emblem = quality ? Hex("FFE7A0", .6f) : Hex("E9F2C8", .2f);
+            // Rich (growth and quality together, from the mixer) wears a plum band.
+            Color cloth = Hex("D8C08E", .08f), weave = Shade(cloth, .86f), band = rich ? Hex("8A5A9A", .35f) : quality ? Hex("D9A43A", .45f) : Hex("6FA64A", .25f), emblem = quality ? Hex("FFE7A0", .6f) : Hex("E9F2C8", .2f);
             Color granule = quality ? Hex("5A4630", .2f) : Hex("4A3A2A", .15f), fleck = quality ? Hex("E8C860", .5f) : Hex("8EBE5A", .2f);
             var profile = new[]{ new Vector2(0,0), new Vector2(.11f,.004f), new Vector2(.15f,.04f), new Vector2(.16f,.14f), new Vector2(.155f,.26f), new Vector2(.15f,.33f),
                 new Vector2(.16f,.35f), new Vector2(.155f,.37f), new Vector2(.13f,.365f), new Vector2(0,.35f) };

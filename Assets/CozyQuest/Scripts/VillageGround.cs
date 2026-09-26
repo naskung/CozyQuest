@@ -22,7 +22,7 @@ namespace CozyQuest
         static VillageGround active;
         void OnEnable() => active = this;
         void OnDisable() { if (active == this) active = null; }
-        public static Surface At(Vector3 point) => active ? active.Find(point) : Surface.Grass;
+        public static Surface At(Vector3 point) => FurnitureWorld.OnPath(point, out FurnitureInstance path) ? path.Use.surface : active ? active.Find(point) : Surface.Grass;
         public Surface Find(Vector3 point)
         {
             if (field && field.PlotAt(point)) return Surface.Soil;

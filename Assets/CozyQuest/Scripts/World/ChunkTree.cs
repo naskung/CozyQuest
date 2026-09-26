@@ -62,7 +62,7 @@ namespace CozyQuest
             if (hits == 1 && (!bag || bag.Space < logs)) return Lang.F("tree.bag_full", logs);
             if (!Lifted) Lift();
             Wildlife.Alert(foot, 10f, WildlifeStimulus.ToolImpact);
-            hits--; feedback = 1f;
+            hits = Mathf.Max(hits == 1 || bag && bag.Space >= logs ? 0 : 1, hits - PlayerBuffs.Blows); feedback = 1f;
             if (!IsStump) return Lang.F("tree.chop", hits);
             bag.Add(Items.Wood, logs);
             Topple(bag.transform.position, bag.GetComponent<VillageToolAudio>());

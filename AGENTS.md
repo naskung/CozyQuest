@@ -37,23 +37,26 @@ this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/`, builders in
 | Farming: meadow plots, cutting grass, tilling, 100 crops, watering, fertiliser, stars | `MeadowFarming`, `FarmPlot`, `CropCatalog`, `Items` | `Crops/Crop catalogue.asset` | `VillageBuilder.Crops.cs`, `.Watering.cs` |
 | Trees and rocks: felled trees and broken rocks come back after days | `ChoppableTree`, `BreakableRock`, `IChoppable` (what the axe needs) | | `VillageBuilder.cs`, `.Building.cs` (`BuildRocks`) |
 | The streamed world: 512 × 512 m in 8 × 8 chunks of 64 m round the village (3 × 3 loaded, 5 × 5 drawn from afar); wild trees, rocks, flowers; the world's edge | `World/`: `WorldGrid`, `WorldStreamer`, `WorldChunk`, `ChunkLayout`, `ChunkTree`, `ChunkResource`, `GroundTile`, `ChunkKit`; `Shaders/WildFoliage.shader` | `World/Chunk kit.asset`, `Meshes/Wild *` | `VillageBuilder.World.cs` (`InstallWorld`) — see `Documentation/WORLD_STREAMING.md` |
-| Crafting: 218 recipes under 12 category tabs (tools, fishing, farming, then the furniture by use), a page at a time | `Recipes` (`CraftCategory`, `CategoryOf`, `In`), `CraftPanel` | code (`Recipes.All`); see `Documentation/HOMESTEAD_CRAFTING_CATALOGUE.md` | `VillageBuilder.Building.cs` (`BuildCraftTab`) |
-| Furniture: 200 placeable pieces, each with its own `Sculpt` model and picture; one renderer each when placed | `Furnishings` (definitions, footprints), `FurnitureCatalog`, `FurnitureWorld`, `FurniturePlacement` | `Furniture/Furniture catalogue.asset` (meshes inside), `Textures/Icons/Furniture/` | `VillageBuilder.Furniture.cs` (bake, icons, vocabulary), `.FurnitureKit.cs`, `.FurnitureDesignsA`–`D.cs` (`InstallFurniture`) |
+| Crafting: 218 recipes under 12 category tabs (tools, fishing, farming, then the furniture by use), a page at a time; takes from the bag and any store within 6 m; furniture from tier 2 is made near a bench | `Recipes` (`CraftCategory`, `CategoryOf`, `In`, `StockOf`, `HasBench`), `CraftPanel`, `Stock` | code (`Recipes.All`); see `Documentation/HOMESTEAD_CRAFTING_CATALOGUE.md` | `VillageBuilder.Building.cs` (`BuildCraftTab`) |
+| Furniture: 200 placeable pieces, each with its own `Sculpt` model and picture; one renderer each when placed | `Furnishings` (definitions, footprints, costs), `FurnitureCatalog`, `FurnitureWorld`, `FurniturePlacement` | `Furniture/Furniture catalogue.asset` (meshes inside, with each piece's other look: put out, bare soil, gate open), `Textures/Icons/Furniture/` | `VillageBuilder.Furniture.cs` (bake, icons, vocabulary), `.FurnitureKit.cs`, `.FurnitureDesignsA`–`D.cs` (`InstallFurniture`) |
+| What furniture does: stores, stations (recipes, fuel, jobs), lamps, planters, animals, beds, seats, water, effects on things round it, one-off actions; {Use} uses a piece, holding {Use} picks it up; the window it opens | `FurnitureUses` (one line per piece), `FurnitureInstance` (state and behaviour, ticked in village minutes), `FurnitureWindow`, `Homestead` (one-off actions, sleep, sit, mail, quest board, digging), `FurnitureText` (what each says it does), `FurnitureAudio` (station loops) | saved per piece (`FurnitureState`) and for the homestead (`HomesteadState`) | `VillageBuilder.FurnitureWindow.cs` |
+| Goods: 69 things the homestead makes or gathers (planks, bricks, cloth, glass, iron, eggs, honey, bread, soups, jams, teas…); 66 station recipes; selling prices | `Goods` (bag keys `goods.<id>`, prices, what stores keep), `Workshop` (recipes), `Items` | `Textures/Icons/Goods/` | `VillageBuilder.Goods.cs` (models and pictures) |
+| Buffs: well fed (faster), rested (harvests a star better), fresh (creatures let you closer), lucky (fish), sharp tools | `PlayerBuffs` (on the wanderer; HUD card under the clock) | saved in `SaveData.buffs` | `InstallFurniture` adds it |
 | Building with the hammer: 15 blocks, 4 house plans, the homestead flag | `BuildTool`, `BuildWorld`, `BuildPanel`, `BlockCatalog`, `SettlementMarker` | `Building/Block catalogue.asset` | `VillageBuilder.Building.cs` |
 | Fishing: the pond, rod, 8 baits, 25 fish, the reeling bar | `FishingRod`, `ReelGame`, `ReelPanel`, `FishingWater`, `FishCatalog` | `Fishing/Fish catalogue.asset` | `VillageBuilder.Fishing.cs` |
 | Wildlife: 100 kinds (25 fish, 30 birds, 35 insects, 10 small animals), alerts and instincts | `Wildlife`, `CreatureCatalog` | `Wildlife/Creature catalogue.asset` | `VillageBuilder.Wildlife.cs` (species), `.Creatures.cs` (models); see `Documentation/WILDLIFE_BEHAVIOUR.md` |
 | Economy and homesteads (M3): coins, market orders, paid stall | `PlayerWallet`, `MarketOrders`, `SeedWindow` | | `VillageBuilder.cs`, `.Building.cs` (`InstallEconomyParts`) |
 | Map: minimap (either bottom corner) and the land round the player on {Map} (centred on their chunk, 192 m across) | `WorldMap` | | `VillageBuilder.Map.cs` |
 | Time, seasons, day and night, sleeping | `VillageClock`, `VillageDaylight`, `CottageBed` | | `VillageBuilder.Time.cs` |
-| Saving and loading (version 3: the world's changes by id) | `SaveGame` (`SaveData`), `PersistentWorldId`, `WorldStreamer` (`Saved`, `Restore`) | JSON in `persistentDataPath/Saves` | |
+| Saving and loading (version 5: the world's changes by id; what each furnishing holds and does; the homestead; buffs) | `SaveGame` (`SaveData`), `PersistentWorldId`, `WorldStreamer` (`Saved`, `Restore`) | JSON in `persistentDataPath/Saves` | |
 | Seven languages | `Lang`, `ArabicText`, `LocalizedText`, `UiFonts` | `Resources/Languages/*.txt`, `Imported/Fonts/` | `Documentation/Tools/make_fonts.py` |
-| Sound | `VillageSounds`, `VillageSoundBank`, `VillageFootstepAudio` | `Imported/Freesound/`, `Imported/Kenney/` | `VillageBuilder.Audio.cs` |
+| Sound: every action, station, animal and bird; a night bed of crickets; loops for working stations | `VillageSounds` (`Play`, `PlayAt`), `VillageSoundBank` (`Sfx`, `Loop`), `VillageFootstepAudio`, `FurnitureAudio`, `Wildlife.AnimalCall` | `Imported/Freesound/` (`manifest.json`, README credits), `Imported/Kenney/` (its own `manifest.json`) | `VillageBuilder.Audio.cs` |
 | Checks and reviews | | `Library/CozyQuestValidation.txt`, `Library/CozyQuestUi/`, `Library/CozyQuestPoses/`, `Library/CozyQuestMap.png` | `VillagePlayCheck.cs`, `VillageUiReview.cs`, `VillagePoseReview.cs`, `VillageMap.cs` |
 
 Every rebuild path (`Build`, the wanderer rebuild, the golden-hour pass) ends with the same install steps, in order:
 `InstallCrops`, `InstallTime`, `InstallCraft` (catalogues, pond, well, build world, rocks, palette, craft tab, starter
 tools, purse and order board), `InstallFurniture` (bakes the 200 models and pictures when their design number is newer,
-then the CRAFT page and its tabs), `InstallMap`, `InstallWildlife`, then `InstallWorld` (last: after the golden-hour art
+then the CRAFT page and its tabs, and the furniture window), `InstallMap`, `InstallWildlife`, then `InstallWorld` (last: after the golden-hour art
 in `Build` and the golden-hour pass, which no longer paint land past the meadow). A new system adds its install step
 there.
 
@@ -87,6 +90,21 @@ y 0, inside its footprint (0.88 m a square), in the palette `FP`. If it is walke
 picture in `Textures/Icons/Furniture/`. The play check fails any piece without its own model and picture, or one
 outside its footprint.
 
+Then give it something to do: a `case "<id>":` in `FurnitureUses.Build` (a store and what it keeps, a station and
+its recipes and fuel, a lamp and its fuel, a planter and where its plants stand, seats, a bed, water, an effect on
+what is round it, or a `Special` action, and its comfort). Its description is made from that line (`FurnitureText`),
+so it never disagrees with what the piece does. A piece that burns or glows is baked a second time put out (`fUnlit`:
+`FFlame`, `FLamp` and `FP.Glow`/`Flame`/`Ember` change for it); a planter a second time bare (`fBare`: wrap its
+decorative plants in `FPlants`, or use `FLeaves`/`FBlooms`, which leave themselves out); a gate open (`fOpen`). The
+play check fails any piece that does nothing or says nothing.
+
+### Adding a good or a station recipe
+
+A good is a line in `Goods` (id, what it is, its price, and for food or drink the buff and its hours), a model in
+`VillageBuilder.Goods.cs` (`DrawGood`; bump `GoodsDesigns`), and `goods.<id>` in every language file. A recipe is a
+`W(...)` line in `Workshop` (what goes in, what comes out, village minutes, fuel), listed in the station's
+`FurnitureUses` line. Outputs are bag keys, `fertiliser.<mix>`, or seeds of the crop put in.
+
 ### Adding a creature
 
 Add a line to `WildSpecs()` in `VillageBuilder.Wildlife.cs`: an id that never changes (saves remember which kinds were
@@ -99,7 +117,8 @@ objects, no colliders), a few of each group round the wanderer, and each moves o
 
 - Namespace `CozyQuest` for runtime, `CozyQuest.Editor` for editor code. Classes are `sealed` unless there is a reason not to be.
 - The existing code is compact: short members, expression bodies, few comments. Match it.
-- Art is generated locally today: meshes and materials are built by `VillageBuilder`, audio is synthesized at runtime.
+- Art is generated locally today: meshes and materials are built by `VillageBuilder`. Sound is recorded: CC0 takes
+  from Freesound and Kenney, cut and levelled offline, credited in `Imported/*/README.md`.
   On 2026-09-24 Manas also approved **legally licensed external models** (CC0, or a purchased licence such as Synty).
   Follow "Third-party assets" in `Documentation/ART_DIRECTION.md` before importing anything, and keep the licence with it.
 - New props are modelled with `Sculpt` and drawn with the `Storybook craft` / `Storybook foliage` materials:

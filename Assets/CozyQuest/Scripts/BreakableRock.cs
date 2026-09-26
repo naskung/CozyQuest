@@ -25,12 +25,15 @@ namespace CozyQuest
             if (left < 0) left = hits;
             if (left == 1 && (!bag || bag.Space < stone)) return Lang.F("rock.bag_full", stone);
             Struck?.Invoke(this);
-            left--; shake = 1f;
+            // Sharp tools split it in fewer blows.
+            left = Mathf.Max(left == 1 || bag && bag.Space >= stone ? 0 : 1, left - PlayerBuffs.Blows); shake = 1f;
             Chips(left == 0 ? 16 : 6);
             if (left > 0) return Lang.F("rock.hit", left);
             bag.Add(Items.Stone, stone);
             Break(VillageClock.Active ? VillageClock.Active.DayNumber : 0);
-            return Lang.F("rock.broken", stone);
+            VillageSounds.PlayAt(Sfx.RockBreak, transform.position, .9f);
+            string ore = Homestead.Ore(bag);
+            return Lang.F("rock.broken", stone) + (ore != null ? "   " + ore : "");
         }
         /// <summary>Gone until it regrows; for a blow, and for loading a save.</summary>
         public void Break(int day)

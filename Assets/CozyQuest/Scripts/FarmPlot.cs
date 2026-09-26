@@ -85,13 +85,14 @@ namespace CozyQuest
             if (!sown) { if (!needsSeeds) Sow(); return; }
             if (!Ripe) return;
             PlayerBag bag = player ? player.Bag : null;
-            if (!bag || bag.Space < harvest) return;
+            int picked = harvest + (needsWater && FurnitureWorld.Near(Area.Pollinate, transform.position) ? 1 : 0);
+            if (!bag || bag.Space < picked) return;
             int stars = needsWater ? Quality() : 1;
-            if (bag.Add(Items.Crop(cropId, stars), harvest) == 0) return;
+            if (bag.Add(Items.Crop(cropId, stars), picked) == 0) return;
             LastHarvest = Items.Crop(cropId, stars);
             // Roots pulled from the soil, their leaves shaking, then into the satchel.
             VillageSounds.Play(Sfx.Harvest); VillageSounds.Play(Sfx.Leaves, .45f, 1.1f); VillageSounds.PlayLater(Sfx.BagRustle, .25f, .5f);
-            player.GetComponent<PlayerToolbelt>()?.Say(Lang.F("plot.picked", Name, harvest, Items.StarText(stars)));
+            player.GetComponent<PlayerToolbelt>()?.Say(Lang.F("plot.picked", Name, picked, Items.StarText(stars)));
             sown = false; growth = 0f; fertiliser = FertiliserMix.None; dryMinutes = grownMinutes = 0f; Show();
             // One seed of the same crop comes back with every harvest.
             if (needsSeeds) player.GetComponent<PlayerToolbelt>()?.GiveSeeds(cropId, 1);
@@ -171,17 +172,20 @@ namespace CozyQuest
             if (growth != before) ShowPlants();
             if (Mathf.Abs(shownMoisture - moisture) > .02f) ShowSoil();
         }
+        // A sun awning nearby keeps the soil wet longer; looked up once a village hour.
+        float shade = 1f, shadeChecked = -1f;
         void Tick(float minutes)
         {
+            if (Mathf.Abs(Time.time - shadeChecked) > 5f) { shadeChecked = Time.time; shade = FurnitureWorld.Near(Area.Shade, transform.position) ? .6f : 1f; }
             bool growing = sown && growth < 1f;
             if (growing && moisture > 0f)
             {
-                float speed = (fertiliser == FertiliserMix.Growth ? 1.5f : 1f) * SeasonSpeed();
+                float speed = (fertiliser is FertiliserMix.Growth or FertiliserMix.Rich ? 1.5f : 1f) * SeasonSpeed();
                 growth = Mathf.Min(1f, growth + minutes / Mathf.Max(growTime, .01f) * speed);
                 grownMinutes += minutes;
             }
             else if (growing) dryMinutes += minutes;
-            if (!Ripe) moisture = Mathf.Max(0f, moisture - minutes / (60f * VillageClock.CurrentDryHours));
+            if (!Ripe) moisture = Mathf.Max(0f, moisture - minutes * shade / (60f * VillageClock.CurrentDryHours));
         }
         float SeasonSpeed()
         {
@@ -196,10 +200,12 @@ namespace CozyQuest
             CropType crop = Crop;
             float care = Mathf.Clamp01(1f - dryMinutes / Mathf.Max(1f, growTime * .5f));
             float score = 1f + 2f * care;
-            if (fertiliser == FertiliserMix.Quality) score += 1.5f;
+            if (fertiliser is FertiliserMix.Quality or FertiliserMix.Rich) score += 1.5f;
+            // A scarecrow or a wind spinner nearby keeps the birds off the seedlings.
+            if (FurnitureWorld.Near(Area.Guard, transform.position)) score += .75f;
             if (crop != null) score += crop.InSeason(VillageClock.CurrentSeason) ? .5f : -1f;
             score += Random.Range(-.6f, .6f);
-            return Mathf.Clamp(Mathf.RoundToInt(score), 1, Items.MaxStars);
+            return Mathf.Clamp(Mathf.RoundToInt(score) + PlayerBuffs.HarvestStars, 1, Items.MaxStars);
         }
         /// <summary>Which of <paramref name="count"/> stages a crop this far grown shows; the last is ripe.</summary>
         public static int StageFor(float growth, int count)

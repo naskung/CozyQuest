@@ -5,7 +5,8 @@ using UnityEngine;
 namespace CozyQuest
 {
     /// <summary>Plays the village's recorded sounds: a small pool of voices for one-off effects, and the
-    /// meadow and breeze beds underneath, the breeze rising and falling with the wind's gusts.</summary>
+    /// meadow and breeze beds underneath, the breeze rising and falling with the wind's gusts, and crickets taking over
+    /// from the meadow after dark.</summary>
     public sealed class VillageSounds : MonoBehaviour
     {
         public VillageSoundBank bank;
@@ -16,7 +17,7 @@ namespace CozyQuest
         readonly AudioSource[] voices = new AudioSource[Voices];
         readonly System.Random random = new System.Random(1717);
         readonly Dictionary<VillageSoundBank.Sound, int> lastTake = new Dictionary<VillageSoundBank.Sound, int>();
-        AudioSource meadow, breeze;
+        AudioSource meadow, breeze, night;
         float fadeIn;
         /// <summary>How many sounds have been played this session, for the play check.</summary>
         public static int Played { get; private set; }
@@ -34,6 +35,7 @@ namespace CozyQuest
             for (int i = 0; i < Voices; i++) voices[i] = Voice(root, "Voice " + (i + 1), false);
             meadow = Voice(root, "Meadow ambience", true);
             breeze = Voice(root, "Breeze ambience", true);
+            night = Voice(root, "Night ambience", true);
         }
         void OnEnable()
         {
@@ -42,6 +44,8 @@ namespace CozyQuest
             if (!bank) return;
             StartLoop(meadow, bank.meadow, 0f);
             StartLoop(breeze, bank.breeze, .37f);
+            StartLoop(night, bank.night, .6f);
+            if (!GetComponent<FurnitureAudio>()) gameObject.AddComponent<FurnitureAudio>();
         }
         void OnDisable() { if (active == this) active = null; }
         static AudioSource Voice(Transform root, string name, bool loop)
@@ -65,7 +69,9 @@ namespace CozyQuest
             fadeIn = Mathf.MoveTowards(fadeIn, 1f, Time.deltaTime * .5f);
             VillageWind wind = VillageWind.Active;
             float gust = wind ? Mathf.Clamp(wind.strength * (.55f + .75f * wind.Gust), 0f, 1.6f) : 1f;
-            meadow.volume = bank.meadowVolume * ambienceVolume * fadeIn;
+            float dark = VillageClock.Active ? VillageClock.Active.Night : 0f;
+            meadow.volume = bank.meadowVolume * ambienceVolume * fadeIn * (1f - .7f * dark);
+            if (night) night.volume = bank.nightVolume * ambienceVolume * fadeIn * dark;
             breeze.volume = Mathf.MoveTowards(breeze.volume, bank.breezeVolume * ambienceVolume * fadeIn * gust, Time.deltaTime * .3f);
         }
 
@@ -75,6 +81,8 @@ namespace CozyQuest
         /// remains shared, so a busy meadow never creates one AudioSource per animal.</summary>
         public static bool PlayAt(VillageSoundBank.Sound sound, Vector3 position, float gain = 1f, float pitch = 1f)
             => active && active.PlayOne(sound, gain, pitch, position);
+        /// <summary>A one-off sound from a place in the world: a furnishing, an animal, a station.</summary>
+        public static bool PlayAt(Sfx sfx, Vector3 position, float gain = 1f, float pitch = 1f) => active && active.bank && active.PlayOne(active.bank.Get(sfx), gain, pitch, position);
         public static void PlayLater(Sfx sfx, float delay, float gain = 1f)
         {
             if (active) active.StartCoroutine(active.After(delay, sfx, gain));

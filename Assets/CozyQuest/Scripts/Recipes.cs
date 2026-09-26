@@ -8,7 +8,8 @@ namespace CozyQuest
     /// (the furniture for the garden sits under Farming with the fertiliser).</summary>
     public enum CraftCategory { Tools, Fishing, Farming, Storage, Workshop, Cooking, Home, Outdoor, Lighting, Decor, Utility, Advanced }
 
-    /// <summary>What a recipe asks for: so many of any of these (a crop or fish of any quality; "fish.*" is any fish).</summary>
+    /// <summary>What a recipe asks for: so many of any of these (a crop or fish of any quality; "fish.*" is any fish,
+    /// "crop.*" any crop).</summary>
     public readonly struct Ingredient
     {
         public readonly string[] ids;
@@ -18,7 +19,7 @@ namespace CozyQuest
         {
             string plain = Items.Plain(key);
             foreach (string id in ids)
-                if (plain == id || id == "fish.*" && plain.StartsWith(Items.FishPrefix)) return true;
+                if (plain == id || id == "fish.*" && plain.StartsWith(Items.FishPrefix) || id == "crop.*" && Items.IsCrop(key, out _, out _)) return true;
             return false;
         }
     }
@@ -34,6 +35,8 @@ namespace CozyQuest
         public string item;
         public int amount = 1;
         public Ingredient[] needs;
+        [Tooltip("The tier of bench it must be made near (2 a simple workbench, 3 a carpenter's bench, 4 a joiner's table); 0 anywhere.")]
+        public int bench;
         public string NameKey => furniture != null ? "furniture." + furniture : "recipe." + id;
     }
 
@@ -77,6 +80,8 @@ namespace CozyQuest
             }
         }
         public static Recipe Find(string id) { foreach (Recipe r in All) if (r.id == id) return r; return null; }
+        /// <summary>Whether a station job is cooking (a spice rack nearby makes it quicker): something to eat or drink.</summary>
+        public static bool Cooking(Work work) => work != null && Goods.Is(work.output, out Good good) && good.kind != GoodKind.Material;
         public static CraftCategory CategoryOf(Recipe recipe)
         {
             switch (recipe.group)
@@ -104,46 +109,33 @@ namespace CozyQuest
         }
         /// <summary>A category's name, from the language files.</summary>
         public static string CategoryName(CraftCategory category) => Lang.T("craft.cat." + category.ToString().ToLowerInvariant());
-        /// <summary>How many of this the bag holds, any quality.</summary>
-        public static int Have(PlayerBag bag, Ingredient need)
-        {
-            int total = 0;
-            if (bag) foreach (string key in bag.Kinds) if (need.Takes(key)) total += bag.Count(key);
-            return total;
-        }
-        public static bool CanMake(PlayerBag bag, Recipe recipe)
-        {
-            foreach (Ingredient need in recipe.needs) if (Have(bag, need) < need.count) return false;
-            return true;
-        }
+        /// <summary>What there is to craft with: the bag and the stores within reach of the wanderer.</summary>
+        public static Stock StockOf(PlayerBag bag) => bag ? Stock.Round(bag, bag.transform.position) : Stock.Bag(null);
+        /// <summary>How many of this the bag and the stores nearby hold, any quality.</summary>
+        public static int Have(PlayerBag bag, Ingredient need) => StockOf(bag).Have(need);
+        public static bool CanMake(PlayerBag bag, Recipe recipe) => StockOf(bag).Has(recipe.needs) && HasBench(bag, recipe);
+        /// <summary>Whether the bench a recipe needs is within six metres.</summary>
+        public static bool HasBench(PlayerBag bag, Recipe recipe) => recipe.bench <= 0 || bag && BenchNear(bag.transform.position, recipe.bench);
+        public static bool BenchNear(Vector3 at, int tier) => FurnitureWorld.Within(at, 6f, p => p.Use.bench >= tier).Count > 0;
+        /// <summary>The bench of a tier, by name.</summary>
+        public static string BenchName(int tier) => Furnishings.Name(tier >= 4 ? "joiner_s_table" : tier == 3 ? "carpenter_bench" : "simple_workbench");
         /// <summary>Makes the thing: takes what it needs from the bag (the lowest quality first) and gives it. The reason
         /// it could not, or null.</summary>
         public static string Make(PlayerBag bag, PlayerToolbelt belt, Recipe recipe)
         {
             if (!bag || !belt) return Lang.T("craft.cannot");
-            if (!CanMake(bag, recipe)) return Lang.T("craft.missing");
+            if (!HasBench(bag, recipe)) return Lang.F("craft.needs_bench", BenchName(recipe.bench));
+            Stock stock = StockOf(bag);
+            if (!stock.Has(recipe.needs)) return Lang.T("craft.missing");
             // A bag item needs room; a tool or fertiliser needs a free slot, unless it piles onto one already carried.
             if (recipe.item != null && bag.Space + Cost(recipe) < recipe.amount) return Lang.T("bag.full");
             if (recipe.tool.HasValue && !belt.HasRoom()) return Lang.T("craft.no_slot");
-            foreach (Ingredient need in recipe.needs) Take(bag, need);
+            stock.TakeAll(recipe.needs);
             if (recipe.tool.HasValue) belt.Receive(new ToolStack { kind = recipe.tool.Value, amount = recipe.tool == ToolKind.WateringCan ? PlayerToolbelt.CanCapacity : 1 });
             else if (recipe.mix != FertiliserMix.None) belt.GiveFertiliser(recipe.mix, recipe.amount);
             else bag.Add(recipe.item, recipe.amount);
             return null;
         }
         static int Cost(Recipe recipe) { int total = 0; foreach (Ingredient need in recipe.needs) total += need.count; return total; }
-        static void Take(PlayerBag bag, Ingredient need)
-        {
-            var keys = new List<string>();
-            foreach (string key in bag.Kinds) if (need.Takes(key)) keys.Add(key);
-            keys.Sort((a, b) => Items.Stars(a).CompareTo(Items.Stars(b)));
-            int left = need.count;
-            foreach (string key in keys)
-            {
-                int take = Mathf.Min(left, bag.Count(key));
-                bag.Take(key, take); left -= take;
-                if (left <= 0) break;
-            }
-        }
     }
 }

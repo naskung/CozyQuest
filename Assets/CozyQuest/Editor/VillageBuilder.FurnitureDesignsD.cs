@@ -23,7 +23,7 @@ namespace CozyQuest.Editor
                     foreach (float a in new[]{ 0f, 120f, 240f }) FRod(new Vector3(0f, 1.6f, -.3f), new Vector3(0f, 1.2f, -.3f) + Quaternion.Euler(0f, a, 0f) * new Vector3(.14f, 0f, 0f), .004f, FP.Iron, 4);
                     FBasket(new Vector3(0f, 1.08f, -.3f), .16f, .14f, FP.Hay);
                     FLeaves(new Vector3(0f, 1.26f, -.3f), .14f, FP.LeafDark, FP.Leaf, 4); FBlooms(new Vector3(0f, 1.32f, -.3f), .14f, FP.Lilac, 6);
-                    for (int i = 0; i < 4; i++) { float a = i * 1.6f; FCurve(new[]{ new Vector3(Mathf.Cos(a) * .14f, 1.2f, -.3f + Mathf.Sin(a) * .14f), new Vector3(Mathf.Cos(a) * .2f, 1.0f, -.3f + Mathf.Sin(a) * .2f), new Vector3(Mathf.Cos(a) * .18f, .86f, -.3f + Mathf.Sin(a) * .18f) }, .008f, FP.Leaf, 4); }
+                    FPlants(() => { for (int i = 0; i < 4; i++) { float a = i * 1.6f; FCurve(new[]{ new Vector3(Mathf.Cos(a) * .14f, 1.2f, -.3f + Mathf.Sin(a) * .14f), new Vector3(Mathf.Cos(a) * .2f, 1.0f, -.3f + Mathf.Sin(a) * .2f), new Vector3(Mathf.Cos(a) * .18f, .86f, -.3f + Mathf.Sin(a) * .18f) }, .008f, FP.Leaf, 4); } });
                     return true;
                 case "birdhouse":
                     FCyl(Vector3.zero, 1.3f, .035f, FP.OakDark, 8);
@@ -82,6 +82,7 @@ namespace CozyQuest.Editor
 
                 case "painted_planter":
                     FPot(Vector3.zero, .42f, .26f, FP.Teal, FP.White, .95f);
+                    FCyl(new Vector3(0f, .39f, 0f), .02f, .23f, FP.Soil, 14);
                     FLeaves(new Vector3(0f, .52f, 0f), .24f, FP.LeafDark, FP.Leaf, 5); FBlooms(new Vector3(0f, .6f, 0f), .2f, FP.Lilac, 9);
                     return true;
                 case "mosaic_fountain":

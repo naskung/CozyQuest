@@ -52,6 +52,9 @@ namespace CozyQuest
         float nextDraw;
         bool drawing;
         readonly List<Renderer> hidden = new List<Renderer>();
+        // The homestead's own marks: named signposts and trail markers, beacons, the day's digging spot. Each is a copy
+        // of the first place pin.
+        readonly List<RectTransform> marks = new List<RectTransform>();
 
         void Awake()
         {
@@ -184,6 +187,22 @@ namespace CozyQuest
                 bool show = HomeAt(out Vector3 home) && OnMap(Uv(home));
                 if (fullHome.gameObject.activeSelf != show) fullHome.gameObject.SetActive(show);
                 if (show) fullHome.anchoredPosition = Local(home);
+            }
+            var wanted = Homestead.Marks();
+            for (int i = 0; i < Mathf.Max(wanted.Count, marks.Count); i++)
+            {
+                if (i >= marks.Count)
+                {
+                    if (pins.Length == 0 || !pins[0]) break;
+                    RectTransform copy = Instantiate(pins[0], pins[0].parent);
+                    copy.name = "Mark " + (i + 1);
+                    marks.Add(copy);
+                }
+                bool show = i < wanted.Count && OnMap(Uv(wanted[i].at));
+                if (marks[i].gameObject.activeSelf != show) marks[i].gameObject.SetActive(show);
+                if (!show) continue;
+                marks[i].anchoredPosition = Local(wanted[i].at);
+                Lang.Show(marks[i].Find("Label")?.GetComponent<Text>(), wanted[i].label);
             }
             // The village's places, while the village is on the map.
             for (int i = 0; i < pins.Length && i < places.Length; i++)

@@ -115,19 +115,20 @@ namespace CozyQuest
             }
             bobber.position = cast;
             Splash(cast, 10);
-            VillageSounds.Play(Sfx.Pour, .35f, 1.5f);
+            VillageSounds.PlayAt(Sfx.Plop, cast, .7f);
             Now = State.Waiting;
             VillageClock clock = VillageClock.Active;
             float hour = clock ? clock.Hour : 12f; Season season = clock ? clock.Season : Season.Spring;
             Hooked = Catalog ? Catalog.Pick(bait, hour, season, Random.value) : null;
-            float wait = QuickBite ?? (Hooked != null ? Random.Range(2.5f, 6.5f) : 8f);
+            // Lucky, they bite sooner.
+            float wait = QuickBite ?? (Hooked != null ? Random.Range(2.5f, 6.5f) * PlayerBuffs.BiteWait : 8f);
             for (float t = 0f; t < wait && Now == State.Waiting; t += Time.deltaTime) yield return null;
             if (Now != State.Waiting) yield break;
             if (Hooked == null) { StopFishing(Lang.F("fish.nothing", Items.Name(BaitKey, null))); yield break; }
             // A bite: the float dips and shakes; strike before it lets go.
             Now = State.Biting; struck = false; biteClock = 0f;
             belt.Say(Lang.T("fish.bite"));
-            VillageSounds.Play(Sfx.Pour, .45f, 1.8f);
+            VillageSounds.PlayAt(Sfx.Plop, cast, .8f, 1.25f);
             Splash(cast, 6);
             while (biteClock < BiteWindow && !struck) { biteClock += Time.deltaTime; if (Hand != null && Hand(null)) struck = true; yield return null; }
             if (!struck) { StopFishing(Lang.T("fish.missed")); yield break; }
@@ -135,9 +136,12 @@ namespace CozyQuest
             Now = State.Reeling;
             Game = new ReelGame(Hooked.difficulty, Random.Range(0, 100000));
             if (panel) panel.Begin(Hooked.icon);
+            float nextClick = 0f;
             while (!Game.Over)
             {
                 bool holding = Hand != null ? Hand(Game) : pull.IsPressed();
+                // The reel clicks as the line comes in.
+                if (holding && Time.time >= nextClick) { VillageSounds.Play(Sfx.Reel, .35f); nextClick = Time.time + .9f; }
                 Game.Step(holding, Time.deltaTime);
                 player.Tension = holding ? 1f : .3f;
                 if (panel) panel.Show(Game);
@@ -154,14 +158,14 @@ namespace CozyQuest
             // Bigger fish are rarer; a perfect fight is worth a star more.
             float size = Mathf.Pow(Random.value, 1.3f);
             int cm = Mathf.RoundToInt(Mathf.Lerp(fish.minCm, fish.maxCm, size));
-            int stars = Mathf.Clamp(1 + Mathf.FloorToInt(size * 3.99f) + (perfect ? 1 : 0), 1, Items.MaxStars);
+            int stars = Mathf.Clamp(1 + Mathf.FloorToInt(size * 3.99f) + (perfect ? 1 : 0) + (PlayerBuffs.Has(Buff.Lucky) && Random.value < .5f ? 1 : 0), 1, Items.MaxStars);
             string key = Items.Catch(fish.id, stars);
             bool kept = Bag.Add(key, 1) > 0;
             Landed = kept ? key : null;
             string name = Items.FishName(fish.id);
             string info = Items.StarText(stars) + "   ·   " + cm + " cm" + (perfect ? "   ·   " + Lang.T("fish.perfect") : "");
             if (panel) panel.ShowCatch(fish.icon, name, info);
-            VillageSounds.Play(Sfx.Harvest, .7f, 1.1f);
+            VillageSounds.PlayAt(Sfx.Splash, bobber.position, .9f);
             Splash(bobber.position, 14);
             StopFishing(kept ? Lang.F("fish.caught", name, Items.StarText(stars), cm) : Lang.F("fish.bag_full", name));
         }
@@ -175,7 +179,7 @@ namespace CozyQuest
             if (panel) panel.End();
             if (message != null) belt.Say(message);
         }
-        void toolSound(bool cast) { if (cast) VillageSounds.Play(Sfx.Swing, .5f, .8f); }
+        void toolSound(bool cast) { if (cast) VillageSounds.Play(Sfx.Cast, .7f); }
         void ShowLine(bool on)
         {
             if (bobber) bobber.gameObject.SetActive(on);
