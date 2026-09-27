@@ -9,8 +9,9 @@ namespace CozyQuest
     /// kind of block (floors, walls, windows and doors, roofs, frame, stairs, fences, lights and more) and one for the
     /// plans; under them a card for each design in the chosen tab; under those a swatch for each material the chosen
     /// design comes in. The chosen one is lit, those the bag cannot pay for are dimmed, and the pointer over any of them
-    /// names it. At the foot, the chosen block's name and what it costs. Clicking chooses; {Pattern} steps through the
-    /// designs one at a time.</summary>
+    /// names it. A tab with more designs than cards turns its pages with the arrows by its heading, and always opens on
+    /// the page of the design chosen. At the foot, the chosen block's name and what it costs. Clicking chooses;
+    /// {Pattern} steps through the designs one at a time.</summary>
     public sealed class BuildPanel : MonoBehaviour
     {
         public RectTransform panel;
@@ -18,6 +19,8 @@ namespace CozyQuest
         [Tooltip("The designs in the chosen tab, or the plans.")] public RectTransform[] cards = new RectTransform[0];
         [Tooltip("The materials the chosen design comes in.")] public RectTransform[] swatches = new RectTransform[0];
         public Text heading, materialName, chosenName, chosenCost, keys;
+        [Tooltip("The arrows that turn a tab's pages, and the page it is on.")] public RectTransform previousPage, nextPage;
+        public Text pageLabel;
         public Sprite cardSprite, cardChosen;
         public VillagePlayer player;
         BuildTool build;
@@ -25,6 +28,9 @@ namespace CozyQuest
         BuildTool Build => build ? build : build = player ? player.GetComponent<BuildTool>() : null;
         PlayerToolbelt Belt => belt ? belt : belt = player ? player.GetComponent<PlayerToolbelt>() : null;
         public bool Showing => panel && panel.gameObject.activeSelf;
+        /// <summary>The page of the chosen tab on show, from 0.</summary>
+        public int Page { get; private set; }
+        string followed;
         static readonly BuildCategory[] categories = (BuildCategory[])System.Enum.GetValues(typeof(BuildCategory));
         public static string CategoryName(BuildCategory category) => Lang.T("build.cat." + category.ToString().ToLowerInvariant());
 
@@ -60,13 +66,33 @@ namespace CozyQuest
             }
 
             List<string> designs = plans || chosen == null ? null : catalog.Designs(chosen.category);
-            for (int i = 0; i < cards.Length; i++)
+            // The page: the chosen one's own whenever the choice changes (a click, a key, a tab), else where it was turned to.
+            int count = plans ? catalog.blueprints.Length : designs != null ? designs.Count : 0;
+            int pages = cards.Length > 0 ? Mathf.Max(1, (count + cards.Length - 1) / cards.Length) : 1;
+            string choice = plans ? "plan " + Build.Index : chosen != null ? chosen.id : null;
+            if (choice != followed)
             {
+                followed = choice;
+                int at = plans ? Build.Index : designs != null && chosen != null ? designs.IndexOf(chosen.design) : 0;
+                if (at >= 0 && cards.Length > 0) Page = at / cards.Length;
+            }
+            Page = Mathf.Clamp(Page, 0, pages - 1);
+            foreach (var (arrow, step) in new[]{ (previousPage, -1), (nextPage, 1) })
+            {
+                if (!arrow) continue;
+                if (arrow.gameObject.activeSelf != pages > 1) arrow.gameObject.SetActive(pages > 1);
+                if (pages > 1 && Over(arrow)) { int turn = step; act = () => Page = (Page + turn + pages) % pages; }
+            }
+            Lang.Show(pageLabel, pages > 1 ? (Page + 1) + " / " + pages : "");
+            int first = Page * cards.Length;
+            for (int card = 0; card < cards.Length; card++)
+            {
+                int i = first + card;
                 if (plans)
                 {
                     bool used = i < catalog.blueprints.Length;
-                    Paint(cards[i], used ? catalog.blueprints[i].icon : null, used, Build.Index == i, used && Affords(bag, catalog.Cost(catalog.blueprints[i])));
-                    if (!used || !Over(cards[i])) continue;
+                    Paint(cards[card], used ? catalog.blueprints[i].icon : null, used, Build.Index == i, used && Affords(bag, catalog.Cost(catalog.blueprints[i])));
+                    if (!used || !Over(cards[card])) continue;
                     hover = Lang.T("plan." + catalog.blueprints[i].id);
                     int index = i;
                     act = () => Build.Select(true, index);
@@ -77,8 +103,8 @@ namespace CozyQuest
                     // Each design shown in the material in hand when it comes in it.
                     BlockType shown = used ? catalog.Variant(designs[i], chosen.material) ?? catalog.Variant(designs[i], null) : null;
                     used &= shown != null;
-                    Paint(cards[i], shown?.icon, used, used && shown.design == chosen.design, used && Affords(bag, BlockCatalog.Cost(shown)));
-                    if (!used || !Over(cards[i])) continue;
+                    Paint(cards[card], shown?.icon, used, used && shown.design == chosen.design, used && Affords(bag, BlockCatalog.Cost(shown)));
+                    if (!used || !Over(cards[card])) continue;
                     hover = catalog.Name(shown);
                     string design = shown.design;
                     act = () => Build.SelectDesign(design);

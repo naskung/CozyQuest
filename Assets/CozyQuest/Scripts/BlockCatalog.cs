@@ -6,8 +6,8 @@ namespace CozyQuest
 {
     /// <summary>How a block sits in its cell and how it is walked into. Saved as numbers: new shapes go on the end.</summary>
     public enum BlockShape { Cube, Slab, Wedge, Ridge, Stairs, Door, Fence, Post, Lantern, Boxes, Gate }
-    /// <summary>The tabs of the hammer's palette.</summary>
-    public enum BuildCategory { Floors, Walls, Openings, Roofs, Frame, Stairs, Fences, Fixtures }
+    /// <summary>The tabs of the hammer's palette. Saved as numbers: new tabs go on the end.</summary>
+    public enum BuildCategory { Floors, Walls, Openings, Roofs, Frame, Stairs, Fences, Fixtures, Landscape }
 
     /// <summary>One kind of block the hammer builds: its cost, its shape, its model and its picture.</summary>
     [Serializable]
