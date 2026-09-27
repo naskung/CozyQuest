@@ -170,7 +170,7 @@ namespace CozyQuest
             Aim();
             if (!World) return false;
             Vector3Int? cell = Removable;
-            if (!cell.HasValue) { belt.Say(Lang.T("build.nothing_to_remove")); return false; }
+            if (!cell.HasValue) { belt.Refuse(Lang.T("build.nothing_to_remove")); return false; }
             BlockType block = World.Remove(cell.Value);
             forced = null;
             if (block == null) return false;

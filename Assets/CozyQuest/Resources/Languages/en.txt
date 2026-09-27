@@ -1466,3 +1466,26 @@ goods.elderberry = Elderberry
 goods.lingonberry = Lingonberry
 goods.cloudberry = Cloudberry
 goods.rosehip = Rosehip
+
+# ---- Quests, the pickup feed, the interface size
+quest.heading = QUESTS
+quest.explore = Explore Willowmere
+quest.explore_goal = Visit the cottage, the kitchen garden and the old mine.
+quest.market = Market order
+quest.market_goal = Bring {0} ×{1} to the order board.
+quest.bounty = Quest board
+quest.bounty_goal = Bring a {0} to the quest board.
+quest.coins = {0} coins
+quest.coin_word = coins
+quest.reward = Reward: {0}
+quest.none = No quests right now.
+quest.done_heading = DONE
+quest.show_card = Show on screen
+quest.hide_card = Hide from screen
+quest.close_hint = {0} or Esc closes
+ui.quests = QUESTS
+ui.info_quests = Quests
+control.Quests = Quests
+ui.interface_size = INTERFACE SIZE
+ui.interface_size_note = Smaller keeps more of the village in view; larger is easier to read.
+hud.empty_hands_short = Empty hands

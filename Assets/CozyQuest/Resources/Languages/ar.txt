@@ -1428,3 +1428,26 @@ goods.elderberry = ثمر البيلسان
 goods.lingonberry = عنب البقر
 goods.cloudberry = توت السحاب
 goods.rosehip = ثمر الورد
+
+# ---- Quests, the pickup feed, the interface size
+quest.heading = المهام
+quest.explore = استكشف ويلومير
+quest.explore_goal = زر الكوخ وحديقة المطبخ والمنجم القديم.
+quest.market = طلب السوق
+quest.market_goal = أحضر {0} ×{1} إلى لوحة الطلبات.
+quest.bounty = لوحة المهام
+quest.bounty_goal = أحضر {0} إلى لوحة المهام.
+quest.coins = {0} عملة
+quest.coin_word = عملات
+quest.reward = المكافأة: {0}
+quest.none = لا توجد مهام الآن.
+quest.done_heading = أُنجزت
+quest.show_card = أظهر على الشاشة
+quest.hide_card = أخفِ من الشاشة
+quest.close_hint = {0} أو Esc للإغلاق
+ui.quests = المهام
+ui.info_quests = المهام
+control.Quests = المهام
+ui.interface_size = حجم الواجهة
+ui.interface_size_note = الأصغر يُظهر مزيدًا من القرية، والأكبر أسهل للقراءة.
+hud.empty_hands_short = يدان فارغتان

@@ -57,9 +57,9 @@ namespace CozyQuest
             for (int i = 1; i <= Catalog.baits.Length; i++)
             {
                 BaitType next = Catalog.baits[(start + i) % Catalog.baits.Length];
-                if (Bag.Count(Items.Bait(next.id)) > 0) { bait = next.id; belt.Say(Lang.F("fish.bait_now", Items.Name(BaitKey, null), Bag.Count(BaitKey))); VillageSounds.Play(Sfx.BagRustle, .35f, 1.3f); return; }
+                if (Bag.Count(Items.Bait(next.id)) > 0) { bait = next.id; belt.Notify(Lang.F("fish.bait_now", Items.Name(BaitKey, null), Bag.Count(BaitKey))); VillageSounds.Play(Sfx.BagRustle, .35f, 1.3f); return; }
             }
-            belt.Say(Lang.T("fish.no_bait"));
+            belt.Refuse(Lang.T("fish.no_bait"));
         }
         public string Hint
         {
@@ -86,12 +86,12 @@ namespace CozyQuest
         public void Use()
         {
             if (Now != State.Idle) return;
-            if (!Water(out cast)) { belt.Say(Lang.T("fish.face_water")); return; }
+            if (!Water(out cast)) { belt.Refuse(Lang.T("fish.face_water")); return; }
             if (Bag.Count(BaitKey) == 0)
             {
                 // Out of this bait: take the next one carried, or say there is none.
                 string before = bait; NextBait();
-                if (bait == before || Bag.Count(BaitKey) == 0) { belt.Say(Lang.T("fish.no_bait")); return; }
+                if (bait == before || Bag.Count(BaitKey) == 0) { belt.Refuse(Lang.T("fish.no_bait")); return; }
             }
             Bag.Take(BaitKey, 1);
             StartCoroutine(Fish());
@@ -127,7 +127,7 @@ namespace CozyQuest
             if (Hooked == null) { StopFishing(Lang.F("fish.nothing", Items.Name(BaitKey, null))); yield break; }
             // A bite: the float dips and shakes; strike before it lets go.
             Now = State.Biting; struck = false; biteClock = 0f;
-            belt.Say(Lang.T("fish.bite"));
+            belt.Notify(Lang.T("fish.bite"));
             VillageSounds.PlayAt(Sfx.Plop, cast, .8f, 1.25f);
             Splash(cast, 6);
             while (biteClock < BiteWindow && !struck) { biteClock += Time.deltaTime; if (Hand != null && Hand(null)) struck = true; yield return null; }
@@ -177,7 +177,7 @@ namespace CozyQuest
             player.SetInputLocked(false);
             ShowLine(false);
             if (panel) panel.End();
-            if (message != null) belt.Say(message);
+            if (message != null) belt.Notify(message);
         }
         void toolSound(bool cast) { if (cast) VillageSounds.Play(Sfx.Cast, .7f); }
         void ShowLine(bool on)

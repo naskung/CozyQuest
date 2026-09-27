@@ -146,7 +146,8 @@ namespace CozyQuest
             VillageSounds.Play(Sfx.BagRustle, .5f, 1.02f);
             Say(player, Lang.F("furniture.picked_up", Furnishings.Name(id)));
         }
-        public static void Say(VillagePlayer player, string text) { if (player && !string.IsNullOrEmpty(text)) player.GetComponent<PlayerToolbelt>()?.Say(text); }
+        /// <summary>What a furnishing (or a meal) did, shown for a moment above the minimap.</summary>
+        public static void Say(VillagePlayer player, string text) { if (player && !string.IsNullOrEmpty(text)) player.GetComponent<PlayerToolbelt>()?.Notify(text); }
 
         // ---- A store.
         /// <summary>The store this piece shows: its own, or the one all expedition chests share.</summary>

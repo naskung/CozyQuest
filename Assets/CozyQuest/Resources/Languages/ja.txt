@@ -1428,3 +1428,26 @@ goods.elderberry = エルダーベリー
 goods.lingonberry = リンゴンベリー
 goods.cloudberry = クラウドベリー
 goods.rosehip = ローズヒップ
+
+# ---- Quests, the pickup feed, the interface size
+quest.heading = クエスト
+quest.explore = ウィローミアを探検
+quest.explore_goal = 小屋、家庭菜園、古い鉱山を訪ねよう。
+quest.market = 市場の注文
+quest.market_goal = {0} ×{1} を注文掲示板に届ける。
+quest.bounty = クエスト掲示板
+quest.bounty_goal = {0}をクエスト掲示板に届ける。
+quest.coins = {0} コイン
+quest.coin_word = コイン
+quest.reward = 報酬：{0}
+quest.none = 今はクエストがありません。
+quest.done_heading = 完了
+quest.show_card = 画面に表示
+quest.hide_card = 画面から隠す
+quest.close_hint = {0} か Esc で閉じる
+ui.quests = クエスト
+ui.info_quests = クエスト
+control.Quests = クエスト
+ui.interface_size = インターフェースの大きさ
+ui.interface_size_note = 小さいと村が広く見え、大きいと読みやすくなります。
+hud.empty_hands_short = 手ぶら

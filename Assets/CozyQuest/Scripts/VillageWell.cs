@@ -31,8 +31,8 @@ namespace CozyQuest
             ToolStack can = belt ? belt.Can : null;
             bool drank = Thirsty && DrinkingWater.Sip(player, "water.well", 50f);
             if (drank && (can == null || can.amount >= PlayerToolbelt.CanCapacity)) return;
-            if (can == null) { belt?.Say(Lang.T("well.need_can")); return; }
-            if (can.amount >= PlayerToolbelt.CanCapacity) { belt.Say(Lang.T("well.already_full")); return; }
+            if (can == null) { belt?.Refuse(Lang.T("well.need_can")); return; }
+            if (can.amount >= PlayerToolbelt.CanCapacity) { belt.Refuse(Lang.T("well.already_full")); return; }
             belt.FillCan();
         }
     }

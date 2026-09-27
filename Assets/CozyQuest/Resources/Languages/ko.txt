@@ -1428,3 +1428,26 @@ goods.elderberry = 엘더베리
 goods.lingonberry = 링곤베리
 goods.cloudberry = 클라우드베리
 goods.rosehip = 로즈힙
+
+# ---- Quests, the pickup feed, the interface size
+quest.heading = 퀘스트
+quest.explore = 윌로미어 탐험
+quest.explore_goal = 오두막, 텃밭, 오래된 광산을 둘러보세요.
+quest.market = 시장 주문
+quest.market_goal = {0} ×{1}을(를) 주문 게시판에 가져가세요.
+quest.bounty = 퀘스트 게시판
+quest.bounty_goal = {0}을(를) 퀘스트 게시판에 가져가세요.
+quest.coins = {0} 코인
+quest.coin_word = 코인
+quest.reward = 보상: {0}
+quest.none = 지금은 퀘스트가 없어요.
+quest.done_heading = 완료
+quest.show_card = 화면에 표시
+quest.hide_card = 화면에서 숨기기
+quest.close_hint = {0} 또는 Esc로 닫기
+ui.quests = 퀘스트
+ui.info_quests = 퀘스트
+control.Quests = 퀘스트
+ui.interface_size = 인터페이스 크기
+ui.interface_size_note = 작게 하면 마을이 더 많이 보이고, 크게 하면 읽기 쉬워요.
+hud.empty_hands_short = 빈손

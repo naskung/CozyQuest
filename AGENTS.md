@@ -31,7 +31,7 @@ this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/`, builders in
 | System | Runtime scripts | Data / assets | Built by (Editor) |
 |---|---|---|---|
 | The wanderer: walking, running, jumping, the rig, picking up, wardrobe (about five heads tall; the shirt and trousers are skinned to the rig's parts) | `VillagePlayer`, `VillageWalkAnimation`, `PlayerInteractor`, `Wardrobe`, `CharacterWindow` | `Wardrobe/` catalogue | `VillageBuilder.Wanderer.cs` (proportions and `BodyBones` at the top) |
-| Camera and HUD (the wanderer's card at the top left: face, place, date, time and the four bars; cards, hotbar, prompts) | `VillageCamera`, `VillageHud`, `VitalsCard`, `UiFonts`, `LocalizedText` | `Textures/UI/` | `VillageBuilder.cs` (`BuildHudLayout`), `VillageBuilder.Ui.cs`, `VillageBuilder.Survival.cs` (`BuildStatusCard`) |
+| Camera and HUD: down the left the wanderer's card (face, place, date, time, four bars, coins), the good turns and the quest card (fold, close; J opens the quest page); what is picked up in fading lines above the minimap; a small red line by the wanderer when something cannot be done; the tool's name over the hotbar for a moment; the hotbar and prompts. Sized by the interface size (Settings → Display) and stacked to fit any screen | `VillageCamera`, `VillageHud`, `VitalsCard`, `Hud/HudLayout`, `Hud/QuestTracker`, `Hud/QuestWindow`, `Hud/Quests`, `Hud/PickupFeed`, `Hud/RefusalText`, `UiFonts`, `LocalizedText` | `Textures/UI/` | `VillageBuilder.cs` (`BuildHudLayout`), `VillageBuilder.Ui.cs`, `VillageBuilder.Survival.cs` (`BuildStatusCard`), `VillageBuilder.Hud.cs` (`BuildHudExtras`) |
 | Life: health, food, water and rest (0–100 bars running down in village time, faster running, water in summer, food in winter; slowly asleep, when rest fills), a face for each `Mood`, starving, thirst and exhaustion wearing health away, hard landings and thorns hurting, fainting home to the next morning, slower steps when low; drinking at the well, the brook, the spring and the pond | `PlayerVitals` (`Nutrition`, `Mood`, `Steady` for the checks), `VitalsCard`, `DrinkingWater`, `VillageWell`, `CottageBed` (sleep rates, `PassOut`) | what each thing gives: `Goods` (`food`, `water`, `health`, `rest`), crops raw by `Goods.Raw`; faces and bar pictures `Textures/UI/Face *.png`, `Icon *.png`, `Bar *.png` | `VillageBuilder.Survival.cs` (`InstallSurvival`, `FacePixel`, `BuildDrinkingWater`) |
 | Wild berry bushes: 10 kinds out in the streamed world, each fruiting in its own seasons, picked with {Use} (thorny ones scratch bare hands), bare until they fruit again | `Berries` (`BerryKind`), `World/BerryBush`, `ChunkLayout.berries` (grown from a seed of their own, after everything else), `WorldChunk` | `World/Chunk kit.asset` (`berryBushes`, `berryBare`); the berries are goods | `VillageBuilder.Survival.cs` (`BerryLooks`, `BerryBushMesh`, `DrawBerries`), baked by `BuildChunkKit` |
 | Windows: bag (BAG / CRAFT tabs), Settings (controls, sound, language, saves, display), How to play, seed stall, map | `InventoryWindow`, `CraftPanel`, `SettingsWindow`, `InfoWindow`, `SeedWindow`, `WorldMap` | | `VillageBuilder.Menus.cs`, `.Building.cs` (craft tab), `.Map.cs` |
@@ -222,6 +222,16 @@ motor (`VillagePlayer.Autopilot`), `use_tool` is the tool key, `interact` the {U
   with dictionaries of plain values), and a `tool(...)` line in `TOOLS` in the MCP server. The play check (survival
   section) asks the bridge for the state from another thread.
 - Manual test from a shell: `printf '{"id":1,"cmd":"state"}\n' | nc 127.0.0.1 47777`.
+
+## Messages on screen
+
+There is no line of hints or news over the hotbar any more. `PlayerToolbelt.Say` only remembers a message
+(`belt.Message`, for the checks and the game bridge). Use **`belt.Refuse(text)`** when something the player tried cannot be
+done: it rises in small red letters over the wanderer (`RefusalText`); a failed `UseSelected` does this by itself with its
+`Message`. Use **`belt.Notify(text)`** for news worth a moment (a bite, a warning of hunger, an order done, what a
+furnishing did — `FurnitureInstance.Say` notifies): it shows in the fading lines above the minimap (`PickupFeed`), which
+also shows everything that comes into the bag (`PlayerBag.Added`, not while a save loads: `PlayerBag.Quiet`) and coins
+earned (`PlayerWallet.Earned`). Leave everything else as `Say`. New quests are gathered in `Hud/Quests.cs`.
 
 ## Keys and windows
 

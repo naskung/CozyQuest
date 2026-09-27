@@ -66,6 +66,11 @@ namespace CozyQuest
         public int SelectedSlot { get; private set; }
         public Vector3 TargetPoint { get; private set; }
         public string Message { get; private set; } = "";
+        /// <summary>Something the wanderer tried could not be done, and why: shown small and red by them for a moment
+        /// (RefusalText).</summary>
+        public event System.Action<string> Refused;
+        /// <summary>Worth telling the player: shown for a moment above the minimap with what was picked up (PickupFeed).</summary>
+        public event System.Action<string> Notified;
         public float Swing { get; private set; }
         public event System.Action Changed;
         VillagePlayer player;
@@ -99,6 +104,9 @@ namespace CozyQuest
         InputAction[] select;
         float nextUse;
         float messageUntil;
+        // The tool line only names the tool for a moment after it is taken in hand.
+        int namedSlot = -2; ToolKind namedKind; float namedAt = -99f;
+        const float NameShown = 1.3f, NameFade = .5f;
         Vector3 toolAnchor;
         VillageToolAudio toolAudio;
         Wardrobe wardrobe;
@@ -214,8 +222,12 @@ namespace CozyQuest
             foreach (ToolStack item in items) if (item != null && item.kind == kind) return true;
             return false;
         }
-        /// <summary>Shows a short message on the tool line.</summary>
+        /// <summary>Remembers a short message (the last thing said, for the bridge and the checks); nothing is shown.</summary>
         public void Say(string message) { Message = message; messageUntil = Time.time + 3f; }
+        /// <summary>Something the wanderer tried cannot be done: says why, in red by the wanderer.</summary>
+        public void Refuse(string message) { Say(message); if (!string.IsNullOrEmpty(message)) Refused?.Invoke(message); }
+        /// <summary>Something worth telling: shown for a moment above the minimap.</summary>
+        public void Notify(string message) { Say(message); if (!string.IsNullOrEmpty(message)) Notified?.Invoke(message); }
         /// <summary>Beside the well, or at the edge of the pond: somewhere to fill the can.</summary>
         public bool AtWater => field && (field.NearWell(player) || FishingWater.Distance(transform.position) < 1.4f);
 
@@ -803,9 +815,11 @@ namespace CozyQuest
                 toolAudio?.PlaySwing(selected.kind);
                 StartCoroutine(PlayImpactAtContact(selected.kind));
             }
-            // Nothing done, nothing to wait for but a short pause, so the next press is not lost.
+            // Nothing done, nothing to wait for but a short pause, so the next press is not lost; and why, in red.
             else nextUse = Time.time + .25f;
-            messageUntil = Time.time + 3f; return success;
+            messageUntil = Time.time + 3f;
+            if (!success && !string.IsNullOrEmpty(Message)) Refused?.Invoke(Message);
+            return success;
         }
         // A pouch of seeds or fertiliser that is used up leaves its slot free.
         void EmptyPouch(ToolStack stack)
@@ -914,12 +928,8 @@ namespace CozyQuest
             if (axeHolster) axeHolster.SetActive(InQuickSlots(ToolKind.Axe) && hand != ToolKind.Axe && arriving != ToolKind.Axe);
             if (seedHolster) seedHolster.SetActive(InQuickSlots(ToolKind.Seeds));
             PoseTool();
-            if (selected == null)
-            {
-                ShowMarkers(0);
-                if (hud && hud.tools) Lang.Show(hud.tools, Time.time < messageUntil ? Message : Lang.T("hud.empty_hands"));
-                return;
-            }
+            NameTool(selected);
+            if (selected == null) { ShowMarkers(0); return; }
             string hint = "";
             if (field && Farming)
             {
@@ -974,7 +984,23 @@ namespace CozyQuest
                 else if (selected.kind == ToolKind.BugNet) hint = Lang.T("hint.net");
                 else if (selected.kind == ToolKind.Lantern) hint = Lang.T(LanternOn ? "hint.lantern_off" : "hint.lantern_on");
             }
-            if (hud && hud.tools) Lang.Show(hud.tools, "<b>" + ToolName(selected) + "</b>   " + (Time.time < messageUntil ? Message : hint));
+            Hint = hint;
+        }
+        /// <summary>What the tool in hand would do here ("Chop the tree", "Face a rock…"); no longer shown on screen.</summary>
+        public string Hint { get; private set; } = "";
+        // The tool's name over the hotbar for a moment when it is taken in hand, then gone.
+        void NameTool(ToolStack selected)
+        {
+            if (!hud || !hud.tools) return;
+            if (SelectedSlot != namedSlot || selected != null && selected.kind != namedKind)
+            {
+                namedSlot = SelectedSlot; namedKind = selected != null ? selected.kind : default; namedAt = Time.time;
+            }
+            Lang.Show(hud.tools, selected != null ? ToolName(selected) : Lang.T("hud.empty_hands_short"));
+            float age = Time.time - namedAt;
+            Color c = hud.tools.color;
+            c.a = age < NameShown ? 1f : Mathf.Clamp01(1f - (age - NameShown) / NameFade);
+            if (!Mathf.Approximately(hud.tools.color.a, c.a)) hud.tools.color = c;
         }
         /// <summary>A stack with how much of it there is, for the tool line: "Carrot seeds ×5", "Watering can 12/20".</summary>
         public string ToolName(ToolStack stack) => stack.kind == ToolKind.WateringCan ? Lang.F("tool.can_count", stack.amount, CanCapacity)

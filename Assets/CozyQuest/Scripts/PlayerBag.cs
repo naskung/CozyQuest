@@ -10,6 +10,10 @@ namespace CozyQuest
         readonly List<string> order = new List<string>();
         readonly Dictionary<string, int> held = new Dictionary<string, int>();
         public event System.Action Changed;
+        /// <summary>Something came into the bag, and how many (not while a save is being put back): the pickup feed.</summary>
+        public event System.Action<string, int> Added;
+        /// <summary>While true (loading a save), what comes in is not announced.</summary>
+        public bool Quiet { get; set; }
         public int Total { get; private set; }
         public int Space => Mathf.Max(0, capacity - Total);
         public IReadOnlyList<string> Kinds => order;
@@ -35,6 +39,7 @@ namespace CozyQuest
             held[item] = Count(item) + amount;
             Total += amount;
             Changed?.Invoke();
+            if (!Quiet) Added?.Invoke(item, amount);
             return amount;
         }
         /// <summary>Empties the bag, for loading a save.</summary>

@@ -61,25 +61,25 @@ namespace CozyQuest
         {
             var belt = player ? player.GetComponent<PlayerToolbelt>() : null;
             if (!player || Kind == null) return 0;
-            if (!Ripe) { belt?.Say(Prompt); return 0; }
+            if (!Ripe) { belt?.Refuse(Prompt); return 0; }
             // Rested hands pick a little more.
             int count = Random.Range(Kind.least, Kind.most + 1) + (PlayerBuffs.HarvestStars > 0 ? 1 : 0);
             int taken = player.Bag ? player.Bag.Add(Kind.Item, count) : 0;
-            if (taken == 0) { belt?.Say(Lang.T("bag.full")); return 0; }
+            if (taken == 0) { belt?.Refuse(Lang.T("bag.full")); return 0; }
             PickedOn = WorldStreamer.Today;
             if (Chunk) Chunk.Picked(this);
             VillageSounds.PlayAt(Sfx.Leaves, transform.position, .55f, 1.15f);
             VillageSounds.Play(Sfx.Harvest, .5f, 1.2f);
             Wildlife.Alert(transform.position, 4f, WildlifeStimulus.ToolImpact);
-            string said = Lang.F("berry.got", taken, Goods.Name(Kind.id));
+            // What was picked shows in the pickup feed as it goes into the bag.
+            belt?.Say(Lang.F("berry.got", taken, Goods.Name(Kind.id)));
             // Thorns scratch bare hands; gloves keep them off.
             var wardrobe = player.GetComponent<Wardrobe>();
             if (Kind.thorny && (!wardrobe || string.IsNullOrEmpty(wardrobe.gloves)) && PlayerVitals.Active)
             {
                 PlayerVitals.Active.Harm(Berries.Scratch);
-                said += "   " + Lang.T("berry.scratched");
+                belt?.Notify(Lang.T("berry.scratched"));
             }
-            belt?.Say(said);
             return taken;
         }
     }

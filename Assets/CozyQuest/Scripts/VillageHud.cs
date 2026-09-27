@@ -9,20 +9,14 @@ namespace CozyQuest
         public static readonly Color SlotSelected = new Color(.36f, .58f, .50f, .96f);
         public static readonly Color SlotTarget = new Color(.82f, .62f, .30f, .98f);
         public Transform player;
-        public Text places;
         public Text location;
         public Text interaction;
-        public Text satchel;
-        public Text tools;
+        [Tooltip("The tool's name over the hotbar, shown for a moment when a tool is taken in hand (PlayerToolbelt).")] public Text tools;
         [Tooltip("The date, in the wanderer's card under the place (and the time after it when there is no time label).")] public Text clock;
         [Tooltip("The time of day, on the right of the place's name in the wanderer's card.")] public Text time;
         [Tooltip("Under the clock: the good turns the wanderer has taken and how long each has left.")] public Text buffs;
-        [Header("Economy")]
-        [Tooltip("The player's coin purse and the current delivery order, shown in the right-hand card column.")] public Text coins, order;
-        public PlayerBag bag;
-        /// <summary>Kinds the satchel card lists before it says how many more there are.</summary>
-        public const int SatchelLines = 5;
-        public Transform[] landmarks;
+        [Tooltip("The coins, beside a gold coin in the wanderer's card.")] public Text coins;
+        [Tooltip("The three places the explore quest sends the wanderer to (Quests).")] public Transform[] landmarks;
         public RectTransform hotbar;
         public Sprite slotSprite, slotSelected;
         [Tooltip("Every item's picture, and the crop badge on a seed pouch.")] public ItemIcons icons;
@@ -42,46 +36,15 @@ namespace CozyQuest
         static readonly string[] names = { "place.cottage", "place.garden", "place.mine" };
         bool[] visited;
         PlayerToolbelt belt;
-        Wardrobe wardrobe;
         PlayerWallet wallet;
-        MarketOrders market;
         void Awake()
         {
             visited = new bool[landmarks.Length];
             if (icons) { Items.Crops = icons.crops; Items.Fish = icons.fish; Items.Creatures = icons.creatures; }
-            wardrobe = player ? player.GetComponent<Wardrobe>() : null;
             wallet = player ? player.GetComponent<PlayerWallet>() : null;
-            market = FindAnyObjectByType<MarketOrders>();
         }
-        // The card follows the bag as well as what is in it: a new bag changes its name and how much it holds.
-        void OnEnable()
-        {
-            if (bag) bag.Changed += ShowSatchel;
-            if (wardrobe) wardrobe.Changed += ShowSatchel;
-            Lang.Changed += ShowSatchel;
-            ShowSatchel();
-        }
-        void OnDisable()
-        {
-            if (bag) bag.Changed -= ShowSatchel;
-            if (wardrobe) wardrobe.Changed -= ShowSatchel;
-            Lang.Changed -= ShowSatchel;
-        }
-        void ShowSatchel()
-        {
-            if (!satchel) return;
-            bool empty = !bag || bag.Total == 0;
-            Card(satchel).SetActive(!empty);
-            string title = wardrobe && wardrobe.Bag != null ? Lang.T("wear." + wardrobe.Bag.id, wardrobe.Bag.title) : Lang.T("wear.satchel");
-            if (empty) { Lang.Show(satchel, Lang.F("hud.bag_empty", title)); return; }
-            string text = "<b>" + title.ToUpper() + "</b>   <color=#8A6A4A>" + bag.Total + " / " + bag.capacity + "</color>";
-            CropCatalog crops = icons ? icons.crops : null;
-            // The newest few kinds, so the card never runs past the ones under it; the bag ({Bag}) has the rest.
-            int shown = Mathf.Min(bag.Kinds.Count, SatchelLines), from = bag.Kinds.Count - shown;
-            for (int i = from; i < bag.Kinds.Count; i++) text += "\n" + Items.Label(bag.Kinds[i], crops) + "  <color=#B5543C>×" + bag.Count(bag.Kinds[i]) + "</color>";
-            if (from > 0) text += "\n<color=#8A6A4A>" + Lang.F("hud.bag_more", from) + "</color>";
-            Lang.Show(satchel, text);
-        }
+        /// <summary>The name of one of the three places, in the language being played.</summary>
+        public static string PlaceName(int index) => Lang.T(names[Mathf.Clamp(index, 0, names.Length - 1)]);
         /// <summary>Which of the three places have been visited, for the save.</summary>
         public bool[] Visited => visited;
         public void Restore(bool[] seen) { if (visited == null || seen == null) return; for (int i = 0; i < visited.Length && i < seen.Length; i++) visited[i] = seen[i]; }
@@ -108,42 +71,21 @@ namespace CozyQuest
             ShowRows();
             ShowPattern();
             ShowClock();
-            ShowEconomy();
-            if (!player || !places || !location) return;
+            ShowCoins();
+            if (!player) return;
+            // Where the wanderer is, and the places the explore quest wants seen.
             string nearby = Lang.T("place.green");
-            int count = 0;
             for (int i = 0; i < landmarks.Length; i++)
-            {
-                if (Vector3.Distance(player.position, landmarks[i].position) < 3.8f)
-                {
-                    visited[i] = true;
-                    nearby = Lang.T(names[i]);
-                }
-                if (visited[i]) count++;
-            }
-            Lang.Show(location, nearby);
-            string explored = count == landmarks.Length ? "<b>" + Lang.T("hud.welcome") + "</b>" : "<b>" + Lang.T("hud.explore") + "</b>   <color=#8A6A4A>" + count + " / 3</color>";
-            for (int i = 0; i < landmarks.Length; i++)
-                explored += visited[i] ? "\n<color=#5E9A4A>•</color>  " + Lang.T(names[i]) : "\n<color=#4A312077>•  " + Lang.T(names[i]) + "</color>";
-            Lang.Show(places, explored);
+                if (landmarks[i] && Vector3.Distance(player.position, landmarks[i].position) < 3.8f) { visited[i] = true; nearby = Lang.T(names[i]); }
+            if (location) Lang.Show(location, nearby);
         }
 
-        void ShowEconomy()
+        void ShowCoins()
         {
+            if (!coins) return;
             if (!wallet && player) wallet = player.GetComponent<PlayerWallet>();
-            if (!market) market = FindAnyObjectByType<MarketOrders>();
-            if (coins)
-            {
-                bool show = wallet != null;
-                Card(coins).SetActive(show);
-                if (show) Lang.Show(coins, Lang.F("wallet.coins", wallet.Coins));
-            }
-            if (order)
-            {
-                bool show = market != null;
-                Card(order).SetActive(show);
-                if (show) Lang.Show(order, market.Summary);
-            }
+            string purse = wallet ? wallet.Coins.ToString("N0") : "0";
+            if (coins.text != purse) coins.text = purse;
         }
         // The hotbar mirrors the ten quick slots. Graphic setters ignore unchanged values, so this is cheap.
         void ShowHotbar()

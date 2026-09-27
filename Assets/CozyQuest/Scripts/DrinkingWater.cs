@@ -26,7 +26,7 @@ namespace CozyQuest
             PlayerVitals vitals = PlayerVitals.Active;
             var belt = player ? player.GetComponent<PlayerToolbelt>() : null;
             if (!vitals || !player) return false;
-            if (vitals.Water >= PlayerVitals.Max - .5f) { belt?.Say(Lang.T("water.not_thirsty")); return false; }
+            if (vitals.Water >= PlayerVitals.Max - .5f) { belt?.Refuse(Lang.T("water.not_thirsty")); return false; }
             vitals.Drink(amount);
             VillageSounds.Play(Sfx.Drink, .8f);
             belt?.Say(Lang.F("water.drank", Lang.T(place), Mathf.RoundToInt(vitals.Water)));

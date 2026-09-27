@@ -26,7 +26,10 @@ namespace CozyQuest
             if (amount <= 0) return;
             coins += amount;
             Changed?.Invoke();
+            Earned?.Invoke(amount);
         }
+        /// <summary>Coins came in (a sale, a reward): the pickup feed.</summary>
+        public event Action<int> Earned;
 
         public bool Spend(int amount)
         {

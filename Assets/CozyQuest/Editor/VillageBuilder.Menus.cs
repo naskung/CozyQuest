@@ -124,7 +124,7 @@ namespace CozyQuest.Editor
             RectTransform controls = Page("Controls page");
             Control[][] columns =
             {
-                new[]{ Control.Forward, Control.Back, Control.Left, Control.Right, Control.Run, Control.Jump, Control.Home, Control.Remove },
+                new[]{ Control.Forward, Control.Back, Control.Left, Control.Right, Control.Run, Control.Jump, Control.Home, Control.Remove, Control.Quests },
                 new[]{ Control.Use, Control.Tool, Control.Drop, Control.EmptyHands, Control.Rows, Control.Pattern, Control.Bag, Control.Wardrobe, Control.Map },
             };
             string[] headings = { "ui.getting_about", "ui.hands_and_bag" };
@@ -213,12 +213,24 @@ namespace CozyQuest.Editor
             RectTransform minimapLeft = Button("Minimap left", display, "ui.side_left", new Vector2(left, -142), new Vector2(170, 44));
             RectTransform minimapRight = Button("Minimap right", display, "ui.side_right", new Vector2(left + 182, -142), new Vector2(170, 44));
             Label("Display note", display, Lang.English("ui.minimap_note"), new Vector2(left, -200), new Vector2(620, 36), 12, FontStyle.Normal).color = InkMuted;
+            // How big the interface is drawn, for small and large screens alike (HudLayout).
+            Label("Size heading", display, Lang.English("ui.interface_size"), new Vector2(left, -254), new Vector2(560, 16), 11, FontStyle.Bold).color = InkMuted;
+            var sizes = new RectTransform[HudLayout.Sizes.Length];
+            for (int i = 0; i < sizes.Length; i++)
+            {
+                sizes[i] = Panel("Interface size " + i, display, new Vector2(0, 1), new Vector2(0, 1), new Vector2(left + i * 112f, -276), new Vector2(100, 40));
+                Skin(sizes[i], "Card", 2.4f).raycastTarget = true;
+                Text percent = Centred(sizes[i], Mathf.RoundToInt(HudLayout.Sizes[i] * 100f) + "%", 14, true, Ink);
+                percent.gameObject.AddComponent<KeepFont>();
+            }
+            Label("Size note", display, Lang.English("ui.interface_size_note"), new Vector2(left, -328), new Vector2(620, 36), 12, FontStyle.Normal).color = InkMuted;
             display.gameObject.SetActive(false);
 
             window.panel = panel; window.player = player; window.button = hud.transform.Find("Settings button") as RectTransform;
             window.controlsTab = controlsTab; window.soundTab = soundTab; window.controlsPage = controls; window.soundPage = sound;
             window.languageTab = languageTab; window.savesTab = savesTab; window.languagePage = language; window.savesPage = saves;
             window.displayTab = displayTab; window.displayPage = display; window.minimapLeft = minimapLeft; window.minimapRight = minimapRight;
+            window.interfaceSizes = sizes;
             window.rows = rows.ToArray(); window.keys = keys.ToArray(); window.keyLabels = labels.ToArray(); window.resetButton = reset; window.note = note;
             window.tracks = tracks; window.fills = fills; window.knobs = knobs; window.values = values;
             window.languages = cards;
@@ -272,7 +284,7 @@ namespace CozyQuest.Editor
             });
             Section("ui.bag_and_wardrobe", left, y1, new[]
             {
-                ("Bag", "ui.info_bag"), ("Wardrobe", "ui.info_wardrobe"), ("Map", "ui.info_map"), ("=Esc", "ui.info_close_window"),
+                ("Bag", "ui.info_bag"), ("Wardrobe", "ui.info_wardrobe"), ("Map", "ui.info_map"), ("Quests", "ui.info_quests"), ("=Esc", "ui.info_close_window"),
             });
             float y2 = Section("ui.hands_and_tools", second, -74, new[]
             {

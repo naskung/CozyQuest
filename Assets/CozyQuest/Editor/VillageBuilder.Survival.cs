@@ -60,6 +60,12 @@ namespace CozyQuest.Editor
             if (icons) { hud.icons = icons; EditorUtility.SetDirty(hud); }
             BuildGroundPieces();
             BuildDrinkingWater();
+            // The HUD round the card: quests, the pickup feed, refusals, the layout; and the windows with the J key and
+            // the interface size in them.
+            BuildHudExtras(hud, player);
+            BuildSettingsWindow(hud, player);
+            BuildInfoWindow(hud, player);
+            InstallFonts(hud);
             LocalizeBaked(hud);
             EditorUtility.SetDirty(hud);
         }
@@ -78,9 +84,16 @@ namespace CozyQuest.Editor
             Image ring = frame.GetComponent<Image>(); ring.sprite = Ui("Round button"); ring.type = Image.Type.Simple; ring.color = Color.white;
             Image face = Picture("Face", frame, new Vector2(.5f, .5f), new Vector2(0, 1.5f), new Vector2(66, 66));
             face.sprite = Ui(FaceSprite(Mood.Happy));
-            Text mood = Label("Mood", card, "", new Vector2(10, -96), new Vector2(88, 18), 11, FontStyle.Bold);
+            Text mood = Label("Mood", card, "", new Vector2(10, -93), new Vector2(88, 17), 11, FontStyle.Bold);
             mood.alignment = TextAnchor.UpperCenter; mood.color = VitalsCard.MoodColor(Mood.Happy);
             mood.resizeTextForBestFit = true; mood.resizeTextMinSize = 8; mood.resizeTextMaxSize = 11; mood.verticalOverflow = VerticalWrapMode.Truncate;
+            // The coins, by a gold coin, under the face.
+            var purse = new GameObject("Coins", typeof(RectTransform)).GetComponent<RectTransform>();
+            purse.SetParent(card, false); purse.anchorMin = purse.anchorMax = purse.pivot = new Vector2(0, 1);
+            purse.anchoredPosition = new Vector2(16, -111); purse.sizeDelta = new Vector2(80, 18);
+            Picture("Coin", purse, new Vector2(0, .5f), new Vector2(18, 0), new Vector2(16, 16)).sprite = Ui("Coin");
+            hud.coins = Label("Amount", purse, "0", new Vector2(30, -1), new Vector2(50, 18), 12, FontStyle.Bold);
+            hud.coins.color = new Color32(0x8A, 0x5A, 0x16, 0xFF); hud.coins.gameObject.AddComponent<KeepFont>();
             // Where the wanderer is and when.
             const float right = 104f, column = StatusWidth - right - 18f;
             Label("Title", card, Lang.English("ui.village"), new Vector2(right, -15), new Vector2(column - 48f, 18), 14, FontStyle.Bold).color = Ink;
@@ -191,6 +204,33 @@ namespace CozyQuest.Editor
                 if (outer > 0f || bite < 0f) return Color.clear;
                 if (outer > -2f || bite < 2f) return C("8A6420");
                 return Color.Lerp(C("E8B83A"), C("F8DC7A"), (p.y - 8f) / 32f);
+            });
+            // A gold coin with a raised rim and a star, for the coins.
+            Draw("Coin", 48, 48, Vector4.zero, p =>
+            {
+                float r = Vector2.Distance(p, new Vector2(24f, 24f));
+                if (r > 21f) return Color.clear;
+                if (r > 19f) return C("8A5A16");
+                if (Star(p, new Vector2(24f, 23.5f), 9f, 4f)) return Color.Lerp(C("C98A2B"), C("E8B03A"), (p.y - 14f) / 20f);
+                if (r > 15f) return Color.Lerp(C("E0A52E"), C("FFE08A"), (p.y - 4f) / 40f);
+                return Color.Lerp(C("F0BE45"), C("FFE9A0"), (p.y - 8f) / 34f);
+            });
+            // A chevron that points down (open) and turns to point sideways (folded), and a cross, for the quest card.
+            Draw("Chevron", 32, 32, Vector4.zero, p =>
+                Mathf.Min(Segment(p, new Vector2(8f, 20f), new Vector2(16f, 11f)), Segment(p, new Vector2(16f, 11f), new Vector2(24f, 20f))) < 2.6f ? C("6A4A30") : Color.clear);
+            Draw("Cross", 32, 32, Vector4.zero, p =>
+                Mathf.Min(Segment(p, new Vector2(9f, 9f), new Vector2(23f, 23f)), Segment(p, new Vector2(9f, 23f), new Vector2(23f, 9f))) < 2.4f ? C("6A4A30") : Color.clear);
+            // A rolled scroll, for the quest page's button.
+            Draw("Scroll", 64, 64, Vector4.zero, p =>
+            {
+                float sheet = BoxDistance(p, new Vector2(32f, 32f), new Vector2(15f, 19f), 2f);
+                bool rollTop = Ellipse(p, new Vector2(32f, 51f), new Vector2(19f, 5f)) < 0f, rollBottom = Ellipse(p, new Vector2(32f, 13f), new Vector2(19f, 5f)) < 0f;
+                if (rollTop || rollBottom) return Ellipse(p, new Vector2(32f, rollTop ? 51f : 13f), new Vector2(19f, 5f)) > -1.6f ? C("7A5232") : C("C9A06A");
+                if (sheet > 0f) return Color.clear;
+                if (sheet > -1.6f) return C("8A6A4A");
+                foreach (float y in new[]{ 40f, 34f, 28f, 22f })
+                    if (Mathf.Abs(p.y - y) < 1.1f && p.x > 23f && p.x < (y == 22f ? 34f : 41f)) return C("8A6A4A");
+                return Color.Lerp(C("EAD4A6"), C("F8EDD1"), p.y / 64f);
             });
         }
 

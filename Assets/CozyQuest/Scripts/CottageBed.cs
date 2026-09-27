@@ -45,7 +45,7 @@ namespace CozyQuest
             if (vitals) vitals.Asleep = false;
             PlayerBuffs.Active?.Give(Buff.Rested, restHours);
             SaveGame.Save(SaveGame.AutoSlot);
-            player.GetComponent<PlayerToolbelt>()?.Say(Lang.F("bed.morning", VillageHud.SeasonName(clock.Season), clock.Day));
+            player.GetComponent<PlayerToolbelt>()?.Notify(Lang.F("bed.morning", VillageHud.SeasonName(clock.Season), clock.Day));
             yield return new WaitForSeconds(.3f);
             yield return Fade(1f, 0f, .8f);
             player.SetInputLocked(false);

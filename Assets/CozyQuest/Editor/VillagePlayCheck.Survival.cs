@@ -3,6 +3,8 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using Object = UnityEngine.Object;
 
 namespace CozyQuest.Editor
@@ -32,6 +34,71 @@ namespace CozyQuest.Editor
                 for (int n = 0; n < 90 && piece; n++) yield return null;
             }
             yield return new WaitForSeconds(.2f);
+        }
+
+        IEnumerator HudChecks(VillagePlayer player, PlayerToolbelt belt, VillageHud hud)
+        {
+            var wallet = player.GetComponent<PlayerWallet>();
+            var tracker = hud.GetComponent<QuestTracker>();
+            var window = hud.GetComponent<QuestWindow>();
+            var feed = hud.GetComponent<PickupFeed>();
+            var refusal = hud.GetComponent<RefusalText>();
+            var layout = hud.GetComponent<HudLayout>();
+            VitalsCard card = hud.GetComponentInChildren<VitalsCard>(true);
+            Check(!hud.transform.Find("Right column") && hud.coins && hud.coins.transform.IsChildOf(card.transform) && tracker && tracker.card && window && window.panel && feed && refusal && layout,
+                "The right-hand cards are gone: the coins are in the wanderer's card, the quests under it, what is picked up above the minimap");
+            yield return null;
+            Check(hud.coins.text == wallet.Coins.ToString("N0"), "The card shows the coins (" + hud.coins.text + ")");
+            // The quests card: under the wanderer's card, folds and hides; J opens the quest page, which shows it again.
+            bool wasHidden = QuestTracker.Hidden, wasFolded = QuestTracker.Folded;
+            QuestTracker.Hidden = false; QuestTracker.Folded = false;
+            yield return null; yield return null;
+            RectTransform status = card.transform as RectTransform;
+            float statusBottom = status.anchoredPosition.y - status.rect.height * status.localScale.y;
+            Check(tracker.Showing && tracker.card.anchoredPosition.y < statusBottom && tracker.card.anchoredPosition.x == status.anchoredPosition.x && tracker.body.text.Contains(Lang.T("quest.market")),
+                "The quest card sits under the wanderer's card and lists the market order (\"" + tracker.body.text.Split('\n')[0] + "\")");
+            float open = tracker.card.rect.height;
+            QuestTracker.Folded = true; tracker.Refresh(); yield return null;
+            Check(tracker.card.rect.height < open && !tracker.body.gameObject.activeSelf, "Its chevron folds it to its heading");
+            QuestTracker.Folded = false; QuestTracker.Hidden = true; yield return null; yield return null;
+            Check(!tracker.Showing, "Its cross hides it");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.J)); yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
+            Check(window.IsOpen && player.InputLocked && window.list.text.Contains(Lang.T("quest.market")) && window.list.text.Contains(Lang.T("quest.explore")),
+                "J opens the quest page with every quest on it");
+            QuestTracker.Hidden = false; window.Refresh(); yield return null;
+            Check(tracker.Showing, "The page shows the card again");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.J)); yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
+            Check(!window.IsOpen && !player.InputLocked, "J closes it again");
+            QuestTracker.Hidden = wasHidden; QuestTracker.Folded = wasFolded;
+            // What comes into the bag shows above the minimap for a moment, then fades.
+            player.Bag.Add(Items.Wood, 2); player.Bag.Add(Items.Wood, 1);
+            yield return null;
+            Check(FeedSays(hud, "+3 " + Lang.T("item.wood")), "What comes into the bag shows above the minimap, and more of the same adds up (+3 wood)");
+            Check(feed.area.anchoredPosition.y > feed.minimap.anchoredPosition.y + feed.minimap.rect.height - 1f, "…just above the minimap");
+            yield return new WaitForSecondsRealtime(PickupFeed.Life + PickupFeed.Fade + .3f);
+            Check(!FeedSays(hud, "+3 " + Lang.T("item.wood")), "…and fades a few seconds later");
+            // The axe swung at nothing: a small red line by the wanderer says why.
+            player.TeleportTo(new Vector3(3f, .06f, -16f)); player.model.rotation = Quaternion.identity;
+            Check(Hold(belt, ToolKind.Axe), "The axe goes in hand"); yield return new WaitForSeconds(.8f);
+            bool swung = belt.UseSelected(); yield return null;
+            Check(!swung && refusal.Showing == Lang.T("axe.face"), "The axe swung at open ground says, in red by the wanderer, that it wants a tree (\"" + refusal.Showing + "\")");
+            yield return new WaitForSecondsRealtime(RefusalText.Life + .2f);
+            Check(refusal.Showing == null, "…and the line fades");
+            // The old hint line only names a tool for a moment when it is taken in hand.
+            Check(hud.tools.text.Contains(Lang.T("tool.axe")) && hud.tools.color.a < .05f, "The tool's name over the hotbar has faded by now");
+            Hold(belt, ToolKind.Hoe); yield return null; yield return null;
+            Check(hud.tools.text.Contains(Lang.T("tool.hoe")) && hud.tools.color.a > .9f, "…and shows for a moment when another tool is taken");
+            // The interface size.
+            var scaler = hud.GetComponent<CanvasScaler>();
+            float size = HudLayout.Size;
+            HudLayout.Size = .8f; yield return null;
+            bool small = Mathf.Approximately(scaler.referenceResolution.x, 1600f);
+            HudLayout.Size = 1.25f; yield return null;
+            bool large = Mathf.Approximately(scaler.referenceResolution.x, 1024f);
+            HudLayout.Size = size; yield return null;
+            Check(small && large, "The interface size in Settings makes the whole HUD smaller or larger (80%: 1600 × 900 reference, 125%: 1024 × 576)");
         }
 
         IEnumerator SurvivalChecks(VillagePlayer player, PlayerToolbelt belt, VillageHud hud)
@@ -263,6 +330,10 @@ namespace CozyQuest.Editor
             vitals.Set(100f, 100f, 100f, 100f);
             PlayerBuffs.Active?.Clear();
             player.TeleportTo(home); yield return null;
+
+            // ---- The HUD round the wanderer's card: coins in it, quests under it, pickups above the minimap, red refusals.
+            IEnumerator hudSteps = HudChecks(player, belt, hud);
+            while (hudSteps.MoveNext()) yield return hudSteps.Current;
 
             // ---- The game bridge, which the MCP server (Tools/cozyquest_mcp.py) talks to, asked from another thread.
             GameBridge bridge = GameBridge.Active;

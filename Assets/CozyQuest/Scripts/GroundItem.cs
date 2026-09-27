@@ -51,14 +51,14 @@ namespace CozyQuest
             if (isTool)
             {
                 belt = player.GetComponent<PlayerToolbelt>();
-                if (!belt || !belt.Receive(new ToolStack { kind = tool, amount = amount, crop = crop, mix = mix }, out bool onBody)) { belt?.Say(Lang.F("ground.no_room", Name)); return; }
+                if (!belt || !belt.Receive(new ToolStack { kind = tool, amount = amount, crop = crop, mix = mix }, out bool onBody)) { belt?.Refuse(Lang.F("ground.no_room", Name)); return; }
                 Vector3 grab = Vector3.zero;
                 Transform rides = onBody ? belt.StashFor(tool, out grab) : null;
                 Collect(player, rides, grab, onBody && tool != ToolKind.Seeds);
                 return;
             }
             int taken = player.Bag ? player.Bag.Add(item, amount) : 0;
-            if (taken == 0) { player.GetComponent<PlayerToolbelt>()?.Say(Lang.T("bag.full")); return; }
+            if (taken == 0) { player.GetComponent<PlayerToolbelt>()?.Refuse(Lang.T("bag.full")); return; }
             amount -= taken;
             // Only part of a stack fitted: the wanderer still reaches for it, and the rest stays where it lies.
             if (amount > 0) { player.PickUp(transform.position, null, Vector3.zero, null); return; }
@@ -106,7 +106,7 @@ namespace CozyQuest
             if (taken == 0)
             {
                 nextGather = Time.time + 3f;
-                player.GetComponent<PlayerToolbelt>()?.Say(Lang.T("bag.full"));
+                player.GetComponent<PlayerToolbelt>()?.Refuse(Lang.T("bag.full"));
                 return false;
             }
             amount -= taken;

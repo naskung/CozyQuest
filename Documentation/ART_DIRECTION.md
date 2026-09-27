@@ -276,7 +276,11 @@ interesting to explore. It is not pixel art and it is not a realistic simulation
   sweat drop for thirsty; closed eyes, a yawn and "z z" for sleepy; screwed-up eyes, clenched teeth and a plaster for
   hurt; wan with a wavy mouth for starving; flushed with two drops and heat lines for parched; bags under the eyes for
   exhausted; pale with spiral eyes and circling stars for about to faint). A low bar glows and pulses; health flashes
-  when hurt and the face winces.
+  when hurt and the face winces. The coins sit under the face, by a drawn gold coin.
+- **Keep the screen for the village (2026-09-27).** Nothing on the right but the three round buttons (quests, help,
+  settings). The left column is the wanderer's card, the good turns and a small quest card (parchment, fold chevron and ×).
+  Pickups are cream lines with a dark outline and no card above the minimap, fading in seconds. Refusals are small red
+  letters rising over the wanderer. The default interface size is 90% of the 1280 × 720 design; players choose 80–125%.
 
 ## Buildings you can walk into
 

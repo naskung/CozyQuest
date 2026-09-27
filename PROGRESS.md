@@ -45,6 +45,39 @@
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
 
+## A tidier HUD: quests on the left, a pickup feed, red refusals, an interface size — 2026-09-27
+
+Manas (Thai): the coins as a gold coin in or beside the status card; the right-hand text listing what was collected should
+have no card, show at the bottom left above the minimap for a moment and fade; the quests on the left under the status
+card, closable or foldable, and J for a quest page; make it responsive for every screen size; drop the line at the bottom
+("spotted this", "what the hoe is for") and instead show a small red rising message when an action fails (the axe swung at
+open ground: it has to be a tree); and the interface should not be so big that it covers the screen.
+
+- [x] **Right-hand cards gone** (explore, satchel, coin purse, market order: `VillageHud` no longer has `places`,
+      `satchel`, `order` or `bag`). **Coins** are a gold coin and the amount in the wanderer's card, under the face.
+- [x] **Quests** (`Hud/Quests.cs`: explore the village's three places, the market order, and the quest board's creature once
+      the board is built) in a card under the wanderer's card (`QuestTracker`): name, progress, what to do and the reward;
+      the chevron folds it to its heading, the cross hides it (both remembered; no J key cap on the card, Manas asked); it steps aside while the hammer's palette is
+      open. **J** (`Control.Quests`, in Settings and How to play) or the new scroll button top right opens the **quest page**
+      (`QuestWindow`): every quest with its steps and reward, those done, and a button to show or hide the card.
+- [x] **Pickup feed** (`PickupFeed`): what comes into the bag ("+3 Wood" with its picture, more of the same adding up),
+      coins earned and a few notices, in lines with no card just above the minimap (on its side of the screen), fading after
+      about three seconds.
+- [x] **Messages**: the hint and news line over the hotbar is gone (it now only names a tool for a moment when it is taken in
+      hand). A failed tool use or a refused action rises in **small red letters** over the wanderer (`RefusalText`,
+      `PlayerToolbelt.Refuse`; e.g. "Face a nearby tree to chop it."); news worth a moment goes to the feed
+      (`PlayerToolbelt.Notify`: a bite, hunger warnings, an order done, what a furnishing did); "spotted a creature" and
+      tool hints are no longer shown. See AGENTS.md "Messages on screen".
+- [x] **Responsive** (`Hud/HudLayout`): an **interface size** in Settings → Display (80, 90 — the new default — 100, 110,
+      125%) sets the canvas's reference size; the left column (wanderer's card, good turns, hammer palette, quests) is
+      stacked from the top and each card shrinks as needed so it never runs into the minimap; the prompt for {Use} is
+      smaller; the red line and the feed draw under windows.
+- [x] **Checks**: 17 new HUD checks (coins in the card, the quest card under it, fold, close, J opens and closes the page and
+      shows the card again, the feed's "+3 wood" above the minimap and its fade, the red refusal and its fade, the tool name's
+      flash, the interface size); four older checks moved from the old cards to the feed and the quests. Full run **607 PASS**
+      (+ the pre-existing palette failure, logged for that run and restored); survival run 74 PASS. Screens:
+      `Library/CozyQuestUi/survival-*.png` (refusal, quests, settings-display, hud-80, hud-125).
+
 ## An MCP for the game: an AI assistant can look at and play the running game — 2026-09-27
 
 Manas: "ทำ mcp หน่อย" (make an MCP), then chose "MCP for the game itself" (read the wanderer's state, walk, act in the game).
@@ -1576,6 +1609,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-27 | Claude Code | HUD tidy-up: right-hand cards removed; coins in the status card; quest card on the left (fold/close) and a quest page on J; fading pickup feed above the minimap; red refusal text over the wanderer instead of the hint line; interface size (80–125%, default 90%) and a stacked, shrink-to-fit left column; 21 new keys × 7 languages; 607 checks passed (+ pre-existing palette failure) |
 | 2026-09-27 | Claude Code | An MCP for the game: `GameBridge` (127.0.0.1:47777, JSON lines, main-thread commands: state, inventory, nearby, walk_to via `VillagePlayer.Autopilot`, use_tool, interact, eat, sleep, save, screenshot, debug helpers) and `Tools/cozyquest_mcp.py` (stdio MCP, 20 tools, `.mcp.json`); editor switch; tested end to end; survival run 57 PASS |
 | 2026-09-27 | Claude Code | A life for the wanderer (`PlayerVitals`): health, food, water and rest bars on a new top-left card (`VitalsCard`) with ten drawn faces for moods, hunger/thirst/tiredness in village time, sleep, fall damage, thorns, fainting home; nutrition for every food and drink, crops eaten raw (right-click), drinking at the well, brook, spring and pond; ten wild berry bushes by season in the streamed world (`Berries`, `BerryBush`); felled trees break into 2–3 logs and rocks into 3–4 lumps of stone gathered by walking over them; satchel card capped; save v6; 7 languages; 587 checks passed (1 pre-existing failure from `0ba769a`'s Landscape tab) |
 | 2026-09-27 | Claude Code | Tools in the KayKit look: the wanderer's axe is the pack's own (the Woodcutter's), every other hand tool redrawn chunky in colours from the axe's swatches; `SwingTurn` fixed so blades lead the pack's way; arm reach over the clips (to the back and belt when switching, down to a thing when picking up, with a bend, twist and lean), the thing carried in the drawn hand; `Interact` gesture for using things; villagers hold the Barbarian's axe and mug and the Mage's book in the pack's pose, with carry layers so the axe never hangs head down and the mug stays upright (clip probe); fixed a `FurniturePlacement` Awake race; 519 checks PASS. |

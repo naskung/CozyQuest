@@ -16,7 +16,7 @@ namespace CozyQuest
         {
             if (!CanInteract(player)) return;
             world.SetHome(cell);
-            player.GetComponent<PlayerToolbelt>()?.Say(Lang.T("settlement.set"));
+            player.GetComponent<PlayerToolbelt>()?.Notify(Lang.T("settlement.set"));
             VillageSounds.Play(Sfx.Equip, .6f, 1.05f);
         }
     }

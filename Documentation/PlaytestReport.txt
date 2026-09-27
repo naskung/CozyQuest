@@ -671,3 +671,16 @@ End to end through Tools/cozyquest_mcp.py (stdio) with the game in the Unity edi
   bag 3 cloudberries + 3 wood), get_messages, screenshot ×2 (images returned; the logs beside the wanderer), stop_game.
   Not run: the full validation (it still stops at the pre-existing hammer-palette check from 0ba769a, see above).
 
+2026-09-27 — Claude Code — HUD tidy-up (quests on the left, pickup feed, red refusals, interface size)
+Unity 6000.4.10f1, full run: 607 checks passed, 1 failed (the same pre-existing hammer-palette check from 0ba769a, logged
+  instead of thrown for this run and then restored). Survival-only run: 74 PASS.
+  New: the right-hand cards are gone (coins in the wanderer's card, quests under it, pickups above the minimap); the card shows
+  the coins; the quest card sits under the wanderer's card and lists the market order; its chevron folds it; its cross hides
+  it; J opens the quest page with every quest; the page shows the card again; J closes it; +3 wood shows above the minimap
+  and adds up; just above the minimap; it fades; the axe swung at open ground says in red "Face a nearby tree to chop it.";
+  the line fades; the tool's name over the hotbar fades, and shows again for another tool; the interface size (80%: 1600 ×
+  900 reference, 125%: 1024 × 576).
+  Changed: "What is picked shows for a moment above the minimap, with its stars"; "What was picked shows above the
+  minimap"; "Visiting all three landmarks completes the explore quest"; the economy check finds the market quest.
+  Settings has a key for each of the 18 controls (J for quests). Budgets unchanged: 507 renderers (555 ripe), 215 casters.
+

@@ -22,6 +22,7 @@ namespace CozyQuest
         public RectTransform displayTab, displayPage;
         [Header("Display")]
         [Tooltip("The two choices for the minimap: left, right.")] public RectTransform minimapLeft, minimapRight;
+        [Tooltip("One button for each interface size (HudLayout.Sizes), smallest first.")] public RectTransform[] interfaceSizes = new RectTransform[0];
         [Header("Keys")]
         public Control[] rows = new Control[0];
         public RectTransform[] keys = new RectTransform[0];
@@ -200,6 +201,8 @@ namespace CozyQuest
                 case Page.Display:
                     if (Inside(minimapLeft, position)) { WorldMap.MinimapLeft = true; VillageSounds.Play(Sfx.BagRustle, .35f, 1.2f); Refresh(); return; }
                     if (Inside(minimapRight, position)) { WorldMap.MinimapLeft = false; VillageSounds.Play(Sfx.BagRustle, .35f, 1.2f); Refresh(); return; }
+                    for (int i = 0; i < interfaceSizes.Length && i < HudLayout.Sizes.Length; i++)
+                        if (Inside(interfaceSizes[i], position)) { HudLayout.Size = HudLayout.Sizes[i]; VillageSounds.Play(Sfx.BagRustle, .35f, 1.2f); Refresh(); return; }
                     break;
             }
         }
@@ -248,6 +251,8 @@ namespace CozyQuest
             }
             for (int i = 0; i < languages.Length; i++) Paint(languages[i], i == Lang.Index ? tabActive : tabSprite);
             Paint(minimapLeft, WorldMap.MinimapLeft ? tabActive : tabSprite); Paint(minimapRight, WorldMap.MinimapLeft ? tabSprite : tabActive);
+            for (int i = 0; i < interfaceSizes.Length && i < HudLayout.Sizes.Length; i++)
+                Paint(interfaceSizes[i], Mathf.Approximately(HudLayout.Size, HudLayout.Sizes[i]) ? tabActive : tabSprite);
             for (int i = 0; i < slotSummaries.Length; i++) if (slotSummaries[i]) Lang.Show(slotSummaries[i], SaveGame.Summary(i));
             for (int i = 0; i < loadButtons.Length; i++) if (loadButtons[i]) loadButtons[i].GetComponent<Image>().color = SaveGame.Has(i) ? Color.white : new Color(1f, 1f, 1f, .45f);
         }

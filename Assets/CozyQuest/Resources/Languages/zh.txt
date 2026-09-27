@@ -1428,3 +1428,26 @@ goods.elderberry = 接骨木果
 goods.lingonberry = 红越莓
 goods.cloudberry = 云莓
 goods.rosehip = 玫瑰果
+
+# ---- Quests, the pickup feed, the interface size
+quest.heading = 任务
+quest.explore = 探索柳溪村
+quest.explore_goal = 去看看小屋、菜园和旧矿井。
+quest.market = 市场订单
+quest.market_goal = 把 {0} ×{1} 送到订单板。
+quest.bounty = 任务板
+quest.bounty_goal = 把一只{0}送到任务板。
+quest.coins = {0} 枚金币
+quest.coin_word = 金币
+quest.reward = 奖励：{0}
+quest.none = 现在没有任务。
+quest.done_heading = 已完成
+quest.show_card = 显示在屏幕上
+quest.hide_card = 从屏幕上隐藏
+quest.close_hint = 按 {0} 或 Esc 关闭
+ui.quests = 任务
+ui.info_quests = 任务
+control.Quests = 任务
+ui.interface_size = 界面大小
+ui.interface_size_note = 小一些能看到更多村庄，大一些更容易阅读。
+hud.empty_hands_short = 空手

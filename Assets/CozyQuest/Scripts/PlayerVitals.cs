@@ -218,7 +218,7 @@ namespace CozyQuest
         void Say(string text)
         {
             if (!belt) belt = GetComponent<PlayerToolbelt>();
-            if (belt) belt.Say(text);
+            if (belt) belt.Notify(text);
         }
     }
 }

@@ -168,7 +168,12 @@ namespace CozyQuest
                 wardrobe.Apply();
             }
             PlayerBag bag = player.Bag;
-            if (bag) { bag.Clear(); for (int i = 0; i < data.bag.Count && i < data.counts.Count; i++) bag.Add(data.bag[i], data.counts[i]); }
+            if (bag)
+            {
+                bag.Quiet = true;
+                bag.Clear(); for (int i = 0; i < data.bag.Count && i < data.counts.Count; i++) bag.Add(data.bag[i], data.counts[i]);
+                bag.Quiet = false;
+            }
             if (belt) belt.Restore(data.quick.ConvertAll(s => s.ToStack()).ToArray(), data.backpack.ConvertAll(s => s.ToStack()).ToArray(), data.selected);
             if (field)
             {
@@ -217,7 +222,7 @@ namespace CozyQuest
             if (GroundItems.Active) foreach (SavedGround thing in data.ground) GroundItems.Active.Place(thing);
             var hud = UnityEngine.Object.FindAnyObjectByType<VillageHud>();
             if (hud && data.visited != null) hud.Restore(data.visited);
-            player.GetComponent<PlayerToolbelt>()?.Say(Lang.T("save.loaded"));
+            player.GetComponent<PlayerToolbelt>()?.Notify(Lang.T("save.loaded"));
         }
         static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
         static T FindById<T>(IEnumerable<T> things, string id) where T : Component

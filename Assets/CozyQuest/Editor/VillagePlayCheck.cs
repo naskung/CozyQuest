@@ -97,6 +97,14 @@ namespace CozyQuest.Editor
             if(type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
             {failed=true;File.AppendAllText(Report,"Runtime error: "+message+"\n"+stack+"\n");}
         }
+        /// <summary>Whether a line of the pickup feed above the minimap says this now.</summary>
+        static bool FeedSays(VillageHud hud, string text)
+        {
+            PickupFeed feed = hud ? hud.GetComponent<PickupFeed>() : null;
+            if (!feed) return false;
+            foreach (string line in feed.Shown) if (line.Contains(text)) return true;
+            return false;
+        }
         /// <summary>How many of a crop are in the bag, of every quality.</summary>
         static int CropCount(PlayerBag bag, string id)
         {
@@ -491,7 +499,7 @@ namespace CozyQuest.Editor
             Check(CropCount(player.Bag, "carrot") == picked + carrot.harvest && belt.CountSeeds("carrot") == seedsBack + 1 && !plot.Sown && plot.Fertiliser == FertiliserMix.None,
                 "Picking gives " + carrot.harvest + " carrots and a carrot seed back, and uses up the fertiliser");
             Check(stars >= 4, "Never left dry, fed quality fertiliser and in season, they are picked at " + stars + " stars " + Items.StarText(stars));
-            Check(hud.satchel.text.Contains("\u2605"), "The satchel card shows the stars");
+            Check(FeedSays(hud, "\u2605"), "What is picked shows for a moment above the minimap, with its stars");
             GroundItem dropped = GroundItems.Active.DropMaterial(plot.LastHarvest, 1, player);
             Check(dropped && dropped.model.GetComponentInChildren<MeshFilter>().sharedMesh == carrot.single, "A dropped carrot lies on the ground as a carrot");
             if (dropped) Object.Destroy(dropped.gameObject);
@@ -836,7 +844,7 @@ namespace CozyQuest.Editor
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
             Check(satchel.Total==carried+ripe.harvest && satchel.Count(Items.Crop(ripe.CropId,1))>=ripe.harvest,"Picking a ripe bed puts "+ripe.harvest+" "+Items.CropName(ripe.CropId,ripe.catalog)+" in the satchel");
             Check(!ripe.Sown && !ripe.Ripe,"A picked bed is bare again, ready to sow");
-            Check(interactionHud.satchel && interactionHud.satchel.text.Contains(Items.CropName(ripe.CropId,ripe.catalog)),"The satchel panel lists what was picked");
+            Check(FeedSays(interactionHud, Items.CropName(ripe.CropId,ripe.catalog)),"What was picked shows above the minimap");
             float patience=ripe.growTime;
             ripe.growTime=.8f;
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.E)); yield return new WaitForSeconds(.25f);
@@ -1001,7 +1009,8 @@ namespace CozyQuest.Editor
             Check(player.transform.position.z>16 && player.transform.position.y>-.2f,"Cave entrance is reachable and has a walkable floor");
             var hud=Object.FindAnyObjectByType<VillageHud>();
             foreach(var landmark in hud.landmarks) {Teleport(landmark.position+Vector3.up*.06f);yield return null;}
-            Check(hud.places.text.Contains("Welcome home"),"Visiting all three landmarks completes the exploration checklist");
+            Quest explored=Quests.Find(hud,Quests.Explore);
+            Check(explored!=null && explored.done && explored.goal==Lang.T("hud.welcome"),"Visiting all three landmarks completes the explore quest");
             // The meadow has to be moving: grass bends, foliage follows, leaves cross on the wind.
             var wind=Object.FindAnyObjectByType<VillageWind>();
             Check(wind,"A meadow breeze drives the village");
@@ -1947,7 +1956,7 @@ namespace CozyQuest.Editor
             MarketOrders market = MarketOrders.Active;
             BuildWorld world = BuildWorld.Active;
             BlockType flag = world != null && world.catalog != null ? world.catalog.Find("homestead_flag") : null;
-            Check(wallet && market && world && flag != null && hud.coins && hud.order,
+            Check(wallet && market && world && flag != null && hud.coins && Quests.Find(hud, Quests.Market) != null,
                 "The village has a coin purse, an active market order, and a buildable homestead flag");
             if (!wallet || !market || !world || flag == null) yield break;
 

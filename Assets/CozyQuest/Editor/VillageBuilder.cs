@@ -186,7 +186,6 @@ namespace CozyQuest.Editor
             if (player && !player.GetComponent<PlayerInteractor>()) player.gameObject.AddComponent<PlayerInteractor>();
             var hud = Object.FindAnyObjectByType<VillageHud>();
             BuildInteractionPrompt(hud);
-            BuildSatchelPanel(hud, player ? Bag(player) : null);
             foreach (Transform node in parent.GetComponentsInChildren<Transform>(true))
                 GameObjectUtility.RemoveMonoBehavioursWithMissingScript(node.gameObject);
             EditorSceneManager.MarkSceneDirty(scene);
@@ -413,14 +412,6 @@ namespace CozyQuest.Editor
             node.gameObject.AddComponent<MeshFilter>().sharedMesh = SaveMesh(name,mesh);
             var renderer = node.gameObject.AddComponent<MeshRenderer>(); renderer.sharedMaterial = palette[material]; renderer.shadowCastingMode = ShadowCastingMode.Off;
             return renderer;
-        }
-        static void BuildSatchelPanel(VillageHud hud, PlayerBag bag)
-        {
-            if (!hud) return;
-            hud.bag = bag;
-            if (hud.satchel) return;
-            hud.satchel = Card("Satchel", HudColumn(hud), "Satchel is empty");
-            hud.satchel.transform.parent.gameObject.SetActive(bag && bag.Total > 0);
         }
         static void LoadPalette()
         {
@@ -690,17 +681,15 @@ namespace CozyQuest.Editor
             var stale = new List<GameObject>();
             foreach (Transform child in hud.transform) stale.Add(child.gameObject);
             foreach (GameObject child in stale) Object.DestroyImmediate(child);
-            hud.places = hud.location = hud.interaction = hud.satchel = hud.tools = hud.coins = hud.order = null; hud.hotbar = null;
+            hud.location = hud.interaction = hud.tools = hud.coins = null; hud.hotbar = null;
             hud.player = player.transform;
             hud.slotSprite = Ui("Socket"); hud.slotSelected = Ui("Socket gold");
 
             // The wanderer's card: the face and the bars beside the place and the date (VillageBuilder.Survival.cs).
+            // The coins are in it too; the quests go under it, and what is picked up shows above the minimap (both in
+            // BuildHudExtras, with the other pieces added after the map and the palette).
             BuildStatusCard(hud);
-            hud.places = Card("Exploration", HudColumn(hud), "<b>EXPLORE</b>");
             BuildClockCard(hud);
-            BuildSatchelPanel(hud, Bag(player));
-            hud.coins = Card("Coin purse", HudColumn(hud), "");
-            hud.order = Card("Market order", HudColumn(hud), "");
 
             // The slot in hand turns gold and stands a little proud; each carries its number key on a leather disc.
             const float slot = 48f, gap = 6f, pad = 14f;
@@ -719,34 +708,14 @@ namespace CozyQuest.Editor
             hud.rowsKey = rows.Find("Key/Digit")?.GetComponent<Text>();
             rows.gameObject.SetActive(false);
             BuildPatternControls(hud, new Vector2(-width * .5f - 96f, 8 + slot * .5f + pad), 8 + slot + pad * 2f + 34f);
-            hud.tools = Label("Tools", hud.transform, "", Vector2.zero, new Vector2(width, 18), 13, FontStyle.Normal);
-            Anchor(hud.tools.rectTransform, new Vector2(.5f, 0), new Vector2(0, 8 + slot + pad * 2f + 8f));
+            // The tool's name, over the hotbar for a moment when it is taken in hand (PlayerToolbelt.NameTool).
+            hud.tools = Label("Tools", hud.transform, "", Vector2.zero, new Vector2(width, 18), 12, FontStyle.Bold);
+            Anchor(hud.tools.rectTransform, new Vector2(.5f, 0), new Vector2(0, 8 + slot + pad * 2f + 6f));
             hud.tools.alignment = TextAnchor.MiddleCenter; Soften(hud.tools);
             BuildInteractionPrompt(hud);
 
             // Which key does what lives in How to play, behind the (i); the gear opens Settings.
             BuildCornerButtons(hud);
-        }
-        static Transform HudColumn(VillageHud hud)
-        {
-            Transform found = hud.transform.Find("Right column");
-            if (found) return found;
-            var go = new GameObject("Right column", typeof(RectTransform), typeof(VerticalLayoutGroup)); go.transform.SetParent(hud.transform, false);
-            var rect = (RectTransform)go.transform; rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one; rect.anchoredPosition = new Vector2(-16, -70); rect.sizeDelta = new Vector2(196, 420);
-            var layout = go.GetComponent<VerticalLayoutGroup>(); layout.spacing = 8; layout.childAlignment = TextAnchor.UpperRight;
-            layout.childControlWidth = layout.childControlHeight = true; layout.childForceExpandWidth = layout.childForceExpandHeight = false;
-            return go.transform;
-        }
-        // A card that grows to fit its text, stacked in the right-hand column.
-        static Text Card(string name, Transform column, string value)
-        {
-            RectTransform card = Panel(name, column, Vector2.one, Vector2.one, Vector2.zero, new Vector2(196, 40));
-            Skin(card, "Panel", 2.4f);
-            var layout = card.gameObject.AddComponent<VerticalLayoutGroup>(); layout.padding = new RectOffset(20, 20, 15, 17);
-            layout.childControlWidth = layout.childControlHeight = true; layout.childForceExpandWidth = true; layout.childForceExpandHeight = false;
-            var text = Label("Text", card, value, Vector2.zero, new Vector2(156, 18), 13, FontStyle.Normal);
-            text.lineSpacing = 1.1f; text.color = Ink;
-            return text;
         }
         // Pivoted on its centre, so the selected slot grows evenly.
         static void HudSlot(string name, Transform bar, Vector2 centre, float size, float iconScale, string key)

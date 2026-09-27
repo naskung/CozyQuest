@@ -689,6 +689,21 @@ namespace CozyQuest.Editor
             yield return Capture("survival-hud-th");
             Lang.Set("en", false);
             vitals.Set(100f, 100f, 100f, 100f);
+            // The axe swung at open ground: why not, in red by the wanderer.
+            player.TeleportTo(new Vector3(3f, .06f, -16f)); player.model.rotation = Quaternion.identity; view.Snap();
+            Hold(ToolKind.Axe); yield return new WaitForSeconds(.9f);
+            belt.UseSelected(); yield return new WaitForSeconds(.35f);
+            yield return Capture("survival-refusal");
+            // The quest page (J) and the interface size in Settings.
+            var quests = hud.GetComponent<QuestWindow>();
+            if (quests) { quests.SetOpen(true); yield return new WaitForSeconds(.3f); yield return Capture("survival-quests"); quests.SetOpen(false); }
+            var settings = hud.GetComponent<SettingsWindow>();
+            if (settings) { settings.SetOpen(true); settings.Show(SettingsWindow.Page.Display); yield return new WaitForSeconds(.3f); yield return Capture("survival-settings-display"); settings.SetOpen(false); }
+            // The same HUD at the smallest and largest interface sizes.
+            float size = HudLayout.Size;
+            HudLayout.Size = .8f; yield return new WaitForSeconds(.3f); yield return Capture("survival-hud-80");
+            HudLayout.Size = 1.25f; yield return new WaitForSeconds(.3f); yield return Capture("survival-hud-125");
+            HudLayout.Size = size; yield return null;
             // The bag with berries and a crop in it.
             player.Bag.Add(Goods.Item("bilberry"), 5); player.Bag.Add(Goods.Item("rosehip"), 3); player.Bag.Add(Goods.Item("cloudberry"), 2); player.Bag.Add(Items.Crop("carrot", 3), 2);
             inventory.SetOpen(true); yield return new WaitForSeconds(.3f);

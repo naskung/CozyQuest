@@ -1428,3 +1428,26 @@ goods.elderberry = เอลเดอร์เบอร์รี
 goods.lingonberry = ลิงกอนเบอร์รี
 goods.cloudberry = คลาวด์เบอร์รี
 goods.rosehip = โรสฮิป
+
+# ---- Quests, the pickup feed, the interface size
+quest.heading = ภารกิจ
+quest.explore = สำรวจวิลโลว์เมียร์
+quest.explore_goal = ไปดูกระท่อม สวนครัว และเหมืองเก่า
+quest.market = ออเดอร์ตลาด
+quest.market_goal = นำ {0} ×{1} ไปส่งที่บอร์ดออเดอร์
+quest.bounty = บอร์ดภารกิจ
+quest.bounty_goal = นำ {0} ไปส่งที่บอร์ดภารกิจ
+quest.coins = {0} เหรียญ
+quest.coin_word = เหรียญ
+quest.reward = รางวัล: {0}
+quest.none = ตอนนี้ยังไม่มีภารกิจ
+quest.done_heading = ทำเสร็จแล้ว
+quest.show_card = แสดงบนหน้าจอ
+quest.hide_card = ซ่อนจากหน้าจอ
+quest.close_hint = กด {0} หรือ Esc เพื่อปิด
+ui.quests = ภารกิจ
+ui.info_quests = ภารกิจ
+control.Quests = ภารกิจ
+ui.interface_size = ขนาดหน้าจอเกม
+ui.interface_size_note = เล็กลงเห็นหมู่บ้านได้มากขึ้น ใหญ่ขึ้นอ่านง่ายขึ้น
+hud.empty_hands_short = มือเปล่า

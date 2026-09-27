@@ -60,14 +60,14 @@ namespace CozyQuest
             int delivered = CountMatching(bag);
             if (delivered < amount)
             {
-                player.GetComponent<PlayerToolbelt>()?.Say(Lang.F("market.need", ItemName, amount - delivered));
+                player.GetComponent<PlayerToolbelt>()?.Refuse(Lang.F("market.need", ItemName, amount - delivered));
                 VillageSounds.Play(Sfx.Bump, .35f);
                 return;
             }
 
             TakeMatching(bag, amount);
             wallet.Earn(reward);
-            player.GetComponent<PlayerToolbelt>()?.Say(Lang.F("market.done", ItemName, reward));
+            player.GetComponent<PlayerToolbelt>()?.Notify(Lang.F("market.done", ItemName, reward));
             VillageSounds.Play(Sfx.Coins, .8f);
             completed++;
             CreateOrder();

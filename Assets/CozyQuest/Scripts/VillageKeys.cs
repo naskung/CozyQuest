@@ -7,7 +7,7 @@ namespace CozyQuest
 {
     /// <summary>Everything a key can be set for in Settings. The number keys (quick slots), the arrow keys (a second
     /// way to walk), I (a second way to open the bag) and Esc (close) are fixed.</summary>
-    public enum Control { Forward, Back, Left, Right, Run, Jump, Home, Use, Tool, Drop, EmptyHands, Bag, Wardrobe, Rows, Pattern, Remove, Map }
+    public enum Control { Forward, Back, Left, Right, Run, Jump, Home, Use, Tool, Drop, EmptyHands, Bag, Wardrobe, Rows, Pattern, Remove, Map, Quests }
 
     /// <summary>The keyboard layout: defaults, the player's own choices (kept in PlayerPrefs), and a Changed event so
     /// every InputAction built from it follows a new choice at once.</summary>
@@ -19,7 +19,7 @@ namespace CozyQuest
             { Control.Run, "<Keyboard>/leftShift" }, { Control.Jump, "<Keyboard>/space" }, { Control.Home, "<Keyboard>/r" },
             { Control.Use, "<Keyboard>/e" }, { Control.Tool, "<Keyboard>/f" }, { Control.Drop, "<Keyboard>/g" }, { Control.EmptyHands, "<Keyboard>/x" },
             { Control.Bag, "<Keyboard>/tab" }, { Control.Wardrobe, "<Keyboard>/c" }, { Control.Rows, "<Keyboard>/t" }, { Control.Pattern, "<Keyboard>/q" },
-            { Control.Remove, "<Keyboard>/v" }, { Control.Map, "<Keyboard>/m" },
+            { Control.Remove, "<Keyboard>/v" }, { Control.Map, "<Keyboard>/m" }, { Control.Quests, "<Keyboard>/j" },
         };
         static readonly Dictionary<Control, string> chosen = new Dictionary<Control, string>();
         static bool saving = true;

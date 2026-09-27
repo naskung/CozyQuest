@@ -315,7 +315,7 @@ namespace CozyQuest
             if (Any(Special.Mail) && home.letter < 0) { Homestead.PostLetter(home); news.Add(Lang.T("mail.arrived")); }
             if (string.IsNullOrEmpty(home.bounty)) Homestead.NewBounty(home);
             foreach (string line in news) Morning?.Invoke(line);
-            if (news.Count > 0) FindAnyObjectByType<PlayerToolbelt>()?.Say(string.Join("   ", news));
+            if (news.Count > 0) FindAnyObjectByType<PlayerToolbelt>()?.Notify(string.Join("   ", news));
         }
         public bool Any(Special special) { foreach (FurnitureInstance p in placed) if (p && p.Use.special == special) return true; return false; }
         public bool Any(string id) { foreach (FurnitureInstance p in placed) if (p && p.id == id) return true; return false; }
@@ -417,7 +417,7 @@ namespace CozyQuest
             Aim();
             FurnitureWorld world = FurnitureWorld.Ensure();
             string reason = null;
-            if (!aimed || !world.CanPlace(selected, point, turning, player, out reason)) { belt?.Say(reason ?? Lang.T("furniture.aim")); VillageSounds.Play(Sfx.Bump, .3f); return; }
+            if (!aimed || !world.CanPlace(selected, point, turning, player, out reason)) { belt?.Refuse(reason ?? Lang.T("furniture.aim")); VillageSounds.Play(Sfx.Bump, .3f); return; }
             string item = Furnishings.Item(selected);
             if (!bag.Take(item, 1)) { Cancel(); return; }
             world.Place(selected, point, turning);

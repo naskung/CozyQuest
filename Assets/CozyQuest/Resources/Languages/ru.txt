@@ -1428,3 +1428,26 @@ goods.elderberry = Бузина
 goods.lingonberry = Брусника
 goods.cloudberry = Морошка
 goods.rosehip = Шиповник
+
+# ---- Quests, the pickup feed, the interface size
+quest.heading = ЗАДАНИЯ
+quest.explore = Осмотреть Уиллоумир
+quest.explore_goal = Загляните в домик, на огород и в старую шахту.
+quest.market = Заказ рынка
+quest.market_goal = Принесите {0} ×{1} к доске заказов.
+quest.bounty = Доска заданий
+quest.bounty_goal = Принесите к доске заданий: {0}.
+quest.coins = {0} монет
+quest.coin_word = монет
+quest.reward = Награда: {0}
+quest.none = Сейчас заданий нет.
+quest.done_heading = ВЫПОЛНЕНО
+quest.show_card = Показать на экране
+quest.hide_card = Скрыть с экрана
+quest.close_hint = {0} или Esc — закрыть
+ui.quests = ЗАДАНИЯ
+ui.info_quests = Задания
+control.Quests = Задания
+ui.interface_size = РАЗМЕР ИНТЕРФЕЙСА
+ui.interface_size_note = Меньше — больше видно деревню; больше — легче читать.
+hud.empty_hands_short = Пустые руки
