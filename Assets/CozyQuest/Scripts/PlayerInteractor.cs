@@ -19,6 +19,8 @@ namespace CozyQuest
         float heldFor;
         /// <summary>Something was used (false) or picked up by holding {Use} (true): an animated body plays a gesture for it.</summary>
         public event System.Action<IInteractable, bool> Used;
+        /// <summary>What {Use} would use now: the nearest thing in reach that offers itself, or null.</summary>
+        public IInteractable Current => current;
         /// <summary>How far through a hold it is, 0 to 1, for the prompt.</summary>
         public float Held => holding != null ? Mathf.Clamp01(heldFor / HoldTime) : 0f;
 

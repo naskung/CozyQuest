@@ -658,3 +658,16 @@ Budgets: 507 renderers (555 with every crop ripe), 215 shadow casters (unchanged
   meshes, logs and stone are the ground items' own).
 Review images: Documentation/ArtReview/Vitals-faces.png, Vitals-card-moods.png, Berry-bushes.png,
   Logs-stone-and-berries-in-play.png; in-play frames Library/CozyQuestUi/survival-*.png (CozyQuestUiSurvival.request).
+
+2026-09-27 — Claude Code — The game bridge and the CozyQuest MCP server
+Survival-only run (CozyQuestSurvivalCheck.request): 57 checks, RESULT: PASS (54 before, 3 new):
+  - The game bridge listens on 127.0.0.1:47777
+  - It answers a request for the wanderer's state from another program ({"id":7,"ok":true,"result":{"position":…)
+  - …and says so when it cannot do something ({"id":8,"ok":false,"error":"There is no command \"fly\"."})
+End to end through Tools/cozyquest_mcp.py (stdio) with the game in the Unity editor: initialize, tools/list (20 tools),
+  start_game (Play via Library/CozyQuestPlay.request), debug_set_time summer 10:30, get_state, get_inventory, look_around
+  (berry bushes), walk_to a ripe cloudberry bush (arrived), interact (+4 cloudberries), eat cloudberry (food +7, water +6),
+  select_tool Axe, walk_to a tree, use_tool ×3 (felled; three logs), look_around ground items, walk_to each log (gathered:
+  bag 3 cloudberries + 3 wood), get_messages, screenshot ×2 (images returned; the logs beside the wanderer), stop_game.
+  Not run: the full validation (it still stops at the pre-existing hammer-palette check from 0ba769a, see above).
+

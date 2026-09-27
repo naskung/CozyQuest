@@ -56,6 +56,7 @@ this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/`, builders in
 | Art: the shared palette and the starter homestead (paths, brook and spring, footbridge, workshop, yard, four kinds of tree, props in the furniture kit's hand) | `ArtPalette` (every colour), `WorldChunk.Tone` (the ground's colour, meadow and chunks alike); `Shaders/BrookWater.shader` | `Materials/Brook water.mat`, `Meshes/` (path pieces, brook, bridge, workshop, crowns, trunks…) | `VillageBuilder.Homestead.cs` (the plan, paths, clearing, pipeline), `.Brook.cs`, `.Workshop.cs`, `.Props.cs` — see `Documentation/ART_DIRECTION.md` "Starter homestead" |
 | Imported CC0 characters: the wanderer shown as a KayKit adventurer (the hand-built rig still runs unseen underneath; the wardrobe dresses it through `WardrobeItem.puppetParts` / `puppetCells`), three villagers from one model, a few Quaternius animals and a slime | `AnimatedWanderer` (drives the puppet's Animator, holds tools in its hand, reaches its arms to the holsters and to things picked up, gestures at what is used), `VillageNpc` (villagers, with a carry layer for the arm that holds something), `AmbientCreature`; the tools, furnishings, goods and small things are drawn in the KayKit look (the pack's own axe; every tool handle is the axe's, heads built with `Editor/KitMesh.cs` in `VillageBuilder.KitTools.cs`; furnishings and goods through the shared furniture helpers with `Sculpt.Chamfer`, `Sculpt.Grade` and `Sculpt.crease`; `CozyQuest → Tools: render the lineup` for a side-by-side); `Shaders/StorybookTextured.shader` | `Imported/KayKit/`, `Imported/Quaternius/` (licences beside them), `Characters/` (controllers, materials, recoloured atlases) | `VillageBuilder.Characters.cs` (`InstallCharacters`), `CharacterImport.cs` (import rules) — see `Documentation/FREE_CHARACTER_ASSETS.md` |
 | The highland: a 3 m plateau in the north (the mine's cliff, the spring's fall) and a 1.5 m bench in the west, stone steps up both | `RaisedGround` (marks its colliders; `Wildlife.SurfaceAt` finds it from above) | `Meshes/North rise *`, `West bench *`, `Highland steps *` | `VillageBuilder.Highland.cs` (`Rises`, `HighlandSteps`; built by `BuildHomestead`) — see `Documentation/ART_DIRECTION.md` "Highland" |
+| Playing the running game from outside (for AI assistants): the game bridge and the CozyQuest MCP server | `Bridge/GameBridge` (127.0.0.1:47777, one JSON line each way; starts itself in the editor and development builds), `Bridge/BridgeCommands` (state, inventory, nearby, walk_to, use_tool, interact, eat, sleep, screenshot, debug helpers), `Bridge/BridgeJson`; `VillagePlayer.Autopilot`, `PlayerInteractor.Current` | `Tools/cozyquest_mcp.py` (stdio MCP, standard-library Python), `.mcp.json` | `GameBridgeMenu` (on/off), `Library/CozyQuestPlay.request` |
 | Checks and reviews | | `Library/CozyQuestValidation.txt`, `Library/CozyQuestUi/`, `Library/CozyQuestPoses/`, `Library/CozyQuestMap.png` | `VillagePlayCheck.cs`, `VillageUiReview.cs`, `VillagePoseReview.cs`, `VillageMap.cs` |
 
 Every rebuild path (`Build`, the wanderer rebuild, the golden-hour pass) ends with the same install steps, in order:
@@ -189,8 +190,8 @@ meshes known to carry normals of no length and counts NaN pixels to `Library/Coz
 `Library/CozyQuestTreeFade.png`, `CozyQuestSurvival.request` installs only the vitals, the wanderer's card, the berry
 bushes, the log and stone pieces and the drinking places, `CozyQuestBerryPreview.request` photographs the ten berry
 bushes (laden and bare), a log and a lump of stone to `Library/CozyQuestBerries.png` without touching the scene,
-`CozyQuestSurvivalCheck.request` plays only the vitals, eating, drinking, fainting and berry bush checks (about a
-minute), `CozyQuestUiSurvival.request` plays and photographs a tree breaking into logs, a rock into stone, a berry bush before
+`CozyQuestSurvivalCheck.request` plays only the vitals, eating, drinking, fainting, berry bush and game bridge checks
+(about a minute), `CozyQuestPlay.request` just plays the village (for the MCP server's `start_game`), `CozyQuestUiSurvival.request` plays and photographs a tree breaking into logs, a rock into stone, a berry bush before
 and after picking, the wanderer's card in five moods (and in Thai) and the bag with berries to `Library/CozyQuestUi/survival-*.png`, and
 `CozyQuestPose.request` renders the wanderer's tool poses
 to `Library/CozyQuestPoses/` with a clipping report. After editing scripts, give Unity a few seconds in front to recompile
@@ -200,6 +201,27 @@ request waits until Unity is the front window. Do not keep pulling focus if Mana
 
 Before bringing Unity forward, compile outside it: `python3 Documentation/Tools/compile_outside_unity.py` (Unity's own
 Roslyn, about six seconds, both assemblies, new files included).
+
+## Playing the game through MCP
+
+`.mcp.json` registers **cozyquest**, `Tools/cozyquest_mcp.py`: an MCP server (stdio, Python standard library only) with
+tools to look at and play the running game — `game_status`, `start_game`/`stop_game`, `get_state`, `get_inventory`,
+`look_around` (things near with ids), `get_messages`, `walk_to`, `face`, `select_tool`, `use_tool`, `interact`, `eat`,
+`sleep`, `save_game`, `screenshot` (an image), and for testing `debug_set_time`, `debug_skip_time`, `debug_set_vitals`,
+`debug_teleport`. Each call is one request to the game bridge (`Scripts/Bridge/GameBridge.cs`) on **127.0.0.1:47777**
+(`COZYQUEST_PORT`), which carries it out on the main thread the way a player would: `walk_to` drives the wanderer's own
+motor (`VillagePlayer.Autopilot`), `use_tool` is the tool key, `interact` the {Use} key (`PlayerInteractor.Current`).
+
+- The bridge starts by itself when the game plays in the editor and in development builds (a release build needs
+  `-cozyquest-bridge`; `COZYQUEST_BRIDGE=0` turns it off). It listens on this machine only. While it is on the game keeps
+  running when Unity is not the window in front (`Application.runInBackground`), put back as it was when play stops.
+  **CozyQuest → Game bridge for AI (MCP)** switches it off and on for the editor (`Library/CozyQuestBridge.off`).
+- `start_game` leaves `Library/CozyQuestPlay.request` (Unity plays SampleScene when it next updates: it must be in front,
+  so don't pull focus while Manas is using the machine); `stop_game` leaves `Library/CozyQuestStop.request`.
+- A new command: a `case` in `BridgeCommands.Run` (throw `BridgeError` with a plain reason when it cannot be done, answer
+  with dictionaries of plain values), and a `tool(...)` line in `TOOLS` in the MCP server. The play check (survival
+  section) asks the bridge for the state from another thread.
+- Manual test from a shell: `printf '{"id":1,"cmd":"state"}\n' | nc 127.0.0.1 47777`.
 
 ## Keys and windows
 

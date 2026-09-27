@@ -263,6 +263,29 @@ namespace CozyQuest.Editor
             vitals.Set(100f, 100f, 100f, 100f);
             PlayerBuffs.Active?.Clear();
             player.TeleportTo(home); yield return null;
+
+            // ---- The game bridge, which the MCP server (Tools/cozyquest_mcp.py) talks to, asked from another thread.
+            GameBridge bridge = GameBridge.Active;
+            Check(bridge && bridge.Listening, "The game bridge listens on 127.0.0.1:" + (bridge ? bridge.Port : 0));
+            if (!bridge || !bridge.Listening) yield break;
+            string Ask(string request)
+            {
+                using var client = new System.Net.Sockets.TcpClient("127.0.0.1", bridge.Port);
+                using var stream = client.GetStream();
+                var writer = new System.IO.StreamWriter(stream) { AutoFlush = true, NewLine = "\n" };
+                var reader = new System.IO.StreamReader(stream);
+                writer.WriteLine(request);
+                return reader.ReadLine();
+            }
+            var asking = System.Threading.Tasks.Task.Run(() => Ask("{\"id\":7,\"cmd\":\"state\"}"));
+            for (float waited = 0f; !asking.IsCompleted && waited < 10f; waited += Time.unscaledDeltaTime) yield return null;
+            var answer = asking.IsCompleted && !asking.IsFaulted ? BridgeJson.Parse(asking.Result) as Dictionary<string, object> : null;
+            var state = answer != null && answer.TryGetValue("result", out object r) ? r as Dictionary<string, object> : null;
+            Check(answer != null && answer["ok"] is bool ok && ok && Convert.ToInt32(answer["id"]) == 7 && state != null && state.ContainsKey("vitals") && state.ContainsKey("position"),
+                "It answers a request for the wanderer's state from another program (" + (asking.IsCompleted && !asking.IsFaulted ? asking.Result.Substring(0, Mathf.Min(90, asking.Result.Length)) : "no answer") + "…)");
+            var refused = System.Threading.Tasks.Task.Run(() => Ask("{\"id\":8,\"cmd\":\"fly\"}"));
+            for (float waited = 0f; !refused.IsCompleted && waited < 10f; waited += Time.unscaledDeltaTime) yield return null;
+            Check(refused.IsCompleted && !refused.IsFaulted && refused.Result.Contains("\"ok\":false") && refused.Result.Contains("fly"), "…and says so when it cannot do something (" + (refused.IsCompleted && !refused.IsFaulted ? refused.Result : "no answer") + ")");
         }
     }
 }

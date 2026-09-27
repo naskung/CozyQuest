@@ -45,6 +45,33 @@
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
 
+## An MCP for the game: an AI assistant can look at and play the running game — 2026-09-27
+
+Manas: "ทำ mcp หน่อย" (make an MCP), then chose "MCP for the game itself" (read the wanderer's state, walk, act in the game).
+
+- [x] **The game bridge** (`Scripts/Bridge/`): `GameBridge` listens on **127.0.0.1:47777** while the game plays (in the
+      editor and development builds; created at start and kept through loading a save, not part of the scene), one JSON
+      request a line, answered on the main thread by `BridgeCommands`; `BridgeJson` reads and writes the JSON. Commands:
+      hello, state (position, facing, tool in hand, health/food/water/rest and mood, buffs, date and time, coins, bag, what
+      {Use} would use, the last message), inventory (with what each food gives), nearby (trees, rocks, berry bushes, things on
+      the ground, water, plots, furniture, anything usable; ids, distances, compass directions), messages (what the tool line
+      said), walk_to (the wanderer's own motor through `VillagePlayer.Autopilot`, stepping round obstacles, reports arrived or
+      stuck), face, select_tool, use_tool (the tool key, aimed, several times), interact (the {Use} key,
+      `PlayerInteractor.Current` or a thing by id within reach), eat (by key or name), sleep, save, screenshot (JPEG), and
+      set_time, skip_time, set_vitals and teleport for testing.
+- [x] **The MCP server** `Tools/cozyquest_mcp.py` (stdio JSON-RPC, Python standard library only, protocol 2024-11-05 to
+      2025-06-18), registered in `.mcp.json` as **cozyquest**, with 20 tools (`game_status`, `start_game`, `stop_game`,
+      `get_state`, `get_inventory`, `look_around`, `get_messages`, `walk_to`, `face`, `select_tool`, `use_tool`, `interact`,
+      `eat`, `sleep`, `save_game`, `screenshot` as an image, and four `debug_*`). `start_game`/`stop_game` use
+      `Library/CozyQuestPlay.request` (new) and `CozyQuestStop.request`.
+- [x] **Switch**: `CozyQuest → Game bridge for AI (MCP)` turns it off for Play in the editor. While it is on, the game keeps
+      running when Unity is not in front (so the assistant's requests are answered); put back when play stops.
+- [x] **Tested end to end** through the MCP server against the game in Unity: start_game, set the time, found and walked
+      to a ripe cloudberry bush, picked it (+4), ate one, took the axe, walked to a tree, felled it in three blows, walked
+      over its three logs (in the bag), messages, screenshots (the logs by the wanderer), stop_game. Play checks: survival
+      run **57 PASS** (54 + 3 new: the bridge listens; answers a state request from another thread; refuses an unknown
+      command with a reason).
+
 ## Life: health, food, water and rest; berry bushes; trees that break into logs — 2026-09-27
 
 Manas (Thai, with a HUD screenshot): when a tree is felled it should break into 2–3 logs as it falls, one for each wood it
@@ -1549,6 +1576,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-27 | Claude Code | An MCP for the game: `GameBridge` (127.0.0.1:47777, JSON lines, main-thread commands: state, inventory, nearby, walk_to via `VillagePlayer.Autopilot`, use_tool, interact, eat, sleep, save, screenshot, debug helpers) and `Tools/cozyquest_mcp.py` (stdio MCP, 20 tools, `.mcp.json`); editor switch; tested end to end; survival run 57 PASS |
 | 2026-09-27 | Claude Code | A life for the wanderer (`PlayerVitals`): health, food, water and rest bars on a new top-left card (`VitalsCard`) with ten drawn faces for moods, hunger/thirst/tiredness in village time, sleep, fall damage, thorns, fainting home; nutrition for every food and drink, crops eaten raw (right-click), drinking at the well, brook, spring and pond; ten wild berry bushes by season in the streamed world (`Berries`, `BerryBush`); felled trees break into 2–3 logs and rocks into 3–4 lumps of stone gathered by walking over them; satchel card capped; save v6; 7 languages; 587 checks passed (1 pre-existing failure from `0ba769a`'s Landscape tab) |
 | 2026-09-27 | Claude Code | Tools in the KayKit look: the wanderer's axe is the pack's own (the Woodcutter's), every other hand tool redrawn chunky in colours from the axe's swatches; `SwingTurn` fixed so blades lead the pack's way; arm reach over the clips (to the back and belt when switching, down to a thing when picking up, with a bend, twist and lean), the thing carried in the drawn hand; `Interact` gesture for using things; villagers hold the Barbarian's axe and mug and the Mage's book in the pack's pose, with carry layers so the axe never hangs head down and the mug stays upright (clip probe); fixed a `FurniturePlacement` Awake race; 519 checks PASS. |
 | 2026-09-27 | Claude Code | Free CC0 characters (KayKit Adventurers, Quaternius animals and monsters, licences beside them): the wanderer shown as the KayKit Rogue with its own walk, run and tool clips (`AnimatedWanderer`), dressed by the wardrobe (atlas repainting in `CozyQuest/Storybook textured`, hand-made hats, glasses and bags worn on it, eight new KayKit hats and outfits in seven languages, a 12-card window), tools held at their own angle and swung with the hand; three villagers from one model (`VillageNpc`); animals and a slime (`AmbientCreature`); homestead zones kept on every rebuild; 514 Unity checks passed; 556 renderers |

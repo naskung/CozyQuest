@@ -81,6 +81,10 @@ namespace CozyQuest
         public PlayerInteractor Interactor { get; private set; }
         public PlayerBag Bag { get; private set; }
         public PlayerWallet Wallet { get; private set; }
+        /// <summary>A way to walk (world space, flat) given by an outside driver instead of the keys: the game bridge
+        /// (GameBridge) walking the wanderer for an assistant. Null leaves it to the keys.</summary>
+        public Vector3? Autopilot { get; set; }
+        public bool AutopilotRun { get; set; }
 
         void Awake()
         {
@@ -111,15 +115,26 @@ namespace CozyQuest
             if (Seated)
             {
                 // Any step, a jump or going home gets up again.
-                if (!InputLocked && (move.ReadValue<Vector2>().sqrMagnitude > .1f || jump.WasPressedThisFrame() || reset.WasPressedThisFrame())) Homestead.Stand(null);
+                if (!InputLocked && (Steering.sqrMagnitude > .1f || jump.WasPressedThisFrame() || reset.WasPressedThisFrame())) Homestead.Stand(null);
                 else { walkAnimation?.Tick(0f, speed, runSpeed, Vector3.zero, true, false, Time.deltaTime); Posed?.Invoke(); return; }
             }
             if ((!InputLocked && reset.WasPressedThisFrame()) || transform.position.y < -5f) ReturnHome();
             // Bent down picking something up, the wanderer stays put.
             bool still = InputLocked || PickingUp;
             if (!still && jump.WasPressedThisFrame()) Jump();
-            Move(still ? Vector2.zero : move.ReadValue<Vector2>(), Time.deltaTime, !still && run.IsPressed());
+            Move(still ? Vector2.zero : Steering, Time.deltaTime, !still && (run.IsPressed() || Autopilot.HasValue && AutopilotRun));
             Posed?.Invoke();
+        }
+        // The keys, or the autopilot's way turned into the same screen-relative input (see Move).
+        Vector2 Steering
+        {
+            get
+            {
+                if (!Autopilot.HasValue) return move.ReadValue<Vector2>();
+                Vector3 forward = view ? Vector3.ProjectOnPlane(view.forward, Vector3.up).normalized : Vector3.forward;
+                Vector3 right = Vector3.Cross(Vector3.up, forward), way = Autopilot.Value;
+                return Vector2.ClampMagnitude(new Vector2(Vector3.Dot(way, right), Vector3.Dot(way, forward)), 1f);
+            }
         }
         /// <summary>The body has been posed for this frame in play (not when a check steps Move by hand): an animated body
         /// shown in its place (AnimatedWanderer) puts the tool back in its own hand at once.</summary>
