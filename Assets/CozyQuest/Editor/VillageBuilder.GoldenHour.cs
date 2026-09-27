@@ -51,6 +51,7 @@ namespace CozyQuest.Editor
             InstallCharacters(player);
             BuildGoldenHour(player);
             BuildHomestead(player);
+            InstallSurvival(player, hud);
             InstallWorld(player);
             BuildAudio(player);
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();

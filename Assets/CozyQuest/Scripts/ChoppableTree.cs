@@ -3,8 +3,8 @@ using UnityEngine;
 namespace CozyQuest
 {
     // Three chops fell a tree. The crown and the trunk above the cut topple away from the woodcutter,
-    // gather speed, land with a bounce and a burst of leaves, lie on the meadow a moment, then clear
-    // and leave the stump.
+    // gather speed and land with a bounce and a burst of leaves; a moment later the fallen tree breaks up into two or
+    // three logs lying along where its trunk fell (one wood each, gathered by walking over them), and the stump remains.
     public sealed class ChoppableTree : MonoBehaviour, IChoppable
     {
         public Transform crown;
@@ -13,9 +13,10 @@ namespace CozyQuest
         [Tooltip("Shared leaf particles thrown up where the crown lands.")]
         public ParticleSystem leafBurst;
         public int hits = 3;
-        public int logs = 2;
+        [Tooltip("The fewest logs a felled tree breaks into; it may give one more.")] public int logs = 2;
         public float fallTime = 1.2f;
-        public float lieTime = 3f;
+        /// <summary>Seconds a fallen tree lies whole before it breaks up into logs.</summary>
+        public const float SplitDelay = .55f;
         [Range(40f, 90f)] public float landAngle = 80f;
         public const float StumpHeight = .36f;
         public bool IsStump => hits <= 0;
@@ -28,6 +29,11 @@ namespace CozyQuest
         float fallClock = -1f;
         bool landed, clearing;
         VillageToolAudio sound;
+        Vector3 away;
+        int pieces;
+        PlayerBag cutter;
+        /// <summary>How many logs the tree being felled breaks into.</summary>
+        public int Pieces => pieces;
         Color[] leafColors;
 
         [Tooltip("Days after felling before the stump has grown back into a tree.")] public int regrowDays = 3;
@@ -50,17 +56,19 @@ namespace CozyQuest
         public string Chop(PlayerBag bag)
         {
             if (IsStump) return Lang.T("tree.stump");
-            if (hits == 1 && (!bag || bag.Space < logs)) return Lang.F("tree.bag_full", logs);
             Wildlife.Alert(transform.position, 10f, WildlifeStimulus.ToolImpact);
-            hits = Mathf.Max(hits == 1 || bag && bag.Space >= logs ? 0 : 1, hits - PlayerBuffs.Blows); Feedback = 1f;
+            hits = Mathf.Max(0, hits - PlayerBuffs.Blows); Feedback = 1f;
             if (!IsStump) return Lang.F("tree.chop", hits);
             Vector3 foot = transform.position - Vector3.up * restScale.y;
-            Topple(foot, bag.transform.position, bag.GetComponent<VillageToolAudio>());
+            cutter = bag;
+            pieces = Random.Range(logs, logs + 2);
+            Topple(foot, bag ? bag.transform.position : foot - transform.forward, bag ? bag.GetComponent<VillageToolAudio>() : null);
             transform.localScale = new Vector3(restScale.x, StumpHeight * .5f, restScale.z);
             transform.position = foot + Vector3.up * StumpHeight * .5f;
-            bag.Add(Items.Wood, logs);
             felledOn = VillageClock.Active ? VillageClock.Active.DayNumber : 0;
-            return Lang.F("tree.felled", logs);
+            // Without a crown to fall, the logs drop at once.
+            if (!crown) Split(foot);
+            return Lang.F("tree.felled", pieces);
         }
         /// <summary>Leaves this tree as a stump at once, with no fall: for loading a save.</summary>
         public void MakeStump(int day = -1)
@@ -90,9 +98,9 @@ namespace CozyQuest
         }
         void Topple(Vector3 foot, Vector3 woodcutter, VillageToolAudio audio)
         {
-            if (!crown) return;
-            Vector3 away = Vector3.ProjectOnPlane(foot - woodcutter, Vector3.up);
+            away = Vector3.ProjectOnPlane(foot - woodcutter, Vector3.up);
             away = away.sqrMagnitude > .0001f ? away.normalized : Vector3.forward;
+            if (!crown) return;
             fallAxis = Vector3.Cross(Vector3.up, away);
             // It hinges on the far lip of the cut, so the trunk rolls off the stump instead of through it.
             hinge = foot + Vector3.up * StumpHeight + away * restScale.x * .5f;
@@ -120,16 +128,30 @@ namespace CozyQuest
                 if (sound) sound.PlayTreeFall();
                 Burst(46, 2.6f);
             }
-            if (!landed || after < lieTime) return;
-            if (!clearing) { clearing = true; Burst(18, 1.2f); if (sound) sound.PlayLogs(); }
-            // The fallen tree gathers itself in towards its own middle and is gone, leaving the stump.
-            float gone = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((after - lieTime) / .8f));
+            if (!landed || after < SplitDelay) return;
+            // It breaks up: a puff of leaves, the logs roll out along where the trunk lay, and the rest is gone.
+            if (!clearing) { clearing = true; Burst(30, 1.6f); if (sound) sound.PlayLogs(); Split(transform.position - Vector3.up * StumpHeight * .5f); }
+            float gone = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((after - SplitDelay) / .35f));
             crown.localScale = crownScale * (1f - gone);
             crown.position = landedCentre + (landedPosition - landedCentre) * (1f - gone);
             if (gone < 1f) return;
             crown.gameObject.SetActive(false);
             crown.localScale = crownScale;
             fallClock = -1f;
+        }
+        // The logs, one for each wood the tree gives, along the line its trunk fell: tossed a little from where they lay.
+        void Split(Vector3 foot)
+        {
+            Vector3 dir = away.sqrMagnitude > .01f ? away : Vector3.forward;
+            float length = Mathf.Max(3.6f, restScale.y * 2f), step = Mathf.Max(1.3f, length / Mathf.Max(1, pieces));
+            if (!GroundItems.Active) { cutter?.Add(Items.Wood, pieces); return; }
+            float yaw = Quaternion.LookRotation(dir).eulerAngles.y;
+            Vector3 side = Vector3.Cross(Vector3.up, dir);
+            for (int i = 0; i < pieces; i++)
+            {
+                Vector3 at = foot + dir * (1f + i * step) + side * Random.Range(-.4f, .4f);
+                GroundItems.Active.Scatter(Items.Wood, "log", at + Vector3.up * .5f, at, yaw + Random.Range(-28f, 28f));
+            }
         }
         Bounds CrownBounds()
         {

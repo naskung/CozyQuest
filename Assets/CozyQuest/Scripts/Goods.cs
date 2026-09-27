@@ -19,7 +19,11 @@ namespace CozyQuest
         public int price;
         public Buff buff;
         [Tooltip("Village hours the buff lasts when it is eaten or drunk; 0 for things that are not.")] public float hours;
-        public bool Edible => hours > 0f;
+        [Tooltip("How much a mouthful fills the belly and slakes thirst, on bars that run 0 to 100. Something salty or dry " +
+            "takes a little water away.")] public float food, water;
+        [Tooltip("Health and rest it gives back.")] public float health, rest;
+        public bool Edible => hours > 0f || food != 0f || water != 0f;
+        public Nutrition Nutrition => new Nutrition { food = food, water = water, health = health, rest = rest, buff = buff, hours = hours };
     }
 
     /// <summary>Everything made at the homestead's stations, and gathered beyond the fields: planks and bricks, cloth and
@@ -29,9 +33,15 @@ namespace CozyQuest
     {
         public const string Prefix = "goods.";
         static Good M(string id, int price) => new Good { id = id, kind = GoodKind.Material, price = price };
-        static Good P(string id, int price, float hours = 0f) => new Good { id = id, kind = GoodKind.Produce, price = price, buff = Buff.WellFed, hours = hours };
-        static Good F(string id, int price, float hours) => new Good { id = id, kind = GoodKind.Food, price = price, buff = Buff.WellFed, hours = hours };
-        static Good D(string id, int price, Buff buff, float hours) => new Good { id = id, kind = GoodKind.Drink, price = price, buff = buff, hours = hours };
+        static Good P(string id, int price, float hours = 0f, float food = 0f, float water = 0f) =>
+            new Good { id = id, kind = GoodKind.Produce, price = price, buff = Buff.WellFed, hours = hours, food = food, water = water };
+        static Good F(string id, int price, float hours, float food, float water, float health = 0f) =>
+            new Good { id = id, kind = GoodKind.Food, price = price, buff = Buff.WellFed, hours = hours, food = food, water = water, health = health };
+        static Good D(string id, int price, Buff buff, float hours, float food, float water, float health = 0f, float rest = 0f) =>
+            new Good { id = id, kind = GoodKind.Drink, price = price, buff = buff, hours = hours, food = food, water = water, health = health, rest = rest };
+        // A handful of wild berries (Berries): a little food, some water, and from a few a little health.
+        static Good B(string id, int price, float food, float water, float health = 0f) =>
+            new Good { id = id, kind = GoodKind.Produce, price = price, buff = Buff.WellFed, food = food, water = water, health = health };
         static readonly Good[] all =
         {
             // Materials: sawn, cut, spun, woven, fired, smelted and blown.
@@ -40,17 +50,21 @@ namespace CozyQuest
             M("iron", 14), M("nails", 2), M("glass", 8), M("jar", 5), M("leather", 12), M("strap", 9), M("felt", 14), M("wool", 6),
             M("wax", 6), M("candle", 4), M("lamp_oil", 8), M("feather", 3), M("bowl", 14), M("carving", 32), M("pressed_flowers", 14),
             M("produce_crate", 96),
-            // Grown, laid, gathered.
-            P("egg", 5), P("honeycomb", 14, 1f), P("honey", 12, 1f), P("mushroom", 5), P("apple", 4, .5f), P("flour", 6), P("butter", 16),
-            D("milk", 7, Buff.WellFed, .5f),
-            // Meals: the longer they took, the longer they keep you going.
-            F("bread", 14, 2f), F("cheese", 30, 1.5f), F("jam", 26, 1.5f), F("pickles", 20, 1.5f), F("preserves", 24, 2f), F("sauerkraut", 20, 1.5f),
-            F("kimchi", 24, 1.5f), M("dried_herbs", 10), F("dried_fruit", 16, 1f), F("dried_mushrooms", 14, 1f), F("smoked_fish", 30, 2.5f),
-            F("grilled_fish", 22, 2f), F("baked_potato", 12, 1.5f), F("popcorn", 8, .75f), F("roast_vegetables", 26, 2.5f), F("soup", 22, 3f),
-            F("stew", 38, 4f), F("pie", 42, 4f), F("salad", 18, 2f), F("sushi", 34, 3f), F("sandwich", 30, 3f), F("omelette", 24, 2.5f),
-            F("pancakes", 32, 3f), F("porridge", 14, 2.5f), F("fish_pie", 58, 5f), F("skewers", 20, 2f), F("feast", 150, 8f),
-            // Drinks for luck and for a fresh start.
-            D("tea", 12, Buff.Lucky, 3f), D("tonic", 24, Buff.Fresh, 4f),
+            // Grown, laid, gathered. Food and water after the buff's hours: how much a mouthful fills each bar (0–100).
+            P("egg", 5), P("honeycomb", 14, 1f, 8f, 2f), P("honey", 12, 1f, 10f), P("mushroom", 5), P("apple", 4, .5f, 9f, 8f), P("flour", 6), P("butter", 16),
+            D("milk", 7, Buff.WellFed, .5f, 8f, 22f),
+            // Meals: the longer they took, the longer they keep you going. Dry and salty ones cost a little water.
+            F("bread", 14, 2f, 26f, -2f), F("cheese", 30, 1.5f, 20f, -2f), F("jam", 26, 1.5f, 14f, 2f), F("pickles", 20, 1.5f, 8f, 4f), F("preserves", 24, 2f, 16f, 4f),
+            F("sauerkraut", 20, 1.5f, 10f, 5f), F("kimchi", 24, 1.5f, 12f, 5f), M("dried_herbs", 10), F("dried_fruit", 16, 1f, 14f, -3f), F("dried_mushrooms", 14, 1f, 10f, -3f),
+            F("smoked_fish", 30, 2.5f, 30f, -8f), F("grilled_fish", 22, 2f, 28f, 3f), F("baked_potato", 12, 1.5f, 26f, 2f), F("popcorn", 8, .75f, 8f, -4f),
+            F("roast_vegetables", 26, 2.5f, 30f, 6f), F("soup", 22, 3f, 24f, 28f, 4f), F("stew", 38, 4f, 42f, 18f, 6f), F("pie", 42, 4f, 40f, 2f), F("salad", 18, 2f, 14f, 12f),
+            F("sushi", 34, 3f, 30f, 4f), F("sandwich", 30, 3f, 34f, 2f), F("omelette", 24, 2.5f, 28f, 3f), F("pancakes", 32, 3f, 32f, 2f), F("porridge", 14, 2.5f, 30f, 12f),
+            F("fish_pie", 58, 5f, 52f, 4f, 4f), F("skewers", 20, 2f, 26f, 2f), F("feast", 150, 8f, 80f, 35f, 30f),
+            // Drinks for luck and for a fresh start: tea wakes you up, the tonic mends.
+            D("tea", 12, Buff.Lucky, 3f, 0f, 26f, 0f, 10f), D("tonic", 24, Buff.Fresh, 4f, 0f, 18f, 18f),
+            // Wild berries, picked from the bushes out in the world (Berries): juicy ones slake thirst, a few mend.
+            B("wild_strawberry", 3, 5f, 6f), B("bilberry", 3, 4f, 5f, 1f), B("blackberry", 3, 5f, 5f), B("gooseberry", 3, 3f, 8f), B("redcurrant", 3, 3f, 7f),
+            B("sea_buckthorn", 4, 4f, 4f, 2f), B("elderberry", 3, 4f, 3f, 2f), B("lingonberry", 3, 3f, 4f), B("cloudberry", 6, 7f, 6f), B("rosehip", 3, 5f, 2f, 3f),
         };
         static Dictionary<string, Good> lookup;
         public static IReadOnlyList<Good> All => all;
@@ -68,6 +82,47 @@ namespace CozyQuest
         public static string Name(string id) => Lang.T(Prefix + id, id);
         /// <summary>Something that can be eaten or drunk from the bag.</summary>
         public static bool Edible(string key, out Good good) => Is(key, out good) && good.Edible;
+        /// <summary>What eating one of these gives: a good by its table, a crop raw from the plot by what kind of crop it is
+        /// (the better its stars, the more), a grain or anything else nothing.</summary>
+        public static bool Nourishes(string key, out Nutrition meal)
+        {
+            meal = default;
+            if (Edible(key, out Good good)) { meal = good.Nutrition; return true; }
+            if (!Items.IsCrop(key, out string crop, out int stars)) return false;
+            Vector2 raw = Raw(crop);
+            if (raw == Vector2.zero) return false;
+            float better = .8f + .1f * stars;
+            meal = new Nutrition { food = Mathf.Round(raw.x * better), water = Mathf.Round(raw.y * better) };
+            return true;
+        }
+        /// <summary>Food and water in a crop eaten raw: roots fill, leaves and fruit are juicy, melons most of all; grain
+        /// wants milling and baking first.</summary>
+        public static Vector2 Raw(string crop)
+        {
+            switch (crop)
+            {
+                case "watermelon": return new Vector2(5f, 20f);
+                case "cantaloupe": case "honeydew": return new Vector2(6f, 14f);
+                case "cucumber": return new Vector2(3f, 12f);
+                case "strawberry": case "blueberry": case "raspberry": case "cherrytomato": return new Vector2(5f, 6f);
+                case "onion": case "redonion": case "garlic": case "shallot": case "ginger": case "chili": return new Vector2(2f, 1f);
+                case "pumpkin": case "butternut": case "acornsquash": case "spaghetti": case "ghostpumpkin": case "bottlegourd": return new Vector2(4f, 3f);
+                case "corn": case "paintedcorn": return new Vector2(8f, 4f);
+                case "sunflower": return new Vector2(5f, 0f);
+                case "potato": case "sweetpotato": return new Vector2(6f, 2f);
+            }
+            switch (Group(crop))
+            {
+                case CropGroup.Roots: return new Vector2(7f, 3f);
+                case CropGroup.Leafy: return new Vector2(3f, 7f);
+                case CropGroup.Brassicas: return new Vector2(5f, 5f);
+                case CropGroup.Fruiting: return new Vector2(5f, 8f);
+                case CropGroup.Gourds: return new Vector2(6f, 8f);
+                case CropGroup.Legumes: return new Vector2(6f, 2f);
+                case CropGroup.Herbs: return new Vector2(1f, 1f);
+            }
+            return Vector2.zero;
+        }
 
         /// <summary>What a stall pays for one of this: goods by their table, crops by how long they took and how good
         /// they are, fish by how hard they fight, furniture for a little over half its materials.</summary>

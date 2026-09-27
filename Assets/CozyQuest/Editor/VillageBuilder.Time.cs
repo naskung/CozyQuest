@@ -40,16 +40,13 @@ namespace CozyQuest.Editor
             // The door says its prompts through the language files.
             foreach (HingedDoor door in parent.GetComponentsInChildren<HingedDoor>(true)) { door.openPrompt = "door.open"; door.shutPrompt = "door.close"; EditorUtility.SetDirty(door); }
         }
-        // The date and time, under the place card at the top left, and a black cover for falling asleep.
+        // The good turns under the wanderer's card at the top left (whose date and time are the status card's, built by
+        // BuildStatusCard), and a black cover for falling asleep.
         static void BuildClockCard(VillageHud hud)
         {
-            RectTransform card = Panel("Clock", hud.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -84), new Vector2(214, 68));
-            Skin(card, "Panel", 2.4f);
-            Text clock = Label("Clock", card, "", new Vector2(22, -12), new Vector2(172, 44), 13, FontStyle.Bold);
-            clock.color = Ink; clock.lineSpacing = 1.05f;
-            hud.clock = clock;
+            Replace(hud, "Clock");
             Replace(hud, "Buffs");
-            RectTransform buffCard = Panel("Buffs", hud.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -156), new Vector2(214, 35));
+            RectTransform buffCard = Panel("Buffs", hud.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -8 - StatusHeight - 4f), new Vector2(214, 35));
             Skin(buffCard, "Panel", 2.4f);
             Text buffs = Label("Buffs", buffCard, "", new Vector2(22, -9), new Vector2(172, 90), 12, FontStyle.Bold);
             buffs.color = new Color(.33f, .52f, .3f); buffs.lineSpacing = 1.05f; buffs.verticalOverflow = VerticalWrapMode.Overflow;

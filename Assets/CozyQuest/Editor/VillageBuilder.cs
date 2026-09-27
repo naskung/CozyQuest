@@ -53,6 +53,8 @@ namespace CozyQuest.Editor
             else if (Requested("Library/CozyQuestNaNProbe.request")) NaNProbe();
             else if (Requested("Library/CozyQuestTreeFade.request")) FadeVillageTrees();
             else if (Requested("Library/CozyQuestEnvironment.request")) RebuildEnvironment();
+            else if (Requested("Library/CozyQuestSurvival.request")) InstallSurvivalMenu();
+            else if (Requested("Library/CozyQuestBerryPreview.request")) BerryLineup();
             else if (Requested("Library/CozyQuestFurniture.request")) { RebuildFurnitureMenu(); File.WriteAllText("Library/CozyQuestFurniture.result", "PASS: Furniture catalogue rebuilt.\n"); }
         }
         static bool Requested(string path)
@@ -111,6 +113,7 @@ namespace CozyQuest.Editor
             ApplyStorybookArt();
             BuildGoldenHour(player);
             BuildHomestead(player);
+            InstallSurvival(player, Object.FindAnyObjectByType<VillageHud>());
             InstallWorld(player);
             BuildAudio(player);
             EditorSceneManager.MarkSceneDirty(scene);
@@ -684,11 +687,8 @@ namespace CozyQuest.Editor
             hud.player = player.transform;
             hud.slotSprite = Ui("Socket"); hud.slotSelected = Ui("Socket gold");
 
-            RectTransform place = Panel("Place", hud.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -8), new Vector2(214, 72));
-            Skin(place, "Panel", 2.4f);
-            Label("Title", place, Lang.English("ui.village"), new Vector2(22, -17), new Vector2(172, 20), 15, FontStyle.Bold).color = Ink;
-            hud.location = Label("Location", place, "Village green", new Vector2(22, -37), new Vector2(172, 16), 12, FontStyle.Normal);
-            hud.location.color = InkMuted;
+            // The wanderer's card: the face and the bars beside the place and the date (VillageBuilder.Survival.cs).
+            BuildStatusCard(hud);
             hud.places = Card("Exploration", HudColumn(hud), "<b>EXPLORE</b>");
             BuildClockCard(hud);
             BuildSatchelPanel(hud, Bag(player));

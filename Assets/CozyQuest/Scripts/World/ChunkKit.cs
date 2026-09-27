@@ -17,6 +17,8 @@ namespace CozyQuest
         [Tooltip("Tufts of tall grass, drifting over open ground; the sickle cuts them with the grass.")] public Mesh[] tufts = Array.Empty<Mesh>();
         [Tooltip("A few pebbles, drawn with the rocks.")] public Mesh[] pebbles = Array.Empty<Mesh>();
         public Mesh[] rocks = Array.Empty<Mesh>();
+        [Tooltip("The wild berry bushes laden with berries, one for each kind in Berries.All, in that order.")] public Mesh[] berryBushes = Array.Empty<Mesh>();
+        [Tooltip("The same bushes bare: picked, or out of season.")] public Mesh[] berryBare = Array.Empty<Mesh>();
         [Tooltip("Eight-metre squares of grass blades, centred on the origin, vertex-coloured.")] public Mesh[] grassTiles = Array.Empty<Mesh>();
         [Tooltip("The ground, vertex-coloured, taking the season.")] public Material ground;
         [Tooltip("The grass carpet and wildflowers, vertex-coloured, taking the season.")] public Material grass;

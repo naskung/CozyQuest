@@ -8,6 +8,8 @@ namespace CozyQuest
         public GameObject hoe, axe, seeds, turnip, cabbage, beet, wood, sack, sickle, fibre, can, growthFertiliser, qualityFertiliser, rod, hammer, stone;
         public GameObject pickaxe, shovel, bugNet, lantern;
         [Tooltip("A harvested crop on the ground: its shape is swapped for that crop's own.")] public GameObject produce;
+        [Tooltip("A length of felled trunk, lying on its side: what a tree breaks into (one wood each).")] public GameObject log;
+        [Tooltip("A lump of broken rock: what a rock breaks into (one stone each).")] public GameObject rubble;
         public CropCatalog crops;
         public static GroundItems Active { get; private set; }
         void OnEnable() => Active = this;
@@ -30,12 +32,36 @@ namespace CozyQuest
         {
             Mesh crop = null;
             var stack = saved.tool ? new ToolStack { kind = saved.kind, amount = saved.amount, crop = saved.crop, mix = saved.mix } : null;
-            GameObject template = saved.tool ? Template(stack) : Template(saved.item, out crop);
+            GameObject template = saved.tool ? Template(stack) : Piece(saved.look) ?? Template(saved.item, out crop);
             if (!template) return null;
             GroundItem thing = Copy(template, Quaternion.Euler(0f, saved.turn, 0f));
             thing.transform.position = saved.position;
             if (saved.tool) Fill(thing, stack); else Fill(thing, saved.item, saved.amount, crop);
+            thing.look = saved.look; thing.gather = saved.gather;
             return thing;
+        }
+        /// <summary>One piece of what a felled tree or a broken rock breaks into (a log, a lump of stone): tossed from where
+        /// it broke off to where it lands, lying turned to <paramref name="yaw"/>, and gathered by walking over it.</summary>
+        public GroundItem Scatter(string item, string look, Vector3 from, Vector3 to, float yaw)
+        {
+            GameObject template = Piece(look) ?? Template(item, out _);
+            if (!template) return null;
+            to.y = GroundAt(to);
+            GroundItem piece = Copy(template, Quaternion.Euler(0f, yaw, 0f));
+            Fill(piece, item, 1, null);
+            piece.look = look; piece.gather = true;
+            piece.Toss(from, to);
+            return piece;
+        }
+        GameObject Piece(string look) => look == "log" && log ? log : look == "rubble" && rubble ? rubble : null;
+        // The top of whatever stands there (the meadow, a chunk's floor, a raised bank), or the height given.
+        static float GroundAt(Vector3 at)
+        {
+            float top = float.NegativeInfinity;
+            foreach (RaycastHit hit in Physics.RaycastAll(at + Vector3.up * 2.5f, Vector3.down, 5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                if (!hit.collider.GetComponentInParent<VillagePlayer>() && hit.collider.GetComponentInParent<IChoppable>() == null && !hit.collider.GetComponentInParent<BreakableRock>())
+                    top = Mathf.Max(top, hit.point.y);
+            return float.IsNegativeInfinity(top) ? at.y : top;
         }
         GameObject Template(ToolStack stack) => stack.kind == ToolKind.Hoe ? hoe : stack.kind == ToolKind.Axe ? axe : stack.kind == ToolKind.Sickle ? sickle
             : stack.kind == ToolKind.WateringCan && can ? can

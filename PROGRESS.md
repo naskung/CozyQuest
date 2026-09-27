@@ -27,8 +27,12 @@
   one model, and Quaternius animals and a slime (`Documentation/FREE_CHARACTER_ASSETS.md`), then **tools in the KayKit
   look** (the pack's own axe, the rest redrawn to match), the adventurer's arms reaching for tools and things, gestures for
   using things, and villagers holding the pack's own things the right way up, then an original **Cozy Crafted Fantasy**
-  look for the environment, and a **hammer build kit of 54 designs, each in its materials** (205 blocks, 11 materials).
-  Latest full Unity play-mode run: **526 checks, RESULT: PASS** (2026-09-27).
+  look for the environment, and a **hammer build kit of 54 designs, each in its materials** (205 blocks, 11 materials),
+  then **a life for the wanderer**: health, food, water and rest with a face for each mood on a new top-left card,
+  hunger, thirst, sleep, hurting and fainting, food and drink that each give their own, drinking at the water, **ten wild
+  berry bushes**, and trees that break into logs and rocks into stone.
+  Latest full Unity play-mode run: **587 checks passed, 1 pre-existing failure** (2026-09-27: the hammer palette's tab
+  count, from commit `0ba769a`'s unfinished `Landscape` tab; see "Known issue" in the life section below).
   Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
@@ -40,6 +44,76 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## Life: health, food, water and rest; berry bushes; trees that break into logs — 2026-09-27
+
+Manas (Thai, with a HUD screenshot): when a tree is felled it should break into 2–3 logs as it falls, one for each wood it
+drops, like the rocks; add about ten kinds of berry bush with edible berries; redesign the interface with bars for
+health, food and water; add a life cycle, with hunger and thirst, each food giving different energy and water; and face
+pictures that show how the wanderer is (sleepy, hungry, hurt…).
+
+- [x] **Trees break into logs** (`ChoppableTree`, `ChunkTree`): three chops topple the tree as before; half a second after
+      it lands it breaks up with a puff of leaves into **2 or 3 logs** (`Pieces`) lying along where the trunk fell, one wood
+      each. **Rocks** (`BreakableRock`) split into **3 or 4 lumps of stone** round where they stood. The pieces are ground
+      items (`GroundItems.Scatter`, models `LogMesh`/`RubbleMesh`) **gathered by walking over them** (`GroundItem.gather`:
+      they fly into the bag), or picked up with {Use}; they are saved where they lie. A full bag no longer stops the last
+      blow; the pieces wait on the ground.
+- [x] **Ten wild berry bushes** (`Berries`, `World/BerryBush`): wild strawberry, bilberry, blackberry, gooseberry,
+      redcurrant, sea buckthorn, elderberry, lingonberry, cloudberry and wild rose (rosehips). Each has its own model laden
+      and bare (`BerryLooks` in `VillageBuilder.Survival.cs`, baked into the chunk kit), its seasons (at least three kinds
+      ripe in every season), how many a picking gives and the days to fruit again. They grow in the streamed world (thickest
+      at the woods' edges and round the village), from a seed of their own after everything else, so no tree or rock
+      moved and `LayoutVersion` stays 1. {Use} picks one into the bag; a picked bush is bare until it fruits again and its
+      chunk remembers the day (saved by id like a felled tree). Blackberry, gooseberry, sea buckthorn and wild rose scratch
+      bare hands (−3 health); gloves keep them off. The berries are goods with pictures, prices and names in seven
+      languages, and go into jam and dried fruit.
+- [x] **Life** (`PlayerVitals`): health, food, water and rest, each 0–100. Awake, food falls about 4.5 an hour, water 6.5
+      and rest 5.5 (running uses more; water goes faster in summer, food in winter); asleep 1.5, 2 and +14. An empty belly
+      (−3/h), no water (−5/h) or no rest (−1.5/h) wear health away; with food and water half full or more it mends (+1.5/h,
+      +4/h asleep, more well fed). Landing faster than 16 m/s hurts (the plateau's 3 m edge is safe). At no health the
+      wanderer faints and wakes at home the next morning with a little of everything back. Rest under 12 slows the walk,
+      none slows it more; starving, parched or badly hurt slow it too. A warning is said the first time each gets low.
+- [x] **What things give**: every food and drink has its own food, water, health and rest (`Goods`: bread +26 food −2
+      water, soup +24/+28 and +4 health, smoked fish +30 −8 (salty), tea +26 water and +10 rest, the tonic +18 health, a
+      feast a lot of everything…), and crops can now be eaten raw (`Goods.Raw`: roots fill, leaves and fruit are juicy,
+      a watermelon is mostly water; grain, flour and the like are not eaten; better stars give more). A meal still gives
+      its buff. In the bag a meal or berries are eaten with a click as before, a crop with a **right-click**; the line under
+      the bag says what each gives ("Food +8 · Water +3").
+- [x] **Drinking**: {Use} at the brook, the spring or the pond's edge (`DrinkingWater`, 15 places laid along them) when
+      thirsty; the well gives a drink too, and fills the can in the same use.
+- [x] **The wanderer's card** (`VitalsCard`, `BuildStatusCard`): the top-left place and date cards became one card: a round
+      frame with the wanderer's **face**, the mood's name under it, the village's name with the time beside it, the place,
+      the date, and **four bars** (health, food, water, rest) with drawn icons and numbers. Ten faces, drawn in code like
+      the rest of the HUD (`FacePixel`): happy, fine, hungry, thirsty, sleepy, hurt, starving, parched, exhausted and about
+      to faint (`Documentation/ArtReview/Vitals-faces.png`). Low bars pulse, health flashes and the face winces when hurt,
+      and the face nods off when sleepy. The buffs card sits under it.
+- [x] **Save version 6**: the four bars, berry bushes picked (as world changes), and logs and stone lying on the ground
+      (`SavedGround.look`, `.gather`). Older saves load with the bars full.
+- [x] **Tools**: `CozyQuest → Install vitals, berries and logs` (`Library/CozyQuestSurvival.request`) installs only these;
+      `CozyQuest → Preview berry bushes` (`Library/CozyQuestBerryPreview.request`) photographs the ten bushes laden and bare
+      with a log and a lump of stone (`Documentation/ArtReview/Berry-bushes.png`). Every rebuild path runs
+      `InstallSurvival` before `InstallWorld`, and `BuildChunkKit` bakes the bushes.
+- [x] **Checks**: the tree, rock, wild tree and wild rock checks now look for their logs and lumps on the ground and walk
+      over them; a new section checks the card and its ten faces, the bars running down awake and filling asleep, starving
+      and mending, summer thirst, the face for each mood, walking slower with no rest, what a gooseberry, a cloudberry, a raw
+      carrot, a watermelon, smoked fish and soup each give, a right-click eating a crop, drinking at the brook and the
+      well, a 3 m drop that does not hurt and a 12 m one that does, fainting and waking at home, the ten kinds in the kit
+      with pictures and names, something ripe in every season, picking a bush, thorns with and without gloves, fruiting
+      again, and bare out of season; the save check keeps the bars and a picked bush. `PlayerVitals.Steady` holds the bars
+      through the rest of the run.
+- [x] **The satchel card** (right column) lists the newest five kinds and "…and N more", so a bag of many kinds (berries
+      add some) no longer runs past the cards under it.
+- [x] **Results**: full run **587 PASS** (526 before: +6 for the trees' and rocks' ground pieces, +53 vitals and berry
+      checks, +2 save checks); survival-only run 54 PASS. Budgets unchanged: 507 renderers (555 with every crop ripe), 215
+      casters. In-play frames: `Documentation/ArtReview/Logs-stone-and-berries-in-play.png`, `Vitals-card-moods.png`
+      (`CozyQuestUiSurvival.request` makes them).
+- **Known issue (pre-existing, not from this work)**: commit `0ba769a` ("update", 16:18) added a `Landscape` tab to
+  `BuildCategory` (and palette paging, `MeshBundle`) without rebuilding the scene's hammer palette or giving the tab any
+  blocks, so the check "The palette shows its 9 tabs…" fails (8 shown) and stops a full run there. The full runs above
+  logged that one check instead of throwing and it was then put back as it was (its message now prints the counts).
+  Whoever finishes the Landscape tab: rebuild the palette (`CozyQuestBlocks.request`) and update the check's tab count.
+- Untouched: the wanderer's model and rig, the villagers, animals, tools and their icons (the goods' pictures were
+  re-rendered unchanged with the berries'), the build kit and its palette.
 
 ## Village trees thin out over the wanderer, like the wild ones — 2026-09-27
 
@@ -1475,6 +1549,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-27 | Claude Code | A life for the wanderer (`PlayerVitals`): health, food, water and rest bars on a new top-left card (`VitalsCard`) with ten drawn faces for moods, hunger/thirst/tiredness in village time, sleep, fall damage, thorns, fainting home; nutrition for every food and drink, crops eaten raw (right-click), drinking at the well, brook, spring and pond; ten wild berry bushes by season in the streamed world (`Berries`, `BerryBush`); felled trees break into 2–3 logs and rocks into 3–4 lumps of stone gathered by walking over them; satchel card capped; save v6; 7 languages; 587 checks passed (1 pre-existing failure from `0ba769a`'s Landscape tab) |
 | 2026-09-27 | Claude Code | Tools in the KayKit look: the wanderer's axe is the pack's own (the Woodcutter's), every other hand tool redrawn chunky in colours from the axe's swatches; `SwingTurn` fixed so blades lead the pack's way; arm reach over the clips (to the back and belt when switching, down to a thing when picking up, with a bend, twist and lean), the thing carried in the drawn hand; `Interact` gesture for using things; villagers hold the Barbarian's axe and mug and the Mage's book in the pack's pose, with carry layers so the axe never hangs head down and the mug stays upright (clip probe); fixed a `FurniturePlacement` Awake race; 519 checks PASS. |
 | 2026-09-27 | Claude Code | Free CC0 characters (KayKit Adventurers, Quaternius animals and monsters, licences beside them): the wanderer shown as the KayKit Rogue with its own walk, run and tool clips (`AnimatedWanderer`), dressed by the wardrobe (atlas repainting in `CozyQuest/Storybook textured`, hand-made hats, glasses and bags worn on it, eight new KayKit hats and outfits in seven languages, a 12-card window), tools held at their own angle and swung with the hand; three villagers from one model (`VillageNpc`); animals and a slime (`AmbientCreature`); homestead zones kept on every rebuild; 514 Unity checks passed; 556 renderers |
 | 2026-09-26 | Claude Code | Highland and a new wanderer: a 3 m north plateau (the mine in its cliff, the spring falling from its rim) and a 1.5 m west bench with strata cliffs, grassy tops, back slopes and stone steps (`VillageBuilder.Highland.cs`); trees raised onto it; `RaisedGround` and creatures finding raised ground; a five-heads-tall wanderer with skinned shirt and trousers, new face and hair, refit bags and straps, rig constants for the new proportions; 9 new checks, chair check reworded; 499 Unity checks passed; 551 renderers |

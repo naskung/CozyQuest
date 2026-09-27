@@ -37,6 +37,8 @@ namespace CozyQuest.Editor
             if(EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isPlaying) return;
             // A quick run of the starter homestead's checks alone, for work on the homestead's art.
             if(File.Exists("Library/CozyQuestStarterCheck.request")) {File.Delete("Library/CozyQuestStarterCheck.request");SessionState.SetBool("CozyQuest.CheckStarter",true);Run();return;}
+            // The wanderer's life alone: vitals, faces, eating, drinking, fainting, berry bushes (about a minute).
+            if(File.Exists("Library/CozyQuestSurvivalCheck.request")) {File.Delete("Library/CozyQuestSurvivalCheck.request");SessionState.SetBool("CozyQuest.CheckSurvival",true);Run();return;}
             if(!File.Exists("Library/CozyQuestCheck.request")) return;
             // Let a pending rebuild bake into the scene first, or the checks run against the old one.
             foreach(string pending in new[]{"Build","Cottage","Garden","Tools","Inventory","Art","Hud","Look","Audio","Wanderer"})
@@ -83,6 +85,7 @@ namespace CozyQuest.Editor
             }
             if(keyboard != null) InputSystem.QueueStateEvent(keyboard,new KeyboardState());
             if(player) {player.enabled=true;player.ReturnHome();}
+            PlayerVitals.Steady=false;
             Application.logMessageReceived -= Log;
             File.AppendAllText(Report,failed?"RESULT: FAIL\n":"RESULT: PASS\n");
             if(failed) Debug.LogError("CozyQuest validation failed. See " + Report);
@@ -701,10 +704,21 @@ namespace CozyQuest.Editor
             SaveGame.TestFolder=Path.GetFullPath("Library/CozyQuestSaveTest");
             if(Directory.Exists(SaveGame.TestFolder)) Directory.Delete(SaveGame.TestFolder,true);
             player=Object.FindAnyObjectByType<VillagePlayer>();
+            // Hunger, thirst and tiredness hold still through the run (the vitals checks let them go), so no faint
+            // carries the wanderer home in the middle of another check.
+            PlayerVitals.Steady=true;
             // The tilling checks aim at exact spots; tidy rows is switched on for its own checks further down.
             player?.GetComponent<PlayerToolbelt>()?.SetSnapRows(false,false);
             player?.GetComponent<PlayerToolbelt>()?.SetPattern(0,false);
             Check(player && player.model && player.view,"Player, model and view references exist");
+            if(SessionState.GetBool("CozyQuest.CheckSurvival",false))
+            {
+                SessionState.SetBool("CozyQuest.CheckSurvival",false);
+                keyboard=Keyboard.current;
+                IEnumerator life=SurvivalChecks(player,player.GetComponent<PlayerToolbelt>(),Object.FindAnyObjectByType<VillageHud>());
+                while(life.MoveNext()) yield return life.Current;
+                yield break;
+            }
             if(SessionState.GetBool("CozyQuest.CheckStarter",false))
             {
                 SessionState.SetBool("CozyQuest.CheckStarter",false);
@@ -1247,8 +1261,8 @@ namespace CozyQuest.Editor
             }
             Check(belt.ToolAudio.SwingCount==axeSwings+3 && belt.ToolAudio.ImpactCount==axeImpacts+3 && belt.ToolAudio.LastImpact==ToolKind.Axe,
                 "Axe strikes produce three whooshes and three wood impact sounds");
-            Check(chopTree.IsStump && chopTree.Felling && chopTree.crown.gameObject.activeSelf && player.Bag.Count(Items.Wood)==logCount+2,
-                "The third chop fells the tree: it starts to topple and two logs are collected");
+            Check(chopTree.IsStump && chopTree.Felling && chopTree.crown.gameObject.activeSelf && player.Bag.Count(Items.Wood)==logCount && chopTree.Pieces>=2 && chopTree.Pieces<=3,
+                "The third chop fells the tree: it starts to topple, to break into "+chopTree.Pieces+" logs");
             Vector3 away=Vector3.ProjectOnPlane(treeBase-player.transform.position,Vector3.up).normalized;
             CaptureArt("Tree-falling");
             yield return new WaitForSeconds(chopTree.fallTime);
@@ -1256,10 +1270,17 @@ namespace CozyQuest.Editor
             Check(chopTree.FallAngle>60f && chopTree.crown.gameObject.activeSelf && Vector3.Dot(lean.normalized,away)>.9f,
                 "The felled tree topples over onto the meadow, away from the woodcutter ("+chopTree.FallAngle.ToString("F0")+"\u00b0)");
             CaptureArt("Tree-felled");
-            yield return new WaitForSeconds(chopTree.lieTime+1.2f);
-            Check(!chopTree.crown.gameObject.activeSelf && !chopTree.Felling,"After lying there a moment the fallen tree clears, leaving the stump");
+            yield return new WaitForSeconds(ChoppableTree.SplitDelay+1.2f);
+            Check(!chopTree.crown.gameObject.activeSelf && !chopTree.Felling,"A moment after it lands the fallen tree breaks up, leaving the stump");
+            List<GroundItem> villageLogs=Pieces("log",treeBase,6f);
+            Check(villageLogs.Count==chopTree.Pieces && villageLogs.TrueForAll(l=>l.item==Items.Wood && l.amount==1 && l.gather && Vector3.Dot(Vector3.ProjectOnPlane(l.transform.position-treeBase,Vector3.up),away)>.3f),
+                "...into "+villageLogs.Count+" logs lying along where it fell, away from the woodcutter, one wood each");
             Check(chopTree.GetComponent<Collider>().enabled && chopTree.transform.localScale.y<.2f,"Stump retains a small stable collider");
-            Check(!belt.UseSelected() && player.Bag.Count(Items.Wood)==logCount+2,"A stump cannot award duplicate logs");
+            Check(!belt.UseSelected() && player.Bag.Count(Items.Wood)==logCount,"A stump cannot award duplicate logs");
+            IEnumerator gatherLogs=WalkOver(villageLogs);
+            while(gatherLogs.MoveNext()) yield return gatherLogs.Current;
+            Check(player.Bag.Count(Items.Wood)==logCount+chopTree.Pieces && Pieces("log",treeBase,6f).Count==0,
+                "Walking over the logs gathers them into the bag: +"+chopTree.Pieces+" wood");
             IEnumerator rowSteps = RowChecks(player, belt);
             while (rowSteps.MoveNext()) yield return rowSteps.Current;
             IEnumerator patternSteps = PatternChecks(player, belt);
@@ -1319,6 +1340,8 @@ namespace CozyQuest.Editor
             while (timeSteps.MoveNext()) yield return timeSteps.Current;
             IEnumerator languageSteps = LanguageChecks(player, belt, hud);
             while (languageSteps.MoveNext()) yield return languageSteps.Current;
+            IEnumerator survivalSteps = SurvivalChecks(player, belt, hud);
+            while (survivalSteps.MoveNext()) yield return survivalSteps.Current;
             // Last, because loading reloads the village.
             IEnumerator saveSteps = SaveChecks(player, belt);
             while (saveSteps.MoveNext()) yield return saveSteps.Current;
@@ -1667,7 +1690,12 @@ namespace CozyQuest.Editor
             player.model.rotation = Quaternion.LookRotation(toRock); yield return null;
             stone = bag.Count(Items.Stone);
             for (int blow = 0; blow < rock.hits; blow++) { belt.UseSelected(); yield return new WaitForSeconds(.7f); }
-            Check(rock.Broken && bag.Count(Items.Stone) == stone + rock.stone, "Three blows of the pickaxe break a rock for " + rock.stone + " stone (\"" + belt.Message + "\")");
+            List<GroundItem> lumps = Pieces("rubble", rock.transform.position, 2f);
+            Check(rock.Broken && bag.Count(Items.Stone) == stone && rock.Pieces >= rock.stone - 1 && lumps.Count == rock.Pieces && lumps.TrueForAll(l => l.item == Items.Stone && l.gather),
+                "Three blows of the pickaxe break a rock into " + lumps.Count + " lumps of stone round where it stood (\"" + belt.Message + "\")");
+            IEnumerator gatherLumps = WalkOver(lumps);
+            while (gatherLumps.MoveNext()) yield return gatherLumps.Current;
+            Check(bag.Count(Items.Stone) == stone + rock.Pieces, "Walking over them gathers the stone: +" + rock.Pieces);
             rock.Break(VillageClock.Active.DayNumber - rock.regrowDays); yield return null;
             Check(!rock.Broken && rock.GetComponent<Collider>().enabled, "A broken rock has pushed up again " + rock.regrowDays + " days later");
             belt.Select(ToolKind.Hammer); yield return new WaitForSeconds(.7f);
@@ -1743,7 +1771,8 @@ namespace CozyQuest.Editor
             var palette = Object.FindAnyObjectByType<BuildPanel>();
             int Shown(RectTransform[] rects) => Array.FindAll(rects, r => r && r.gameObject.activeSelf).Length;
             Check(palette && palette.Showing && Shown(palette.tabs) == 9 && Shown(palette.cards) == kit.Designs(BuildCategory.Walls).Count && Shown(palette.swatches) == kit.Variants("wall").Count,
-                "The palette shows its 9 tabs, the " + kit.Designs(BuildCategory.Walls).Count + " wall designs and the " + kit.Variants("wall").Count + " materials a wall comes in");
+                "The palette shows its 9 tabs, the " + kit.Designs(BuildCategory.Walls).Count + " wall designs and the " + kit.Variants("wall").Count + " materials a wall comes in"
+                + (palette ? " (showing " + palette.Showing + ": " + Shown(palette.tabs) + " tabs, " + Shown(palette.cards) + " cards, " + Shown(palette.swatches) + " swatches; in hand " + player.InHand + ", window open " + VillageWindows.AnyOpen + ")" : " (no palette)"));
             // A brick wall is paid for in the workshop's bricks, and gives them back.
             bag.Add(Goods.Item("brick"), 2); int bricks = bag.Count(Goods.Item("brick"));
             build.AimAt(cell); yield return new WaitForSeconds(.7f);
@@ -1841,7 +1870,8 @@ namespace CozyQuest.Editor
             var daylight = Object.FindAnyObjectByType<VillageDaylight>();
             Check(clock && daylight && daylight.sun, "The village keeps a calendar and a clock, and the light follows it");
             clock.Set(3, Season.Spring, 1, 12 * 60f); yield return null; yield return null;
-            Check(hud.clock && hud.clock.text.Contains("Spring 3") && hud.clock.text.Contains("12:00"), "The HUD shows the date and the time (\"" + (hud.clock ? hud.clock.text.Replace("\n", " · ") : "none") + "\")");
+            Check(hud.clock && hud.clock.text.Contains("Spring 3") && (hud.time ? hud.time.text : hud.clock.text).Contains("12:00"),
+                "The HUD shows the date and the time (\"" + (hud.clock ? hud.clock.text : "none") + "\", \"" + (hud.time ? hud.time.text : "") + "\")");
             float noon = daylight.sun.intensity, height = daylight.sun.transform.eulerAngles.x, lampDay = daylight.lamps.Length > 0 ? daylight.lamps[0].intensity : 0f;
             clock.Set(3, Season.Spring, 1, 23 * 60f); yield return null; yield return null;
             float night = daylight.sun.intensity, lampNight = daylight.lamps.Length > 0 ? daylight.lamps[0].intensity : 0f;
@@ -2071,8 +2101,8 @@ namespace CozyQuest.Editor
                     Check(tree.Lifted, "The first blow lifts the tree out of its chunk's flora mesh so it can shake (\"" + belt.Message + "\")");
                     for (int blow = 1; blow < ChunkTree.Blows; blow++) { yield return new WaitForSeconds(.75f); player.model.rotation = Quaternion.identity; belt.UseSelected(); }
                     yield return new WaitForSeconds(.2f);
-                    Check(tree.IsStump && tree.Felling && bag.Count(Items.Wood) == logs + tree.logs && streamer.ChangedOn(tree.Id) == WorldStreamer.Today,
-                        "Three blows fell a wild tree: it topples, two logs go in the bag, and the chunk notes the day (" + tree.Id + ")");
+                    Check(tree.IsStump && tree.Felling && bag.Count(Items.Wood) == logs && tree.Pieces >= 2 && tree.Pieces <= 3 && streamer.ChangedOn(tree.Id) == WorldStreamer.Today,
+                        "Three blows fell a wild tree: it topples, to break into " + tree.Pieces + " logs, and the chunk notes the day (" + tree.Id + ")");
                     felled = tree;
                 }
             }
@@ -2082,8 +2112,14 @@ namespace CozyQuest.Editor
             Vector2Int treeChunk = WorldGrid.ChunkOf(felled.transform.position);
             yield return new WaitForSeconds(ChunkTree.FallTime + .5f);
             Check(felled.FallAngle > 60f, "It falls over, away from the woodcutter (" + felled.FallAngle.ToString("F0") + "\u00b0)");
-            yield return new WaitForSeconds(ChunkTree.LieTime + 1.2f);
-            Check(!felled.Lifted && felled.IsStump && felled.GetComponent<Collider>().enabled, "Then it clears, leaving a stump in the flora mesh with a small collider");
+            yield return new WaitForSeconds(ChoppableTree.SplitDelay + 1.2f);
+            Check(!felled.Lifted && felled.IsStump && felled.GetComponent<Collider>().enabled, "Then it breaks up, leaving a stump in the flora mesh with a small collider");
+            List<GroundItem> wildLogs = Pieces("log", felled.transform.position, 6f);
+            Check(wildLogs.Count == felled.Pieces, "...and " + wildLogs.Count + " logs lying where it fell");
+            int woodBefore = bag.Count(Items.Wood);
+            IEnumerator gatherWild = WalkOver(wildLogs);
+            while (gatherWild.MoveNext()) yield return gatherWild.Current;
+            Check(bag.Count(Items.Wood) == woodBefore + felled.Pieces, "...gathered by walking over them: +" + felled.Pieces + " wood");
 
             // Breaking a chunk rock with the pickaxe.
             BreakableRock broken = null;
@@ -2105,7 +2141,11 @@ namespace CozyQuest.Editor
                     int stone = bag.Count(Items.Stone);
                     for (int blow = 0; blow < rock.hits; blow++) { player.model.rotation = Quaternion.identity; belt.UseSelected(); yield return new WaitForSeconds(.75f); }
                     if (!rock.Broken) continue;
-                    Check(bag.Count(Items.Stone) == stone + rock.stone, "Three blows of the pickaxe break a wild rock for " + rock.stone + " stone");
+                    List<GroundItem> wildLumps = Pieces("rubble", rock.transform.position, 2f);
+                    Check(bag.Count(Items.Stone) == stone && wildLumps.Count == rock.Pieces && rock.Pieces >= 3, "Three blows of the pickaxe break a wild rock into " + rock.Pieces + " lumps of stone");
+                    IEnumerator gatherWildLumps = WalkOver(wildLumps);
+                    while (gatherWildLumps.MoveNext()) yield return gatherWildLumps.Current;
+                    Check(bag.Count(Items.Stone) == stone + rock.Pieces, "...gathered by walking over them: +" + rock.Pieces + " stone");
                     broken = rock;
                 }
             }
@@ -2197,7 +2237,7 @@ namespace CozyQuest.Editor
             player.Bag.Add(Items.Crop("carrot", 5), 3);
             belt.Can.amount = 7;
             // Out in the world: a tree felled and a rock broken today, kept by id alone.
-            string farTree = null, farRock = null; int today = clock.DayNumber;
+            string farTree = null, farRock = null, farBerry = null; int today = clock.DayNumber;
             Vector3 farCentre = WorldGrid.Centre(new Vector2Int(2, 1)) + Vector3.up * .06f;
             if (WorldStreamer.Active)
             {
@@ -2208,8 +2248,11 @@ namespace CozyQuest.Editor
                     if (!chunk || c == WorldGrid.Village) continue;
                     foreach (ChunkTree tree in chunk.Trees) if (farTree == null && !tree.IsStump) { for (int hit = 0; hit < 3; hit++) tree.Chop(player.Bag); if (tree.IsStump) farTree = tree.Id; }
                     foreach (BreakableRock rock in chunk.Rocks) if (farRock == null && !rock.Broken) { rock.Break(today); farRock = rock.GetComponent<ChunkResource>().Id; }
+                    foreach (BerryBush bush in chunk.BerryBushes) if (farBerry == null && bush.Ripe && bush.Pick(player) > 0) farBerry = bush.Id;
                 }
             }
+            PlayerVitals vitals = player.GetComponent<PlayerVitals>();
+            if (vitals) vitals.Set(81f, 57f, 43f, 66f);
             Vector3 spot = new Vector3(2f, .06f, -3f); Teleport(spot); yield return null;
             FurnitureWorld furnitureWorld = FurnitureWorld.Ensure();
             furnitureWorld.Restore(null);
@@ -2279,6 +2322,12 @@ namespace CozyQuest.Editor
                 foreach (BreakableRock rock in chunk.Rocks) if (rock.GetComponent<ChunkResource>().Id == farRock) gone = rock.Broken;
             }
             Check(stump && gone, "Out there the felled tree is a stump and the broken rock is gone, grown from the chunk's seed with the saved changes over it");
+            bool bare = false;
+            foreach (BerryBush bush in streamer.BerryBushes) if (bush.Id == farBerry) bare = bush.Picked && !bush.Ripe;
+            Check(farBerry != null && data.worldIds.Contains(farBerry) && streamer.ChangedOn(farBerry) == today && bare, "The berry bush picked before saving is still bare (" + farBerry + ")");
+            PlayerVitals loadedVitals = loaded.GetComponent<PlayerVitals>();
+            Check(loadedVitals && Mathf.Approximately(loadedVitals.Health, 81f) && Mathf.Approximately(loadedVitals.Food, 57f) && Mathf.Approximately(loadedVitals.Water, 43f) && Mathf.Approximately(loadedVitals.Rest, 66f),
+                "Health, food, water and rest come back as they were saved (" + (loadedVitals ? loadedVitals.Health + "/" + loadedVitals.Food + "/" + loadedVitals.Water + "/" + loadedVitals.Rest : "none") + ")");
             loaded.TeleportTo(spot); yield return null;
 
             // A save from before the streamed world (version 2, with no world changes in it) still loads.
@@ -2297,9 +2346,10 @@ namespace CozyQuest.Editor
             yield return new WaitForSeconds(.5f);
             var older = Object.FindAnyObjectByType<VillagePlayer>();
             this.player = older;
+            PlayerVitals olderVitals = older ? older.GetComponent<PlayerVitals>() : null;
             Check(older && older != loaded && VillageClock.Active && VillageClock.Active.Day == 12 && Vector3.Distance(older.transform.position, spot) < .25f
-                && WorldStreamer.Active && WorldStreamer.Active.Changes.Count == 0 && WorldStreamer.Active.NearCount == 9,
-                "…and loads: the village as it was saved, and the world grown fresh round it with nothing changed");
+                && WorldStreamer.Active && WorldStreamer.Active.Changes.Count == 0 && WorldStreamer.Active.NearCount == 9 && olderVitals && olderVitals.Health == PlayerVitals.Max && olderVitals.Water == PlayerVitals.Max,
+                "…and loads: the village as it was saved, the world grown fresh round it with nothing changed, and the wanderer's bars full");
             SaveGame.TestFolder = null;
         }
     }

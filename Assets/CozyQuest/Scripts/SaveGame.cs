@@ -13,10 +13,12 @@ namespace CozyQuest
     /// every plot and its crop, water and fertiliser), the kitchen garden, felled trees and things left on the ground.
     /// Out in the streamed world only the player's changes are kept (the day each chunk tree was felled or rock broken,
     /// by id); the chunks themselves grow from their seeds. Version 3 added those; older saves load with none. Version 5
-    /// added what each furnishing holds and is doing, the homestead's shared state and the wanderer's buffs.</summary>
+    /// added what each furnishing holds and is doing, the homestead's shared state and the wanderer's buffs. Version 6 added
+    /// the wanderer's health, food, water and rest, the berry bushes picked out in the world, and the logs and lumps of
+    /// stone lying where trees and rocks broke up; an older save starts with the bars full.</summary>
     public static class SaveGame
     {
-        public const int Slots = 4, AutoSlot = 0, Version = 5;
+        public const int Slots = 4, AutoSlot = 0, Version = 6;
         static SaveData pending;
         public static event Action Saved;
         public static string Folder => Path.Combine(Application.persistentDataPath, "Saves");
@@ -128,6 +130,7 @@ namespace CozyQuest
             if (FurnitureWorld.Active) { data.furnishings = FurnitureWorld.Active.Saved(); data.homestead = FurnitureWorld.Active.home; }
             player.TryGetComponent(out PlayerBuffs buffs);
             if (buffs) data.buffs = buffs.Saved();
+            if (player.TryGetComponent(out PlayerVitals vitals)) data.vitals = vitals.Saved();
             MarketOrders market = MarketOrders.Active;
             if (market) { data.marketCompleted = market.Completed; data.marketItem = market.RequiredItem; data.marketCrop = market.RequiresCrop; data.marketAmount = market.Amount; data.marketReward = market.Reward; }
             var rod = player.GetComponent<FishingRod>();
@@ -204,6 +207,7 @@ namespace CozyQuest
             if (data.version >= 5 && data.homestead != null) FurnitureWorld.Ensure().home = data.homestead;
             if (data.version >= 4 && data.furnishings != null) FurnitureWorld.Ensure().Restore(data.furnishings);
             if (player.TryGetComponent(out PlayerBuffs kept)) kept.Restore(data.version >= 5 ? data.buffs : null);
+            if (player.TryGetComponent(out PlayerVitals vitals)) vitals.Restore(data.version >= 6 ? data.vitals : null);
             MarketOrders market = MarketOrders.Active;
             if (market && data.version >= 2) market.Restore(data.marketCompleted, data.marketItem, data.marketCrop, data.marketAmount, data.marketReward);
             var rod = player.GetComponent<FishingRod>();
@@ -255,6 +259,8 @@ namespace CozyQuest
         public HomesteadState homestead;
         [Tooltip("Version 5: village minutes left of each buff (well fed, rested, fresh, lucky, sharp).")]
         public float[] buffs;
+        [Tooltip("Version 6: health, food, water and rest, each 0 to 100.")]
+        public float[] vitals;
         public bool hasHome;
         public Vector3Int homeCell;
         public int marketCompleted;
@@ -266,8 +272,8 @@ namespace CozyQuest
         [Tooltip("Squares dug with the shovel: x, z, and the day.")] public List<Vector3Int> dug = new List<Vector3Int>();
         public List<SavedGround> ground = new List<SavedGround>();
         public bool[] visited;
-        [Tooltip("Version 3: what the player changed out in the streamed world. Each id is a chunk and a tree or rock in it " +
-            "(chunk_2_-1/tree_40); with it, the day it was felled or broken. Kept only until it has grown back.")]
+        [Tooltip("Version 3: what the player changed out in the streamed world. Each id is a chunk and a tree, rock or (version 6) " +
+            "berry bush in it (chunk_2_-1/tree_40); with it, the day it was felled, broken or picked. Kept only until it has grown back.")]
         public List<string> worldIds = new List<string>();
         public List<int> worldDays = new List<int>();
         [Tooltip("How the chunks were grown when this was saved (WorldStreamer.LayoutVersion).")] public int worldLayout = WorldStreamer.LayoutVersion;
@@ -309,10 +315,12 @@ namespace CozyQuest
         public int amount;
         public Vector3 position;
         public float turn;
+        [Tooltip("Version 6: a log or a lump of rock (GroundItem.look), gathered by walking over it.")] public string look;
+        public bool gather;
         public static SavedGround From(GroundItem thing) => new SavedGround
         {
             tool = thing.isTool, kind = thing.tool, item = thing.item, crop = thing.crop, mix = thing.mix, amount = thing.amount,
-            position = thing.transform.position, turn = thing.transform.eulerAngles.y,
+            position = thing.transform.position, turn = thing.transform.eulerAngles.y, look = thing.look, gather = thing.gather,
         };
     }
 }

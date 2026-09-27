@@ -99,6 +99,14 @@ All made in code by `VillageBuilder`, rebuilt by **`CozyQuest → Rebuild enviro
   original: raised boards, bricks and stones with soft bevelled edges, round logs with ringed ends, rows of thatch, clay
   tile, shingle and slate, timber frames and arches.
 - **The build palette** (the hammer's panel): tabs, design cards and material swatches with the blocks' own pictures.
+- **Wild berry bushes** (2026-09-27, `VillageBuilder.Survival.cs`, `BerryLooks`): ten kinds in the streamed world, each its
+  own size and silhouette (a low strawberry patch, a lingonberry mat, knee-high bilberry and gooseberry, a bramble with
+  arching red canes, currant bushes with hanging strings, a tall silver-green sea buckthorn, the tallest elder with flat
+  heads of berries, a wild rose with hips and pink flowers), leafy lobes by the Cozy Crafted rules and berries big enough
+  to read from the game's camera, on the lobes' tops and sides. Each has a bare version (picked, or out of season).
+  `Library/CozyQuestBerryPreview.request` photographs them all. The berries' bag pictures are a handful on a leaf.
+- **Logs and lumps of stone** (`LogMesh`, `RubbleMesh`): what a felled tree and a broken rock break into, lying on the
+  ground: a nine-sided length of trunk with ringed pale ends and a branch stub, and two lumps of the rocks' own grey.
 - **Lighting**: the golden-hour light is kept (warm low sun, cool sky fill, soft shadows, light ambient occlusion).
 
 ### 3. Still placeholder, or not yet in this style
@@ -259,6 +267,16 @@ interesting to explore. It is not pixel art and it is not a realistic simulation
   (`#4A3120`, muted `#8A6A4A`); text floating over the world is cream with a soft shadow. All text is Nunito.
 - The screen stays clear: no key list on screen. Two round parchment buttons at the top right open How to play (i)
   and Settings (gear); keys are shown as drawn key caps.
+- **The wanderer's card (2026-09-27)** replaces the place and date cards at the top left: a round parchment frame with
+  the wanderer's face, the mood's name under it in its colour (green happy, orange hungry, blue thirsty, violet sleepy,
+  red hurt), the village's name with the time beside it, the place, the date, and four bars in sunken grooves with a
+  drawn icon each (a heart, a drumstick, a drop of water, a crescent moon) and the number. The faces are drawn in code
+  like the rest of the HUD (`FacePixel`): a round warm face with a chestnut fringe and ears, and eyes, brows, mouth and
+  extras for each of the ten moods (^^ happy; round eyes; eyes up and drooling for hungry; heavy lids, tongue out and a
+  sweat drop for thirsty; closed eyes, a yawn and "z z" for sleepy; screwed-up eyes, clenched teeth and a plaster for
+  hurt; wan with a wavy mouth for starving; flushed with two drops and heat lines for parched; bags under the eyes for
+  exhausted; pale with spiral eyes and circling stars for about to faint). A low bar glows and pulses; health flashes
+  when hurt and the face winces.
 
 ## Buildings you can walk into
 

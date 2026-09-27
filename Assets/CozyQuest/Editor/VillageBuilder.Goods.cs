@@ -115,6 +115,7 @@ namespace CozyQuest.Editor
         }
         static void DrawGood(string id)
         {
+            if (DrawBerries(id)) return;
             switch (id)
             {
                 // ---- Materials

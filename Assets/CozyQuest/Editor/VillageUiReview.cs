@@ -17,10 +17,12 @@ namespace CozyQuest.Editor
             {
                 if (state != PlayModeStateChange.EnteredPlayMode) return;
                 bool craft = SessionState.GetBool("CozyQuest.UiCraft", false), world = SessionState.GetBool("CozyQuest.UiWorld", false), home = SessionState.GetBool("CozyQuest.UiHomestead", false);
-                if (!SessionState.GetBool("CozyQuest.Ui", false) && !craft && !world && !home) return;
+                bool life = SessionState.GetBool("CozyQuest.UiSurvival", false);
+                if (!SessionState.GetBool("CozyQuest.Ui", false) && !craft && !world && !home && !life) return;
                 SessionState.SetBool("CozyQuest.Ui", false); SessionState.SetBool("CozyQuest.UiCraft", false); SessionState.SetBool("CozyQuest.UiWorld", false); SessionState.SetBool("CozyQuest.UiHomestead", false);
+                SessionState.SetBool("CozyQuest.UiSurvival", false);
                 var runner = new GameObject("Temporary UI review").AddComponent<VillageUiReviewRunner>();
-                runner.craftOnly = craft; runner.worldOnly = world; runner.homesteadOnly = home;
+                runner.craftOnly = craft; runner.worldOnly = world; runner.homesteadOnly = home; runner.survivalOnly = life;
             };
             EditorApplication.update += Watch;
         }
@@ -30,12 +32,14 @@ namespace CozyQuest.Editor
             nextWatch = EditorApplication.timeSinceStartup + 1d;
             if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
             bool craft = File.Exists("Library/CozyQuestUiCraft.request"), world = File.Exists("Library/CozyQuestUiWorld.request"), home = File.Exists("Library/CozyQuestUiHomestead.request");
-            if (!File.Exists("Library/CozyQuestUi.request") && !craft && !world && !home) return;
+            bool life = File.Exists("Library/CozyQuestUiSurvival.request");
+            if (!File.Exists("Library/CozyQuestUi.request") && !craft && !world && !home && !life) return;
             foreach (string pending in new[]{ "Build", "Cottage", "Garden", "Tools", "Inventory", "Art", "Hud", "Look", "Audio", "Wanderer", "Check" })
                 if (File.Exists("Library/CozyQuest" + pending + ".request")) return;
             if (craft) { File.Delete("Library/CozyQuestUiCraft.request"); SessionState.SetBool("CozyQuest.UiCraft", true); EditorApplication.isPlaying = true; return; }
             if (world) { File.Delete("Library/CozyQuestUiWorld.request"); SessionState.SetBool("CozyQuest.UiWorld", true); EditorApplication.isPlaying = true; return; }
             if (home) { File.Delete("Library/CozyQuestUiHomestead.request"); SessionState.SetBool("CozyQuest.UiHomestead", true); EditorApplication.isPlaying = true; return; }
+            if (life) { File.Delete("Library/CozyQuestUiSurvival.request"); SessionState.SetBool("CozyQuest.UiSurvival", true); EditorApplication.isPlaying = true; return; }
             File.Delete("Library/CozyQuestUi.request");
             Run();
         }
@@ -56,6 +60,9 @@ namespace CozyQuest.Editor
         public bool worldOnly;
         /// <summary>Only the starter homestead, in play, afternoon and evening (Library/CozyQuestUiHomestead.request).</summary>
         public bool homesteadOnly;
+        /// <summary>Only the wanderer's life: a tree breaking into logs, a rock into stone, the berry bushes, the card in
+        /// several moods and the bag with berries (Library/CozyQuestUiSurvival.request).</summary>
+        public bool survivalOnly;
         IEnumerator Start()
         {
             Directory.CreateDirectory(Folder);
@@ -73,6 +80,12 @@ namespace CozyQuest.Editor
             Lang.Set("en", false);
             VillageClock.Active?.Set(1, Season.Spring, 1, 10 * 60f);
             player.Bag.Add(Items.Crop("turnip", 3), 6); player.Bag.Add(Items.Wood, 12); player.Bag.Add(Items.Crop("beet", 5), 3);
+            if (survivalOnly)
+            {
+                yield return Survival(player, belt, hud, inventory);
+                File.WriteAllText("Library/CozyQuestUiSurvival.result", "PASS: survival review saved to " + Folder + "\n");
+                EditorApplication.isPlaying = false; yield break;
+            }
             if (homesteadOnly)
             {
                 yield return StarterHomestead(player);
@@ -594,6 +607,93 @@ namespace CozyQuest.Editor
             RenderTexture.active = previous;
             File.WriteAllBytes(path, image.EncodeToPNG());
             Object.DestroyImmediate(image); target.Release(); Object.DestroyImmediate(target); Object.DestroyImmediate(go);
+        }
+        // ---- The wanderer's life, in play.
+        static IEnumerator Survival(VillagePlayer player, PlayerToolbelt belt, VillageHud hud, InventoryWindow inventory)
+        {
+            VillageClock clock = VillageClock.Active;
+            var view = player.view.GetComponent<VillageCamera>();
+            var vitals = player.GetComponent<PlayerVitals>();
+            PlayerVitals.Steady = true;
+            clock.Set(10, Season.Summer, 1, 10.5f * 60f);
+            bool Hold(ToolKind kind)
+            {
+                if (belt.Select(kind)) return true;
+                for (int b = 0; b < belt.backpackItems.Length; b++)
+                    if (belt.backpackItems[b] != null && belt.backpackItems[b].kind == kind) return belt.MoveBackpackToEquipment(b, PlayerToolbelt.QuickSlotCount - 1);
+                return false;
+            }
+            // A village tree: falling, then lying as logs along where it fell.
+            ChoppableTree tree = null; float best = float.MaxValue;
+            foreach (ChoppableTree t in FindObjectsByType<ChoppableTree>())
+            {
+                if (t.IsStump) continue;
+                float d = (t.transform.position - new Vector3(6f, 0f, -11f)).sqrMagnitude;
+                if (d < best) { best = d; tree = t; }
+            }
+            if (tree)
+            {
+                Vector3 foot = tree.transform.position; foot.y = 0f;
+                player.TeleportTo(foot - Vector3.forward * 1.35f + Vector3.up * .06f); player.model.rotation = Quaternion.identity;
+                Hold(ToolKind.Axe); view.Snap(); yield return new WaitForSeconds(.9f);
+                for (int i = 0; i < 3; i++) { player.model.rotation = Quaternion.identity; belt.UseSelected(); yield return new WaitForSeconds(.65f); }
+                yield return new WaitForSeconds(.35f);
+                yield return Capture("survival-tree-falling");
+                yield return new WaitForSeconds(tree.fallTime + ChoppableTree.SplitDelay + .9f);
+                yield return Capture("survival-tree-logs");
+            }
+            // A rock broken into lumps of stone.
+            BreakableRock rock = null; best = float.MaxValue;
+            foreach (BreakableRock r in FindObjectsByType<BreakableRock>())
+            {
+                if (r.Broken || r.GetComponent<ChunkResource>()) continue;
+                float d = r.transform.position.sqrMagnitude;
+                if (d < best) { best = d; rock = r; }
+            }
+            if (rock && Hold(ToolKind.Pickaxe))
+            {
+                Vector3 at = rock.transform.position; at.y = 0f;
+                player.TeleportTo(at - Vector3.forward * 1.5f + Vector3.up * .06f); player.model.rotation = Quaternion.identity; view.Snap();
+                yield return new WaitForSeconds(.9f);
+                for (int i = 0; i < rock.hits; i++) { player.model.rotation = Quaternion.identity; belt.UseSelected(); yield return new WaitForSeconds(.7f); }
+                yield return new WaitForSeconds(.4f);
+                yield return Capture("survival-rock-stone");
+            }
+            // Berry bushes round the village, laden in summer; one picked.
+            player.TeleportTo(new Vector3(2f, .06f, -3f)); yield return new WaitForSeconds(.8f);
+            BerryBush bush = null; best = float.MaxValue;
+            if (WorldStreamer.Active)
+                foreach (BerryBush b in WorldStreamer.Active.BerryBushes)
+                {
+                    if (!b.Ripe) continue;
+                    float d = b.transform.position.sqrMagnitude;
+                    if (d < best) { best = d; bush = b; }
+                }
+            if (bush)
+            {
+                player.TeleportTo(bush.transform.position + Vector3.right * 1.5f + Vector3.up * .06f); player.model.rotation = Quaternion.Euler(0f, -90f, 0f); view.Snap();
+                yield return new WaitForSeconds(1f);
+                yield return Capture("survival-berries");
+                player.Interactor.Use(bush); yield return new WaitForSeconds(.6f);
+                yield return Capture("survival-berries-picked");
+            }
+            // The card in several moods, in English and in Thai.
+            foreach (var (name, h, f, w, r, hour) in new[]{ ("happy", 100f, 100f, 100f, 100f, 10.5f), ("thirsty", 90f, 60f, 12f, 70f, 14f), ("hungry", 85f, 14f, 60f, 70f, 16f),
+                ("sleepy", 90f, 60f, 60f, 10f, 22.5f), ("hurt", 30f, 60f, 60f, 60f, 12f) })
+            {
+                clock.Set(10, Season.Summer, 1, hour * 60f);
+                vitals.Set(h, f, w, r); yield return new WaitForSeconds(.9f);
+                yield return Capture("survival-hud-" + name);
+            }
+            Lang.Set("th", false); vitals.Set(90f, 20f, 15f, 70f); yield return new WaitForSeconds(.9f);
+            yield return Capture("survival-hud-th");
+            Lang.Set("en", false);
+            vitals.Set(100f, 100f, 100f, 100f);
+            // The bag with berries and a crop in it.
+            player.Bag.Add(Goods.Item("bilberry"), 5); player.Bag.Add(Goods.Item("rosehip"), 3); player.Bag.Add(Goods.Item("cloudberry"), 2); player.Bag.Add(Items.Crop("carrot", 3), 2);
+            inventory.SetOpen(true); yield return new WaitForSeconds(.3f);
+            yield return Capture("survival-bag");
+            inventory.SetOpen(false);
         }
         static IEnumerator Capture(string name)
         {

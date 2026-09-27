@@ -17,6 +17,7 @@ namespace CozyQuest
         public MeshFilter Grass => grass;
         public IReadOnlyList<ChunkTree> Trees => trees;
         public IReadOnlyList<BreakableRock> Rocks => rocks;
+        public IReadOnlyList<BerryBush> BerryBushes => berries;
         WorldStreamer streamer;
         MeshFilter ground, grass, flora;
         MeshRenderer floraRenderer;
@@ -28,6 +29,7 @@ namespace CozyQuest
         readonly List<BoxCollider> floors = new List<BoxCollider>();
         readonly List<ChunkTree> trees = new List<ChunkTree>();
         readonly List<BreakableRock> rocks = new List<BreakableRock>();
+        readonly List<BerryBush> berries = new List<BerryBush>();
 
         // Shared scratch lists; chunks are built one at a time on the main thread.
         static readonly List<Vector3> points = new List<Vector3>();
@@ -93,6 +95,17 @@ namespace CozyQuest
                 rock.Struck += Lift;
                 rocks.Add(rock);
             }
+            for (int i = 0; i < layout.berries.Count; i++)
+            {
+                ChunkLayout.Plant plant = layout.berries[i];
+                string id = WorldGrid.ResourceId(coord, "berry", plant.cell);
+                BerryKind kind = Berries.Kind(plant.variant);
+                int picked = streamer.ChangedOn(id);
+                if (picked >= 0 && today >= picked + kind.regrowDays) { streamer.Forget(id); picked = -1; }
+                BerryBush bush = streamer.TakeBerry();
+                bush.Plant(this, i, id, kind, plant.at, plant.scale, picked);
+                berries.Add(bush);
+            }
             RebuildFlora();
         }
         /// <summary>Hands its trees and rocks back to the pool and hides.</summary>
@@ -100,7 +113,8 @@ namespace CozyQuest
         {
             foreach (ChunkTree tree in trees) streamer.GiveBack(tree);
             foreach (BreakableRock rock in rocks) { rock.Struck -= Lift; streamer.GiveBack(rock); }
-            trees.Clear(); rocks.Clear(); lifted.Clear();
+            foreach (BerryBush bush in berries) streamer.GiveBack(bush);
+            trees.Clear(); rocks.Clear(); berries.Clear(); lifted.Clear();
             Layout = null;
             gameObject.SetActive(false);
         }
@@ -249,6 +263,13 @@ namespace CozyQuest
                 if (plant.variant < kit.trees.Length) parts.Add(new CombineInstance { mesh = kit.trees[plant.variant], transform = Placed(plant) });
             foreach (ChunkLayout.Plant plant in Layout.bushes)
                 if (plant.variant < kit.bushes.Length) parts.Add(new CombineInstance { mesh = kit.bushes[plant.variant], transform = Placed(plant) });
+            // Berry bushes laden while ripe, bare once picked or out of season.
+            for (int i = 0; i < berries.Count && i < Layout.berries.Count; i++)
+            {
+                ChunkLayout.Plant plant = Layout.berries[i];
+                Mesh[] looks = berries[i].Ripe ? kit.berryBushes : kit.berryBare;
+                if (looks != null && plant.variant < looks.Length && looks[plant.variant]) parts.Add(new CombineInstance { mesh = looks[plant.variant], transform = Placed(plant) });
+            }
             leafPart.Clear();
             if (parts.Count > 0) leafPart.CombineMeshes(parts.ToArray(), true, true);
             parts.Clear();
@@ -293,10 +314,18 @@ namespace CozyQuest
             streamer.Record(tree.Id, WorldStreamer.Today);
             RebuildFlora();
         }
-        /// <summary>Stumps whose day has come grow back. True when any did.</summary>
+        /// <summary>A berry bush was picked: it shows bare, and the chunk remembers the day.</summary>
+        internal void Picked(BerryBush bush)
+        {
+            streamer.Record(bush.Id, bush.PickedOn);
+            RebuildFlora();
+        }
+        /// <summary>Stumps whose day has come grow back, and berry bushes fruit again (or come into or go out of season).
+        /// True when any did.</summary>
         internal bool Regrow(int today)
         {
-            bool any = false;
+            bool any = berries.Count > 0;
+            foreach (BerryBush bush in berries) if (bush.Regrow(today)) streamer.Forget(bush.Id);
             foreach (ChunkTree tree in trees)
             {
                 if (!tree.IsStump || tree.Felling) continue;
@@ -314,6 +343,11 @@ namespace CozyQuest
             foreach (ChunkLayout.Plant bush in Layout.bushes)
             {
                 float reach = half + .55f * bush.scale;
+                if (Mathf.Abs(bush.at.x - at.x) < reach && Mathf.Abs(bush.at.z - at.z) < reach) return true;
+            }
+            foreach (ChunkLayout.Plant bush in Layout.berries)
+            {
+                float reach = half + .5f * bush.scale;
                 if (Mathf.Abs(bush.at.x - at.x) < reach && Mathf.Abs(bush.at.z - at.z) < reach) return true;
             }
             return false;

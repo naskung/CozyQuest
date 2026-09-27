@@ -36,14 +36,46 @@ namespace CozyQuest
             Sleeping = true;
             player.SetInputLocked(true);
             yield return Fade(0f, 1f, .6f);
+            // The night passes at the sleeping rates: a little hungrier and thirstier, rested again.
+            PlayerVitals vitals = PlayerVitals.Active;
+            if (vitals) vitals.Asleep = true;
             clock.Skip(clock.UntilMorning);
             // Two frames: one for the clock to move on, one for every plot to catch up on the night.
             yield return null; yield return null;
+            if (vitals) vitals.Asleep = false;
             PlayerBuffs.Active?.Give(Buff.Rested, restHours);
             SaveGame.Save(SaveGame.AutoSlot);
             player.GetComponent<PlayerToolbelt>()?.Say(Lang.F("bed.morning", VillageHud.SeasonName(clock.Season), clock.Day));
             yield return new WaitForSeconds(.3f);
             yield return Fade(1f, 0f, .8f);
+            player.SetInputLocked(false);
+            Sleeping = false;
+        }
+        /// <summary>The wanderer has fainted: the screen fades, and they wake at home in the morning (then
+        /// <paramref name="woke"/>). False when there is no cottage bed to fade the screen with.</summary>
+        public static bool PassOut(VillagePlayer player, System.Action woke)
+        {
+            CottageBed bed = FindAnyObjectByType<CottageBed>();
+            if (!bed || bed.Sleeping || !player) return false;
+            bed.StartCoroutine(bed.Faint(player, woke));
+            return true;
+        }
+        IEnumerator Faint(VillagePlayer player, System.Action woke)
+        {
+            Sleeping = true;
+            player.SetInputLocked(true);
+            yield return new WaitForSeconds(.5f);
+            yield return Fade(0f, 1f, 1.1f);
+            player.ReturnHome();
+            VillageClock clock = VillageClock.Active;
+            PlayerVitals vitals = PlayerVitals.Active;
+            if (vitals) vitals.Asleep = true;
+            if (clock) clock.Skip(clock.UntilMorning);
+            yield return null; yield return null;
+            if (vitals) vitals.Asleep = false;
+            woke?.Invoke();
+            yield return new WaitForSeconds(.4f);
+            yield return Fade(1f, 0f, .9f);
             player.SetInputLocked(false);
             Sleeping = false;
         }

@@ -160,6 +160,25 @@ namespace CozyQuest
             Refresh();
         }
 
+        /// <summary>The backpack slot a thing in the bag shows in, or -1 (for the checks).</summary>
+        public int SlotOf(string material)
+        {
+            BuildBackpackView();
+            for (int i = 0; i < backpackView.Length; i++) if (backpackView[i].material == material) return i;
+            return -1;
+        }
+        /// <summary>What the detail line says about a backpack slot (for the checks).</summary>
+        public string DescribeSlot(int slot) { BuildBackpackView(); return Describe(InventorySection.Backpack, slot); }
+        /// <summary>A right-click on a slot: eats or drinks what is there, a crop raw as well as a meal.</summary>
+        public bool Eat(InventorySection section, int slot)
+        {
+            if (section != InventorySection.Backpack || dragSlot >= 0 || movingSlot >= 0 || !HasSlot(section, slot) || !Occupied(section, slot)) return false;
+            BuildBackpackView();
+            BackpackEntry entry = backpackView[slot];
+            if (!entry.IsMaterial || !Goods.Nourishes(entry.material, out _) || !Homestead.Eat(player, entry.material)) return false;
+            Refresh();
+            return true;
+        }
         public bool MoveEquipment(int first, int second) => toolbelt && toolbelt.SwapSlots(first, second);
         public bool MoveBackpack(int first, int second) => bag && bag.SwapRows(first, second);
         public bool MoveEquipmentToBackpack(int equipmentSlot, int backpackSlot) => toolbelt && toolbelt.MoveEquipmentToBackpack(equipmentSlot, backpackSlot);
@@ -428,10 +447,14 @@ namespace CozyQuest
             }
             if (slot >= OpenSlots) return Lang.T("bag.locked") + "   <color=#8A6A4A>" + Lang.T("bag.locked_hint") + "</color>";
             BackpackEntry entry = backpackView[slot];
-            return entry.IsTool ? ToolLabel(entry.tool) + "   <color=#8A6A4A>" + Lang.T("bag.tool_hint") + "</color>"
-                : entry.IsMaterial ? Items.Label(entry.material, Crops) + "  ×" + bag.Count(entry.material) + "   <color=#8A6A4A>" + Lang.T(Goods.Edible(entry.material, out Good food)
-                    ? "bag.food_hint" : Items.IsFurniture(entry.material, out _) ? "bag.furniture_hint" : "bag.item_hint") + "</color>"
-                    + (food != null ? "   " + Lang.F("bag.food_buff", PlayerBuffs.Name(food.buff), food.hours.ToString("0.#")) : "") : "";
+            if (!entry.IsMaterial) return entry.IsTool ? ToolLabel(entry.tool) + "   <color=#8A6A4A>" + Lang.T("bag.tool_hint") + "</color>" : "";
+            // Something to eat says what it gives: a meal or berries are eaten with a click, a crop with a right-click.
+            bool meal = Goods.Edible(entry.material, out Good food), raw = !meal && Goods.Nourishes(entry.material, out _);
+            string hint = meal ? "bag.food_hint" : raw ? "bag.raw_hint" : Items.IsFurniture(entry.material, out _) ? "bag.furniture_hint" : "bag.item_hint";
+            string gives = meal || raw ? Goods.Nourishes(entry.material, out Nutrition eaten) ? PlayerVitals.Describe(eaten) : "" : "";
+            if (food != null && food.hours > 0f) gives += (gives.Length > 0 ? "  ·  " : "") + Lang.F("bag.food_buff", PlayerBuffs.Name(food.buff), food.hours.ToString("0.#"));
+            return Items.Label(entry.material, Crops) + "  ×" + bag.Count(entry.material) + "   <color=#8A6A4A>" + Lang.T(hint) + "</color>"
+                + (gives.Length > 0 ? "   <color=#5E7A3A>" + gives + "</color>" : "");
         }
 
         void FindReferences()

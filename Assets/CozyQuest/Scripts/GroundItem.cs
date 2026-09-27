@@ -13,6 +13,9 @@ namespace CozyQuest
         public int amount = 1;
         [Tooltip("For a seed pouch: the crop it grows.")] public string crop;
         [Tooltip("For fertiliser: what it does.")] public FertiliserMix mix;
+        [Tooltip("The model it lies as, when not its item's usual one: \"log\" for a length of felled trunk, \"rubble\" for a lump of broken rock.")]
+        public string look;
+        [Tooltip("Walked over, it goes into the bag by itself: what a felled tree or a broken rock breaks into.")] public bool gather;
         public Transform model;
         Vector3 from, to;
         float toss = 1f;
@@ -24,17 +27,22 @@ namespace CozyQuest
         Vector3 groundAt, heldOffset;
         Quaternion heldTurn;
         bool collecting, fitsStash, grabbed, arrived;
+        // Gathered by walking over it: flying into the bag.
+        const float GatherReach = 1.25f, GatherTime = .3f;
+        static VillagePlayer gatherer;
+        float flight = -1f, nextGather;
+        Vector3 flightFrom;
 
         public string Name => isTool ? (belt ? belt.ItemLabel(new ToolStack { kind = tool, crop = crop, mix = mix }) : tool.ToString())
             : Items.Label(item, GroundItems.Active ? GroundItems.Active.crops : null);
         public string Prompt => Lang.F("ground.pick_up", Name) + (amount > 1 && !(isTool && tool == ToolKind.WateringCan) ? "  ×" + amount : "");
         PlayerToolbelt belt;
         /// <summary>Landed and lying still, not being picked up: what a save keeps.</summary>
-        public bool Resting => toss >= 1f && !collecting;
+        public bool Resting => toss >= 1f && !collecting && flight < 0f;
         public bool CanInteract(VillagePlayer player)
         {
             if (player && !belt) belt = player.GetComponent<PlayerToolbelt>();
-            return player && toss >= 1f && !collecting;
+            return player && toss >= 1f && !collecting && flight < 0f;
         }
         public void Interact(VillagePlayer player)
         {
@@ -74,10 +82,47 @@ namespace CozyQuest
         void Update()
         {
             if (collecting) return;
-            if (toss >= 1f) return;
+            if (flight >= 0f) { Fly(); return; }
+            if (toss >= 1f) { if (gather) Gather(); return; }
             toss = Mathf.Min(1f, toss + Time.deltaTime / TossTime);
             transform.position = Vector3.Lerp(from, to, toss) + Vector3.up * (Mathf.Sin(toss * Mathf.PI) * .35f);
-            if (toss >= 1f) VillageSounds.Play(Sfx.Land, .25f, 1.3f);
+            if (toss >= 1f && !gather) VillageSounds.Play(Sfx.Land, .25f, 1.3f);
+        }
+        // A log or a stone lying where the wanderer walks goes into the bag by itself, if there is room.
+        void Gather()
+        {
+            if (Time.time < nextGather) return;
+            if (!gatherer) gatherer = FindAnyObjectByType<VillagePlayer>();
+            if (!gatherer || !gatherer.Bag || gatherer.InputLocked) return;
+            Vector3 to = gatherer.transform.position - transform.position;
+            if (Mathf.Abs(to.y) > 1.6f || to.x * to.x + to.z * to.z > GatherReach * GatherReach) return;
+            GatherInto(gatherer);
+        }
+        /// <summary>Puts it in the wanderer's bag at once and flies it there; false when the bag is full.</summary>
+        public bool GatherInto(VillagePlayer player)
+        {
+            if (!player || !player.Bag || flight >= 0f || collecting) return false;
+            int taken = player.Bag.Add(item, amount);
+            if (taken == 0)
+            {
+                nextGather = Time.time + 3f;
+                player.GetComponent<PlayerToolbelt>()?.Say(Lang.T("bag.full"));
+                return false;
+            }
+            amount -= taken;
+            if (amount > 0) return true;
+            gatherer = player; flight = 0f; flightFrom = transform.position;
+            VillageSounds.Play(item == Items.Stone ? Sfx.PickStone : Sfx.Logs, .35f, 1.25f);
+            return true;
+        }
+        void Fly()
+        {
+            flight += Time.deltaTime / GatherTime;
+            Vector3 chest = gatherer ? gatherer.transform.position + Vector3.up * 1f : flightFrom;
+            float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(flight));
+            transform.position = Vector3.Lerp(flightFrom, chest, t) + Vector3.up * Mathf.Sin(t * Mathf.PI) * .4f;
+            if (model) model.localScale = Vector3.one * (1f - t * .85f);
+            if (flight >= 1f) Destroy(gameObject);
         }
         // After the hand has been posed for the frame: the thing lifts into the palm as the hand gets there, rides in it,
         // and either shrinks into the bag or settles exactly where the tool rides on the body.

@@ -37,7 +37,8 @@ namespace CozyQuest
         static readonly string[] Legumes = { "peas", "snowpeas", "greenbeans", "waxbeans", "purplebeans", "broadbeans", "runnerbeans", "chickpeas", "lentils", "edamame", "peanuts", "blackeyedpeas" };
         public static readonly string[] Herbs = { "basil", "mint", "parsley", "coriander", "dill", "chives", "rosemary", "thyme", "sage", "oregano", "lavender" };
         static readonly string[] Veg = Join(Roots, Leafy, Brassicas, Fruiting, Gourds, Legumes);
-        static readonly string[] Fruit = { "strawberry", "blueberry", "raspberry", "watermelon", "cantaloupe", "honeydew", Goods.Item("apple") };
+        static readonly string[] Fruit = Join(new[]{ "strawberry", "blueberry", "raspberry", "watermelon", "cantaloupe", "honeydew", Goods.Item("apple") },
+            System.Array.ConvertAll(Berries.All, kind => kind.Item));
         static readonly string[] Grain = { "wheat", "barley", "oats", "rye", "rice", "millet", "sorghum", "buckwheat", "quinoa", "corn", "paintedcorn" };
         static readonly string[] Roast = Join(Roots, new[]{ "pumpkin", "butternut", "acornsquash", "ghostpumpkin" });
         static readonly string[] Dye = { "beet", "redcabbage", "blueberry", "raspberry", "strawberry", "sunflower", "lavender", "chili", "purplebeans" };

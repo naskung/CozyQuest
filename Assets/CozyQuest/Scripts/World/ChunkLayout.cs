@@ -28,6 +28,8 @@ namespace CozyQuest
         public readonly List<Plant> tufts = new List<Plant>();
         /// <summary>Loose pebbles, drawn with the rocks; nothing to collide with.</summary>
         public readonly List<Plant> pebbles = new List<Plant>();
+        /// <summary>Wild berry bushes (their kind is the variant, as in <see cref="Berries.All"/>), picked with {Use}.</summary>
+        public readonly List<Plant> berries = new List<Plant>();
         /// <summary>Grass tiles: the tile's south-west corner (x, z), its variant (z) and quarter turns (w).</summary>
         public readonly List<Vector4> grass = new List<Vector4>();
         /// <summary>The ground this chunk draws: the chunk itself, and past the world's edge the rising wildwood.</summary>
@@ -78,7 +80,7 @@ namespace CozyQuest
 
         /// <summary>Grows a chunk's layout. <paramref name="keepOut"/> is what the village already has past its meadow.</summary>
         public static ChunkLayout Grow(Vector2Int chunk, int treeKinds, int bushKinds, int rockKinds, int flowerKinds, int grassKinds, IList<Bounds> keepOut,
-            int tuftKinds = 0, int pebbleKinds = 0)
+            int tuftKinds = 0, int pebbleKinds = 0, int berryKinds = 0)
         {
             var layout = new ChunkLayout(chunk);
             Vector3 corner = WorldGrid.Corner(chunk);
@@ -184,7 +186,42 @@ namespace CozyQuest
                     layout.grass.Add(new Vector4(x, z, variant, turn));
                 }
             }
+
+            // Wild berry bushes, from a seed of their own so nothing grown before them moves: thickest at the woods' edges
+            // and round the village, each stretch of land mostly one kind with a stray or two of another.
+            if (berryKinds > 0)
+            {
+                var picks = new System.Random(WorldGrid.Seed(chunk) ^ 0x6B3E15);
+                const float cell = BerryCell;
+                int n = Mathf.RoundToInt(size / cell);
+                for (int iz = 0; iz < n; iz++) for (int ix = 0; ix < n; ix++)
+                {
+                    float a = Next(picks), b = Next(picks), c = Next(picks), e = Next(picks), f = Next(picks);
+                    var at = new Vector3(corner.x + (ix + .15f + .7f * a) * cell, 0f, corner.z + (iz + .15f + .7f * b) * cell);
+                    if (!WorldGrid.Inside(at, 1.5f) || (village && (InVillage(at, 1.4f) || KeptOut(keepOut, at, 1.4f)))) continue;
+                    float wood = Wood(at.x, at.z);
+                    float chance = .16f + (wood > .12f && wood < .72f ? .2f : 0f) + (village ? .3f : 0f);
+                    if (c > chance || Crowded(layout, at, 1.8f)) continue;
+                    int stretch = Mathf.FloorToInt(at.x / 40f) * 7919 + Mathf.FloorToInt(at.z / 40f) * 104729 + chunk.x * 31 + chunk.y * 17;
+                    int kind = f < .72f ? Mathf.Abs(stretch) % berryKinds : Mathf.Min((int)(e * berryKinds), berryKinds - 1);
+                    layout.berries.Add(new Plant { cell = ix + iz * n, at = at, yaw = e * 360f, scale = 1.05f + .3f * f, variant = kind });
+                }
+            }
             return layout;
+        }
+        /// <summary>The grid berry bushes are grown on, in metres.</summary>
+        public const float BerryCell = 8f;
+        // Whether a tree, a rock or a bush already grows this close.
+        static bool Crowded(ChunkLayout layout, Vector3 at, float gap)
+        {
+            float gap2 = gap * gap;
+            foreach (List<Plant> list in new[]{ layout.trees, layout.rocks, layout.bushes })
+                foreach (Plant plant in list)
+                {
+                    float dx = plant.at.x - at.x, dz = plant.at.z - at.z;
+                    if (dx * dx + dz * dz < gap2) return true;
+                }
+            return false;
         }
     }
 }

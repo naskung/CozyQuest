@@ -4,13 +4,13 @@ namespace CozyQuest
 {
     /// <summary>A tree grown by a streamed chunk. Standing, it is drawn as part of its chunk's one flora mesh and is only
     /// this collider; the first blow of the axe lifts it out into a model of its own, so it can shake under the blows
-    /// and topple the way a village tree does. Felled, it leaves a stump in the flora mesh and its chunk remembers the
-    /// day, until it has grown back.</summary>
+    /// and topple the way a village tree does, breaking up into two or three logs where it lands. Felled, it leaves a
+    /// stump in the flora mesh and its chunk remembers the day, until it has grown back.</summary>
     public sealed class ChunkTree : MonoBehaviour, IChoppable
     {
         public int hits = 3, logs = 2;
         public const int RegrowDays = 3, Blows = 3;
-        public const float FallTime = 1.2f, LieTime = 3f, LandAngle = 80f;
+        public const float FallTime = 1.2f, LandAngle = 80f;
         public string Id { get; private set; }
         public WorldChunk Chunk { get; private set; }
         /// <summary>Where it stands in its chunk's layout.</summary>
@@ -25,11 +25,15 @@ namespace CozyQuest
         Transform model;
         MeshFilter modelFilter;
         MeshRenderer modelRenderer;
-        Vector3 foot, hinge, fallAxis, landedCentre;
+        Vector3 foot, hinge, fallAxis, landedCentre, away;
         Quaternion standing;
         float scale, height, feedback, fallClock = -1f;
         bool landed, clearing;
         VillageToolAudio sound;
+        int pieces;
+        PlayerBag cutter;
+        /// <summary>How many logs the tree being felled breaks into.</summary>
+        public int Pieces => pieces;
 
         void Awake()
         {
@@ -48,7 +52,12 @@ namespace CozyQuest
             Shape();
         }
         /// <summary>Back to the pool: nothing shown, nothing falling.</summary>
-        public void Clear() { Drop(); Chunk = null; Id = null; }
+        public void Clear()
+        {
+            // Put away while it was still falling (its chunk let go): its logs still drop.
+            if (Felling && !clearing) Split();
+            Drop(); Chunk = null; Id = null;
+        }
         void Shape()
         {
             trunk.direction = 1;
@@ -59,16 +68,16 @@ namespace CozyQuest
         public string Chop(PlayerBag bag)
         {
             if (IsStump) return Lang.T("tree.stump");
-            if (hits == 1 && (!bag || bag.Space < logs)) return Lang.F("tree.bag_full", logs);
             if (!Lifted) Lift();
             Wildlife.Alert(foot, 10f, WildlifeStimulus.ToolImpact);
-            hits = Mathf.Max(hits == 1 || bag && bag.Space >= logs ? 0 : 1, hits - PlayerBuffs.Blows); feedback = 1f;
+            hits = Mathf.Max(0, hits - PlayerBuffs.Blows); feedback = 1f;
             if (!IsStump) return Lang.F("tree.chop", hits);
-            bag.Add(Items.Wood, logs);
-            Topple(bag.transform.position, bag.GetComponent<VillageToolAudio>());
+            cutter = bag;
+            pieces = Random.Range(logs, logs + 2);
+            Topple(bag ? bag.transform.position : foot - Vector3.forward, bag ? bag.GetComponent<VillageToolAudio>() : null);
             Shape();
             if (Chunk) Chunk.Felled(this);
-            return Lang.F("tree.felled", logs);
+            return Lang.F("tree.felled", pieces);
         }
         /// <summary>Grown back: whole again, drawn in the flora mesh.</summary>
         public void Regrow() { hits = Blows; Drop(); Shape(); }
@@ -107,7 +116,7 @@ namespace CozyQuest
         }
         void Topple(Vector3 woodcutter, VillageToolAudio audio)
         {
-            Vector3 away = Vector3.ProjectOnPlane(foot - woodcutter, Vector3.up);
+            away = Vector3.ProjectOnPlane(foot - woodcutter, Vector3.up);
             away = away.sqrMagnitude > .0001f ? away.normalized : Vector3.forward;
             fallAxis = Vector3.Cross(Vector3.up, away);
             // It hinges on the far lip of the cut, so the trunk rolls off the stump instead of through it.
@@ -131,14 +140,27 @@ namespace CozyQuest
                 if (sound) sound.PlayTreeFall();
                 WorldStreamer.Active?.Leaves(modelRenderer.bounds, modelFilter.sharedMesh, 46, 2.6f);
             }
-            if (!landed || after < LieTime) return;
-            if (!clearing) { clearing = true; WorldStreamer.Active?.Leaves(modelRenderer.bounds, modelFilter.sharedMesh, 18, 1.2f); if (sound) sound.PlayLogs(); }
-            // The fallen tree gathers itself in towards its own middle and is gone, leaving the stump.
-            float gone = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((after - LieTime) / .8f));
+            if (!landed || after < ChoppableTree.SplitDelay) return;
+            // It breaks up: a puff of leaves, the logs roll out along where the trunk lay, and the rest is gone.
+            if (!clearing) { clearing = true; WorldStreamer.Active?.Leaves(modelRenderer.bounds, modelFilter.sharedMesh, 30, 1.6f); if (sound) sound.PlayLogs(); Split(); }
+            float gone = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((after - ChoppableTree.SplitDelay) / .35f));
             Vector3 lying = hinge + turn * (foot - hinge);
             model.localScale = Vector3.one * scale * (1f - gone);
             model.position = landedCentre + (lying - landedCentre) * (1f - gone);
             if (gone >= 1f) Drop();
+        }
+        // The logs, one for each wood the tree gives, along the line its trunk fell.
+        void Split()
+        {
+            if (!GroundItems.Active) { cutter?.Add(Items.Wood, pieces); return; }
+            float length = Mathf.Clamp(height * .5f, 3.6f, 4.8f), step = Mathf.Max(1.3f, length / Mathf.Max(1, pieces));
+            float yaw = Quaternion.LookRotation(away).eulerAngles.y;
+            Vector3 side = Vector3.Cross(Vector3.up, away);
+            for (int i = 0; i < pieces; i++)
+            {
+                Vector3 at = foot + away * (1f + i * step) + side * Random.Range(-.4f, .4f);
+                GroundItems.Active.Scatter(Items.Wood, "log", at + Vector3.up * .5f, at, yaw + Random.Range(-28f, 28f));
+            }
         }
     }
 }

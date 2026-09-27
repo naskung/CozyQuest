@@ -103,6 +103,16 @@ MonoBehaviour:
   - goods.feast
   - goods.tea
   - goods.tonic
+  - goods.wild_strawberry
+  - goods.bilberry
+  - goods.blackberry
+  - goods.gooseberry
+  - goods.redcurrant
+  - goods.sea_buckthorn
+  - goods.elderberry
+  - goods.lingonberry
+  - goods.cloudberry
+  - goods.rosehip
   sprites:
   - {fileID: 21300000, guid: c667b3c1737d14bbda83fbb2f6c766bb, type: 3}
   - {fileID: 21300000, guid: b391d6c4a502b4824b4bcbbbc115f057, type: 3}
@@ -194,6 +204,16 @@ MonoBehaviour:
   - {fileID: 21300000, guid: d910bd56ef5584161a0fab4172a058cb, type: 3}
   - {fileID: 21300000, guid: 71a7ad679e40e4ff6a2b2a1e53907f8b, type: 3}
   - {fileID: 21300000, guid: 0681f5c261f054c7d8a2e700b2ca17b2, type: 3}
+  - {fileID: 21300000, guid: e2a97c171c0e74947802d7b20710a76d, type: 3}
+  - {fileID: 21300000, guid: 9c995e2dcb5ae4a04a987f049150be3b, type: 3}
+  - {fileID: 21300000, guid: 5d2441f3c620f49c1861efb19c84ea63, type: 3}
+  - {fileID: 21300000, guid: bc522fc34278043c895635c1b840118b, type: 3}
+  - {fileID: 21300000, guid: 27de544368dca45f9a6ae9292f1be968, type: 3}
+  - {fileID: 21300000, guid: 53915770c44264796a3859ac46d4e48c, type: 3}
+  - {fileID: 21300000, guid: bc8439caba03547bea7c8575d82698b5, type: 3}
+  - {fileID: 21300000, guid: 5a5bff9db3a114a5a97beec85f28036b, type: 3}
+  - {fileID: 21300000, guid: aa0895c10e0e342a59d55099d69736b4, type: 3}
+  - {fileID: 21300000, guid: 71a9ac9d9d9b1404d873e69a35bdfe0f, type: 3}
   crops: {fileID: 11400000, guid: 7b57c8896bce34b3487dce0ff4ff6fc8, type: 2}
   fish: {fileID: 11400000, guid: 5eb357763f5d145ac924a1243059bb2a, type: 2}
   creatures: {fileID: 11400000, guid: 3a69975b7be5446ceb16cb940a89c60b, type: 2}

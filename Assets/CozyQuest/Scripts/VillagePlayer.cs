@@ -146,7 +146,7 @@ namespace CozyQuest
             PlanarVelocity = Vector3.ProjectOnPlane(transform.position - beforeMove, Vector3.up) / deltaTime;
             bool grounded = fallSpeed <= 0f && (controller.isGrounded || (contacts & CollisionFlags.Below) != 0);
             if ((contacts & CollisionFlags.Above) != 0 && fallSpeed > 0f) fallSpeed = 0f;
-            if (grounded && !Grounded && landingSpeed < -4f) walkAnimation?.Land(Mathf.Clamp01(-landingSpeed / 14f));
+            if (grounded && !Grounded && landingSpeed < -4f) { walkAnimation?.Land(Mathf.Clamp01(-landingSpeed / 14f)); Landed?.Invoke(-landingSpeed); }
             Grounded = grounded;
             if (grounded) { coyoteLeft = coyoteTime; AirJumpsLeft = airJumps; }
             bool blocked = (contacts & CollisionFlags.Sides) != 0 && velocity.magnitude > .01f
@@ -188,6 +188,8 @@ namespace CozyQuest
             BuildWorld world = BuildWorld.Active;
             TeleportTo(world != null && world.HasHome ? world.HomeSpawn : spawn);
         }
+        /// <summary>Touched down from a fall or a jump, at this speed (m/s): a hard landing hurts (PlayerVitals).</summary>
+        public event System.Action<float> Landed;
         /// <summary>A tool swing, pour or sowing has begun (an animated body plays its own clip for it).</summary>
         public event System.Action<ToolKind> ToolAction;
         /// <summary>The wanderer has bent down to pick something up.</summary>

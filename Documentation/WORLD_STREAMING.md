@@ -67,11 +67,19 @@ All of these are in `WorldGrid` (`Scripts/World/WorldGrid.cs`).
 - **Homestead**: the flag is an ordinary block, so it can go anywhere a block can. `VillagePlayer.TeleportTo` calls
   `WorldStreamer.Prepare` first, so **Return Home (R)** to a flag in a far chunk loads that ground before the player
   lands.
-- **Trees**: `PlayerToolbelt.FindTree` finds any `IChoppable`. Chunk trees give 2 logs, and regrow after
+- **Trees**: `PlayerToolbelt.FindTree` finds any `IChoppable`. A chunk tree breaks into 2–3 logs where it falls (ground
+  items, one wood each, gathered by walking over them; dropped even if its chunk is let go mid-fall), and regrows after
   `ChunkTree.RegrowDays` (3).
 - **Rocks**: chunk rocks are real `BreakableRock`s, so the pickaxe, the hammer's refusal and the build tool's rock
-  check work unchanged. They regrow after 2 days. `BreakableRock.Struck` lets the chunk lift a rock out of the flora
-  mesh while it shakes.
+  check work unchanged. They break into 3–4 lumps of stone and regrow after 2 days. `BreakableRock.Struck` lets the chunk
+  lift a rock out of the flora mesh while it shakes.
+- **Berry bushes** (2026-09-27): `ChunkLayout.berries`, grown on an 8 m grid from a random of their own
+  (`WorldGrid.Seed ^ 0x6B3E15`) **after everything else**, so adding them moved no tree, rock or flower and
+  `LayoutVersion` stayed 1. The kind is the plant's variant (`Berries.All`, and the kit's `berryBushes`/`berryBare` in
+  the same order); each stretch of 40 m is mostly one kind. Each is a pooled `BerryBush` (a trigger reach, `IInteractable`)
+  drawn in the flora mesh, laden while ripe (not picked, and in season) and bare otherwise; the flora is rebuilt on a new
+  day, for fruiting again and for the seasons. Id `chunk_{x}_{z}/berry_{cell}`, the day picked kept like a felled tree's,
+  for up to `Berries.LongestRegrow` days. They count as undergrowth for tilling and building.
 - **Wildlife**: creatures may go anywhere on loaded ground (`WorldStreamer.Roams`), not just the meadow.
 - **Map**: `WorldMap.Half` is now 96 m. The map is centred on the player's chunk, so it covers the 3 × 3 near chunks.
   Chunk grass is left out of the map render (`WorldMap.Unmapped`). Village pins hide when the village is off the map.
@@ -82,8 +90,8 @@ All of these are in `WorldGrid` (`Scripts/World/WorldGrid.cs`).
 `SaveGame.Version` is **3**. The chunks themselves are never saved; they grow from their seeds. Only the player's
 changes out in the world are saved:
 
-- `worldIds` / `worldDays`: each felled chunk tree or broken chunk rock, by resource id, with the day it happened. An
-  entry is dropped once the thing has grown back, so the list stays short.
+- `worldIds` / `worldDays`: each felled chunk tree, broken chunk rock or (version 6) picked berry bush, by resource id,
+  with the day it happened. An entry is dropped once the thing has grown back, so the list stays short.
 - `worldLayout`: `WorldStreamer.LayoutVersion`. If a save's version differs from the current one, its world changes
   are dropped (trees simply stand again) rather than applied to the wrong things.
 

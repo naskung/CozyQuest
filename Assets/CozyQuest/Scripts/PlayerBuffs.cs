@@ -56,8 +56,8 @@ namespace CozyQuest
             if (saved != null) for (int i = 0; i < left.Length && i < saved.Length; i++) left[i] = Mathf.Max(0f, saved[i]);
             Changed?.Invoke();
         }
-        /// <summary>Walking and running speed: faster well fed, and faster on a path.</summary>
-        public static float Speed(Vector3 at) => (Has(Buff.WellFed) ? WellFedSpeed : 1f) * FurnitureWorld.PathSpeed(at);
+        /// <summary>Walking and running speed: faster well fed, and faster on a path; slower tired, starving or hurt.</summary>
+        public static float Speed(Vector3 at) => (Has(Buff.WellFed) ? WellFedSpeed : 1f) * FurnitureWorld.PathSpeed(at) * PlayerVitals.Pace;
         /// <summary>A star more on harvests while rested.</summary>
         public static int HarvestStars => Has(Buff.Rested) ? 1 : 0;
         /// <summary>How near a creature lets you come before it takes fright.</summary>

@@ -14,11 +14,14 @@ namespace CozyQuest
         public Text interaction;
         public Text satchel;
         public Text tools;
-        [Tooltip("The date and the time of day, under the place card.")] public Text clock;
+        [Tooltip("The date, in the wanderer's card under the place (and the time after it when there is no time label).")] public Text clock;
+        [Tooltip("The time of day, on the right of the place's name in the wanderer's card.")] public Text time;
         [Tooltip("Under the clock: the good turns the wanderer has taken and how long each has left.")] public Text buffs;
         [Header("Economy")]
         [Tooltip("The player's coin purse and the current delivery order, shown in the right-hand card column.")] public Text coins, order;
         public PlayerBag bag;
+        /// <summary>Kinds the satchel card lists before it says how many more there are.</summary>
+        public const int SatchelLines = 5;
         public Transform[] landmarks;
         public RectTransform hotbar;
         public Sprite slotSprite, slotSelected;
@@ -73,7 +76,10 @@ namespace CozyQuest
             if (empty) { Lang.Show(satchel, Lang.F("hud.bag_empty", title)); return; }
             string text = "<b>" + title.ToUpper() + "</b>   <color=#8A6A4A>" + bag.Total + " / " + bag.capacity + "</color>";
             CropCatalog crops = icons ? icons.crops : null;
-            foreach (string kind in bag.Kinds) text += "\n" + Items.Label(kind, crops) + "  <color=#B5543C>×" + bag.Count(kind) + "</color>";
+            // The newest few kinds, so the card never runs past the ones under it; the bag ({Bag}) has the rest.
+            int shown = Mathf.Min(bag.Kinds.Count, SatchelLines), from = bag.Kinds.Count - shown;
+            for (int i = from; i < bag.Kinds.Count; i++) text += "\n" + Items.Label(bag.Kinds[i], crops) + "  <color=#B5543C>×" + bag.Count(bag.Kinds[i]) + "</color>";
+            if (from > 0) text += "\n<color=#8A6A4A>" + Lang.F("hud.bag_more", from) + "</color>";
             Lang.Show(satchel, text);
         }
         /// <summary>Which of the three places have been visited, for the save.</summary>
@@ -84,7 +90,10 @@ namespace CozyQuest
         {
             VillageClock time = VillageClock.Active;
             if (!clock || !time) return;
-            Lang.Show(clock, Lang.F("clock.date", SeasonName(time.Season), time.Day, time.Year) + "\n" + time.Clock);
+            // In the wanderer's card: the date under the place, and the time beside its name.
+            string date = Lang.F("clock.date", SeasonName(time.Season), time.Day, time.Year);
+            if (this.time) { Lang.Show(clock, date); if (this.time.text != time.Clock) this.time.text = time.Clock; }
+            else Lang.Show(clock, date + "  ·  " + time.Clock);
             if (!buffs) return;
             string list = PlayerBuffs.Active ? PlayerBuffs.Active.Summary() : "";
             GameObject card = Card(buffs);

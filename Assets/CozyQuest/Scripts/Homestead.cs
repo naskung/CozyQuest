@@ -193,16 +193,21 @@ namespace CozyQuest
             }
             return best;
         }
-        /// <summary>Eats or drinks one: its buff for its hours (longer at a table).</summary>
+        /// <summary>Eats or drinks one: it fills the food and water bars by what it is (PlayerVitals), and a good gives its
+        /// buff for its hours (longer, and more filling, at a table). A crop is eaten raw.</summary>
         public static bool Eat(VillagePlayer player, string key, float rate = 1f)
         {
-            if (!player || !Goods.Edible(key, out Good good) || !player.Bag.Take(key, 1)) return false;
+            if (!player || !player.Bag || !Goods.Nourishes(key, out Nutrition meal) || !player.Bag.Take(key, 1)) return false;
             PlayerBuffs buffs = PlayerBuffs.Active;
-            float hours = good.hours * rate;
-            if (good.id == "feast") foreach (Buff buff in new[]{ Buff.WellFed, Buff.Rested, Buff.Lucky, Buff.Fresh }) buffs?.Give(buff, hours);
-            else buffs?.Give(good.buff, hours);
-            VillageSounds.Play(good.kind == GoodKind.Drink ? Sfx.Drink : Sfx.Eat, .8f);
-            FurnitureInstance.Say(player, Lang.F("use.ate", Items.Name(key, null), PlayerBuffs.Name(good.buff), hours.ToString("0.#")));
+            float hours = meal.hours * rate;
+            bool good = Goods.Is(key, out Good made);
+            if (good && made.id == "feast") foreach (Buff buff in new[]{ Buff.WellFed, Buff.Rested, Buff.Lucky, Buff.Fresh }) buffs?.Give(buff, hours);
+            else if (hours > 0f) buffs?.Give(meal.buff, hours);
+            PlayerVitals.Active?.Nourish(meal, rate);
+            VillageSounds.Play(good && made.kind == GoodKind.Drink ? Sfx.Drink : Sfx.Eat, .8f);
+            string gives = PlayerVitals.Describe(meal, rate);
+            if (hours > 0f) gives += (gives.Length > 0 ? "  ·  " : "") + Lang.F("bag.food_buff", PlayerBuffs.Name(meal.buff), hours.ToString("0.#"));
+            FurnitureInstance.Say(player, Lang.F("use.ate", Items.Name(key, null), gives));
             return true;
         }
 

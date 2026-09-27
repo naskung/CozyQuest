@@ -40,10 +40,11 @@ namespace CozyQuest
         readonly Stack<Far> spareFar = new Stack<Far>();
         readonly Stack<ChunkTree> spareTrees = new Stack<ChunkTree>();
         readonly Stack<BreakableRock> spareRocks = new Stack<BreakableRock>();
+        readonly Stack<BerryBush> spareBerries = new Stack<BerryBush>();
         readonly Dictionary<string, int> changes = new Dictionary<string, int>();
         readonly Dictionary<Mesh, Color[]> leafColours = new Dictionary<Mesh, Color[]>();
         readonly List<Vector2Int> wanted = new List<Vector2Int>(), scratch = new List<Vector2Int>(), released = new List<Vector2Int>();
-        Transform treeRoot, rockRoot, farRoot;
+        Transform treeRoot, rockRoot, berryRoot, farRoot;
         Vector2Int centre;
         bool started, settled;
         int lastDay = int.MinValue;
@@ -77,7 +78,7 @@ namespace CozyQuest
         void OnDestroy() => WorldMap.Unmapped.RemoveWhere(part => !part || part.transform.IsChildOf(transform));
         void Awake()
         {
-            treeRoot = Group("Tree colliders"); rockRoot = Group("Rocks"); farRoot = Group("Afar");
+            treeRoot = Group("Tree colliders"); rockRoot = Group("Rocks"); berryRoot = Group("Berry bushes"); farRoot = Group("Afar");
             MakeEdge();
             var afar = new GameObject("Afar ring", typeof(MeshFilter), typeof(MeshRenderer));
             afar.transform.SetParent(farRoot, false);
@@ -179,7 +180,7 @@ namespace CozyQuest
         {
             if (!layouts.TryGetValue(chunk, out ChunkLayout layout))
                 layouts[chunk] = layout = ChunkLayout.Grow(chunk, kit.trees.Length, kit.bushes.Length, kit.rocks.Length, kit.flowers.Length, kit.grassTiles.Length, keepOut,
-                    kit.tufts.Length, kit.pebbles.Length);
+                    kit.tufts.Length, kit.pebbles.Length, Mathf.Min(kit.berryBushes.Length, Berries.All.Length));
             return layout;
         }
         void LoadNear(Vector2Int chunk)
@@ -329,6 +330,14 @@ namespace CozyQuest
             go.AddComponent<ChunkResource>();
             return rock;
         }
+        internal BerryBush TakeBerry()
+        {
+            BerryBush bush = spareBerries.Count > 0 ? spareBerries.Pop() : new GameObject("Berry bush", typeof(SphereCollider), typeof(BerryBush)).GetComponent<BerryBush>();
+            bush.transform.SetParent(berryRoot, false);
+            bush.gameObject.SetActive(true);
+            return bush;
+        }
+        internal void GiveBack(BerryBush bush) { bush.Clear(); bush.gameObject.SetActive(false); spareBerries.Push(bush); }
         internal void GiveBack(BreakableRock rock) { Sync(rock); ShowRock(rock, false); rock.gameObject.SetActive(false); spareRocks.Push(rock); }
         /// <summary>Shows a rock's own model (while it is struck) or leaves it to the flora mesh.</summary>
         internal void ShowRock(BreakableRock rock, bool show)
@@ -356,7 +365,7 @@ namespace CozyQuest
             int today = Today;
             foreach (KeyValuePair<string, int> change in changes)
             {
-                int lasts = change.Key.Contains("/rock_") ? 2 : ChunkTree.RegrowDays;
+                int lasts = change.Key.Contains("/rock_") ? 2 : change.Key.Contains("/berry_") ? Berries.LongestRegrow : ChunkTree.RegrowDays;
                 if (today >= change.Value + lasts) continue;
                 ids.Add(change.Key); days.Add(change.Value);
             }
@@ -404,6 +413,8 @@ namespace CozyQuest
             if (Mathf.Abs(at.x) < ChunkLayout.VillageHalf && Mathf.Abs(at.z) < ChunkLayout.VillageHalf) return true;
             return near.ContainsKey(WorldGrid.ChunkOf(at));
         }
+        /// <summary>The berry bushes of the loaded chunks, for the checks.</summary>
+        public IEnumerable<BerryBush> BerryBushes { get { foreach (WorldChunk chunk in near.Values) foreach (BerryBush bush in chunk.BerryBushes) yield return bush; } }
         /// <summary>Whether a bush of a loaded chunk grows on the square round <paramref name="at"/>.</summary>
         public bool Undergrowth(Vector3 at, float half)
         {

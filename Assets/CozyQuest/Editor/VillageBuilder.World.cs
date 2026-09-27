@@ -98,6 +98,8 @@ namespace CozyQuest.Editor
             for (int i = 0; i < kit.rocks.Length; i++) kit.rocks[i] = SaveMesh("Wild rock " + i, WildRock(i));
             kit.grassTiles = new Mesh[4];
             for (int i = 0; i < kit.grassTiles.Length; i++) kit.grassTiles[i] = SaveMesh("Wild grass " + i, GrassTile(i));
+            // The ten wild berry bushes, laden and bare (VillageBuilder.Survival.cs).
+            BuildBerryKit(kit);
 
             kit.ground = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/Meadow weave.mat");
             if (!kit.ground) kit.ground = VertexMaterial("Meadow weave");

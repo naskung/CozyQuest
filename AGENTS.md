@@ -31,11 +31,13 @@ this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/`, builders in
 | System | Runtime scripts | Data / assets | Built by (Editor) |
 |---|---|---|---|
 | The wanderer: walking, running, jumping, the rig, picking up, wardrobe (about five heads tall; the shirt and trousers are skinned to the rig's parts) | `VillagePlayer`, `VillageWalkAnimation`, `PlayerInteractor`, `Wardrobe`, `CharacterWindow` | `Wardrobe/` catalogue | `VillageBuilder.Wanderer.cs` (proportions and `BodyBones` at the top) |
-| Camera and HUD (place, date, cards, hotbar, prompts) | `VillageCamera`, `VillageHud`, `UiFonts`, `LocalizedText` | `Textures/UI/` | `VillageBuilder.cs` (`BuildHudLayout`), `VillageBuilder.Ui.cs` |
+| Camera and HUD (the wanderer's card at the top left: face, place, date, time and the four bars; cards, hotbar, prompts) | `VillageCamera`, `VillageHud`, `VitalsCard`, `UiFonts`, `LocalizedText` | `Textures/UI/` | `VillageBuilder.cs` (`BuildHudLayout`), `VillageBuilder.Ui.cs`, `VillageBuilder.Survival.cs` (`BuildStatusCard`) |
+| Life: health, food, water and rest (0–100 bars running down in village time, faster running, water in summer, food in winter; slowly asleep, when rest fills), a face for each `Mood`, starving, thirst and exhaustion wearing health away, hard landings and thorns hurting, fainting home to the next morning, slower steps when low; drinking at the well, the brook, the spring and the pond | `PlayerVitals` (`Nutrition`, `Mood`, `Steady` for the checks), `VitalsCard`, `DrinkingWater`, `VillageWell`, `CottageBed` (sleep rates, `PassOut`) | what each thing gives: `Goods` (`food`, `water`, `health`, `rest`), crops raw by `Goods.Raw`; faces and bar pictures `Textures/UI/Face *.png`, `Icon *.png`, `Bar *.png` | `VillageBuilder.Survival.cs` (`InstallSurvival`, `FacePixel`, `BuildDrinkingWater`) |
+| Wild berry bushes: 10 kinds out in the streamed world, each fruiting in its own seasons, picked with {Use} (thorny ones scratch bare hands), bare until they fruit again | `Berries` (`BerryKind`), `World/BerryBush`, `ChunkLayout.berries` (grown from a seed of their own, after everything else), `WorldChunk` | `World/Chunk kit.asset` (`berryBushes`, `berryBare`); the berries are goods | `VillageBuilder.Survival.cs` (`BerryLooks`, `BerryBushMesh`, `DrawBerries`), baked by `BuildChunkKit` |
 | Windows: bag (BAG / CRAFT tabs), Settings (controls, sound, language, saves, display), How to play, seed stall, map | `InventoryWindow`, `CraftPanel`, `SettingsWindow`, `InfoWindow`, `SeedWindow`, `WorldMap` | | `VillageBuilder.Menus.cs`, `.Building.cs` (craft tab), `.Map.cs` |
 | Tools in hand (`ToolKind`): hoe, axe, seeds, sickle, watering can, fertiliser, fishing rod, hammer, pickaxe, shovel, bug net, hand lantern | `PlayerToolbelt` (use, hints, pieces), `VillageToolAudio`, `GroundItems` | `Textures/Icons/`, `Crops/Item icons.asset` | `VillageBuilder.cs` (`BuildTools`), `.Crafted.cs`, `.Watering.cs`, `.Fishing.cs`, `.Tools.cs`, `.Icons.cs` |
 | Farming: meadow plots, cutting grass, tilling, 100 crops, watering, fertiliser, stars | `MeadowFarming`, `FarmPlot`, `CropCatalog`, `Items` | `Crops/Crop catalogue.asset` | `VillageBuilder.Crops.cs`, `.Watering.cs` |
-| Trees and rocks: felled trees and broken rocks come back after days | `ChoppableTree`, `BreakableRock`, `IChoppable` (what the axe needs) | | `VillageBuilder.cs`, `.Building.cs` (`BuildRocks`) |
+| Trees and rocks: a felled tree breaks into 2–3 logs where it falls, a rock into 3–4 lumps of stone (ground pieces, one each, gathered by walking over them); both come back after days | `ChoppableTree`, `ChunkTree`, `BreakableRock`, `IChoppable` (what the axe needs), `GroundItems.Scatter`, `GroundItem.gather` | `GroundItems.log`, `.rubble` | `VillageBuilder.cs`, `.Building.cs` (`BuildRocks`), `.Survival.cs` (`BuildGroundPieces`) |
 | The streamed world: 512 × 512 m in 8 × 8 chunks of 64 m round the village (3 × 3 loaded, 5 × 5 drawn from afar); wild trees, rocks, flowers; the world's edge | `World/`: `WorldGrid`, `WorldStreamer`, `WorldChunk`, `ChunkLayout`, `ChunkTree`, `ChunkResource`, `GroundTile`, `ChunkKit`; `Shaders/WildFoliage.shader` | `World/Chunk kit.asset`, `Meshes/Wild *` | `VillageBuilder.World.cs` (`InstallWorld`) — see `Documentation/WORLD_STREAMING.md` |
 | Crafting: 218 recipes under 12 category tabs (tools, fishing, farming, then the furniture by use), a page at a time; takes from the bag and any store within 6 m; furniture from tier 2 is made near a bench | `Recipes` (`CraftCategory`, `CategoryOf`, `In`, `StockOf`, `HasBench`), `CraftPanel`, `Stock` | code (`Recipes.All`); see `Documentation/HOMESTEAD_CRAFTING_CATALOGUE.md` | `VillageBuilder.Building.cs` (`BuildCraftTab`) |
 | Furniture: 200 placeable pieces, each with its own `Sculpt` model and picture; one renderer each when placed | `Furnishings` (definitions, footprints, costs), `FurnitureCatalog`, `FurnitureWorld`, `FurniturePlacement` | `Furniture/Furniture catalogue.asset` (meshes inside, with each piece's other look: put out, bare soil, gate open), `Textures/Icons/Furniture/` | `VillageBuilder.Furniture.cs` (bake, icons, vocabulary), `.FurnitureKit.cs`, `.FurnitureDesignsA`–`D.cs` (`InstallFurniture`) |
@@ -48,7 +50,7 @@ this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/`, builders in
 | Economy and homesteads (M3): coins, market orders, paid stall | `PlayerWallet`, `MarketOrders`, `SeedWindow` | | `VillageBuilder.cs`, `.Building.cs` (`InstallEconomyParts`) |
 | Map: minimap (either bottom corner) and the land round the player on {Map} (centred on their chunk, 192 m across) | `WorldMap` | | `VillageBuilder.Map.cs` |
 | Time, seasons, day and night, sleeping | `VillageClock`, `VillageDaylight`, `CottageBed` | | `VillageBuilder.Time.cs` |
-| Saving and loading (version 5: the world's changes by id; what each furnishing holds and does; the homestead; buffs) | `SaveGame` (`SaveData`), `PersistentWorldId`, `WorldStreamer` (`Saved`, `Restore`) | JSON in `persistentDataPath/Saves` | |
+| Saving and loading (version 6: the world's changes by id, berry bushes picked among them; what each furnishing holds and does; the homestead; buffs; the wanderer's four bars; logs and stone left lying) | `SaveGame` (`SaveData`), `PersistentWorldId`, `WorldStreamer` (`Saved`, `Restore`) | JSON in `persistentDataPath/Saves` | |
 | Seven languages | `Lang`, `ArabicText`, `LocalizedText`, `UiFonts` | `Resources/Languages/*.txt`, `Imported/Fonts/` | `Documentation/Tools/make_fonts.py` |
 | Sound: every action, station, animal and bird; a night bed of crickets; loops for working stations | `VillageSounds` (`Play`, `PlayAt`), `VillageSoundBank` (`Sfx`, `Loop`), `VillageFootstepAudio`, `FurnitureAudio`, `Wildlife.AnimalCall` | `Imported/Freesound/` (`manifest.json`, README credits), `Imported/Kenney/` (its own `manifest.json`) | `VillageBuilder.Audio.cs` |
 | Art: the shared palette and the starter homestead (paths, brook and spring, footbridge, workshop, yard, four kinds of tree, props in the furniture kit's hand) | `ArtPalette` (every colour), `WorldChunk.Tone` (the ground's colour, meadow and chunks alike); `Shaders/BrookWater.shader` | `Materials/Brook water.mat`, `Meshes/` (path pieces, brook, bridge, workshop, crowns, trunks…) | `VillageBuilder.Homestead.cs` (the plan, paths, clearing, pipeline), `.Brook.cs`, `.Workshop.cs`, `.Props.cs` — see `Documentation/ART_DIRECTION.md` "Starter homestead" |
@@ -60,7 +62,9 @@ Every rebuild path (`Build`, the wanderer rebuild, the golden-hour pass) ends wi
 `InstallCrops`, `InstallTime`, `InstallCraft` (catalogues, pond, well, build world, rocks, palette, craft tab, starter
 tools, purse and order board), `InstallFurniture` (bakes the 200 models and pictures when their design number is newer,
 then the CRAFT page and its tabs, and the furniture window), `InstallMap`, `InstallWildlife`, `InstallCharacters` (the
-imported wanderer puppet, villagers and creatures), then `InstallWorld` (last: after the golden-hour art
+imported wanderer puppet, villagers and creatures), `InstallSurvival` (the vitals, the wanderer's card, the berries'
+pictures, the log and stone pieces and the drinking places; after `BuildHomestead`, whose brook it drinks from), then
+`InstallWorld` (last, and it bakes the berry bushes into the chunk kit: after the golden-hour art
 in `Build` and the golden-hour pass, which no longer paint land past the meadow). A new system adds its install step
 there. The golden-hour pass starts with `ReshapeHomestead` (the paths, village props, mine, fences, flowers, trees and
 cottage furnishings, so the install steps measure them) and adds `BuildHomestead` (brook, footbridge, workshop, the
@@ -112,10 +116,19 @@ play check fails any piece that does nothing or says nothing.
 
 ### Adding a good or a station recipe
 
-A good is a line in `Goods` (id, what it is, its price, and for food or drink the buff and its hours), a model in
+A good is a line in `Goods` (id, what it is, its price, and for food or drink the buff and its hours and what a mouthful
+gives to the food, water, health and rest bars; something salty or dry takes a little water), a model in
 `VillageBuilder.Goods.cs` (`DrawGood`; bump `GoodsDesigns`), and `goods.<id>` in every language file. A recipe is a
 `W(...)` line in `Workshop` (what goes in, what comes out, village minutes, fuel), listed in the station's
 `FurnitureUses` line. Outputs are bag keys, `fertiliser.<mix>`, or seeds of the crop put in.
+
+### Adding a berry bush
+
+Append a `K(...)` line to `Berries.All` (id, seasons, how many a picking gives, days to fruit again, thorny), a line in
+the same place in `BerryLooks` (`VillageBuilder.Survival.cs`: leaves, height and width, berry colour, size, shape and
+count), a `B(...)` good in `Goods` (price, food, water, health) and `goods.<id>` in every language file. Never reorder or
+remove one: a chunk layout stores the kind's index. Keep at least three kinds ripe in every season. Look at it with
+`CozyQuestBerryPreview.request`.
 
 ### Adding a creature
 
@@ -173,7 +186,12 @@ kit (every design in every material, a sheet a tab) to `Library/CozyQuestBlocks-
 `CozyQuestBlocks.request` rebuilds only the build kit's catalogue, pictures and palette, `CozyQuestNaNProbe.request` renders the
 meshes known to carry normals of no length and counts NaN pixels to `Library/CozyQuestNaN.txt` (for a white blaze in play),
 `CozyQuestTreeFade.request` puts the village trees on the see-through material and photographs one to
-`Library/CozyQuestTreeFade.png`, and
+`Library/CozyQuestTreeFade.png`, `CozyQuestSurvival.request` installs only the vitals, the wanderer's card, the berry
+bushes, the log and stone pieces and the drinking places, `CozyQuestBerryPreview.request` photographs the ten berry
+bushes (laden and bare), a log and a lump of stone to `Library/CozyQuestBerries.png` without touching the scene,
+`CozyQuestSurvivalCheck.request` plays only the vitals, eating, drinking, fainting and berry bush checks (about a
+minute), `CozyQuestUiSurvival.request` plays and photographs a tree breaking into logs, a rock into stone, a berry bush before
+and after picking, the wanderer's card in five moods (and in Thai) and the bag with berries to `Library/CozyQuestUi/survival-*.png`, and
 `CozyQuestPose.request` renders the wanderer's tool poses
 to `Library/CozyQuestPoses/` with a clipping report. After editing scripts, give Unity a few seconds in front to recompile
 before queuing a request, or the request runs the old code. Scripts recompiled during Manas's Play session reset
@@ -254,7 +272,8 @@ has one `Picture` and a `Badge` for the crop a seed pouch grows.
 - Anything new that changes as you play and should survive a reload goes into `SaveGame` (`SaveData`), captured in
   `Capture` and put back in `Apply`; bump `SaveGame.Version` if an old file can no longer be read as it is.
 - The play check saves only into `Library/CozyQuestSaveTest` (`SaveGame.TestFolder`) and plays in English at a set
-  date; it never touches Manas's saves or language.
+  date; it never touches Manas's saves or language. It holds hunger, thirst and tiredness still (`PlayerVitals.Steady`)
+  so no faint carries the wanderer home mid-check; the vitals checks let them go for their own steps.
 
 ## Before you say a change works
 
