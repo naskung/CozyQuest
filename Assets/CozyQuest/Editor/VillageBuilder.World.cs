@@ -77,7 +77,8 @@ namespace CozyQuest.Editor
             kit.trees = new Mesh[kinds]; kit.farTrees = new Mesh[kinds]; kit.treeHeights = new float[kinds];
             for (int i = 0; i < kinds; i++)
             {
-                var near = new Sculpt(); var far = new Sculpt();
+                // Cozy Crafted (VillageBuilder.CozyCrafted.cs), like the village's own trees.
+                var near = Crafted(300 + i); var far = Crafted(300 + i);
                 WildTree(near, i, new System.Random(300 + i * 17), true);
                 WildTree(far, i, new System.Random(300 + i * 17), false);
                 kit.trees[i] = SaveMesh("Wild tree " + i, near.Build("Wild tree " + i));
@@ -138,31 +139,29 @@ namespace CozyQuest.Editor
             }
             Color[] tones = Canopies[variant];
             Color shade = tones[0], body = tones[1], tip = tones[2];
-            s.Lathe(new[]{ V(.32f, 0f), V(.21f, .6f), V(.18f, 2f), V(.08f, 2.9f) }, detailed ? 8 : 5, (t, a) => Mix(bark, barkLight, t));
-            // The lobes are laid out first, so the tree seen afar has the same shape as the one up close.
-            var centres = new List<Vector3>(); var radii = new List<Vector3>();
-            for (int i = 0; i < 7; i++)
+            s.Lathe(new[]{ V(.32f, 0f), V(.21f, .6f), V(.18f, 2f), V(.08f, 2.9f) }, detailed ? 8 : 6, (t, a) => Mix(bark, barkLight, t));
+            // Layered foliage, as the village's broadleaves: tiers of chunky leaf cushions, each dark underneath and sunlit on
+            // top, narrowing upwards. Afar, fewer tiers and lobes make the same shape.
+            int layers = detailed ? 3 : 2;
+            for (int tier = 0; tier < layers; tier++)
             {
-                float angle = i * 2.4f, spread = i == 0 ? 0f : Range(rng, .6f, 1.2f);
-                centres.Add(new Vector3(Mathf.Cos(angle) * spread, 3.1f + Range(rng, -.3f, .9f) + (i == 0 ? .6f : 0f), Mathf.Sin(angle) * spread));
-                radii.Add(new Vector3(Range(rng, 1f, 1.4f), Range(rng, .9f, 1.2f), Range(rng, 1f, 1.4f)));
-            }
-            // Afar, three larger lobes stand in for seven.
-            for (int i = 0; i < (detailed ? 7 : 3); i++)
-                s.Blob(centres[i], detailed ? radii[i] : radii[i] * 1.25f, detailed ? 12 : 7, detailed ? 7 : 4, rng,
-                    d => d.y > .35f ? Mix(body, tip, (d.y - .35f) * 1.2f) : Mix(shade, body, d.y + .65f), .1f);
-            if (!detailed) return;
-            // Small leafy clumps over the lobes break the smooth outline, like the orchard crowns.
-            for (int i = 0; i < 14; i++)
-            {
-                Vector3 on = centres[rng.Next(centres.Count)];
-                var dir = new Vector3(Range(rng, -1f, 1f), Range(rng, -.1f, 1f), Range(rng, -1f, 1f)).normalized;
-                s.Blob(on + Vector3.Scale(dir, new Vector3(1.15f, 1f, 1.15f)), Vector3.one * Range(rng, .24f, .36f), 8, 4, rng, d => Mix(body, tip, Mathf.Clamp01(d.y * .6f + .5f)), .15f);
+                float k = tier / (float)(layers - 1);
+                float y = Mathf.Lerp(2.8f, 4.5f, k), radius = Mathf.Lerp(1.95f, .95f, k);
+                Color under = Mix(shade, body, Mathf.Lerp(.3f, .8f, k)), sun = Mix(body, tip, .45f + .4f * k);
+                s.Pillow(new Vector3(Range(rng, -.1f, .1f), y, Range(rng, -.1f, .1f)), new Vector3(radius * .78f, .55f - .12f * k, radius * .78f), 2.3f, 9, 5, d => d.y > .3f ? sun : under);
+                if (tier == layers - 1) continue;
+                int lobes = detailed ? (tier == 0 ? 7 : 5) : 4;
+                float turn = Range(rng, 0f, 6.28f);
+                for (int i = 0; i < lobes; i++)
+                {
+                    float angle = turn + i * Mathf.PI * 2f / lobes, reach = radius * Range(rng, .72f, .9f), r = Range(rng, .6f, .78f) * (1f - .2f * k);
+                    s.Pillow(new Vector3(Mathf.Cos(angle) * reach, y + Range(rng, -.15f, .12f), Mathf.Sin(angle) * reach), new Vector3(r, r * .68f, r), 2.3f, 8, 5, d => d.y > .25f ? sun : under);
+                }
             }
         }
         static Mesh WildStump()
         {
-            var s = new Sculpt();
+            var s = Crafted(1651);
             Color bark = Hex("6E4B34"), barkLight = Hex("8A6444"), heart = Hex("D4AE78"), ring = Hex("B48A58");
             s.Lathe(new[]{ V(.36f, 0f), V(.31f, .07f), V(.29f, .3f), V(.28f, .36f), V(.16f, .37f), V(0f, .372f) }, 9,
                 (t, a) => t > .85f ? heart : t > .7f ? ring : Mix(bark, barkLight, .5f + .5f * Mathf.Sin(a * 5f)));
@@ -171,7 +170,7 @@ namespace CozyQuest.Editor
         // A green bush, a dark one with red berries, and one turning russet.
         static Mesh WildBush(int variant)
         {
-            var s = new Sculpt(); var rng = new System.Random(911 + variant * 7);
+            var s = Crafted(1741); var rng = new System.Random(911 + variant * 7);
             string[][] tones = { new[]{ "2F6A36", "5E9A3E", "A5CB5E" }, new[]{ "24503A", "3E7A45", "7FAE56" }, new[]{ "8E2E1E", "C9502A", "EF8A46" } };
             Color dark = Hex(tones[variant][0]), body = Hex(tones[variant][1]), tip = Hex(tones[variant][2]);
             int lobes = 5 + rng.Next(3);
@@ -249,7 +248,7 @@ namespace CozyQuest.Editor
         // Three to five little stones in the grass.
         static Mesh Pebbles(int variant)
         {
-            var s = new Sculpt(); var rng = new System.Random(2027 + variant * 5);
+            var s = Crafted(2521, false); var rng = new System.Random(2027 + variant * 5);
             Color grey = Hex("8E8B84", .12f), dark = Hex("6B6862", .08f), warm = Hex("A39A86", .1f);
             int count = 3 + rng.Next(3);
             for (int i = 0; i < count; i++)
@@ -272,7 +271,7 @@ namespace CozyQuest.Editor
         // Grey boulders of two or three lumps with a little moss on top, like the meadow's rocks.
         static Mesh WildRock(int variant)
         {
-            var s = new Sculpt(); var rng = new System.Random(4411 + variant * 13);
+            var s = Crafted(2751); var rng = new System.Random(4411 + variant * 13);
             Color grey = Hex("75736E", .14f), light = Hex("8E8B84", .14f), dark = Hex("55534E", .08f), moss = Hex("5E7E3A", .04f);
             int lumps = 2 + variant % 2;
             for (int i = 0; i < lumps; i++)

@@ -44,6 +44,8 @@ namespace CozyQuest
         // ---- Flowers: daisy, campion, cornflower, buttercup, lavender and poppy, each with its heart.
         public static readonly Color Daisy = H(0xFFFBEE), Campion = H(0xF58FAE), Cornflower = H(0x93B4F2), Buttercup = H(0xFFD95C),
             Lavender = H(0xB9A3D6), Poppy = H(0xE2553A), FlowerHeart = H(0xF2C43C), Stem = H(0x4F7F36), StemLeaf = H(0x5E9444);
+        // ---- Painted wood: the soft muted blue of shutters and doors (the one cool note, echoing the water).
+        public static readonly Color ShutterBlue = H(0x6F8FA6);
         // ---- Cloth, metal and light.
         public static readonly Color Canvas = H(0xD9BF8A), CanvasStripe = H(0xC8563E), Teal = H(0x4C8C88), Iron = H(0x4E545B), IronDark = H(0x34383D),
             Brass = H(0xC9A15A), LampGlow = H(0xFFD18A), Window = H(0xFFD18A);

@@ -39,7 +39,7 @@ namespace CozyQuest.Editor
             List<Vector2> line = BrookLine;
             int n = line.Count;
             var rng = new System.Random(2207);
-            var bank = new Sculpt(); var plants = new Sculpt();
+            var bank = Crafted(288); var plants = Crafted(301);
             // The channel: eleven strips across, from the meadow at the rim, over a grassy lip and damp bank, down under
             // the water to a sandy, darker bed.
             float[] offset = { 1.45f, 1f, .32f, .04f, -.45f, 0f };
@@ -284,7 +284,7 @@ namespace CozyQuest.Editor
             Transform bridge = Node("Footbridge", new Vector3(mid.x, 0f, mid.y), root);
             bridge.localRotation = Quaternion.Euler(0f, yaw, 0f);
             // In the bridge's own space: x along it, z across, y up.
-            var s = new Sculpt(); var rng = new System.Random(3301);
+            var s = Crafted(2003); var rng = new System.Random(3301);
             Kit(s, Matrix4x4.identity, 3301, () =>
             {
                 foreach (float end in new[]{ -1f, 1f })
@@ -333,7 +333,7 @@ namespace CozyQuest.Editor
             }
             MeshObject("Footbridge", SaveMesh("Footbridge", s.Build("Footbridge")), Vector3.zero, Vector3.one, CraftMat, bridge);
             // The deck to walk on: a slab following the arch.
-            var deck = new Sculpt();
+            var deck = Crafted(2346);
             const int steps = 16;
             var top = new int[steps + 1, 2]; var under = new int[steps + 1, 2];
             for (int k = 0; k <= steps; k++)

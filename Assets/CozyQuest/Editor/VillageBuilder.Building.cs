@@ -47,7 +47,8 @@ namespace CozyQuest.Editor
         static Mesh BlockMesh(string id, out Mesh extra)
         {
             extra = null;
-            var s = new Sculpt(); var rng = new System.Random(Seed(id));
+            // Cozy Crafted: every board and core bevelled a little, graded, nudged (VillageBuilder.CozyCrafted.cs).
+            var s = Crafted(Seed(id), true, .015f); var rng = new System.Random(Seed(id));
             switch (id)
             {
                 case "plank_floor":
@@ -147,7 +148,7 @@ namespace CozyQuest.Editor
                     foreach (float side in new[]{ -1f, 1f })
                         foreach (float x in new[]{ -.42f, .42f }) s.Block(new Vector3(x, .95f, side * .49f), new Vector3(.08f, 1.9f, .04f), Beam);
                     // The leaf, in its hinge's space: from the hinge at x 0 across to x 0.8.
-                    var leaf = new Sculpt();
+                    var leaf = Crafted(Seed(id) + 1, true, .012f);
                     for (int i = 0; i < 4; i++) leaf.Block(new Vector3(.1f + i * .2f, .95f, 0), new Vector3(.195f, 1.9f, .07f), i % 2 == 0 ? PlankA : Color.Lerp(PlankA, PlankB, .5f));
                     foreach (float side in new[]{ -1f, 1f })
                     {
@@ -445,28 +446,7 @@ namespace CozyQuest.Editor
             var world = Group("Built things").gameObject.AddComponent<BuildWorld>();
             world.catalog = blocks; world.material = palette[CraftMat]; world.field = field;
             world.ground = field && field.meadow ? field.meadow.bounds.max.y : 0f;
-            // Not on the lanes, the cottage, the mine or the garden, the props or the pond; bushes give way instead.
-            var clear = new List<Bounds> { PondBounds(.8f) };
-            foreach (Vector4 area in keepOut) clear.Add(new Bounds(new Vector3(area.x, .5f, area.y), new Vector3(area.z * 2f, 3f, area.w * 2f)));
-            clear.AddRange(PathBounds(.18f));
-            foreach (string name in new[]{ "Timber cottage", "Old forest mine", "Kitchen garden" })
-            {
-                Transform group = parent.Find(name);
-                if (!group) continue;
-                foreach (MeshRenderer renderer in group.GetComponentsInChildren<MeshRenderer>())
-                {
-                    Bounds bounds = renderer.bounds;
-                    bounds.center = new Vector3(bounds.center.x, .5f, bounds.center.z);
-                    bounds.size = new Vector3(bounds.size.x + .25f, 2f, bounds.size.z + .25f);
-                    clear.Add(bounds);
-                }
-            }
-            clear.AddRange(HomesteadKeep());
-            world.keepClear = clear.ToArray();
-            var bushes = new List<Transform>();
-            foreach (Transform node in parent.GetComponentsInChildren<Transform>(true)) if (node.name == "Leafy bush") bushes.Add(node);
-            world.undergrowth = bushes.ToArray();
-            EditorUtility.SetDirty(world);
+            ClearForBuilding(world);
             var build = player.GetComponent<BuildTool>() ?? player.gameObject.AddComponent<BuildTool>();
             build.ghostGood = GhostMaterial("Build ghost fits", new Color(.55f, 1f, .6f, .42f));
             build.ghostBad = GhostMaterial("Build ghost blocked", new Color(1f, .45f, .4f, .42f));
@@ -492,6 +472,34 @@ namespace CozyQuest.Editor
             // The new labels take the language's font and follow the language.
             if (hud) { InstallFonts(hud); LocalizeBaked(hud); }
         }
+        /// <summary>Where the hammer may not build (the lanes, the cottage, the mine, the garden, the props, the pond, the
+        /// homestead's own ground) and which bushes give way, measured from the village as it stands now.</summary>
+        static void ClearForBuilding(BuildWorld world)
+        {
+            // Not on the lanes, the cottage, the mine or the garden, the props or the pond; bushes give way instead.
+            var clear = new List<Bounds> { PondBounds(.8f) };
+            foreach (Vector4 area in keepOut) clear.Add(new Bounds(new Vector3(area.x, .5f, area.y), new Vector3(area.z * 2f, 3f, area.w * 2f)));
+            clear.AddRange(PathBounds(.18f));
+            foreach (string name in new[]{ "Timber cottage", "Old forest mine", "Kitchen garden" })
+            {
+                Transform group = parent.Find(name);
+                if (!group) continue;
+                foreach (MeshRenderer renderer in group.GetComponentsInChildren<MeshRenderer>())
+                {
+                    Bounds bounds = renderer.bounds;
+                    bounds.center = new Vector3(bounds.center.x, .5f, bounds.center.z);
+                    bounds.size = new Vector3(bounds.size.x + .25f, 2f, bounds.size.z + .25f);
+                    clear.Add(bounds);
+                }
+            }
+            clear.AddRange(HomesteadKeep());
+            world.keepClear = clear.ToArray();
+            var bushes = new List<Transform>();
+            foreach (Transform node in parent.GetComponentsInChildren<Transform>(true)) if (node.name == "Leafy bush") bushes.Add(node);
+            world.undergrowth = bushes.ToArray();
+            EditorUtility.SetDirty(world);
+        }
+
         // The coin purse and the market's order board are made with the village (Build); a scene built before them gets
         // them here, in place, without resetting anything else.
         static void InstallEconomyParts(VillagePlayer player)
@@ -524,7 +532,7 @@ namespace CozyQuest.Editor
             // The old masonry ring was laid over it in the storybook pass; lay that pass again without it.
             Mat("Oak grain");
             CraftVillageProps();
-            var s = new Sculpt(); var rng = new System.Random(51);
+            var s = Crafted(3732); var rng = new System.Random(51);
             Color stoneA = Hex("A8A294", .14f), stoneB = Hex("C2BAA8", .14f), mortar = Hex("7A7264", .04f), moss = Hex("6E8E3E", .04f), cap = Hex("D0C8B6", .16f);
             Color post = Hex("6A4A30", .12f), shingle = Hex("9A5A3A", .14f), shingleDark = Hex("7E4630", .12f), rope = Hex("CDB58A", .08f), wood = Hex("A87A4A", .12f), iron = Hex("4A4A4E", .6f);
             // The round wall: a mortar drum with fitted stones on it, and a capstone rim.
@@ -619,7 +627,7 @@ namespace CozyQuest.Editor
                     if (!field || hit != field.meadow) blocked = true;
                 if (blocked) continue;
                 placed.Add(spot);
-                var s = new Sculpt();
+                var s = Crafted(4397);
                 Color grey = Hex("75736E", .14f), light = Hex("8E8B84", .14f), dark = Hex("55534E", .08f), moss = Hex("5E7E3A", .04f);
                 int lumps = 2 + rng.Next(2);
                 for (int i = 0; i < lumps; i++)
@@ -651,16 +659,17 @@ namespace CozyQuest.Editor
         {
             Replace(hud, "Build palette");
             var palette = hud.GetComponent<BuildPanel>() ?? hud.gameObject.AddComponent<BuildPanel>();
-            const float card = 40f, gap = 4f, left = 12f;
+            // Cozy Crafted: bigger cards for the block pictures, and text that reads at a glance.
+            const float card = 46f, gap = 5f, left = 12f;
             const int columns = 4;
             int blockCount = BlockSpecs.Length, planCount = Blueprints().Length;
             int blockRows = (blockCount + columns - 1) / columns, planRows = (planCount + columns - 1) / columns;
             float width = left * 2f + columns * card + (columns - 1) * gap;
-            float height = 30f + blockRows * (card + gap) + 22f + planRows * (card + gap) + 96f;
+            float height = 34f + blockRows * (card + gap) + 24f + planRows * (card + gap) + 104f;
             // Under the date card, clear of the minimap in the bottom-left corner.
             RectTransform panel = Panel("Build palette", hud.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -160), new Vector2(width, height));
             Skin(panel, "Panel", 2.2f).raycastTarget = true;
-            Label("Blocks", panel, Lang.English("ui.blocks"), new Vector2(left, -12), new Vector2(width - left * 2f, 16), 12, FontStyle.Bold).color = Ink;
+            Label("Blocks", panel, Lang.English("ui.blocks"), new Vector2(left, -12), new Vector2(width - left * 2f, 18), 14, FontStyle.Bold).color = Ink;
             RectTransform Card(string name, int index, float top)
             {
                 RectTransform c = Panel(name, panel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(left + index % columns * (card + gap), top - index / columns * (card + gap)), new Vector2(card, card));
@@ -669,17 +678,17 @@ namespace CozyQuest.Editor
                 return c;
             }
             var blocks = new RectTransform[blockCount];
-            for (int i = 0; i < blockCount; i++) blocks[i] = Card("Block " + BlockSpecs[i].id, i, -32);
-            float plansTop = -32 - blockRows * (card + gap) - 4;
-            Label("Plans", panel, Lang.English("ui.plans"), new Vector2(left, plansTop), new Vector2(width - left * 2f, 16), 12, FontStyle.Bold).color = Ink;
+            for (int i = 0; i < blockCount; i++) blocks[i] = Card("Block " + BlockSpecs[i].id, i, -34);
+            float plansTop = -34 - blockRows * (card + gap) - 4;
+            Label("Plans", panel, Lang.English("ui.plans"), new Vector2(left, plansTop), new Vector2(width - left * 2f, 18), 14, FontStyle.Bold).color = Ink;
             var plans = new RectTransform[planCount];
-            for (int i = 0; i < planCount; i++) plans[i] = Card("Plan " + (i + 1), i, plansTop - 20);
-            float infoTop = plansTop - 20 - planRows * (card + gap) - 2;
-            Text name = Label("Chosen", panel, "", new Vector2(left, infoTop), new Vector2(width - left * 2f, 18), 13, FontStyle.Bold);
-            name.color = Ink; name.resizeTextForBestFit = true; name.resizeTextMinSize = 9; name.resizeTextMaxSize = 13;
-            Text cost = Label("Cost", panel, "", new Vector2(left, infoTop - 20), new Vector2(width - left * 2f, 40), 11, FontStyle.Normal);
+            for (int i = 0; i < planCount; i++) plans[i] = Card("Plan " + (i + 1), i, plansTop - 22);
+            float infoTop = plansTop - 22 - planRows * (card + gap) - 2;
+            Text name = Label("Chosen", panel, "", new Vector2(left, infoTop), new Vector2(width - left * 2f, 20), 15, FontStyle.Bold);
+            name.color = Ink; name.resizeTextForBestFit = true; name.resizeTextMinSize = 10; name.resizeTextMaxSize = 15;
+            Text cost = Label("Cost", panel, "", new Vector2(left, infoTop - 22), new Vector2(width - left * 2f, 40), 12, FontStyle.Normal);
             cost.color = InkMuted; cost.supportRichText = true;
-            Text keys = Label("Keys", panel, "", new Vector2(left, infoTop - 58), new Vector2(width - left * 2f, 40), 10, FontStyle.Normal);
+            Text keys = Label("Keys", panel, "", new Vector2(left, infoTop - 62), new Vector2(width - left * 2f, 42), 11, FontStyle.Normal);
             keys.color = InkMuted; keys.horizontalOverflow = HorizontalWrapMode.Wrap;
             panel.gameObject.SetActive(false);
             palette.panel = panel; palette.blockCards = blocks; palette.planCards = plans; palette.chosenName = name; palette.chosenCost = cost; palette.keys = keys;

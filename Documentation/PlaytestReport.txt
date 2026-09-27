@@ -581,3 +581,13 @@ New checks (VillagePlayCheck.Characters.cs, also in the starter run), in real fr
         over from earlier checks that step the wanderer by hand). The check now aims from where the first dig stood.
 Budgets: 556 renderers (601 with every crop ripe), 236 shadow casters (unchanged).
 Review image: Documentation/ArtReview/Adventurer-reach-and-KayKit-tools.png; close-ups Library/CozyQuestPoses/Puppet-*.png.
+
+2026-09-27 — Claude Code — Every tool in the axe's language; furnishings, goods and small things restyled
+Unity 6000.4.10f1, CozyQuest → Validate playable village: 519 checks, RESULT: PASS (unchanged count; no new checks).
+  - Tools rebuilt with KitMesh (every handle the pack axe's own); furnishings (FurnitureDesigns 7) and goods (GoodsDesigns 3)
+    re-baked with Sculpt.Chamfer / Grade / crease.
+  NOTE: the first full run failed "The held tool never passes through the wanderer… (Sickle handle through the boot)":
+        the axe's handle reaches 0.21 m below the fist and is 11 cm thick; the sickle's is now slimmed (girth 0.62) and its
+        butt drawn in (0.4), about the old sickle's size. Second run: PASS.
+  Pose review (CozyQuestPose): clean.
+Budgets: 556 renderers (601 with every crop ripe), 236 shadow casters (unchanged).

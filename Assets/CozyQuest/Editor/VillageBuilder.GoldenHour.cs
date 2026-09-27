@@ -93,7 +93,7 @@ namespace CozyQuest.Editor
         static void BuildHedgerows(Transform root)
         {
             var rng = new System.Random(515);
-            var s = new Sculpt(); Transform blockers = Node("Hedge colliders", Vector3.zero, root);
+            var s = Crafted(666); Transform blockers = Node("Hedge colliders", Vector3.zero, root);
             Hedge(s, new Vector3(-12.85f,0,-10.4f), new Vector3(-12.85f,0,-1.6f), 1.25f, .95f, "8E2E1E", "C9502A", "EF8A46", rng, blockers);
             Hedge(s, new Vector3(-12.85f,0,.4f), new Vector3(-12.85f,0,9.3f), 1.35f, .95f, "A2461B", "DD7A2A", "F4B04A", rng, blockers);
             Hedge(s, new Vector3(-12.3f,0,-10.85f), new Vector3(-3.2f,0,-10.85f), 1.1f, .9f, "2F6A36", "5E9A3E", "A5CB5E", rng, blockers);
@@ -127,7 +127,7 @@ namespace CozyQuest.Editor
         // ---- A garden that is worked in: barrow, crates, baskets, a scarecrow and two skeps.
         static void BuildGardenDressing(Transform root)
         {
-            var s = new Sculpt(); var rng = new System.Random(77); Transform blockers = Node("Garden prop colliders", Vector3.zero, root);
+            var s = Crafted(904); var rng = new System.Random(77); Transform blockers = Node("Garden prop colliders", Vector3.zero, root);
             Wheelbarrow(s, Matrix4x4.TRS(new Vector3(-3.35f,0,-8.85f), Quaternion.Euler(0, -35f, 0), Vector3.one), rng);
             Blocker("Wheelbarrow", new Vector3(-3.35f,.4f,-8.85f), new Vector3(.8f,.8f,1.7f), -35f, blockers);
             Crate(s, Matrix4x4.TRS(new Vector3(-3.6f,0,-4.1f), Quaternion.Euler(0, 12f, 0), Vector3.one), Crop.Cabbage, rng);
@@ -242,7 +242,7 @@ namespace CozyQuest.Editor
         // ---- A tulip bed in five coloured rows, walled on the far side.
         static void BuildTulipBed(Transform root)
         {
-            var s = new Sculpt(); var rng = new System.Random(4242);
+            var s = Crafted(1709); var rng = new System.Random(4242);
             string[] blooms = { "E8698F", "D9413F", "F2C94C", "F4EEDF", "C84B8A" };
             Color stem = Hex("5C9A44", .15f), leaf = Hex("6BA650", .2f), soil = Hex("6A472E"), crest = Hex("7F5A3B");
             for (int row = 0; row < 5; row++)

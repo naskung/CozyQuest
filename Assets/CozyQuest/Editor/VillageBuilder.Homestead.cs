@@ -351,7 +351,8 @@ namespace CozyQuest.Editor
                     Vector2 a = line[start], b = line[end], mid = (a + b) * .5f;
                     float yaw = Mathf.Atan2(b.x - a.x, b.y - a.y) * Mathf.Rad2Deg;
                     var frame = Matrix4x4.TRS(new Vector3(mid.x, 0f, mid.y), Quaternion.Euler(0f, yaw, 0f), Vector3.one);
-                    var s = new Sculpt { place = frame.inverse };
+                    // Cozy Crafted flagstones: soft creases, each stone's colour nudged; they lie flat, so no light-to-dark.
+                    var s = Crafted(3541 + n * 97 + piece, false); s.place = frame.inverse;
                     // Only the lane's south end and the east path's far end run out into the meadow; the rest meet something.
                     PathPiece(s, line, start, end, half, rng, n == 0 && start == 0, n == 4 && end == line.Count - 1);
                     string title = PathPlan[n].name + " " + n + "-" + (piece + 1);

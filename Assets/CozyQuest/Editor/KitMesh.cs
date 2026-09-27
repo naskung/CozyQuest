@@ -222,9 +222,18 @@ namespace CozyQuest.Editor
                 Vector3 normal = kept[i];
                 if (normal == Vector3.zero)
                 {
-                    Vector3 own = face[i / 3].normalized, sum = Vector3.zero;
-                    foreach (int j in at[Key(corners[i])]) if (kept[j] == Vector3.zero && Vector3.Dot(face[j / 3].normalized, own) >= soft) sum += face[j / 3];
-                    normal = sum.sqrMagnitude > 1e-14f ? sum.normalized : own;
+                    // Made unit by hand: Unity's `normalized` gives zero under 1e-5, which a tiny face is, and a zero normal
+                    // lights as not-a-number (a white blaze under bloom).
+                    Vector3 own = Unit(face[i / 3]), sum = Vector3.zero, all = Vector3.zero;
+                    foreach (int j in at[Key(corners[i])])
+                    {
+                        if (kept[j] != Vector3.zero) continue;
+                        all += face[j / 3];
+                        if (own != Vector3.zero && Vector3.Dot(Unit(face[j / 3]), own) >= soft) sum += face[j / 3];
+                    }
+                    normal = Unit(sum);
+                    if (normal == Vector3.zero) normal = own != Vector3.zero ? own : Unit(all);
+                    if (normal == Vector3.zero) normal = Vector3.up;
                 }
                 var key = (Key(corners[i]), new Vector3Int(Mathf.RoundToInt(normal.x * 1000f), Mathf.RoundToInt(normal.y * 1000f), Mathf.RoundToInt(normal.z * 1000f)), colours[i]);
                 if (!shared.TryGetValue(key, out int index))
@@ -239,6 +248,8 @@ namespace CozyQuest.Editor
             mesh.RecalculateBounds();
             return mesh;
         }
+
+        static Vector3 Unit(Vector3 v) { float m = v.magnitude; return m > 1e-20f ? v / m : Vector3.zero; }
 
         // ---- Outlines.
         static float Area(List<Vector2> p)

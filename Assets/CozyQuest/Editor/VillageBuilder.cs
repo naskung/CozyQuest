@@ -48,6 +48,7 @@ namespace CozyQuest.Editor
             else if (Requested("Library/CozyQuestPrimitives.request")) AuditPrimitives();
             else if (Requested("Library/CozyQuestCharacters.request")) InstallCharactersMenu();
             else if (Requested("Library/CozyQuestToolPreview.request")) ToolLineup();
+            else if (Requested("Library/CozyQuestEnvironment.request")) RebuildEnvironment();
             else if (Requested("Library/CozyQuestFurniture.request")) { RebuildFurnitureMenu(); File.WriteAllText("Library/CozyQuestFurniture.result", "PASS: Furniture catalogue rebuilt.\n"); }
         }
         static bool Requested(string path)

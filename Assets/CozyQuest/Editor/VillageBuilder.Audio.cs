@@ -168,9 +168,13 @@ namespace CozyQuest.Editor
             if (!ground) ground = node.gameObject.AddComponent<VillageGround>();
             var patches = new List<VillageGround.Patch>();
             void Add(Surface surface, Vector3 centre, Vector2 half, float yaw = 0f) => patches.Add(new VillageGround.Patch { surface = surface, centre = centre, half = half, yaw = yaw });
-            void Top(Surface surface, Renderer renderer, float grow)
+            // The top of a part: its drawn box, or its collider where only the collider is left (the crafted cottage draws
+            // over the old boxes and keeps their colliders).
+            void Top(Surface surface, Transform part, float grow)
             {
-                Bounds b = renderer.bounds;
+                Renderer renderer = part.GetComponent<Renderer>(); Collider collider = part.GetComponent<Collider>();
+                if (!renderer && !collider) return;
+                Bounds b = renderer ? renderer.bounds : collider.bounds;
                 Add(surface, new Vector3(b.center.x, b.max.y, b.center.z), new Vector2(b.extents.x + grow, b.extents.z + grow));
             }
             Transform Find(string path) => parent.Find(path);
@@ -195,17 +199,17 @@ namespace CozyQuest.Editor
                 foreach (string masonry in new[]{ "Stone footing", "Front step" })
                 {
                     Transform part = cottage.Find(masonry);
-                    if (part) Top(Surface.Masonry, part.GetComponent<Renderer>(), .02f);
+                    if (part) Top(Surface.Masonry, part, .02f);
                 }
                 Transform floor = cottage.Find("Wooden floor");
-                if (floor) Top(Surface.Wood, floor.GetComponent<Renderer>(), .02f);
+                if (floor) Top(Surface.Wood, floor, .02f);
             }
             Transform shop = Find(HomesteadGroup + "/Workshop/Workshop floor");
             if (shop) Add(Surface.Wood, shop.position + Vector3.up * WorkshopFloor, new Vector2(WorkshopWidth * .5f, WorkshopDepth * .5f));
             Transform bridge = Find(HomesteadGroup + "/Footbridge");
             if (bridge) Add(Surface.Wood, bridge.position + Vector3.up * BridgeRise * .6f, new Vector2((BridgeTo - BridgeFrom).magnitude * .5f + .1f, BridgeWidth * .5f), bridge.eulerAngles.y);
             Transform threshold = Find("Old forest mine/Mine threshold");
-            if (threshold) Top(Surface.Gravel, threshold.GetComponent<Renderer>(), .1f);
+            if (threshold) Top(Surface.Gravel, threshold, .1f);
             ground.patches = patches.ToArray();
             ground.field = field;
             EditorUtility.SetDirty(ground);

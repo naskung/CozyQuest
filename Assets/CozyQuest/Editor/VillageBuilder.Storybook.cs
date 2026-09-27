@@ -84,46 +84,41 @@ namespace CozyQuest.Editor
             }
             var mesh=MeshFrom(v,t);mesh.SetColors(colors);return mesh;
         }
+        // A broadleaf's crown in the Cozy Crafted look: layered foliage, three or four tiers of soft, chunky leaf cushions
+        // (a heart and a ring of lobes), each darker underneath and sunlit on top, narrowing upwards, with a few forked
+        // branches reaching into it. Three greens and three autumn crowns: green, amber, green, gold, russet, olive.
         static Mesh OrchardCrown(int seed,int variant)
         {
-            var rng=new System.Random(seed);var v=new List<Vector3>();var t=new List<int>();var colors=new List<Color>();
-            int lobes=9+variant%3;
-            // Three greens and three autumn crowns: amber-orange, gold and russet, like the woods in late September.
-            // The shared crown palette: green, amber, green, gold, russet, olive.
+            var rng=new System.Random(seed);
+            Sculpt s=Crafted(seed);
             Color[] tones=ArtPalette.Crowns[new[]{0,3,1,5,4,2}[variant]];
             float tall=variant%3==0?1.25f:1f;
-            for(int i=0;i<lobes;i++)
+            int tiers=variant%2==0?3:4;
+            for(int tier=0;tier<tiers;tier++)
             {
-                float angle=i*2.39996f;
-                float reach=i<6?Range(rng,.62f,1.15f):Range(rng,.1f,.58f);
-                Vector3 centre=new Vector3(Mathf.Cos(angle)*reach, (i<6?2.25f:3.12f)*tall+Range(rng,-.22f,.25f),Mathf.Sin(angle)*reach);
-                Vector3 radius=new Vector3(Range(rng,.66f,.94f),Range(rng,.63f,.9f),Range(rng,.66f,.94f));
-                int first=v.Count;Blob(v,t,centre,radius,rng);
-                Color baseColor=Color.Lerp(tones[0],tones[1],Range(rng,.2f,.9f));
-                for(int j=first;j<v.Count;j++)
+                float t=tier/(float)(tiers-1);
+                float y=Mathf.Lerp(2.05f,3.4f,t)*tall,radius=Mathf.Lerp(1.4f,.62f,t);
+                Color body=Color.Lerp(tones[0],tones[1],Mathf.Lerp(.35f,.85f,t)).Gloss(.06f),sun=Color.Lerp(tones[1],tones[2],.45f+.4f*t).Gloss(.08f);
+                s.Pillow(new Vector3(Range(rng,-.08f,.08f),y,Range(rng,-.08f,.08f)),new Vector3(radius*.78f,.4f-.08f*t,radius*.78f),2.3f,9,5,d=>d.y>.3f?sun:body);
+                if(tier==tiers-1) continue;
+                int lobes=tier==0?7:5;
+                float turn=Range(rng,0f,6.28f);
+                for(int i=0;i<lobes;i++)
                 {
-                    float height=Mathf.InverseLerp(centre.y-radius.y,centre.y+radius.y,v[j].y);
-                    colors.Add(Color.Lerp(baseColor*.72f,Color.Lerp(baseColor,tones[2],.45f),height).linear);
+                    float angle=turn+i*Mathf.PI*2f/lobes+Range(rng,-.18f,.18f),reach=radius*Range(rng,.72f,.9f);
+                    var centre=new Vector3(Mathf.Cos(angle)*reach,y+Range(rng,-.12f,.1f),Mathf.Sin(angle)*reach);
+                    float r=Range(rng,.42f,.56f)*(1f-.2f*t);
+                    s.Pillow(centre,new Vector3(r,r*.68f,r),2.3f,8,5,d=>d.y>.25f?sun:body);
                 }
-            }
-            // Small leafy clumps over the lobes break the smooth outline into the crunchy, leafy edge of a painted tree.
-            for(int i=0;i<34;i++)
-            {
-                var dir=new Vector3(Range(rng,-1f,1f),Range(rng,-.2f,1f),Range(rng,-1f,1f)).normalized;
-                Vector3 centre=new Vector3(dir.x*1.45f,(2.75f+dir.y*1.1f)*tall,dir.z*1.45f);
-                int first=v.Count;Blob(v,t,centre,Vector3.one*Range(rng,.22f,.36f),rng);
-                Color tip=Color.Lerp(tones[1],tones[2],Range(rng,.3f,.9f));
-                for(int j=first;j<v.Count;j++) colors.Add(Color.Lerp(tip*.8f,tip,Mathf.InverseLerp(centre.y-.3f,centre.y+.3f,v[j].y)).linear);
             }
             // Branch forks share the crown mesh so an axe removes them with the foliage.
             for(int i=0;i<3;i++)
             {
                 float angle=i*2.1f+variant;
-                Vector3 from=new Vector3(0,1.4f,0),to=new Vector3(Mathf.Cos(angle)*.9f,2.5f,Mathf.Sin(angle)*.9f);
-                Branch(v,t,from,to,.12f,.055f);
-                while(colors.Count<v.Count) colors.Add(ColorHex("79583E").linear);
+                Vector3 from=new Vector3(0,1.4f,0),to=new Vector3(Mathf.Cos(angle)*.9f,2.5f*tall,Mathf.Sin(angle)*.9f);
+                s.Tube(new[]{from,Vector3.Lerp(from,to,.5f)+Vector3.up*.1f,to},u=>Mathf.Lerp(.12f,.055f,u),6,u=>ArtPalette.Bark.Gloss(.05f));
             }
-            var mesh=MeshFrom(v,t);mesh.SetColors(colors);return mesh;
+            return s.Build("Orchard crown "+variant);
         }
         static void Branch(List<Vector3> v,List<int> t,Vector3 from,Vector3 to,float width,float tip)
         {
@@ -140,62 +135,7 @@ namespace CozyQuest.Editor
             var prior=owner.Find(name);if(prior) Object.DestroyImmediate(prior.gameObject);
             return Node(name,Vector3.zero,owner);
         }
-        static void CraftCottage()
-        {
-            Transform cottage=parent.Find("Timber cottage"),shell=cottage?cottage.Find("Cottage shell"):null;
-            if(!shell) return;
-            var oldTiles=new List<GameObject>();
-            foreach(Transform child in shell) if(child.name=="Rounded roof tile") oldTiles.Add(child.gameObject);
-            foreach(var tile in oldTiles) Object.DestroyImmediate(tile);
-            Transform craft=FreshArt(shell,ArtGroup);
-            var rng=new System.Random(803);
-            const int rows=16,columns=15;
-            for(int row=0;row<rows;row++)
-            {
-                float u=(row+.5f)/rows;
-                float x=-8+(u-.5f)*6.9f,y=3.45f+Mathf.Sin(u*Mathf.PI)*2.2f+.045f;
-                float slope=Mathf.Atan(Mathf.Cos(u*Mathf.PI)*Mathf.PI*2.2f/6.9f)*Mathf.Rad2Deg;
-                for(int col=0;col<columns;col++)
-                {
-                    string shade=new[]{"Roof","Clay sunlit","Clay rose","Clay aged"}[rng.Next(4)];
-                    var tile=Box("Clay shingle",new Vector3(x,y,2.18f+col*.4f+(row%2)*.045f),new Vector3(.60f,.085f,.43f),shade,craft,false);
-                    tile.transform.localRotation=Quaternion.Euler(0,0,slope+Range(rng,-1.5f,1.5f));
-                }
-            }
-            // Framing, shutters and plaster repair patches stay on the fadeable shell.
-            foreach(float x in new[]{-10.75f,-9.12f,-6.88f,-5.25f})
-                Box("Oak upright",new Vector3(x,2.02f,2.54f),new Vector3(.13f,2.64f,.14f),"Dark timber",craft,false);
-            foreach(float y in new[]{.68f,2.82f}) Box("Facade rail",new Vector3(-8,y,2.54f),new Vector3(5.7f,.12f,.14f),"Dark timber",craft,false);
-            foreach(float x in new[]{-10f,-6f}) foreach(float side in new[]{-1f,1f})
-            {
-                Box("Shutter",new Vector3(x+side*.72f,2f,2.51f),new Vector3(.30f,1.08f,.13f),"Wood",craft,false);
-                for(int n=0;n<6;n++) Box("Shutter slat",new Vector3(x+side*.72f,1.57f+n*.17f,2.425f),new Vector3(.28f,.045f,.04f),"Oak grain",craft,false);
-            }
-            for(int i=0;i<28;i++)
-            {
-                float x=Range(rng,-10.6f,-5.4f),y=Range(rng,.82f,2.65f);
-                if(Mathf.Abs(x+8)<.88f || (Mathf.Abs(x+10)<.77f || Mathf.Abs(x+6)<.77f) && y>1.2f) continue;
-                Box("Lime wash",new Vector3(x,y,2.588f),new Vector3(Range(rng,.1f,.34f),Range(rng,.05f,.14f),.013f),"Lime plaster",craft,false);
-            }
-            for(int side=0;side<2;side++)
-            {
-                float z=4.2f+side*1.7f;
-                Box("Side window frame",new Vector3(-4.978f,2,z),new Vector3(.1f,1.2f,.93f),"Dark timber",craft,false);
-                Box("Side amber glass",new Vector3(-4.918f,2,z),new Vector3(.025f,1.02f,.76f),"Window",craft,false);
-                Box("Side mullion",new Vector3(-4.895f,2,z),new Vector3(.04f,1.03f,.06f),"Wood",craft,false);
-                Box("Side crossbar",new Vector3(-4.895f,2,z),new Vector3(.04f,.07f,.78f),"Wood",craft,false);
-            }
-            Consolidate(craft,"Cottage craft");
-            Transform masonry=FreshArt(cottage,"Cottage masonry");
-            for(int row=0;row<2;row++) for(int brick=0;brick<13;brick++)
-            {
-                float x=-11.05f+brick*.5f+(row%2)*.16f;
-                if(Mathf.Abs(x+8)<1.1f) continue;
-                Box("Footing stone",new Vector3(x,.1f+row*.24f,2.31f),new Vector3(.47f,.205f,.12f),brick%3==0?"Rock light":"Old mortar",masonry,false);
-            }
-            Consolidate(masonry,"Cottage masonry");
-            cottage.GetComponent<BuildingCutaway>().shell=shell.GetComponentsInChildren<Renderer>();
-        }
+        // The cottage's dressing is VillageBuilder.CozyCottage.cs (the Cozy Crafted look).
         static void Consolidate(Transform group,string assetPrefix)
         {
             var byMaterial=new Dictionary<Material,List<MeshFilter>>();

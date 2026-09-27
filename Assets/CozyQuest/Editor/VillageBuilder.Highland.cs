@@ -203,7 +203,7 @@ namespace CozyQuest.Editor
         // along the face; now and then a crack runs down it. Mossy ledges, a damp foot.
         static Mesh HighlandFace(Rise rise, float a0, float a1, System.Random rng)
         {
-            var s = new Sculpt();
+            var s = new Sculpt { crease = 50f }; // Cozy Crafted: the ledges shade crisply, the faces softly.
             int columns = Mathf.CeilToInt((a1 - a0) / .3f) + 1;
             int layers = rise.north ? 5 : 3, rows = 3 + layers * 4 + 1;
             float seed = rise.north ? 0f : 40f;
@@ -292,7 +292,7 @@ namespace CozyQuest.Editor
         {
             var blades = new List<Vector3>[3]; var bladeTris = new List<int>[3];
             for (int i = 0; i < 3; i++) { blades[i] = new List<Vector3>(); bladeTris[i] = new List<int>(); }
-            var plants = new Sculpt(); var stones = new Sculpt();
+            var plants = Crafted(2059); var stones = Crafted(2072);
             float length = rise.to - rise.from, deep = rise.top + rise.slope;
             int count = Mathf.RoundToInt(length * deep * 2.4f);
             for (int i = 0; i < count; i++)
@@ -353,7 +353,7 @@ namespace CozyQuest.Editor
             float width = HighlandSteps[index].width;
             Vector3 run = top - foot; run.y = 0f;
             Vector3 dir = run.normalized;
-            var s = new Sculpt();
+            var s = Crafted(2486);
             Quaternion turn = Quaternion.LookRotation(dir);
             // Which way the treads reach into the rock, in their own space.
             float inward = -Mathf.Sign(Vector3.Dot(turn * Vector3.right, across)) * .3f;
@@ -425,7 +425,7 @@ namespace CozyQuest.Editor
         {
             List<Vector2> line = SpringLine;
             Rise north = Rises[0];
-            var bank = new Sculpt(); var rng = new System.Random(4409);
+            var bank = Crafted(2990); var rng = new System.Random(4409);
             var vertices = new List<Vector3>(); var colors = new List<Color>(); var flow = new List<Vector2>(); var foam = new List<Vector2>(); var tris = new List<int>();
             const int across = 5;
             float down = 0f;
@@ -477,7 +477,7 @@ namespace CozyQuest.Editor
                         d => d.y > .4f ? ArtPalette.StoneMoss.Gloss(.04f) : Mix(ArtPalette.StoneCool, ArtPalette.StoneWarm, .4f).Gloss(.2f), .15f);
                 }
             }
-            var plants = new Sculpt();
+            var plants = Crafted(3354);
             foreach (Vector2 at in new[]{ head + V(-1.3f, .4f), head + V(1.2f, .6f), head + V(.2f, 1.4f) })
                 Fern(plants, new Vector3(at.x, HighlandHeight(at.x, at.y), at.y), rng);
             var water = new Mesh { name = "Spring runnel" };

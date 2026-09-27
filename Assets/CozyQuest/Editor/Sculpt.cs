@@ -21,6 +21,40 @@ namespace CozyQuest.Editor
         /// shaded as one soft surface and sharper corners stay crisp, whether or not they share points. Zero smooths over
         /// shared points only, as before.</summary>
         public float crease;
+        // ---- The Cozy Crafted Fantasy switches (Documentation/ART_DIRECTION.md), all off unless a builder turns them on:
+        /// <summary>Above zero, a plain box is drawn with its edges cut off by this much (never a sharp default cube).</summary>
+        public float bevel;
+        /// <summary>Above zero, anything turned or tubed has between 6 and this many sides (chunky, soft forms).</summary>
+        public int maxSides;
+        /// <summary>Above zero, each part is shaded light at its top down to this much of its colour at its foot.</summary>
+        public float grade;
+        /// <summary>Above zero, each part's colour is nudged by up to this much, so no two boards or stones are alike.</summary>
+        public float vary;
+        /// <summary>Where the nudges come from, so a rebuild comes out the same.</summary>
+        public int varySeed = 1;
+        System.Random varyRng;
+        int Sides(int sides) => maxSides > 0 ? Mathf.Clamp(sides, Mathf.Min(6, sides), maxSides) : sides;
+        // The finish every part gets under the switches: a nudge of its colour, then its light-to-dark shading.
+        void Finish(int from)
+        {
+            if (vary > 0f && from < vertices.Count)
+            {
+                varyRng ??= new System.Random(varySeed);
+                float light = 1f + ((float)varyRng.NextDouble() * 2f - 1f) * vary, warm = ((float)varyRng.NextDouble() * 2f - 1f) * vary * .5f;
+                for (int i = from; i < vertices.Count; i++)
+                {
+                    Color c = colors[i];
+                    colors[i] = new Color(Mathf.Clamp01(c.r * light * (1f + warm)), Mathf.Clamp01(c.g * light), Mathf.Clamp01(c.b * light * (1f - warm)), c.a);
+                }
+            }
+            // Flat things (a path, a board lying down, water) are left alone: the shading is for what stands up.
+            if (grade > 0f)
+            {
+                float low = float.MaxValue, high = float.MinValue;
+                for (int i = from; i < vertices.Count; i++) { low = Mathf.Min(low, vertices[i].y); high = Mathf.Max(high, vertices[i].y); }
+                if (high - low >= .06f) Grade(from, grade);
+            }
+        }
         /// <summary>Bone weights for the points added from now on, from where each lands (after `place`). Set it and the
         /// built mesh carries weights for a SkinnedMeshRenderer; points added while it is null go wholly to bone 0.</summary>
         public Func<Vector3, BoneWeight> Skin;
@@ -67,6 +101,7 @@ namespace CozyQuest.Editor
         // The same, with each point raised by lift(along, angle): a brim that waves or turns up at the back.
         public void Lathe(Vector2[] profile, int sides, Func<float, float, Color> paint, Func<float, float, float> lift, float wobble = 0f, int seed = 0)
         {
+            int finishFrom = VertexCount; sides = Sides(sides);
             var rng = new System.Random(seed);
             var dent = new float[sides];
             for (int s = 0; s < sides; s++) dent[s] = 1f + wobble * ((float)rng.NextDouble() * 2f - 1f);
@@ -95,11 +130,13 @@ namespace CozyQuest.Editor
                     else if (ids[r + 1, s] == ids[r + 1, n]) Triangle(ids[r, s], ids[r + 1, s], ids[r, n]);
                     else Quad(ids[r, s], ids[r + 1, s], ids[r + 1, n], ids[r, n]);
                 }
+            Finish(finishFrom);
         }
 
         // A round tube along a spine, with a radius for each point along it.
         public void Tube(Vector3[] spine, Func<float, float> radius, int sides, Func<float, Color> paint, bool caps = true)
         {
+            int finishFrom = VertexCount; sides = Sides(sides);
             int count = spine.Length;
             var rings = new int[count, sides];
             Vector3 first = (spine[1] - spine[0]).normalized;
@@ -118,19 +155,21 @@ namespace CozyQuest.Editor
             }
             for (int i = 0; i < count - 1; i++)
                 for (int s = 0; s < sides; s++) Quad(rings[i, s], rings[i + 1, s], rings[i + 1, (s + 1) % sides], rings[i, (s + 1) % sides]);
-            if (!caps) return;
+            if (!caps) { Finish(finishFrom); return; }
             int bottom = Point(spine[0], paint(0)), top = Point(spine[count - 1], paint(1));
             for (int s = 0; s < sides; s++)
             {
                 Triangle(bottom, rings[0, s], rings[0, (s + 1) % sides]);
                 Triangle(top, rings[count - 1, (s + 1) % sides], rings[count - 1, s]);
             }
+            Finish(finishFrom);
         }
 
         /// <summary>A box with its edges and corners cut off at 45 degrees by <paramref name="bevel"/>, as the KayKit pieces
         /// are made (with <see cref="crease"/> the cuts shade softly into the faces).</summary>
         public void Chamfer(Vector3 half, float bevel, Color color)
         {
+            int finishFrom = VertexCount;
             bevel = Mathf.Clamp(bevel, 0f, Mathf.Min(half.x, Mathf.Min(half.y, half.z)) * .9f);
             Vector3 b = new Vector3(half.x - bevel, half.y - bevel, half.z - bevel);
             bool mirrored = place.determinant < 0f;
@@ -164,6 +203,7 @@ namespace CozyQuest.Editor
                 var s = new Vector3(x, y, z);
                 Face(s, On(0, s), On(1, s), On(2, s));
             }
+            Finish(finishFrom);
         }
         /// <summary>Shades what was added since <paramref name="from"/> as the KayKit atlas does: its full colour at its top,
         /// darker towards its foot (to <paramref name="foot"/> of it).</summary>
@@ -179,6 +219,17 @@ namespace CozyQuest.Editor
         public void Block(Vector3 centre, Vector3 size, Color color) => Block(centre, size, Quaternion.identity, color);
         public void Block(Vector3 centre, Vector3 size, Quaternion rotation, Color color)
         {
+            if (bevel > 0f)
+            {
+                // Under the Cozy Crafted switches a box is never sharp: its edges are cut off, a little less on thin boards.
+                Matrix4x4 was = place;
+                place = was * Matrix4x4.TRS(centre, rotation, Vector3.one);
+                float least = Mathf.Min(Mathf.Abs(size.x), Mathf.Min(Mathf.Abs(size.y), Mathf.Abs(size.z))) * .5f;
+                Chamfer(new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z)) * .5f, Mathf.Min(bevel, least * .45f), color);
+                place = was;
+                return;
+            }
+            int finishFrom = VertexCount;
             Vector3 C(float x, float y, float z) => centre + rotation * Vector3.Scale(new Vector3(x, y, z), size * .5f);
             void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d) => Quad(Point(a, color), Point(b, color), Point(c, color), Point(d, color));
             Face(C(1, -1, -1), C(1, 1, -1), C(1, 1, 1), C(1, -1, 1));
@@ -187,11 +238,13 @@ namespace CozyQuest.Editor
             Face(C(-1, -1, -1), C(1, -1, -1), C(1, -1, 1), C(-1, -1, 1));
             Face(C(1, -1, 1), C(1, 1, 1), C(-1, 1, 1), C(-1, -1, 1));
             Face(C(-1, -1, -1), C(-1, 1, -1), C(1, 1, -1), C(1, -1, -1));
+            Finish(finishFrom);
         }
 
         // A smooth, slightly irregular ellipsoid. paint receives the unit direction from the centre.
         public void Blob(Vector3 centre, Vector3 radius, int segments, int rings, System.Random rng, Func<Vector3, Color> paint, float dent = .08f)
         {
+            int finishFrom = VertexCount; segments = Sides(segments);
             int top = Point(centre + Vector3.up * radius.y, paint(Vector3.up));
             int first = VertexCount;
             for (int r = 1; r < rings; r++)
@@ -215,12 +268,14 @@ namespace CozyQuest.Editor
                 }
             int last = first + (rings - 2) * segments;
             for (int i = 0; i < segments; i++) Triangle(bottom, last + i, last + (i + 1) % segments);
+            Finish(finishFrom);
         }
 
         // A rounded box: a superellipsoid that is squarer as `square` grows (2 is an ellipsoid). paint receives the
         // unit direction from the centre, so a flap or a seam can be coloured by which face it is on.
         public void Pillow(Vector3 centre, Vector3 half, float square, int segments, int rings, Func<Vector3, Color> paint)
         {
+            int finishFrom = VertexCount; segments = Sides(segments);
             float e = 2f / square;
             Vector3 Map(Vector3 unit) => centre + Vector3.Scale(new Vector3(Squash(unit.x, e), Squash(unit.y, e), Squash(unit.z, e)), half);
             int top = Point(Map(Vector3.up), paint(Vector3.up));
@@ -245,7 +300,10 @@ namespace CozyQuest.Editor
                 }
             int last = first + (rings - 2) * segments;
             for (int i = 0; i < segments; i++) Triangle(bottom, last + i, last + (i + 1) % segments);
+            Finish(finishFrom);
         }
+        /// <summary>The vector made one long, or zero only when it truly has no length (no 1e-5 cut-off).</summary>
+        static Vector3 Unit(Vector3 v) { float m = v.magnitude; return m > 1e-20f ? v / m : Vector3.zero; }
         static float Squash(float v, float e) => Mathf.Sign(v) * Mathf.Pow(Mathf.Abs(v), e);
 
         // A leaf blade along a curved spine, facing roughly `up`. width(t) is the half width from base (0) to tip (1),
@@ -316,9 +374,18 @@ namespace CozyQuest.Editor
             var shared = new Dictionary<(Vector3Int, Vector3Int, Color), int>();
             for (int c = 0; c < triangles.Count; c++)
             {
-                Vector3 at = vertices[triangles[c]], own = face[c / 3].normalized, sum = Vector3.zero;
-                foreach (int f in round[Key(at)]) if (Vector3.Dot(face[f].normalized, own) >= soft) sum += face[f];
-                Vector3 normal = sum.sqrMagnitude > 1e-16f ? sum.normalized : own;
+                // Unity's `normalized` gives zero for anything shorter than 1e-5, which a millimetre face is; a zero normal
+                // lights as not-a-number and blooms into a white blaze. So the faces are made unit by hand, and a face with
+                // no direction of its own takes the faces round it (or up, if nothing round it has one either).
+                Vector3 at = vertices[triangles[c]], own = Unit(face[c / 3]), sum = Vector3.zero, all = Vector3.zero;
+                foreach (int f in round[Key(at)])
+                {
+                    all += face[f];
+                    if (own != Vector3.zero && Vector3.Dot(Unit(face[f]), own) >= soft) sum += face[f];
+                }
+                Vector3 normal = Unit(sum);
+                if (normal == Vector3.zero) normal = own != Vector3.zero ? own : Unit(all);
+                if (normal == Vector3.zero) normal = Vector3.up;
                 Color colour = colors[triangles[c]].linear;
                 var key = (Key(at), new Vector3Int(Mathf.RoundToInt(normal.x * 1000f), Mathf.RoundToInt(normal.y * 1000f), Mathf.RoundToInt(normal.z * 1000f)), colour);
                 if (!shared.TryGetValue(key, out int index))

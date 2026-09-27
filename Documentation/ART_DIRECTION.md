@@ -20,6 +20,92 @@ edges; buildings with tiled roofs, wood, stone, windows and props that read from
 light reflections; trees of several kinds and sizes; and an original world, with no scene, model or layout copied from
 any game, pack or reference. The pass that answered it is **"Starter homestead"** below.
 
+## Cozy Crafted Fantasy — the environment's own style (2026-09-27)
+
+Manas's brief (2026-09-27): an **original** style called **"Cozy Crafted Fantasy"** for the environment, the buildings,
+nature, the player's builds, the furnishings, materials, lighting and the build UI. The free KayKit Adventurers pack may be
+used **only for its character models**, as a compatibility reference; nothing else from KayKit (environment, props,
+buildings, accessories, textures, layouts, paid packs, reuploads) is copied or imported for the environment. The original
+assets are made to sit with those characters through shared rules, not shared files. The characters, NPCs, animals,
+tools, tool icons, grips, inventory, quick slots, tool switching and tool actions are **left exactly as they are** by this
+work (see "What this style never touches" below).
+
+### The rules
+
+| Rule | How it is built (`Editor/VillageBuilder.CozyCrafted.cs`, `Editor/Sculpt.cs`) |
+|---|---|
+| Chunky but soft low-poly silhouettes | Few, thick parts; faces shaded softly across turns of up to 50° and crisp beyond (`Sculpt.crease`). |
+| 6–10 sided rounded forms | Turned, tubed and blobbed parts are clamped to 6–10 sides (`Sculpt.maxSides`). |
+| Small bevels, no sharp default cubes | Every box is drawn with its edges cut off (`Sculpt.bevel` → `Sculpt.Chamfer`); boards 1.2–1.5 cm, beams and walls 3 cm. |
+| A limited warm palette | `ArtPalette` (our own values): grass greens, earth ochres, terracotta in four tones, pale stone, warm oak/pine/walnut, a muted blue (`ShutterBlue`, echoing the water), amber lamp glow and window light. No texture atlases. |
+| Simple readable materials with subtle variation | One colour a part (vertex colour, `CozyQuest/Storybook lit`), shaded light at its top and darker at its foot (`Sculpt.grade`), each part's colour nudged a few percent (`Sculpt.vary`), so no two boards, stones or tiles match. Flat things (paths, water) are not graded. |
+| One scale for the high isometric camera | Real-world metres throughout: doors 2.1 m, walls 3 m, 1 m building blocks, tiles 0.6 × 0.47 m. |
+| A handcrafted village | Irregular stones in courses (`StoneCourse`), layered foliage, roof tiles varied in tone and set a little askew, timber frames with braces, original furniture shapes. |
+
+`Crafted(seed)` gives a sculpt with all of these switched on; every environment builder listed below uses it.
+
+### 1. Free third-party character assets used
+
+| Asset | Used for | Licence / source |
+|---|---|---|
+| KayKit Character Pack: Adventurers 1.0 — the character models (Rogue, Rogue Hooded, Knight, Barbarian, Mage), their shared skeleton and 75 animations | The wanderer (Rogue, dressed from the wardrobe with the other characters' heads, hats, bodies and capes) and three villagers | CC0, official GitHub (`Assets/CozyQuest/Imported/KayKit/`, `Documentation/FREE_CHARACTER_ASSETS.md`) |
+| From the same pack, beyond the character models (flagged, kept under the "leave characters and tools alone" rule) | The wanderer's axe and every tool handle (from `Accessories/axe_1handed.fbx`); the tools' colours sampled from the Barbarian's atlas; the villagers' mug, axe and book | CC0, same pack. Manas to decide whether these are replaced with original pieces. |
+| Quaternius Animal Pack Vol.2 and Animated Monster Pack | A cat, dog, wolf, eagle and slime | CC0, by the author on OpenGameArt (`Assets/CozyQuest/Imported/Quaternius/`) |
+
+(Sounds and typefaces are listed under "Third-party assets" below; none of them is a visual environment asset.)
+
+### 2. Original CozyQuest environment and building assets
+
+All made in code by `VillageBuilder`, rebuilt by **`CozyQuest → Rebuild environment (Cozy Crafted)`**
+(`Library/CozyQuestEnvironment.request`):
+
+- **The cottage** (`VillageBuilder.CozyCottage.cs`): a timber-framed house (posts, sill, top plate, rails, studs round
+  the windows, corner braces) of cream plaster on a plinth of irregular stones; four windows with chunky frames, sills and
+  glazing bars, painted blue shutters and flower boxes; a round-backed roof of terracotta tiles in close tones, a little
+  askew, with mossy tiles low down, rounded ridge caps and bargeboards; gables with a tie beam, king post, struts and two
+  round attic windows; a chimney of stacked stones with a cap and a pot; a tiled canopy over the door; floorboards,
+  ceiling beams and a stone chimney breast inside. It is drawn over the old boxes, which keep their colliders, so the
+  doorway, the room, the door and the cutaway behave as before; the cutaway now fades it smoothly (the vertex-colour
+  shader has opt-in blending).
+- **The workshop, the footbridge, the brook's stones and plants, the spring, the pond's bank, bed and dock, the
+  flagstone paths, the split-rail fences, the signposts, the bench, the boulders, the lanterns, the market stall, the
+  mine's rocky hillside, the highland's dressing and steps, the well, the breakable rocks, the hedgerows, the garden
+  dressing and the tulip bed**: the same builders as before, now under the Cozy Crafted rules (bevelled boxes, 6–10
+  sides, crease shading, grading, colour variation).
+- **Trees**: the broadleaves' crowns are **layered foliage** — three or four tiers of chunky leaf cushions, each dark
+  underneath and sunlit on top, narrowing upwards, with forked branches; firs, birches and willows and every trunk are
+  graded and softened by the same rules.
+- **Storage and craft stations** (all 200 furnishings, through the shared furniture helpers): chamfered boxes, at most
+  eight sides round, graded parts, crease shading, in the village's own woods, stones and metals (`FP` now reads
+  `ArtPalette`; an earlier pass today had sampled KayKit's atlas colours, now removed).
+- **The player's building blocks and house plans** (`BlockMesh`): every board and core bevelled, graded and varied.
+- **The build palette** (the hammer's panel): larger block pictures (46 px) and larger text.
+- **Lighting**: the golden-hour light is kept (warm low sun, cool sky fill, soft shadows, light ambient occlusion).
+
+### 3. Still placeholder, or not yet in this style
+
+- **The streamed world past the village** (`VillageBuilder.World.cs`, the chunk kit): its wild trees, bushes, rocks,
+  flowers and grass keep the earlier look. Next in line.
+- **The highland's cliff faces and grassy tops** (`HighlandFace`, `HighlandTop`) and the meadow ground and grass carpets:
+  unchanged.
+- **The kitchen garden's raised beds, the farm plots and the crops**: outside this brief, unchanged.
+- **The goods and small items** (sack, seed pouch, fertiliser, logs, stone): restyled earlier today with some colours
+  sampled from KayKit's atlas; they are inventory items, left alone under the preserve rule. To be moved to `ArtPalette`
+  colours if Manas agrees.
+- **Primitives still drawn**: the buried soil slab under the meadow and the mine's dark inside (`CozyQuest → Audit
+  placeholder primitives`). The cottage's old boxes are no longer drawn (colliders only).
+- **The camera** is still the 27° perspective diorama camera, not orthographic; objects are made at real scale, which
+  reads the same from either.
+
+### What this style never touches
+
+The environment rebuild does not call the builders for the wanderer, the wardrobe, the villagers, the imported
+creatures, the wildlife, the tools, their icons, the hotbar, the inventory or the tool actions (`BuildWandererModel`,
+`InstallCharacters`, `BuildTools`, `BakeIcons`, `BuildHudLayout`, `BuildWindows`, `BuildGroundItems`,
+`InstallWildlife`…). After rebuilding the places, it re-attaches only the environment's own wiring: the well that
+fills the can, the seed stall and the order board, the breakable rocks, where the hammer may build, the build palette, the
+lamps the night brightens, the map's places, the footstep surfaces, and which lamps and trees the wildlife uses.
+
 ## Third-party assets
 
 Manas approved **legally licensed external assets** on 2026-09-24 (CC0 packs such as Kenney or
@@ -217,8 +303,8 @@ This pass moved Willowmere from flat daylight toward the target image.
   rivets or weave). Every tool handle is the axe's own handle (`KitHandle`); heads are built with `KitMesh`
   (`Editor/KitMesh.cs`). The 200 furnishings and 69 goods go through the shared furniture helpers, which chamfer boxes
   (`Sculpt.Chamfer`), keep turned parts to eight sides, grade each part (`Sculpt.Grade`) and crease-shade
-  (`Sculpt.crease`), in the pack's woods, metals and stones (`FP`). A new tool or furnishing should use those helpers
-  and colours. Each tool piece is kept in the unit box of its own bounds (`ToolPiece`), so the anti-clipping check
+  (`Sculpt.crease`); since the Cozy Crafted brief their woods, metals and stones are the village's own `ArtPalette`
+  colours (`FP`), not KayKit's. A new tool should follow the tool rules; a new furnishing the Cozy Crafted rules above. Each tool piece is kept in the unit box of its own bounds (`ToolPiece`), so the anti-clipping check
   measures the piece itself.
 - **Dressing:** autumn and green hedgerows behind the fences, planked raised beds with mounded rows,
   a wheelbarrow, crates and baskets of the garden's own produce, a scarecrow, straw skeps, a

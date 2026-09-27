@@ -10,6 +10,10 @@ Shader "CozyQuest/Storybook lit"
         _Rim("Sky rim", Range(0,1)) = .16
         _Glow("Sunlit leaf glow", Range(0,1)) = 0
         _Seasonal("Takes the season's colour", Range(0,1)) = 0
+        // Opaque unless a building's cutaway fades it (BuildingCutaway sets these and the tint's alpha).
+        [HideInInspector] _SrcBlend("Source blend", Float) = 1
+        [HideInInspector] _DstBlend("Destination blend", Float) = 0
+        [HideInInspector] _ZWrite("Depth write", Float) = 1
     }
     SubShader
     {
@@ -18,6 +22,8 @@ Shader "CozyQuest/Storybook lit"
         {
             Name "ForwardLit"
             Tags { "LightMode"="UniversalForward" }
+            Blend [_SrcBlend] [_DstBlend]
+            ZWrite [_ZWrite]
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
@@ -78,7 +84,7 @@ Shader "CozyQuest/Storybook lit"
                     color += albedo * lamp.color * (Wrapped(normal, lamp.direction) * lamp.distanceAttenuation * lamp.shadowAttenuation);
                 LIGHT_LOOP_END
                 #endif
-                return half4(MixFog(color, input.fog), 1);
+                return half4(MixFog(color, input.fog), _BaseColor.a);
             }
             ENDHLSL
         }

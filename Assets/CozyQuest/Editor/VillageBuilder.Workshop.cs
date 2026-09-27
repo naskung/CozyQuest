@@ -39,7 +39,7 @@ namespace CozyQuest.Editor
         {
             Transform shop = Node("Workshop", WorkshopAt, root);
             float W = WorkshopWidth, D = WorkshopDepth, hw = W * .5f, hd = D * .5f;
-            var frame = new Sculpt();
+            var frame = Crafted(288);
             Color board = Mix(ArtPalette.Weathered, ArtPalette.Oak, .45f).Gloss(.06f), boardB = Mix(ArtPalette.Oak, ArtPalette.Pine, .3f).Gloss(.08f);
             Kit(frame, Matrix4x4.identity, 901, () =>
             {
@@ -77,7 +77,7 @@ namespace CozyQuest.Editor
                 FLamp(new Vector3(1.1f, WorkshopPlate - .75f, -hd + .08f), .3f, FP.IronDark);
             });
             // The furniture catalogue's own workbench and tool rack stand inside; its sawbench, woodpile and grindstone out in the yard.
-            var fittings = new Sculpt();
+            var fittings = Crafted(554);
             var catalog = AssetDatabase.LoadAssetAtPath<FurnitureCatalog>(FurnitureCatalogPath);
             var solids = new List<(Vector3 at, Vector3 size, float yaw)>();
             void Piece(string id, Vector3 at, float yaw)
@@ -119,7 +119,7 @@ namespace CozyQuest.Editor
 
             // The roof: rows of rounded clay shingles on both slopes, a ridge and barge boards, in the cottage's roof
             // materials. One renderer a material, all of them the fadeable shell.
-            var tones = new[]{ new Sculpt(), new Sculpt(), new Sculpt() }; var trim = new Sculpt();
+            var tones = new[]{ Crafted(848), Crafted(861), Crafted(874) }; var trim = Crafted(887);
             var rng = new System.Random(911);
             float run = hd + WorkshopEave, fall = WorkshopRidge - (WorkshopPlate - .12f), slope = Mathf.Sqrt(run * run + fall * fall), pitch = Mathf.Atan2(fall, run) * Mathf.Rad2Deg;
             foreach (float side in new[]{ -1f, 1f })

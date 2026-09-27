@@ -40,6 +40,47 @@
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
 
+## Cozy Crafted Fantasy: an original look for the environment — 2026-09-27
+
+Manas (a written brief): create an original visual style, "Cozy Crafted Fantasy", for the environment, buildings, nature,
+player-built pieces, furniture, materials, lighting and build UI. The free KayKit Adventurers pack may be used only for its
+character models; no KayKit environment, prop, building, accessory or texture may be copied; no paid packs or reuploads.
+Rules: chunky but soft low-poly silhouettes, 6–10 sided rounded forms, small bevels and no sharp default cubes, a limited
+warm palette, simple materials with subtle variation and no copied atlases, consistent scale, a handcrafted village. Start
+with the starter homestead. Do not touch the player, NPCs, animals, tools, tool icons, grips, inventory, quick slots, tool
+switching or tool actions, nor the integrated KayKit files; list what stays untouched before editing. Document the rules,
+separating third-party character assets, original assets and placeholders.
+
+Handoff: **`Documentation/ART_DIRECTION.md` → "Cozy Crafted Fantasy"** (rules, the three lists, what the rebuild never
+touches).
+
+- [x] **Untouched systems listed to Manas before editing** (player, wardrobe, villagers, creatures and wildlife, tools and
+      their meshes and icons, inventory, quick slots, switching and actions, the imported KayKit and Quaternius files); the
+      tensions flagged: the tools and the villagers' mug, axe and book come from the Adventurers pack's accessories.
+- [x] **An environment-only rebuild**: `CozyQuest → Rebuild environment (Cozy Crafted)` (`Library/CozyQuestEnvironment.request`)
+      rebuilds the places and re-attaches only their wiring (well, stall parts, rocks, where the hammer builds, the build
+      palette, night lamps, map places, footstep ground, the wildlife's lamps and perches). The golden-hour pass, which also
+      rebuilds the wanderer and the tools, is not used for this work.
+- [x] **The rules in code**: `Sculpt` switches, off unless a builder asks (`bevel`, `maxSides`, `grade`, `vary`, with
+      `crease`); `Crafted(seed)` turns them on. About 45 environment builders use it.
+- [x] **The cottage, crafted** (`VillageBuilder.CozyCottage.cs`): timber frame and plaster on an irregular stone plinth,
+      windows with frames, glazing bars, blue shutters and flower boxes, a varied terracotta tile roof with ridge caps and
+      bargeboards, gables with king posts and round attic windows, a stone chimney with a pot, a door canopy, floorboards
+      and beams inside; the old boxes keep only their colliders. The cutaway now fades crafted meshes smoothly
+      (`CozyQuest/Storybook lit` has opt-in blending).
+- [x] **Layered foliage** for the broadleaves, in the village and in the streamed world (near and far versions); firs,
+      birches, willows, trunks, stumps, bushes, rocks and pebbles under the same rules; the cliff faces crease-shaded.
+- [x] **Workshop, footbridge, brook, spring, pond bank and dock, paths, fences, signposts, bench, boulders, lanterns,
+      stall, mine, well, breakable rocks, hedgerows, garden dressing, tulip bed, highland steps and dressing**: Cozy Crafted.
+- [x] **Storage and craft stations** (the 200 furnishings): the palette is the village's own again (`FP` reads `ArtPalette`;
+      the KayKit-sampled colours from earlier today are gone); chamfers, grading and creases kept.
+- [x] **Player-built blocks and plans**: bevelled, graded, varied. **Build palette**: larger pictures and text.
+- [x] Fixed on the way: the footstep-ground bake read the cottage parts' renderers; it now falls back to their colliders.
+- [x] **Checks**: ENV_RESULT
+- Still placeholder / not in this style (see the document): the meadow ground and grass, the highland's grassy tops,
+  the kitchen garden and crops (outside the brief), the goods and small items (inventory, left alone), the buried soil slab
+  and the mine's dark inside; the camera is still the perspective diorama camera.
+
 ## Everything the wanderer uses in the axe's look: tools, furnishings, goods — 2026-09-27
 
 Manas (in Thai): the tools and other things should be in the same theme as the axe; then "go", "carry on", and "have you
@@ -62,7 +103,9 @@ the same look"); rules in `Documentation/ART_DIRECTION.md` ("Tools, furnishings,
       (`Sculpt.Chamfer`), at most eight sides round, each part graded light to dark (`Sculpt.Grade`), crease shading
       (`Sculpt.crease`), woods/metals/stones in the pack's swatch colours (`FP`). Seed pouch, sack, fertiliser, logs and
       stone follow. Pictures re-baked (`FurnitureDesigns` 7, `GoodsDesigns` 3).
-- [x] **Checks**: FULL_RESULT
+- [x] **Checks**: **full run 519 checks, RESULT: PASS** (the first run caught the new sickle's thick butt swinging through
+      the hidden hand-built boot; the sickle's handle is now slimmer and its butt drawn in, `KitHandle(butt, girth)`);
+      starter checks pass; pose review clean (no tool through the body, fishing included). Budgets unchanged.
 - Not done (asked Manas): the village's own props, trees, cliffs and buildings are built by about sixty separate model
   builders, not the shared helpers, so they keep the storybook look for now.
 

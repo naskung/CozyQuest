@@ -647,7 +647,7 @@ namespace CozyQuest.Editor
             const float waterY = .1f;
 
             // The bed under the water, dark in the middle and sandy at the edge.
-            var bed = new Sculpt();
+            var bed = Crafted(4544);
             Color mud = Hex("6A5A3A", .1f), deepBed = Hex("2E3A30", .05f), sand = Hex("9A8A5E", .08f);
             const int bands = 8;
             var ring = new int[bands + 1, n];
@@ -662,7 +662,7 @@ namespace CozyQuest.Editor
             NoShadow(MeshObject("Pond bed", SaveMesh("Pond bed", bed.Build("Pond bed")), Vector3.zero, Vector3.one, CraftMat, pond));
 
             // The water: colour and opacity deepen towards the middle; the shader adds the sky, the sun and ripples.
-            var water = new Sculpt();
+            var water = Crafted(4649);
             Color shallow = new Color(.44f, .7f, .66f, .38f), deep = new Color(.15f, .38f, .42f, .76f);
             var waterRing = new int[bands + 1, n];
             for (int b = 0; b <= bands; b++)
@@ -679,7 +679,7 @@ namespace CozyQuest.Editor
             NoShadow(surface); surface.GetComponent<Renderer>().receiveShadows = false;
 
             // The bank: wet mud at the water, damp earth on the lip, grass beyond. Stones and reeds sit on it.
-            var bank = new Sculpt();
+            var bank = Crafted(4768);
             Color wet = Hex("4E3E28", .35f), earth = Hex("7A6242", .06f), grass = Hex("6E8A3A", .04f);
             var rows = new[]{ (-.2f, .06f, wet), (0f, .125f, Color.Lerp(wet, earth, .5f)), (.18f, .1f, earth), (.5f, .006f, grass) };
             var bankIds = new int[rows.Length, n];
@@ -705,7 +705,7 @@ namespace CozyQuest.Editor
             NoShadow(MeshObject("Pond bank", SaveMesh("Pond bank", bank.Build("Pond bank")), Vector3.zero, Vector3.one, CraftMat, pond));
 
             // Reeds and cattails in clumps, and lilies on the water.
-            var plants = new Sculpt();
+            var plants = Crafted(4950);
             Color reed = Hex("6E9A40", .1f), reedDark = Hex("4E7A30", .1f), reedTip = Hex("A8B860", .1f), cattail = Hex("6A4A2A", .1f);
             Color lily = Hex("4E8A3A", .3f), lilyLight = Hex("7AAE50", .3f), petal = Hex("F4D8E4", .3f), petalWhite = Hex("FAF4E8", .3f), heart = Hex("F2C23A", .4f);
             foreach (int at in new[]{ 3, 4, 11, 12, 13, 24, 25, 32, 33 })
@@ -808,7 +808,7 @@ namespace CozyQuest.Editor
         }
         static Sculpt DockSculpt()
         {
-            var s = new Sculpt(); var rng = new System.Random(809);
+            var s = Crafted(5671); var rng = new System.Random(809);
             Color plank = Hex("A8845A", .12f), plankDark = Hex("8A6A44", .1f), nail = Hex("4A4A4A", .5f), post = Hex("5E4630", .1f);
             int planks = Mathf.RoundToInt(DockLength / .19f);
             for (int i = 0; i < planks; i++)

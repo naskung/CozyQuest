@@ -88,7 +88,7 @@ namespace CozyQuest.Editor
         // heartwood on top, which is what a stump shows once the tree is felled.
         static Mesh TrunkMesh(TreeKind kind) => PropMesh("Tree trunk " + kind, () =>
         {
-            var s = new Sculpt();
+            var s = Crafted(631);
             float r = kind == TreeKind.Birch ? .34f : kind == TreeKind.Pine ? .42f : kind == TreeKind.Willow ? .56f : .5f;
             Color bark = kind == TreeKind.Pine ? Mix(ArtPalette.Bark, ArtPalette.ClayAged, .3f) : kind == TreeKind.Willow ? Mix(ArtPalette.Bark, ArtPalette.StoneDark, .35f) : ArtPalette.Bark;
             Color heart = Hex("D4AE78"), ring = Hex("B48A58");
@@ -114,7 +114,7 @@ namespace CozyQuest.Editor
         // In the crown's space: the trunk stands from 0.1 to 2.1 under it.
         static Mesh PineCrown(int variant) => PropMesh("Pine crown " + variant, () =>
         {
-            var s = new Sculpt(); var rng = new System.Random(4201 + variant * 31);
+            var s = Crafted(813); var rng = new System.Random(4201 + variant * 31);
             Color deep = variant == 1 ? Shade(ArtPalette.NeedleDeep, .86f) : ArtPalette.NeedleDeep, light = variant == 1 ? Mix(ArtPalette.NeedleLight, ArtPalette.NeedleDeep, .25f) : ArtPalette.NeedleLight;
             float tall = variant == 1 ? 1.15f : 1f;
             s.Lathe(new[]{ V(.16f, 1.5f), V(.1f, 5.2f * tall), V(0f, 5.6f * tall) }, 7, (t, a) => Mix(ArtPalette.Bark, ArtPalette.ClayAged, .3f));
@@ -129,7 +129,7 @@ namespace CozyQuest.Editor
         });
         static Mesh BirchCrown(int variant) => PropMesh("Birch crown " + variant, () =>
         {
-            var s = new Sculpt(); var rng = new System.Random(5303 + variant * 17);
+            var s = Crafted(918); var rng = new System.Random(5303 + variant * 17);
             // The second birch is turning gold.
             Color leaf = variant == 1 ? Mix(ArtPalette.BirchLeaf, ArtPalette.Crowns[5][1], .6f) : ArtPalette.BirchLeaf;
             Color tip = variant == 1 ? ArtPalette.Crowns[5][2] : ArtPalette.BirchLeafLight, shade = Shade(leaf, .72f);
@@ -157,7 +157,7 @@ namespace CozyQuest.Editor
         });
         static Mesh WillowCrown(int variant) => PropMesh("Willow crown " + variant, () =>
         {
-            var s = new Sculpt(); var rng = new System.Random(6607 + variant * 23);
+            var s = Crafted(1114); var rng = new System.Random(6607 + variant * 23);
             Color deep = variant == 1 ? Mix(ArtPalette.WillowDeep, ArtPalette.Crowns[2][0], .4f) : ArtPalette.WillowDeep, light = ArtPalette.WillowLight, shade = Shade(deep, .78f);
             Color bark = Mix(ArtPalette.Bark, ArtPalette.StoneDark, .35f);
             // A short trunk forks into three limbs under a broad, low dome...
@@ -282,7 +282,7 @@ namespace CozyQuest.Editor
         static void SplitRailFence(Vector3 a, Vector3 b, Transform p)
         {
             int count = Mathf.CeilToInt(Vector3.Distance(a, b) / 1.8f); Vector3 step = (b - a) / count;
-            var s = new Sculpt(); var rng = new System.Random(Mathf.RoundToInt(a.x * 31f + a.z * 17f + b.x * 7f + b.z * 3f));
+            var s = Crafted(1989); var rng = new System.Random(Mathf.RoundToInt(a.x * 31f + a.z * 17f + b.x * 7f + b.z * 3f));
             Color post = Mix(ArtPalette.Weathered, ArtPalette.Oak, .45f).Gloss(.06f), rail = Mix(ArtPalette.Oak, ArtPalette.Weathered, .25f).Gloss(.08f);
             for (int i = 0; i <= count; i++)
             {
@@ -310,7 +310,7 @@ namespace CozyQuest.Editor
         // ---- A signpost: a stout post and a carved board; the name stays a TextMesh on its face.
         static void Signpost(Vector3 pos, string title, Transform p)
         {
-            var s = new Sculpt();
+            var s = Crafted(2185);
             Kit(s, Matrix4x4.Translate(pos), title.Length * 7, () =>
             {
                 FPlank(new Vector3(0f, .78f, .08f), new Vector3(.17f, 1.56f, .17f), FP.OakDark);
@@ -327,7 +327,7 @@ namespace CozyQuest.Editor
         // ---- The green's bench, boulders and lanterns.
         static void VillageBench(Vector3 at, Transform p)
         {
-            var s = new Sculpt();
+            var s = Crafted(2304);
             Kit(s, Matrix4x4.Translate(at), 41, () => FBench(2.4f, .52f, .66f, FP.Oak, true));
             MeshObject("Village bench", SaveMesh("Village bench", s.Build("Village bench")), Vector3.zero, Vector3.one, CraftMat, p);
             var seat = Node("Bench seat", at + new Vector3(0f, .6f, 0f), p); seat.gameObject.AddComponent<BoxCollider>().size = new Vector3(2.4f, .18f, .8f);
@@ -356,7 +356,7 @@ namespace CozyQuest.Editor
         }
         static void MeadowBoulders(Transform p)
         {
-            var s = new Sculpt(); var rng = new System.Random(7031);
+            var s = Crafted(2507); var rng = new System.Random(7031);
             for (int i = 0; i < 5; i++)
             {
                 var at = new Vector3(10 + i * 1.1f, .32f, -7 + Mathf.Sin(i) * .6f);
@@ -372,7 +372,7 @@ namespace CozyQuest.Editor
             Transform lantern = Node("Village lantern", at, p);
             if (!lanternMesh)
             {
-                var s = new Sculpt();
+                var s = Crafted(2619);
                 Kit(s, Matrix4x4.identity, 83, () =>
                 {
                     FBox(new Vector3(0f, .06f, 0f), new Vector3(.26f, .12f, .26f), FP.Stone, 0f, 3f);
@@ -392,7 +392,7 @@ namespace CozyQuest.Editor
         static void CraftedMarketStall(Vector3 at, Transform p)
         {
             Transform stall = Node("Village market stall", at, p);
-            var s = new Sculpt(); var rng = new System.Random(64);
+            var s = Crafted(2759); var rng = new System.Random(64);
             Kit(s, Matrix4x4.identity, 64, () =>
             {
                 FCloth(new Vector3(0f, .015f, .05f), new Vector3(3.5f, .03f, 2f), FP.Straw, FP.Hay, 9f);
@@ -417,7 +417,7 @@ namespace CozyQuest.Editor
             Basket(s, Matrix4x4.TRS(new Vector3(.62f, .98f, -.42f), Quaternion.identity, Vector3.one * .85f), Crop.Beet, rng);
             MeshObject("Market stall crafted", SaveMesh("Market stall crafted", s.Build("Market stall crafted")), Vector3.zero, Vector3.one, CraftMat, stall);
             // The order board hangs on two cords from the front beam.
-            var board = new Sculpt();
+            var board = Crafted(2934);
             Kit(board, Matrix4x4.identity, 65, () =>
             {
                 FBox(Vector3.zero, new Vector3(.72f, .48f, .04f), Hex("2F3B38", .1f), 0f, 6f);
@@ -438,7 +438,7 @@ namespace CozyQuest.Editor
             var catalog = AssetDatabase.LoadAssetAtPath<FurnitureCatalog>(FurnitureCatalogPath);
             if (!cottage || !catalog) return;
             const float floor = .56f;
-            var s = new Sculpt();
+            var s = new Sculpt { crease = FurnitureCrease };
             void Place(string part, string id, float yaw, Vector3 offset, Vector2 fit = default)
             {
                 Transform at = cottage.Find(part);
@@ -472,7 +472,7 @@ namespace CozyQuest.Editor
             // The front door: vertical oak planks on two ledges, iron strap hinges and a ring handle, on the old leaf.
             Transform leaf = cottage.Find("Cottage door/Door leaf");
             if (!leaf) return;
-            var door = new Sculpt();
+            var door = new Sculpt { crease = FurnitureCrease };
             Kit(door, Matrix4x4.identity, 1202, () =>
             {
                 for (int i = 0; i < 5; i++) FPlank(new Vector3(.1f + i * .205f, 1.05f, 0f), new Vector3(.2f, 2.08f, .1f), FP.Oak);
@@ -497,7 +497,7 @@ namespace CozyQuest.Editor
         // mouth with two lanterns. The colliders are the old cliffs' boxes; the dark inside and the threshold keep their names.
         static void CraftedMine(Transform p)
         {
-            var rock = new Sculpt(); var green = new Sculpt(); var rng = new System.Random(1717);
+            var rock = Crafted(3494, true); var green = Crafted(3507, false); var rng = new System.Random(1717);
             void Solid(string name, Vector3 centre, Vector3 size, Quaternion turn)
             {
                 var node = Node(name, centre, p); node.localRotation = turn; node.gameObject.AddComponent<BoxCollider>().size = size;
@@ -550,7 +550,7 @@ namespace CozyQuest.Editor
             NoShadow(MeshObject("Mine hillside grass", SaveMesh("Mine hillside grass", green.Build("Mine hillside grass")), Vector3.zero, Vector3.one, FoliageMat, p));
             foreach (Vector3 glow in glows) Glow("Lantern glow", glow, p, 3.2f, .45f);
             // The threshold: trodden gravel, flat, the same footprint as before.
-            var apron = new Sculpt();
+            var apron = Crafted(3865, false);
             apron.Pillow(Vector3.zero, new Vector3(1.8f, .07f, 1.8f), 3.2f, 16, 5, d => Mix(ArtPalette.EarthDamp, ArtPalette.EarthPath, d.y * .5f + .5f));
             for (int i = 0; i < 40; i++)
             {
