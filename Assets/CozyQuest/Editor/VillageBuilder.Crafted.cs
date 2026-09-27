@@ -28,51 +28,6 @@ namespace CozyQuest.Editor
             EditorUtility.SetDirty(material); return material;
         }
 
-        // ---- Tools, in the look of the KayKit adventurers who carry them (Documentation/FREE_CHARACTER_ASSETS.md): thick,
-        // soft-edged shapes in the pack's own colours. The axe is the pack's own; the others are made here to go with it.
-        // Each piece is authored in the held tool's space (the fist closes at y 0.06 with the handle running up +y; the
-        // hoe, sickle, pickaxe, shovel and net lead along +z, the axe and hammer along +x) and kept in the unit box of its
-        // own bounds (ToolPiece), so the play check's per-piece probe measures the piece and not the air round it.
-        // The KayKit adventurers' colours, read from the very swatches of the Barbarian's atlas the pack's axe is painted
-        // from (steel 11 and 4, its bright edge 10, wood 13, the grip's blue-grey leather 18), and its gold.
-        // The alpha is the gloss.
-        static readonly Color KitSteel = Hex("98A5AA", .35f), KitSteelMid = Hex("7F898E", .3f), KitSteelDark = Hex("596064", .25f), KitEdge = Hex("D4DBDE", .5f),
-            KitWood = Hex("A4624A", .06f), KitWoodMid = Hex("9B5A45", .05f), KitWoodDark = Hex("824130", .04f),
-            KitGrip = Hex("587A96", .08f), KitGripDark = Hex("446174", .06f), KitGold = Hex("F5CB60", .45f), KitGoldDark = Hex("D09745", .35f);
-        /// <summary>A grip bound in the pack's blue-grey leather: turns from `low` to `high`, each a little proud of a stave of
-        /// radius `r`.</summary>
-        static void KitWrap(Sculpt s, float r, float low, float high, int turns, int sides = 8)
-        {
-            float step = (high - low) / turns;
-            for (int i = 0; i < turns; i++)
-            {
-                float a = low + i * step, b = a + step;
-                s.Lathe(new[]{ V(r, a), V(r + .005f, a + step * .12f), V(r + .006f, a + step * .5f), V(r + .005f, b - step * .12f), V(r, b) }, sides, (t, _) => i % 2 == 0 ? KitGrip : KitGripDark);
-            }
-        }
-        // The sickle: a short, thick wooden handle bound in the blue-grey leather with a steel collar, and a crescent of
-        // steel that leaves it forward and curls back over, its inner edge bright. Two pieces, each in its own box, so the
-        // swing check measures the short handle and the thin crescent separately rather than the empty space between them.
-        public static readonly Vector3 SickleHandleAt = new Vector3(0, .078f, 0), SickleHandleScale = new Vector3(.062f, .31f, .062f);
-        public static readonly Vector3 SickleBladeAt = new Vector3(0, .39f, .14f), SickleBladeScale = new Vector3(.03f, .36f, .3f);
-        static Mesh SickleMesh(Matrix4x4 place, bool handle, bool blade)
-        {
-            var s = new Sculpt { place = place };
-            if (handle)
-            {
-                s.Lathe(new[]{ V(0, -.075f), V(.024f, -.074f), V(.031f, -.064f), V(.03f, -.05f), V(.024f, -.042f), V(.024f, .1f), V(.022f, .19f), V(0, .2f) }, 8,
-                    (t, a) => t < .3f ? KitWoodDark : KitWood);
-                KitWrap(s, .024f, -.035f, .1f, 3);
-                s.Lathe(new[]{ V(.022f, .175f), V(.028f, .182f), V(.029f, .222f), V(.02f, .231f), V(0, .233f) }, 8, (t, a) => t > .6f ? KitSteel : KitSteelDark);
-            }
-            if (blade)
-            {
-                var spine = new List<Vector3>(Curve(new Vector3(0, .22f, 0), new Vector3(0, .25f, .22f), new Vector3(0, .4f, .26f), 7));
-                spine.AddRange(Curve(new Vector3(0, .4f, .26f), new Vector3(0, .55f, .28f), new Vector3(0, .53f, .08f), 7).Skip(1));
-                s.Leaf(spine.ToArray(), Vector3.right, t => .042f * (1f - t) + .005f, 0f, (t, e) => e > .65f ? KitEdge : e > .3f ? KitSteel : KitSteelMid);
-            }
-            return s.Build(handle && blade ? "Sickle" : handle ? "Sickle handle" : "Sickle blade");
-        }
         // A bundle of cut grass, tied round the middle with twine: what the sickle gives.
         static Mesh FibreMesh()
         {
@@ -90,29 +45,6 @@ namespace CozyQuest.Editor
             s.Lathe(new[]{ V(.058f, -.02f), V(.064f, -.012f), V(.064f, .012f), V(.058f, .02f) }, 12, (t, a) => twine);
             return s.Build("Fibre bundle");
         }
-        // The long shaft the hoe, the pickaxe and the shovel share: a thick, soft eight-sided stave of warm wood, bound in the
-        // blue-grey leather where both hands close on it, with a round knob at the foot.
-        static Mesh ToolHandleMesh()
-        {
-            var s = new Sculpt();
-            s.Lathe(new[]{ V(0, -.158f), V(.03f, -.156f), V(.041f, -.145f), V(.042f, -.13f), V(.034f, -.118f), V(.034f, .2f), V(.032f, .5f), V(.031f, .66f), V(.027f, .69f), V(0, .695f) }, 8,
-                (t, a) => t < .35f ? KitWoodDark : Mix(KitWood, KitWoodMid, Mathf.InverseLerp(.35f, 1f, t) * .6f));
-            KitWrap(s, .034f, -.112f, .128f, 4);
-            return s.Build("Tool handle");
-        }
-        // The hoe: a steel collar round the top of the shaft, a short thick neck and a broad, soft-cornered blade that leads
-        // forward (+z), tipped a little down, its front edge bright. Set a little outboard, where it swings past the sleeve.
-        static Mesh HoeHeadMesh()
-        {
-            var s = new Sculpt();
-            s.At(new Vector3(0, .6f, 0)).Lathe(new[]{ V(.034f, 0f), V(.045f, .012f), V(.046f, .082f), V(.04f, .098f), V(.02f, .106f), V(0, .108f) }, 8, (t, a) => t > .55f ? KitSteel : KitSteelDark);
-            s.At(Matrix4x4.identity).Tube(Curve(new Vector3(.01f, .665f, .03f), new Vector3(.018f, .668f, .08f), new Vector3(.02f, .658f, .12f), 5), t => Mathf.Lerp(.026f, .02f, t), 8, t => KitSteelDark, false);
-            s.At(new Vector3(.02f, .646f, .2f), Quaternion.Euler(16f, 0f, 0f)).Pillow(Vector3.zero, new Vector3(.11f, .012f, .09f), 4f, 16, 8,
-                d => d.z > .7f ? KitEdge : d.y > .4f ? KitSteel : KitSteelMid);
-            s.At(Matrix4x4.identity);
-            return s.Build("Hoe head");
-        }
-
         // ---- The axe: the KayKit adventurers' own one-handed axe, the one the Woodcutter carries, taken from the pack's
         // accessory with its colours read from the Barbarian's atlas into the mesh, at the villagers' scale, the fist where
         // the pack's hand slot holds it. The accessory leads with its blade along +x, as the axe does here. Two pieces: the

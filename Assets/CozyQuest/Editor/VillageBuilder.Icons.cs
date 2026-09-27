@@ -87,8 +87,8 @@ namespace CozyQuest.Editor
                     Part("Axe head", AxeHeadMesh(), Vector3.zero, Vector3.one, CraftMat); break;
                 case "Seeds": Part("Pouch", SeedPouchMesh(true), Vector3.zero, Vector3.one, CraftMat); break;
                 case "Sickle":
-                    Part("Sickle handle", SickleMesh(Fit(SickleHandleAt, SickleHandleScale), true, false), SickleHandleAt, SickleHandleScale, CraftMat);
-                    Part("Sickle blade", SickleMesh(Fit(SickleBladeAt, SickleBladeScale), false, true), SickleBladeAt, SickleBladeScale, CraftMat); break;
+                    Part("Sickle handle", SickleHandleMesh(), Vector3.zero, Vector3.one, CraftMat);
+                    Part("Sickle blade", SickleBladeMesh(), Vector3.zero, Vector3.one, CraftMat); break;
                 case "Fibre": Part("Fibre", FibreMesh(), Vector3.zero, Vector3.one, CraftMat); break;
                 case "Hammer":
                     Part("Hammer handle", HammerHandleMesh(), Vector3.zero, Vector3.one, CraftMat);

@@ -25,42 +25,6 @@ namespace CozyQuest.Editor
         static Vector3 SpoutScale => new Vector3(.062f, SpoutLength + .03f, .062f);
         static Matrix4x4 UnitBox(Vector3 at, Quaternion turn, Vector3 scale) => Matrix4x4.TRS(at, turn, scale).inverse;
 
-        static Mesh WateringCanMesh(Matrix4x4 place, bool body, bool spout, bool handle, string name)
-        {
-            var s = new Sculpt();
-            // Tinned steel with gold bands and rose, in the KayKit adventurers' colours like the other tools.
-            Color paint = KitSteel, band = KitGold, dark = KitSteelDark, brass = KitGoldDark, hole = Hex("3E3A36", .1f);
-            if (body)
-            {
-                s.place = place * Matrix4x4.Translate(new Vector3(0, 0, .19f));
-                var p = new[]{ V(0,-.158f), V(.09f,-.158f), V(.1f,-.153f), V(.104f,-.142f), V(.104f,-.13f), V(.104f,-.06f), V(.106f,-.055f), V(.106f,-.025f), V(.104f,-.02f),
-                    V(.104f,.055f), V(.098f,.072f), V(.08f,.084f), V(.056f,.09f), V(.056f,.1f), V(.047f,.103f), V(.043f,.094f), V(0,.09f) };
-                Color[] rings = { brass, brass, brass, brass, paint, paint, band, band, paint, paint, dark, paint, paint, brass, brass, hole, hole };
-                s.Lathe(p, 16, (t, a) => { Color c = rings[Mathf.RoundToInt(t * (p.Length - 1))]; return c == paint ? Shade(paint, 1f + .05f * Mathf.Sin(a * 2f)) : c; });
-            }
-            if (handle)
-            {
-                s.place = place;
-                var loop = new[]{ new Vector3(0, .08f, .11f), new Vector3(0, .112f, .05f), new Vector3(0, .1f, 0), new Vector3(0, .06f, -.012f), new Vector3(0, 0f, -.014f),
-                    new Vector3(0, -.06f, .004f), new Vector3(0, -.1f, .075f) };
-                s.Tube(loop, t => .011f, 6, t => dark, false);
-            }
-            if (spout)
-            {
-                s.place = place * Matrix4x4.TRS(SpoutFrom, SpoutTurn, Vector3.one);
-                float l = SpoutLength;
-                var p = new[]{ V(.0135f,-.01f), V(.0125f,.05f), V(.011f,l*.7f), V(.0095f,l-.004f), V(.013f,l), V(.026f,l+.012f), V(.028f,l+.017f), V(.024f,l+.02f), V(0,l+.019f) };
-                s.Lathe(p, 12, (t, a) =>
-                {
-                    int i = Mathf.RoundToInt(t * (p.Length - 1));
-                    if (i < 4) return paint;
-                    // The rose's face is pierced all over.
-                    if (i >= 7) return (Mathf.RoundToInt(a * 12f / (Mathf.PI * 2f)) + i) % 2 == 0 ? hole : brass;
-                    return brass;
-                });
-            }
-            return s.Build(name);
-        }
         // The three pieces in the hand, and the water that runs from the rose, which is kept outside the held tool.
         static void InstallWateringCan(VillagePlayer player, PlayerToolbelt belt)
         {

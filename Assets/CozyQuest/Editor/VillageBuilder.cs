@@ -47,6 +47,7 @@ namespace CozyQuest.Editor
             else if (Requested("Library/CozyQuestHomestead.request")) ApplyStarterHomestead();
             else if (Requested("Library/CozyQuestPrimitives.request")) AuditPrimitives();
             else if (Requested("Library/CozyQuestCharacters.request")) InstallCharactersMenu();
+            else if (Requested("Library/CozyQuestToolPreview.request")) ToolLineup();
         }
         static bool Requested(string path)
         {
@@ -362,8 +363,8 @@ namespace CozyQuest.Editor
             // Each piece keeps the envelope of the box it replaced; the model is fitted inside that box.
             belt.handle = ToolPiece("Tool handle",ToolHandleMesh(),belt.tool);
             // The sickle brings its own short handle; the long one hides while it is in the hand.
-            belt.sickleHandle = MeshObject("Sickle handle",SaveMesh("Sickle handle",SickleMesh(Fit(SickleHandleAt,SickleHandleScale),true,false)),SickleHandleAt,SickleHandleScale,CraftMat,belt.tool);
-            belt.sickleHead = MeshObject("Sickle blade",SaveMesh("Sickle blade",SickleMesh(Fit(SickleBladeAt,SickleBladeScale),false,true)),SickleBladeAt,SickleBladeScale,CraftMat,belt.tool);
+            belt.sickleHandle = ToolPiece("Sickle handle",SickleHandleMesh(),belt.tool);
+            belt.sickleHead = ToolPiece("Sickle blade",SickleBladeMesh(),belt.tool);
             belt.sickleHandle.SetActive(false); belt.sickleHead.SetActive(false);
             InstallWateringCan(player, belt);
             InstallRodAndHammer(player, belt);

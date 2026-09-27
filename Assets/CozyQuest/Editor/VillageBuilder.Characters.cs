@@ -403,7 +403,7 @@ namespace CozyQuest.Editor
             // the right hip. Offsets are in the bones' own (scaled) space, so metres are divided by the puppet's scale.
             Quaternion slung = Slung, tucked = Tucked;
             Vector3 back0 = new Vector3(0f, .12f, -.46f), eye = new Vector3(.3f, .18f, -.36f);
-            animated.backTurn = slung; animated.backAt = back0 - slung * new Vector3(0, .28f, 0) / PuppetScale;
+            animated.backTurn = slung; animated.backAt = back0 - slung * new Vector3(0, HoeMiddle, 0) / PuppetScale;
             animated.beltTurn = tucked; animated.beltAt = eye - tucked * new Vector3(0, AxeHeadHeight * Hatchet, 0) / PuppetScale;
             // Seated, the hand-built hips rest a hip-height above the root; lift the puppet so its sitting hips meet them.
             AnimationClip sitting = Clip("Sit_Chair_Idle");

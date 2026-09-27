@@ -20,10 +20,38 @@ namespace CozyQuest.Editor
                 // Library/CozyQuestStop.request leaves Play mode, for a run cut short from outside (a lost focus, a reload).
                 if (File.Exists("Library/CozyQuestStop.request")) { File.Delete("Library/CozyQuestStop.request"); if (EditorApplication.isPlaying) EditorApplication.isPlaying = false; return; }
                 if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
+                if (File.Exists("Library/CozyQuestMeshDump.request")) { File.Delete("Library/CozyQuestMeshDump.request"); DumpMeshes(); return; }
                 if (!File.Exists("Library/CozyQuestProbe.request")) return;
                 File.Delete("Library/CozyQuestProbe.request");
                 Run();
             };
+        }
+        /// <summary>The pack's held pieces as JSON (in their hand slot's space: points, normals, UVs, triangles), to study how they
+        /// are built: Library/CozyQuestMeshes/*.json. Library/CozyQuestMeshDump.request.</summary>
+        static void DumpMeshes()
+        {
+            Directory.CreateDirectory("Library/CozyQuestMeshes");
+            foreach (string name in new[]{ "Barbarian", "Knight", "Mage", "Rogue" })
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CozyQuest/Imported/KayKit/Adventurers/Characters/" + name + ".fbx");
+                foreach (MeshFilter f in prefab.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (!f.transform.parent || !f.transform.parent.name.StartsWith("handslot")) continue;
+                    Mesh m = f.sharedMesh;
+                    Matrix4x4 place = Matrix4x4.TRS(f.transform.localPosition, f.transform.localRotation, f.transform.localScale);
+                    var json = new StringBuilder("{\"model\":\"" + name + "\",\"part\":\"" + f.name + "\",\"slot\":\"" + f.transform.parent.name + "\",\"v\":[");
+                    Vector3[] v = m.vertices, n = m.normals; Vector2[] uv = m.uv;
+                    for (int i = 0; i < v.Length; i++)
+                    {
+                        Vector3 p = place.MultiplyPoint3x4(v[i]), q = place.MultiplyVector(n[i]).normalized;
+                        json.Append((i > 0 ? "," : "") + "[" + p.x.ToString("F4") + "," + p.y.ToString("F4") + "," + p.z.ToString("F4") + "," + q.x.ToString("F3") + "," + q.y.ToString("F3") + "," + q.z.ToString("F3")
+                            + "," + uv[i].x.ToString("F4") + "," + uv[i].y.ToString("F4") + "]");
+                    }
+                    json.Append("],\"t\":[" + string.Join(",", m.triangles) + "]}");
+                    File.WriteAllText("Library/CozyQuestMeshes/" + name + "_" + f.name + ".json", json.ToString());
+                }
+            }
+            Debug.Log("CozyQuest: pack meshes written to Library/CozyQuestMeshes");
         }
         [MenuItem("CozyQuest/Probe imported characters")]
         public static void Run()

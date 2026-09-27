@@ -148,7 +148,7 @@ namespace CozyQuest.Editor
             WardrobeItem bag = catalog.Find(wardrobe.bag);
             float depth = bag != null ? bag.depth : .12f;
             GameObject back = Part("Holster back", CarriedTool("Slung hoe", ToolKind.Hoe),
-                new Vector3(0, 1.12f, Wardrobe.BackHolsterZ - depth) - slung * new Vector3(0, .28f, 0), Vector3.one);
+                new Vector3(0, 1.12f, Wardrobe.BackHolsterZ - depth) - slung * new Vector3(0, HoeMiddle, 0), Vector3.one);
             back.transform.localRotation = slung;
             // A short one is pushed through the back of the belt, head at the right hip where the right hand finds it, the
             // handle across the small of the back above the hips, so the thighs never reach it, blade facing out. The axe is
@@ -199,8 +199,7 @@ namespace CozyQuest.Editor
                 new CombineInstance { mesh = handle, transform = Matrix4x4.identity },
                 new CombineInstance { mesh = head, transform = Matrix4x4.identity },
             }, true, true);
-            // The pack's axe keeps its own shading; the made ones are smoothed as Sculpt smooths them.
-            if (!axe) mesh.RecalculateNormals();
+            // Both pieces bring their own shading (soft where it should be, sharp at corners).
             mesh.RecalculateBounds();
             Object.DestroyImmediate(handle); Object.DestroyImmediate(head);
             return SaveMesh(name, mesh);
