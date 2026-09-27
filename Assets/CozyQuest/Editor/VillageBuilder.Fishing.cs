@@ -427,12 +427,13 @@ namespace CozyQuest.Editor
         // ---- Stone: a couple of broken grey chunks.
         static Mesh StoneMesh()
         {
-            var s = new Sculpt(); var rng = new System.Random(77);
-            Color grey = Hex("7C7F84", .15f), light = Hex("A2A6AA", .15f), dark = Hex("5A5D62", .1f), fleck = Hex("D0D4D8", .3f);
-            Color Paint(Vector3 d) => Hash(Mathf.RoundToInt(d.x * 7f), Mathf.RoundToInt(d.z * 7f + d.y * 20f), 3) < .12f ? fleck : d.y > .5f ? light : d.y < -.3f ? dark : grey;
-            s.Pillow(new Vector3(-.03f, .07f, 0), new Vector3(.1f, .07f, .085f), 2.8f, 12, 8, Paint);
-            s.Pillow(new Vector3(.09f, .05f, .03f), new Vector3(.065f, .05f, .06f), 2.6f, 10, 6, Paint);
-            s.Pillow(new Vector3(.02f, .035f, -.09f), new Vector3(.05f, .035f, .045f), 2.4f, 10, 6, Paint);
+            // The KayKit stone: chunky lumps in the pack's stone grey, light on top.
+            var s = new Sculpt { crease = FurnitureCrease };
+            Color stone = Hex("A8A29D", .06f);
+            s.Pillow(new Vector3(-.03f, .07f, 0), new Vector3(.1f, .07f, .085f), 2.8f, 8, 5, d => stone);
+            s.Pillow(new Vector3(.09f, .05f, .03f), new Vector3(.065f, .05f, .06f), 2.6f, 8, 5, d => Shade(stone, .94f));
+            s.Pillow(new Vector3(.02f, .035f, -.09f), new Vector3(.05f, .035f, .045f), 2.4f, 8, 5, d => Shade(stone, 1.03f));
+            s.Grade(0, .68f);
             return s.Build("Stone");
         }
         // The float: red over white, on a short quill.

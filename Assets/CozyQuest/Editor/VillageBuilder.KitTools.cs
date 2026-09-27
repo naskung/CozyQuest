@@ -19,26 +19,50 @@ namespace CozyQuest.Editor
         /// <summary>Where the long tools' shared handle ends (the hoe, pickaxe and shovel sit on it).</summary>
         const float LongHandleTop = .74f;
 
-        /// <summary>The handle of the pack's axe for any tool: its grip and pommel as the pack made them, the shaft above
-        /// stretched or shortened so the handle ends at <paramref name="top"/>, turned about its length by
-        /// <paramref name="turn"/> degrees so its gentle bow leans the way the tool leads (the axe's leans towards +x).</summary>
-        static Mesh KitHandle(float top, float turn, string name)
+        /// <summary>The handle of the pack's axe for any tool: its flared pommel, wrapped grip and curved lower shaft as the
+        /// pack made them (with the wrapped band under the head for a long tool; cut at the grip for a short one), and a
+        /// straight wooden shaft of the same thickness on up to <paramref name="top"/>; turned about its length by
+        /// <paramref name="turn"/> degrees so its gentle bow leans the way the tool leads (the axe's leans towards +x). A small
+        /// tool's butt below the fist is drawn in by <paramref name="butt"/> and its handle slimmed by <paramref name="girth"/>
+        /// (as the pack's daggers have slimmer grips), so it swings clear of the legs.</summary>
+        static Mesh KitHandle(float top, float turn, string name, float butt = 1f, float girth = 1f)
         {
             Mesh source = AxeHandleMesh();
-            Vector3[] v = source.vertices, n = source.normals;
-            float end = source.bounds.max.y;
-            // A long handle keeps the pack's wrapped band under the head; a short one is shortened from the grip up.
-            float pivot = top >= .6f ? .421f : .203f, k = (top - pivot) / (end - pivot);
-            Quaternion round = Quaternion.Euler(0f, turn, 0f);
-            for (int i = 0; i < v.Length; i++)
+            Vector3[] v = source.vertices, n = source.normals; int[] t = source.triangles;
+            float fist = VillageWalkAnimation.ToolGripPoint.y;
+            if (butt < 1f || girth < 1f)
             {
-                if (v[i].y > pivot) { v[i].y = pivot + (v[i].y - pivot) * k; n[i] = new Vector3(n[i].x, n[i].y / k, n[i].z).normalized; }
-                v[i] = round * v[i]; n[i] = round * n[i];
+                for (int i = 0; i < v.Length; i++)
+                {
+                    float y = v[i].y < fist ? fist + (v[i].y - fist) * butt : v[i].y, ky = v[i].y < fist ? butt : 1f;
+                    v[i] = new Vector3(v[i].x * girth, y, v[i].z * girth);
+                    n[i] = new Vector3(n[i].x / girth, n[i].y / ky, n[i].z / girth).normalized;
+                }
+                source.vertices = v; source.normals = n;
             }
-            var mesh = new Mesh { name = name };
-            mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetColors(source.colors); mesh.SetTriangles(source.triangles, 0); mesh.RecalculateBounds();
+            float cut = top >= .5f ? .426f : .205f;
+            // How thick the wood is, and where its middle runs, between the grip and the band.
+            Vector3 middle = Vector3.zero; int count = 0;
+            foreach (Vector3 p in v) if (p.y > .25f && p.y < .38f) { middle += p; count++; }
+            middle = count > 0 ? middle / count : Vector3.zero;
+            float radius = 0f;
+            foreach (Vector3 p in v) if (p.y > .25f && p.y < .38f) radius += new Vector2(p.x - middle.x, p.z - middle.z).magnitude / count;
+            // How wide the handle is where it is cut (the band, or the top of the grip): the new shaft starts with a lid that
+            // wide, so the cut is closed.
+            float lid = radius;
+            foreach (Vector3 p in v) if (p.y > cut - .02f && p.y <= cut) lid = Mathf.Max(lid, new Vector2(p.x - middle.x, p.z - middle.z).magnitude);
+            var kept = new List<int>();
+            for (int i = 0; i < t.Length; i += 3)
+                if (v[t[i]].y <= cut && v[t[i + 1]].y <= cut && v[t[i + 2]].y <= cut) { kept.Add(t[i]); kept.Add(t[i + 1]); kept.Add(t[i + 2]); }
+            source.SetTriangles(kept, 0);
+            var k = new KitMesh();
+            k.At(Vector3.zero, Quaternion.Euler(0f, turn, 0f));
+            k.Import(source, Matrix4x4.identity);
             Object.DestroyImmediate(source);
-            return mesh;
+            Vector3 foot = new Vector3(middle.x, cut - .003f, middle.z), head = new Vector3(middle.x, top, middle.z);
+            var shaft = new[]{ foot, foot + Vector3.up * .006f, Vector3.Lerp(foot, head, .5f), head };
+            k.Tube(shaft, u => u < .1f ? lid : radius * Mathf.Lerp(1f, .9f, u), 8, new KitPaint(KitWood, .05f));
+            return k.Build(name);
         }
 
         /// <summary>Every hand tool standing in a row beside the pack's own axe, from the front and from above, rendered to
@@ -57,17 +81,17 @@ namespace CozyQuest.Editor
                 tool.SetParent(root, false);
                 // Upright, leading to the right; the rod laid shorter so the row fits.
                 bool across = names[i] is "Axe" or "Hammer";
-                tool.localPosition = new Vector3(i * .55f, names[i] == "Lantern" ? .4f : 0f, 0f);
+                tool.localPosition = new Vector3(i * .5f, names[i] == "Lantern" ? .4f : 0f, 0f);
                 tool.localRotation = across ? Quaternion.identity : Quaternion.Euler(0f, 90f, 0f);
                 BuildIconModel(names[i], tool, made);
                 if (names[i] == "FishingRod") tool.localScale = new Vector3(1f, .55f, 1f);
             }
             foreach (Renderer r in root.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var camera = new GameObject("Lineup camera") { hideFlags = HideFlags.HideAndDontSave }.AddComponent<Camera>();
-            camera.orthographic = true; camera.orthographicSize = .75f; camera.aspect = 3.4f;
+            camera.orthographic = true; camera.orthographicSize = .8f; camera.aspect = 3.4f;
             camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = new Color(.92f, .89f, .82f);
             var data = camera.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>(); data.renderPostProcessing = false;
-            Vector3 middle = root.position + new Vector3(names.Length * .55f * .5f - .27f, .45f, 0f);
+            Vector3 middle = root.position + new Vector3(names.Length * .5f * .5f - .2f, .45f, 0f);
             var shots = new List<Texture2D>();
             foreach (Vector3 from in new[]{ new Vector3(0f, .35f, -1f), new Vector3(.35f, .9f, -.8f) })
             {
@@ -109,10 +133,11 @@ namespace CozyQuest.Editor
         {
             var k = new KitMesh();
             KitSocket(k);
-            k.Box(new Vector3(0f, LongHandleTop - .05f, .075f), new Vector3(.056f, .056f, .08f), .014f, Steel);
-            k.At(new Vector3(0f, LongHandleTop - .065f, .1f), Quaternion.Euler(20f, 0f, 0f) * Quaternion.Euler(90f, 0f, 0f));
-            k.Slab(new[]{ V(-.075f, 0f), V(.075f, 0f), V(.115f, .14f), V(.12f, .175f), V(-.12f, .175f), V(-.115f, .14f) }, .034f, .012f,
-                new KitPaint(KitSteel, .3f, new Vector3(0f, .3f, 1f)));
+            k.Box(new Vector3(0f, LongHandleTop - .04f, .07f), new Vector3(.056f, .056f, .08f), .014f, Steel);
+            // Tipped well down from the neck, like a 7, so it reads as a hoe from above.
+            k.At(new Vector3(0f, LongHandleTop - .05f, .095f), Quaternion.Euler(52f, 0f, 0f) * Quaternion.Euler(90f, 0f, 0f));
+            k.Slab(new[]{ V(-.07f, -.01f), V(.07f, -.01f), V(.12f, .1f), V(.125f, .15f), V(-.125f, .15f), V(-.12f, .1f) }, .034f, .012f,
+                new KitPaint(KitSteel, .3f, new Vector3(0f, -.4f, 1f)));
             return k.Build("Hoe head");
         }
         /// <summary>The pickaxe: a thick curved bar across the socket, a point in front and a chisel behind.</summary>
@@ -122,7 +147,7 @@ namespace CozyQuest.Editor
             KitSocket(k);
             float y = LongHandleTop - .03f;
             var spine = Curve(new Vector3(0f, y - .03f, -.25f), new Vector3(0f, y + .1f, 0f), new Vector3(0f, y - .04f, .29f), 11);
-            k.Tube(spine, t => t < .5f ? Mathf.Lerp(.016f, .042f, Mathf.SmoothStep(0f, 1f, t * 2f)) : Mathf.Lerp(.042f, .008f, (t - .5f) * 2f), 6, Steel, true, .5f);
+            k.Tube(spine, t => t < .5f ? Mathf.Lerp(.02f, .05f, Mathf.SmoothStep(0f, 1f, t * 2f)) : Mathf.Lerp(.05f, .012f, (t - .5f) * 2f), 6, Steel, true, .5f);
             return k.Build("Pickaxe head");
         }
         /// <summary>The shovel: a broad, pointed spade continuing the handle, on a socket, with a ridge up its back.</summary>
@@ -131,7 +156,7 @@ namespace CozyQuest.Editor
             var k = new KitMesh();
             float y = LongHandleTop;
             k.Box(new Vector3(0f, y - .05f, 0f), new Vector3(.08f, .12f, .06f), .016f, Steel);
-            k.Slab(new[]{ V(-.115f, y - .02f), V(.115f, y - .02f), V(.125f, y + .16f), V(.085f, y + .25f), V(0f, y + .29f), V(-.085f, y + .25f), V(-.125f, y + .16f) }, .026f, .01f, Steel);
+            k.Slab(new[]{ V(-.13f, y - .02f), V(.13f, y - .02f), V(.14f, y + .17f), V(.095f, y + .27f), V(0f, y + .31f), V(-.095f, y + .27f), V(-.14f, y + .17f) }, .028f, .011f, Steel);
             k.Box(new Vector3(0f, y + .06f, -.016f), new Vector3(.036f, .15f, .02f), .008f, Steel);
             return k.Build("Shovel blade");
         }
@@ -140,10 +165,10 @@ namespace CozyQuest.Editor
         static Mesh SickleHandleMesh()
         {
             var k = new KitMesh();
-            Mesh handle = KitHandle(.34f, -90f, "Sickle handle wood");
+            Mesh handle = KitHandle(.34f, -90f, "Sickle handle wood", .4f, .62f);
             k.Import(handle, Matrix4x4.identity);
             Object.DestroyImmediate(handle);
-            k.Box(new Vector3(0f, .33f, 0f), new Vector3(.07f, .07f, .07f), .015f, Gold);
+            k.Box(new Vector3(0f, .33f, 0f), new Vector3(.055f, .06f, .055f), .012f, Gold);
             return k.Build("Sickle handle");
         }
         static Mesh SickleBladeMesh()
@@ -191,7 +216,7 @@ namespace CozyQuest.Editor
             for (int i = 0; i < ring.Length; i++) { float a = i * Mathf.PI * 2f / (ring.Length - 1); ring[i] = centre + new Vector3(Mathf.Sin(a) * NetRadius, -Mathf.Cos(a) * NetRadius, 0f); }
             k.Tube(ring, t => .016f, 6, Gold, false);
             k.Box(new Vector3(0f, NetTop, 0f), new Vector3(.05f, .07f, .05f), .012f, Gold);
-            var net = new[]{ V(NetRadius - .005f, 0f), V(NetRadius * .9f, .08f), V(NetRadius * .65f, .18f), V(NetRadius * .3f, .26f), V(0f, .29f) };
+            var net = new[]{ V(NetRadius - .005f, 0f), V(NetRadius * .88f, .07f), V(NetRadius * .6f, .15f), V(NetRadius * .25f, .21f), V(0f, .23f) };
             k.At(centre, Quaternion.Euler(-90f, 0f, 0f));
             k.Lathe(net, 10, new KitPaint(KitCream, .05f));
             k.Lathe(net, 10, new KitPaint(KitCream, .05f), 0f, true);

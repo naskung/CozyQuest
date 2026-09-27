@@ -19,7 +19,7 @@ namespace CozyQuest.Editor
         const string FurnitureFolder = Root + "/Furniture", FurnitureIconFolder = Root + "/Textures/Icons/Furniture";
         const string FurnitureCatalogPath = FurnitureFolder + "/Furniture catalogue.asset";
         /// <summary>Bump when a design changes: every rebuild path bakes the catalogue again when the saved one is older.</summary>
-        const int FurnitureDesigns = 5;
+        const int FurnitureDesigns = 7;
         // Walked through, under or over: their colliders only find them for picking up.
         static readonly HashSet<string> OpenFurniture = new HashSet<string>{ "garden_arch", "pergola", "porch_deck", "wooden_path", "stone_path", "footbridge_kit",
             "cloth_rug", "stone_steps", "water_channel", "garden_pavilion", "workshop_pavilion", "stable_shelter", "rain_canopy", "sun_awning", "clothesline",
@@ -125,24 +125,25 @@ namespace CozyQuest.Editor
             Object.DestroyImmediate(camera.gameObject);
         }
 
-        // ---- The palette: the village's own woods, stones, metals, cloths and greens.
-        // The shared families come from ArtPalette (same values as before, so no piece needs baking again); the rest are the
-        // furniture's own accents: paints, cloths, glass and produce.
+        // ---- The palette: woods, stones, metals, cloths and greens. Since 2026-09-27 the furniture is drawn in the KayKit
+        // adventurers' look, like the tools (Documentation/FREE_CHARACTER_ASSETS.md): its woods, metals and stones are the
+        // colours of the pack's own swatches (the Barbarian's atlas: light wood 5, wood 13 and 6, steel 11 and 4, gold 17,
+        // stone 1, dark leather 7), matt like the pack's; paints, cloths, glass and produce are the furniture's own accents.
         static class FP
         {
-            public static readonly Color Oak = ArtPalette.Oak.Gloss(.14f), OakDark = ArtPalette.OakDark.Gloss(.12f), Pine = ArtPalette.Pine.Gloss(.12f), Walnut = ArtPalette.Walnut.Gloss(.16f),
-                Birch = Hex("E0CDA8", .12f), Cherry = Hex("9A4F35", .18f), Drift = Hex("9C9384", .08f), Bark = Hex("74502F", .06f),
+            public static readonly Color Oak = Hex("BF8766", .08f), OakDark = Hex("9E5D47", .07f), Pine = Hex("D4AC80", .07f), Walnut = Hex("854432", .08f),
+                Birch = Hex("E6CDA2", .07f), Cherry = Hex("B25A3E", .1f), Drift = Hex("A8A29D", .06f), Bark = Hex("6E5F55", .05f),
                 Blue = Hex("5C85A6", .16f), Green = Hex("6F9A5A", .16f), Red = Hex("B0513E", .16f), CreamPaint = Hex("EDE2C4", .14f), Yellow = Hex("E0B64E", .16f), Teal = Hex("4C8C88", .16f),
-                Stone = ArtPalette.StoneCool.Gloss(.1f), StoneDark = ArtPalette.StoneDark.Gloss(.08f), StoneWarm = ArtPalette.StoneWarm.Gloss(.1f), Brick = Hex("A85A40", .06f), Clay = ArtPalette.Clay.Gloss(.1f),
-                Terracotta = Hex("C8704A", .12f), Slate = ArtPalette.Slate.Gloss(.2f), Mortar = ArtPalette.Mortar.Gloss(.04f),
-                Iron = ArtPalette.Iron.Gloss(.5f), IronDark = ArtPalette.IronDark.Gloss(.45f), Brass = ArtPalette.Brass.Gloss(.75f), Copper = Hex("B8713F", .7f), Steel = Hex("9AA4AC", .8f),
+                Stone = Hex("A8A29D", .06f), StoneDark = Hex("786C67", .05f), StoneWarm = Hex("BCAE98", .06f), Brick = Hex("B25A3E", .05f), Clay = ArtPalette.Clay.Gloss(.08f),
+                Terracotta = Hex("C8704A", .08f), Slate = Hex("596064", .15f), Mortar = ArtPalette.Mortar.Gloss(.04f),
+                Iron = Hex("7F898E", .3f), IronDark = Hex("4C5357", .25f), Brass = Hex("F5CB60", .45f), Copper = Hex("D59E49", .4f), Steel = Hex("AAB8BE", .35f),
                 Cloth = Hex("B5503F", .04f), Rose = Hex("D98C8C", .04f), Navy = Hex("4E78A8", .04f), Sky = Hex("8FB5D9", .04f), Moss = Hex("5F9150", .04f), Sage = Hex("9DB48A", .04f),
                 Cream = Hex("EFE4C8", .04f), Linen = Hex("DDD2B6", .03f), Mustard = Hex("D9A441", .05f), Plum = Hex("7E5A8C", .05f), Leather = Hex("8A4E2E", .2f),
                 Leaf = Hex("5E9A3E", .1f), LeafLight = Hex("8FC45A", .1f), LeafDark = Hex("3F6E32", .1f), Straw = ArtPalette.Thatch.Gloss(.06f), Hay = Hex("C8A85A", .05f),
                 Soil = ArtPalette.Soil.Gloss(.04f), Mossy = Hex("6E8F45", .04f), Water = Hex("5BA7C2", .7f), Glass = Hex("BCE0E6", .85f),
                 Candle = Hex("F2E8CF", .3f), Honey = Hex("E9A93A", .5f), Paper = Hex("F1E6CC", .05f),
                 Ink = Hex("3A3530"), Pink = ArtPalette.Campion.Gloss(.1f), White = ArtPalette.Daisy.Gloss(.1f), Blossom = ArtPalette.Buttercup.Gloss(.1f), Lilac = Hex("B89BD8", .1f),
-                Orange = Hex("F29A4A", .1f), Scarlet = Hex("D9483B", .1f), Gold = Hex("E3B64C", .8f), Snow = Hex("E8EEF2", .3f),
+                Orange = Hex("F29A4A", .1f), Scarlet = Hex("D9483B", .1f), Gold = Hex("F5CB60", .45f), Snow = Hex("E8EEF2", .3f),
                 Cork = Hex("B98E5A", .05f), Hide = Hex("C49A6C", .08f), Twine = Hex("C8A870", .04f);
             // Fire and lamplight, and how they look put out (the unlit bake of anything that burns or glows).
             static readonly Color flame = Hex("FF9E3D", .3f), flameCore = Hex("FFE08A", .4f), ember = Hex("E2552F", .2f), glow = Hex("FFD27A", .6f),
@@ -166,13 +167,26 @@ namespace CozyQuest.Editor
         static Sculpt fx;
         static System.Random fr;
         static Matrix4x4 fRoot = Matrix4x4.identity;
-        static Func<Vector3, Color> Lit(Color c) => d => d.y > .6f ? Shade(c, 1.07f) : d.y < -.4f ? Shade(c, .8f) : Shade(c, .95f + .05f * d.x);
+        // One colour for a part; its KayKit shading (light at the top, darker below) comes from Grade.
+        static Func<Vector3, Color> Lit(Color c) => d => c;
+        /// <summary>How the KayKit pieces are shaded: soft over gentle turns, crisp at corners (Sculpt.crease).</summary>
+        const float FurnitureCrease = 50f;
+        // At most this many sides round anything turned: chunky, like the pack's.
+        static int Sides(int sides) => Mathf.Min(sides, 8);
         static void FAt(Vector3 at, Quaternion turn) => fx.place = fRoot * Matrix4x4.TRS(at, turn, Vector3.one);
-        /// <summary>A soft-edged box. `round` 2 is a pillow, 6 nearly square.</summary>
+        /// <summary>A box. `round` under 4 is a soft pillow (a cushion, a stone); from 4 up a box with its edges cut off
+        /// at 45 degrees as the KayKit pieces are, less the squarer it is (6 is a crisp plank).</summary>
         static void FBox(Vector3 c, Vector3 size, Color col, float yaw = 0f, float round = 4.5f, float pitch = 0f, float roll = 0f)
         {
             FAt(c, Quaternion.Euler(pitch, yaw, roll));
-            fx.Pillow(Vector3.zero, size * .5f, round, 10, 6, Lit(col));
+            int from = fx.VertexCount;
+            if (round < 4f) fx.Pillow(Vector3.zero, size * .5f, round, 8, 5, Lit(col));
+            else
+            {
+                float least = Mathf.Min(size.x, Mathf.Min(size.y, size.z)) * .5f;
+                fx.Chamfer(size * .5f, Mathf.Min(least * Mathf.Lerp(.4f, .18f, Mathf.InverseLerp(4f, 6f, round)), .035f), col);
+            }
+            fx.Grade(from);
         }
         /// <summary>A plank: a crisper box, each one a shade apart like real boards.</summary>
         static void FPlank(Vector3 c, Vector3 size, Color col, float yaw = 0f, float pitch = 0f, float roll = 0f)
@@ -180,7 +194,9 @@ namespace CozyQuest.Editor
         static void FLathe(Vector3 bottom, Vector2[] profile, Color col, int sides = 14, Func<float, float, Color> paint = null, Quaternion? turn = null)
         {
             FAt(bottom, turn ?? Quaternion.identity);
-            fx.Lathe(profile, sides, paint ?? ((t, a) => t > .75f ? Shade(col, 1.06f) : col));
+            int from = fx.VertexCount;
+            fx.Lathe(profile, Sides(sides), paint ?? ((t, a) => col));
+            fx.Grade(from);
         }
         static void FCyl(Vector3 bottom, float h, float r, Color col, int sides = 12, float top = 1f)
             => FLathe(bottom, new[]{ V(0, 0), V(r, 0), V(r * top, h), V(0, h) }, col, sides);
@@ -188,22 +204,30 @@ namespace CozyQuest.Editor
         static void FLying(Vector3 c, float length, float r, Color col, int axis = 0, int sides = 10)
         {
             FAt(c, axis == 0 ? Quaternion.Euler(0f, 0f, 90f) : Quaternion.Euler(90f, 0f, 0f));
-            fx.Lathe(new[]{ V(0, -length * .5f), V(r, -length * .5f), V(r, length * .5f), V(0, length * .5f) }, sides, (t, a) => col);
+            int from = fx.VertexCount;
+            fx.Lathe(new[]{ V(0, -length * .5f), V(r, -length * .5f), V(r, length * .5f), V(0, length * .5f) }, Sides(sides), (t, a) => col);
+            fx.Grade(from);
         }
         static void FBlob(Vector3 c, Vector3 r, Color col, int segments = 10, int rings = 6, float dent = .06f)
         {
             FAt(Vector3.zero, Quaternion.identity);
-            fx.Blob(c, r, segments, rings, fr, Lit(col), dent);
+            int from = fx.VertexCount;
+            fx.Blob(c, r, Mathf.Min(segments, 8), Mathf.Min(rings, 5), fr, Lit(col), dent);
+            fx.Grade(from);
         }
         static void FRod(Vector3 a, Vector3 b, float r, Color col, int sides = 6)
         {
             FAt(Vector3.zero, Quaternion.identity);
+            int from = fx.VertexCount;
             fx.Tube(new[]{ a, b }, t => r, sides, t => col);
+            fx.Grade(from);
         }
         static void FCurve(Vector3[] points, float r, Color col, int sides = 6, bool caps = true)
         {
             FAt(Vector3.zero, Quaternion.identity);
+            int from = fx.VertexCount;
             fx.Tube(points, t => r, sides, t => col, caps);
+            fx.Grade(from);
         }
         /// <summary>A turned leg: foot, bead, swell, neck, collar.</summary>
         static void FLeg(Vector3 bottom, float h, float r, Color col)
@@ -382,12 +406,14 @@ namespace CozyQuest.Editor
         static void FCloth(Vector3 c, Vector3 size, Color a, Color? stripe = null, float stripes = 5f, float yaw = 0f, float pitch = 0f)
         {
             FAt(c, Quaternion.Euler(pitch, yaw, 0f));
+            int from = fx.VertexCount;
             // Stripes by where a point is across the cloth (the pillow's own squash of its direction), so they run straight.
             fx.Pillow(Vector3.zero, size * .5f, 3.2f, 16, 6, d =>
             {
                 float across = Mathf.Sign(d.x) * Mathf.Pow(Mathf.Abs(d.x), 2f / 3.2f);
                 return stripe.HasValue && Mathf.FloorToInt((across + 1f) * stripes) % 2 == 1 ? stripe.Value : Lit(a)(d);
             });
+            fx.Grade(from, .84f);
         }
         /// <summary>A rack of rails between two uprights, w wide and h tall.</summary>
         static void FFrame(float w, float h, float d, Color wood, int rails)

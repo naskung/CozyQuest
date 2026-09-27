@@ -17,6 +17,10 @@ namespace CozyQuest.Editor
         // Where the next part goes. Compose with `root * Matrix4x4.TRS(...)` for parts of parts.
         public Matrix4x4 place = Matrix4x4.identity;
         public int VertexCount => vertices.Count;
+        /// <summary>Shading like the KayKit adventurers' pieces: above zero, faces meeting at up to this many degrees are
+        /// shaded as one soft surface and sharper corners stay crisp, whether or not they share points. Zero smooths over
+        /// shared points only, as before.</summary>
+        public float crease;
         /// <summary>Bone weights for the points added from now on, from where each lands (after `place`). Set it and the
         /// built mesh carries weights for a SkinnedMeshRenderer; points added while it is null go wholly to bone 0.</summary>
         public Func<Vector3, BoneWeight> Skin;
@@ -121,6 +125,54 @@ namespace CozyQuest.Editor
                 Triangle(bottom, rings[0, s], rings[0, (s + 1) % sides]);
                 Triangle(top, rings[count - 1, (s + 1) % sides], rings[count - 1, s]);
             }
+        }
+
+        /// <summary>A box with its edges and corners cut off at 45 degrees by <paramref name="bevel"/>, as the KayKit pieces
+        /// are made (with <see cref="crease"/> the cuts shade softly into the faces).</summary>
+        public void Chamfer(Vector3 half, float bevel, Color color)
+        {
+            bevel = Mathf.Clamp(bevel, 0f, Mathf.Min(half.x, Mathf.Min(half.y, half.z)) * .9f);
+            Vector3 b = new Vector3(half.x - bevel, half.y - bevel, half.z - bevel);
+            bool mirrored = place.determinant < 0f;
+            void Face(Vector3 outward, params Vector3[] p)
+            {
+                var id = new int[p.Length];
+                for (int i = 0; i < p.Length; i++) id[i] = Point(p[i], color);
+                bool flip = Vector3.Dot(Vector3.Cross(p[1] - p[0], p[2] - p[0]), outward) < 0f;
+                if (mirrored) flip = !flip;
+                for (int i = 1; i < p.Length - 1; i++) { if (flip) Triangle(id[0], id[i + 1], id[i]); else Triangle(id[0], id[i], id[i + 1]); }
+            }
+            // A face's corner, an edge's end and a corner's point, each on the side `s` of every axis.
+            Vector3 On(int axis, Vector3 s) => axis == 0 ? new Vector3(s.x * half.x, s.y * b.y, s.z * b.z) : axis == 1 ? new Vector3(s.x * b.x, s.y * half.y, s.z * b.z) : new Vector3(s.x * b.x, s.y * b.y, s.z * half.z);
+            for (int axis = 0; axis < 3; axis++)
+                foreach (float side in new[]{ -1f, 1f })
+                {
+                    Vector3 n = Vector3.zero; n[axis] = side;
+                    int u = (axis + 1) % 3, v = (axis + 2) % 3;
+                    Vector3 S(float su, float sv) { Vector3 s = Vector3.zero; s[axis] = side; s[u] = su; s[v] = sv; return s; }
+                    Face(n, On(axis, S(-1, -1)), On(axis, S(1, -1)), On(axis, S(1, 1)), On(axis, S(-1, 1)));
+                    // The cut along the edge this face shares with the next axis round.
+                    foreach (float other in new[]{ -1f, 1f })
+                    {
+                        Vector3 m = n; m[u] = other;
+                        Vector3 s0 = Vector3.zero, s1 = Vector3.zero; s0[axis] = side; s0[u] = other; s0[v] = -1f; s1 = s0; s1[v] = 1f;
+                        Face(m, On(axis, s0), On(axis, s1), On(u, s1), On(u, s0));
+                    }
+                }
+            foreach (float x in new[]{ -1f, 1f }) foreach (float y in new[]{ -1f, 1f }) foreach (float z in new[]{ -1f, 1f })
+            {
+                var s = new Vector3(x, y, z);
+                Face(s, On(0, s), On(1, s), On(2, s));
+            }
+        }
+        /// <summary>Shades what was added since <paramref name="from"/> as the KayKit atlas does: its full colour at its top,
+        /// darker towards its foot (to <paramref name="foot"/> of it).</summary>
+        public void Grade(int from, float foot = .76f)
+        {
+            float low = float.MaxValue, high = float.MinValue;
+            for (int i = from; i < vertices.Count; i++) { low = Mathf.Min(low, vertices[i].y); high = Mathf.Max(high, vertices[i].y); }
+            if (high - low < 1e-5f) return;
+            for (int i = from; i < vertices.Count; i++) colors[i] = Shade(colors[i], Mathf.Lerp(1.04f, foot, (high - vertices[i].y) / (high - low)));
         }
 
         // A crisp, flat-shaded box.
@@ -232,6 +284,7 @@ namespace CozyQuest.Editor
             foreach (Vector3 p in vertices)
                 if (float.IsNaN(p.x) || float.IsNaN(p.y) || float.IsNaN(p.z)) { Debug.LogError("CozyQuest: " + name + " has an invalid vertex."); break; }
             var mesh = new Mesh { name = name };
+            if (crease > 0f && !skinned) return Creased(mesh);
             if (vertices.Count > 65000) mesh.indexFormat = IndexFormat.UInt32;
             mesh.SetVertices(vertices);
             var linear = new List<Color>(colors.Count);
@@ -240,6 +293,44 @@ namespace CozyQuest.Editor
             mesh.SetTriangles(triangles, 0);
             if (skinned) mesh.boneWeights = weights.ToArray();
             mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            return mesh;
+        }
+        // Each corner of each face gets the normal of the faces round its point that meet its own face at no more than
+        // `crease` degrees; points are then shared again wherever position, normal and colour agree.
+        Mesh Creased(Mesh mesh)
+        {
+            int faces = triangles.Count / 3;
+            var face = new Vector3[faces];
+            for (int f = 0; f < faces; f++)
+                face[f] = Vector3.Cross(vertices[triangles[f * 3 + 1]] - vertices[triangles[f * 3]], vertices[triangles[f * 3 + 2]] - vertices[triangles[f * 3]]);
+            Vector3Int Key(Vector3 p) => new Vector3Int(Mathf.RoundToInt(p.x * 20000f), Mathf.RoundToInt(p.y * 20000f), Mathf.RoundToInt(p.z * 20000f));
+            var round = new Dictionary<Vector3Int, List<int>>();
+            for (int c = 0; c < triangles.Count; c++)
+            {
+                Vector3Int key = Key(vertices[triangles[c]]);
+                if (!round.TryGetValue(key, out List<int> list)) round[key] = list = new List<int>();
+                list.Add(c / 3);
+            }
+            float soft = Mathf.Cos(crease * Mathf.Deg2Rad);
+            var points = new List<Vector3>(); var normals = new List<Vector3>(); var linear = new List<Color>(); var indices = new List<int>();
+            var shared = new Dictionary<(Vector3Int, Vector3Int, Color), int>();
+            for (int c = 0; c < triangles.Count; c++)
+            {
+                Vector3 at = vertices[triangles[c]], own = face[c / 3].normalized, sum = Vector3.zero;
+                foreach (int f in round[Key(at)]) if (Vector3.Dot(face[f].normalized, own) >= soft) sum += face[f];
+                Vector3 normal = sum.sqrMagnitude > 1e-16f ? sum.normalized : own;
+                Color colour = colors[triangles[c]].linear;
+                var key = (Key(at), new Vector3Int(Mathf.RoundToInt(normal.x * 1000f), Mathf.RoundToInt(normal.y * 1000f), Mathf.RoundToInt(normal.z * 1000f)), colour);
+                if (!shared.TryGetValue(key, out int index))
+                {
+                    index = shared[key] = points.Count;
+                    points.Add(at); normals.Add(normal); linear.Add(colour);
+                }
+                indices.Add(index);
+            }
+            if (points.Count > 65000) mesh.indexFormat = IndexFormat.UInt32;
+            mesh.SetVertices(points); mesh.SetNormals(normals); mesh.SetColors(linear); mesh.SetTriangles(indices, 0);
+            mesh.RecalculateBounds();
             return mesh;
         }
     }

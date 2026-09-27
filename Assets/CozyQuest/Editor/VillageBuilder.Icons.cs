@@ -119,7 +119,7 @@ namespace CozyQuest.Editor
                 case "FertiliserQuality": Part("Fertiliser", FertiliserMesh(true), Vector3.zero, Vector3.one, CraftMat); break;
                 case "FertiliserRich": Part("Fertiliser", FertiliserMesh(true, true), Vector3.zero, Vector3.one, CraftMat); break;
                 case "Wood":
-                    var logs = new Sculpt();
+                    var logs = new Sculpt { crease = FurnitureCrease };
                     Log(logs, Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(0, 0, 90f), Vector3.one), .62f, .11f, 1);
                     Log(logs, Matrix4x4.TRS(new Vector3(-.04f, .19f, .05f), Quaternion.Euler(0, -12f, 90f), Vector3.one), .56f, .1f, 2);
                     Part("Logs", logs.Build("Wood icon"), Vector3.zero, Vector3.one, CraftMat); break;
@@ -184,12 +184,14 @@ namespace CozyQuest.Editor
         // A burlap pouch tied at the neck. With seeds, a handful shows at the mouth and one has sprouted.
         static Mesh SeedPouchMesh(bool seeds)
         {
-            var s = new Sculpt(); var rng = new System.Random(8);
-            Color cloth = seeds ? Hex("C99A55", .1f) : Hex("DDB871", .1f), weave = Shade(cloth, .84f), tie = Hex("7B4E2E", .1f);
+            // In the KayKit look, like the tools and furnishings: chunky, one colour a part, light at the top.
+            var s = new Sculpt { crease = FurnitureCrease }; var rng = new System.Random(8);
+            Color cloth = seeds ? Hex("D6A873", .06f) : Hex("E4C695", .06f), tie = Hex("6E5F55", .06f);
             var profile = new[]{ new Vector2(0,0), new Vector2(.1f,.004f), new Vector2(.145f,.04f), new Vector2(.16f,.1f), new Vector2(.152f,.16f), new Vector2(.12f,.21f),
                 new Vector2(.08f,.24f), new Vector2(.072f,.255f), new Vector2(.095f,.28f), new Vector2(.11f,.3f), new Vector2(.1f,.31f), new Vector2(.075f,.302f), new Vector2(0,.29f) };
-            s.Lathe(profile, 14, (t, a) => (Mathf.FloorToInt(t * 14f) + Mathf.FloorToInt(a * 2.2f)) % 2 == 0 ? cloth : weave, .05f, 3);
-            s.Lathe(new[]{ new Vector2(.076f,.236f), new Vector2(.086f,.242f), new Vector2(.086f,.258f), new Vector2(.076f,.263f) }, 12, (t, a) => tie);
+            s.Lathe(profile, 8, (t, a) => cloth, .05f, 3);
+            s.Grade(0);
+            s.Lathe(new[]{ new Vector2(.076f,.236f), new Vector2(.086f,.242f), new Vector2(.086f,.258f), new Vector2(.076f,.263f) }, 8, (t, a) => tie);
             foreach (float side in new[]{ -1f, 1f })
                 s.Tube(new[]{ new Vector3(.08f,.25f,0), new Vector3(.1f,.23f,side * .02f), new Vector3(.11f,.19f,side * .035f) }, t => .007f, 5, t => tie);
             if (!seeds) return s.Build("Sack");
@@ -209,18 +211,18 @@ namespace CozyQuest.Editor
         // growth, a gold star for quality.
         static Mesh FertiliserMesh(bool quality, bool rich = false)
         {
-            var s = new Sculpt(); var rng = new System.Random(quality ? 12 : 11);
+            var s = new Sculpt { crease = FurnitureCrease }; var rng = new System.Random(quality ? 12 : 11);
             // Rich (growth and quality together, from the mixer) wears a plum band.
-            Color cloth = Hex("D8C08E", .08f), weave = Shade(cloth, .86f), band = rich ? Hex("8A5A9A", .35f) : quality ? Hex("D9A43A", .45f) : Hex("6FA64A", .25f), emblem = quality ? Hex("FFE7A0", .6f) : Hex("E9F2C8", .2f);
+            Color cloth = Hex("E4C695", .06f), band = rich ? Hex("8A5A9A", .35f) : quality ? Hex("D9A43A", .45f) : Hex("6FA64A", .25f), emblem = quality ? Hex("FFE7A0", .6f) : Hex("E9F2C8", .2f);
             Color granule = quality ? Hex("5A4630", .2f) : Hex("4A3A2A", .15f), fleck = quality ? Hex("E8C860", .5f) : Hex("8EBE5A", .2f);
             var profile = new[]{ new Vector2(0,0), new Vector2(.11f,.004f), new Vector2(.15f,.04f), new Vector2(.16f,.14f), new Vector2(.155f,.26f), new Vector2(.15f,.33f),
                 new Vector2(.16f,.35f), new Vector2(.155f,.37f), new Vector2(.13f,.365f), new Vector2(0,.35f) };
-            s.Lathe(profile, 16, (t, a) =>
+            s.Lathe(profile, 8, (t, a) =>
             {
                 float y = profile[Mathf.RoundToInt(t * (profile.Length - 1))].y;
-                if (y > .1f && y < .22f) return band;
-                return (Mathf.FloorToInt(t * 16f) + Mathf.FloorToInt(a * 2.5f)) % 2 == 0 ? cloth : weave;
+                return y > .1f && y < .22f ? band : cloth;
             }, .04f, quality ? 5 : 4);
+            s.Grade(0);
             // The emblem on the band, facing forward.
             if (quality)
                 for (int i = 0; i < 5; i++) Leaflet(s, new Vector3(0, .16f, -.163f), Quaternion.AngleAxis(i * 72f, Vector3.forward) * Vector3.up, Vector3.back, .04f, .016f, emblem);
@@ -239,14 +241,15 @@ namespace CozyQuest.Editor
         // A split log lying along local y: bark on the side, pale growth rings on both cut ends.
         static void Log(Sculpt s, Matrix4x4 at, float length, float radius, int seed)
         {
-            Color bark = Hex("74502F", .08f), barkLight = Hex("956A40", .08f), ring = Hex("E4BE84", .12f), ringDark = Hex("C99A60", .12f), heart = Hex("A8743F", .12f);
+            // The KayKit woods: bark from the pack's wood swatch, the cut ends its light wood.
+            Color bark = Hex("8E5642", .05f), barkLight = Hex("A0634B", .05f), ring = Hex("E6C99A", .06f), ringDark = Hex("CFA273", .06f), heart = Hex("B07A52", .06f);
             float h = length * .5f;
             var profile = new[]{ new Vector2(0,-h), new Vector2(radius*.25f,-h), new Vector2(radius*.5f,-h), new Vector2(radius*.72f,-h), new Vector2(radius*.88f,-h),
                 new Vector2(radius*.97f,-h+.006f), new Vector2(radius,-h+.02f), new Vector2(radius*1.04f,-h*.45f), new Vector2(radius*.98f,0), new Vector2(radius*1.03f,h*.5f),
                 new Vector2(radius,h-.02f), new Vector2(radius*.97f,h-.006f), new Vector2(radius*.88f,h), new Vector2(radius*.72f,h), new Vector2(radius*.5f,h), new Vector2(radius*.25f,h), new Vector2(0,h) };
             Color[] faces = { heart, ringDark, ring, ringDark, ring, bark, bark, bark, bark, bark, bark, bark, ring, ringDark, ring, ringDark, heart };
             s.At(at);
-            s.Lathe(profile, 12, (t, a) =>
+            s.Lathe(profile, 8, (t, a) =>
             {
                 int index = Mathf.RoundToInt(t * (profile.Length - 1));
                 return faces[index] == bark ? Mix(bark, barkLight, .5f + .5f * Mathf.Sin(a * 5f + index)) : faces[index];

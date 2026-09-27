@@ -40,6 +40,32 @@
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
 
+## Everything the wanderer uses in the axe's look: tools, furnishings, goods — 2026-09-27
+
+Manas (in Thai): the tools and other things should be in the same theme as the axe; then "go", "carry on", and "have you
+done phase 3 yet? — start": the tools first, then the furnishings and things.
+
+Handoff: `Documentation/FREE_CHARACTER_ASSETS.md` ("Tools in the pack's look", "Furnishings, goods and small things in
+the same look"); rules in `Documentation/ART_DIRECTION.md` ("Tools, furnishings, goods and small things").
+
+- [x] **Measured how the pack builds its weapons** (`CharacterProbe`: `Library/CozyQuestMeshDump.request` writes them to
+      `Library/CozyQuestMeshes/*.json`): few chunky bevelled parts; shading soft over turns up to about 50° and crisp
+      beyond; each part painted from one atlas swatch, light at the top (its UVs follow height); no fine detail.
+- [x] **`Editor/KitMesh.cs`**: a builder that makes meshes by those rules (bevelled slabs and boxes, low-sided turned and
+      tube shapes, crease shading, paint straight from the Barbarian's atlas swatches).
+- [x] **Every tool rebuilt** (`VillageBuilder.KitTools.cs`): every handle is the axe's own (curved shaft, pommel,
+      blue-grey grip, band), cut and carried on as wood to each tool's length (`KitHandle`; the sickle's slimmer, like the
+      pack's daggers); heads built with `KitMesh`: hoe (a broad blade tipped down like a 7), pickaxe, shovel, sickle,
+      hammer, net, lantern, rod, watering can. Icons, dropped tools and the ones on the body follow.
+      `CozyQuest → Tools: render the lineup` shows them beside the pack's axe.
+- [x] **The 200 furnishings and 69 goods restyled at once** through their shared helpers: chamfered boxes
+      (`Sculpt.Chamfer`), at most eight sides round, each part graded light to dark (`Sculpt.Grade`), crease shading
+      (`Sculpt.crease`), woods/metals/stones in the pack's swatch colours (`FP`). Seed pouch, sack, fertiliser, logs and
+      stone follow. Pictures re-baked (`FurnitureDesigns` 7, `GoodsDesigns` 3).
+- [x] **Checks**: FULL_RESULT
+- Not done (asked Manas): the village's own props, trees, cliffs and buildings are built by about sixty separate model
+  builders, not the shared helpers, so they keep the storybook look for now.
+
 ## Tools in the KayKit look, reaching and gestures, villagers holding things right — 2026-09-27
 
 Manas (in Thai): shouldn't the tools and crafted things match the theme? Picking things up and putting them away looks

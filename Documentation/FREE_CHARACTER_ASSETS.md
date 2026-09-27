@@ -57,11 +57,29 @@ Where the files are, with their licences and our notes: `Assets/CozyQuest/Import
     `Accessories/axe_1handed.fbx` at the villagers' scale (0.97 m), its colours read from the Barbarian's atlas into the
     mesh, held where the pack's hand slot holds it, in two pieces (steel head, handle with its grip; `KayKitAxeMesh` in
     `VillageBuilder.Crafted.cs`);
-  - the **other tools are made to match it**: thick, soft eight-sided wooden handles bound in the pack's blue-grey leather,
-    chunky steel heads with a bright edge, gold fittings, all in the colours read from the KayKit atlases (`KitSteel`,
-    `KitWood`, `KitGrip`, `KitGold`… in `VillageBuilder.Crafted.cs`): hoe, sickle, pickaxe, shovel, hammer, bug net,
-    lantern, fishing rod, watering can. The hotbar icons, the tools lying on the ground and the ones riding on the body
-    are all built from the same meshes.
+  - the **other tools are built in the axe's own language** (second pass, Manas: "the tools and things should be in the
+    same theme as the axe"; `VillageBuilder.KitTools.cs`). Measured from the pack's weapons (`CharacterProbe`,
+    `Library/CozyQuestMeshes/*.json`), the pack's rules are: a few chunky bevelled parts; faces shaded softly across turns
+    of up to about 50 degrees and crisp beyond; each part painted from one swatch of the gradient atlas, light at its top
+    and darker below; no fine detail. So:
+    - **every handle is the axe's own handle** (its curved shaft, flared pommel, blue-grey wrapped grip and the band under
+      the head), cut at the band (or at the grip for a short tool) and carried on as a wooden shaft of the same thickness
+      to the length each tool needs, turned so its bow leans the way the tool leads (`KitHandle`);
+    - **every head is built with `KitMesh`** (`Editor/KitMesh.cs`: bevelled slabs and boxes, low-sided turned and tube
+      shapes, crease shading, paint straight from the Barbarian's atlas swatches — steel 11, wood 13, grip 18, gold 17,
+      bright steel 10, cream 25): a broad hoe blade tipped down like a 7, a thick curved pick, a pointed spade, a thick
+      crescent sickle on a gold collar, a block hammer with a bright face, a gold-hooped net, a lantern with gold posts, a
+      rod with a steel reel and gold guides, a tinned can with a gold band and rose;
+    - the hotbar icons, the tools lying on the ground and the ones riding on the body are all built from the same meshes;
+      `CozyQuest → Tools: render the lineup` (or `Library/CozyQuestToolPreview.request`) renders them all beside the
+      pack's axe to `Library/CozyQuestToolLineup.png`.
+- **Furnishings, goods and small things in the same look** (third pass, Manas: "and the things"): the 200 furnishings
+  and the 69 goods are all drawn through the same few helpers (`FBox`, `FPlank`, `FLathe`, `FCyl`, `FBlob`, `FRod`…,
+  `VillageBuilder.Furniture.cs`), so they were changed there, once: boxes are now chamfered like the pack's
+  (`Sculpt.Chamfer`), turned parts have at most eight sides, every part is shaded light at its top and darker below
+  (`Sculpt.Grade`), the meshes are crease-shaded (`Sculpt.crease` 50°), and the palette's woods, metals and stones are
+  the pack's swatch colours (`FP`). The seed pouch, sack, fertiliser, logs and stone follow. Pictures are re-baked from
+  the new models (`FurnitureDesigns` 7, `GoodsDesigns` 3).
 - **Reaching and gestures** (2026-09-27, Manas: picking up and putting things away looked strange or did nothing, and
   so did putting a tool on the back). Laid over the clips, after the Animator, by a two-bone reach on the adventurer's
   arms (`AnimatedWanderer.Reach`):
@@ -182,8 +200,9 @@ Checks that step `VillagePlayer.Move` by hand bypass this and test the hand-buil
   with the lean), the thing rising the last few centimetres to meet the hand. The reach turns the upper arm and forearm
   only; the wrist keeps the clip's angle.
 - The villagers' carrying arm is held still while they walk (no swing on that side).
-- Crafted furnishings (the 200 CRAFT pieces), the village props and the buildings keep their own storybook look; only the
-  hand tools were redrawn in the pack's style.
+- The village's own props, trees, cliffs and buildings keep their storybook look (they are built by about sixty separate
+  model builders, not the shared furniture helpers); the tools, furnishings, goods and small things are in the pack's
+  style. Crops keep their own organic look.
 - Villagers and creatures follow set places and rounds; they do not path-find, talk, trade or react to the wanderer.
 - The Quaternius animals are older, more angular models, softened on import; their colours were painted from the
   pack's preview picture because the files carry none.

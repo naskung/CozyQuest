@@ -210,12 +210,16 @@ This pass moved Willowmere from flat daylight toward the target image.
 - **Crops:** golden turnip, garden cabbage and purple beet are modelled: a lathe-turned root or a
   wrapped head, and lobed, cupped, veined leaves. Each has three leaf silhouettes, sprout, young and
   ripe, swapped by `FarmPlot.stages`, and the edible part only swells in near the end.
-- **Tools (since 2026-09-27, in the KayKit adventurers' look):** the axe is the pack's own one-handed axe (the one the
-  Woodcutter carries), its colours read from the Barbarian's atlas. Every other hand tool is made to match it: thick,
-  soft eight-sided wooden handles bound in the pack's blue-grey leather, chunky steel heads with a bright edge, gold
-  fittings, all in colours taken from the swatches the axe is painted with (`Kit…` in `VillageBuilder.Crafted.cs`).
-  Keep new tools chunky and soft, never thin or finely detailed, and use those colours. Each piece is kept in the unit
-  box of its own bounds (`ToolPiece`), so the anti-clipping check measures the piece itself.
+- **Tools, furnishings, goods and small things (since 2026-09-27, in the KayKit adventurers' look):** the axe is the
+  pack's own one-handed axe (the one the Woodcutter carries). Everything else is built by the pack's rules, measured
+  from its own weapons: a few chunky bevelled parts, shaded softly over turns of up to about 50° and crisp beyond, each
+  part one colour from the pack's gradient atlas, light at its top and darker below, and no fine detail (no stitching,
+  rivets or weave). Every tool handle is the axe's own handle (`KitHandle`); heads are built with `KitMesh`
+  (`Editor/KitMesh.cs`). The 200 furnishings and 69 goods go through the shared furniture helpers, which chamfer boxes
+  (`Sculpt.Chamfer`), keep turned parts to eight sides, grade each part (`Sculpt.Grade`) and crease-shade
+  (`Sculpt.crease`), in the pack's woods, metals and stones (`FP`). A new tool or furnishing should use those helpers
+  and colours. Each tool piece is kept in the unit box of its own bounds (`ToolPiece`), so the anti-clipping check
+  measures the piece itself.
 - **Dressing:** autumn and green hedgerows behind the fences, planked raised beds with mounded rows,
   a wheelbarrow, crates and baskets of the garden's own produce, a scarecrow, straw skeps, a
   five-colour tulip bed with a dry-stone wall, and a third of the crowns in amber, gold and russet.
@@ -402,8 +406,8 @@ summer, ochre in autumn, frosted blue-grey in winter. Set `_Seasonal` on any new
   the middle, so the fish show through.
 - **Meadow rocks** are a cool stone grey with a little moss on top (the first pass read as mushrooms in the warm light).
 - The **pickaxe**, **shovel**, **bug net** and **hand lantern** follow the tool style (since 2026-09-27 the KayKit one:
-  thick wood, blue-grey grips, steel with a bright edge, gold); the lantern's glass is a warm amber and it carries its
-  own point light.
+  the axe's handle, chunky steel heads, gold fittings); the lantern's glass is a warm amber and it carries its own point
+  light.
 
 ## The world past the village (2026-09-25)
 

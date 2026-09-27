@@ -10,7 +10,7 @@ namespace CozyQuest.Editor
     {
         static Mesh FurnitureModel(FurnitureDefinition definition)
         {
-            fx = new Sculpt(); fRoot = Matrix4x4.identity;
+            fx = new Sculpt { crease = FurnitureCrease }; fRoot = Matrix4x4.identity;
             int seed = 17; foreach (char c in definition.id) seed = unchecked(seed * 31 + c);
             fr = new System.Random(seed);
             if (!StorageAndWork(definition.id) && !KitchenGardenHome(definition.id) && !OutdoorsAndLights(definition.id) && !DecorUtilityProjects(definition.id))

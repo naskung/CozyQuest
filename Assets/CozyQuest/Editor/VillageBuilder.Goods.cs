@@ -16,7 +16,7 @@ namespace CozyQuest.Editor
     {
         const string GoodsIconFolder = Root + "/Textures/Icons/Goods";
         /// <summary>Bump when a good's model changes: the pictures are baked again.</summary>
-        const int GoodsDesigns = 2;
+        const int GoodsDesigns = 3;
 
         [MenuItem("CozyQuest/Bake goods icons")]
         public static void BakeGoodsIconsMenu() { LoadPalette(); BakeGoodsIcons(true); BuildItemIcons(); AssetDatabase.SaveAssets(); }
@@ -69,7 +69,7 @@ namespace CozyQuest.Editor
         // ---- The models, built with the furniture's vocabulary.
         static Mesh GoodModel(string id)
         {
-            fx = new Sculpt(); fRoot = Matrix4x4.identity;
+            fx = new Sculpt { crease = FurnitureCrease }; fRoot = Matrix4x4.identity;
             int seed = 29; foreach (char c in id) seed = unchecked(seed * 31 + c);
             fr = new System.Random(seed);
             DrawGood(id);
