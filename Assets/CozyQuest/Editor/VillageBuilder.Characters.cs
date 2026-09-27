@@ -334,7 +334,7 @@ namespace CozyQuest.Editor
             // The arms, for reaching over the clips: to where a tool rides, and down to a thing being picked up.
             animated.rightUpper = Bone(puppet, "upperarm.r"); animated.rightFore = Bone(puppet, "lowerarm.r");
             animated.leftUpper = Bone(puppet, "upperarm.l"); animated.leftFore = Bone(puppet, "lowerarm.l"); animated.leftHand = Bone(puppet, "handslot.l");
-            animated.spine = Bone(puppet, "spine");
+            animated.spine = Bone(puppet, "spine"); animated.pickupBend = 45f; animated.pickupTwist = 25f; animated.pickupNear = .6f; animated.pickupLean = .4f;
             // Its own parts, and the other characters' heads, hats, bodies, arms and capes on its bones, for the wardrobe.
             var parts = new List<AnimatedWanderer.Part>();
             foreach (Renderer r in puppet.GetComponentsInChildren<Renderer>(true)) parts.Add(new AnimatedWanderer.Part { name = r.name, go = r.gameObject, ownAtlas = true });

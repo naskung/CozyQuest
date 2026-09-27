@@ -42,7 +42,9 @@ namespace CozyQuest
         public Transform rightUpper, rightFore, leftUpper, leftFore, leftHand;
         [Tooltip("The spine, bent further over a thing being picked up than the pack's pick-up bends it, so the short arms reach it.")]
         public Transform spine;
-        [Tooltip("How far, in degrees, the spine bends over at the bottom of a pick-up.")] public float pickupBend = 35f;
+        [Tooltip("How far, in degrees, the spine bends over at the bottom of a pick-up and turns to bring the picking shoulder "
+            + "forward; how far ahead the bent-over hands reach without leaning, and the most the body leans in beyond that (metres).")]
+        public float pickupBend = 45f, pickupTwist = 25f, pickupNear = .6f, pickupLean = .4f;
         /// <summary>How far the arm has gone over to reaching, and how far the reaching hand is from where it reaches for
         /// (for the checks).</summary>
         public float Reaching { get; private set; }
@@ -78,7 +80,8 @@ namespace CozyQuest
         bool reachLeft;
         Transform grip;
         MaterialPropertyBlock block;
-        float airborne, seat;
+        float airborne, seat, lean;
+        Vector3 leanTowards = Vector3.zero;
 
         void Awake()
         {
@@ -224,6 +227,15 @@ namespace CozyQuest
                 SwingHold = Mathf.MoveTowards(SwingHold, swinging ? 1f : 0f, dt * 12f);
             }
             seat = Mathf.MoveTowards(seat, player && player.Seated ? 1f : 0f, dt * 5f);
+            lean = player && player.PickingUp ? player.PickupBow : Mathf.MoveTowards(lean, 0f, dt * 4f);
+            if (player && player.PickingUp && player.model)
+            {
+                // A thing within the bent-over reach needs no lean; one farther off, as much as it is beyond it.
+                Vector3 towards = player.model.InverseTransformDirection(Vector3.ProjectOnPlane(player.PickupItem - player.model.position, Vector3.up));
+                towards.y = 0f;
+                leanTowards = towards.sqrMagnitude > .01f ? towards.normalized * Mathf.Clamp(towards.magnitude - pickupNear, 0f, pickupLean) : Vector3.zero;
+            }
+            Lift();
             // Reaching, over the clip: while tools change hands the right hand goes where the hand-built rig's does (to
             // where the tool rides on the back or the belt, and back); picking up, the picking hand goes down to the thing
             // and carries it where the hand-built palm does, so the thing is always in a visible hand.
@@ -231,10 +243,22 @@ namespace CozyQuest
             {
                 bool switching = player.Switching, picking = player.PickingUp;
                 if (switching) { reachTo = posed ? posedGrip : grip.position; reachLeft = false; }
-                else if (picking) { reachTo = player.PickupPalm; reachLeft = player.PickupLeft; }
+                else if (picking)
+                {
+                    // Down to the thing itself (the hand-built arm is longer, and bends a longer body), a moment on it, then
+                    // with the hand-built hand to the bag or to where it rides.
+                    float t = player.PickupClock, down = VillageWalkAnimation.ReachTime, held = down + VillageWalkAnimation.HoldTime;
+                    float onThing = t < down ? Mathf.SmoothStep(0f, 1f, t / down) : 1f - Mathf.SmoothStep(0f, 1f, (t - held) / .2f);
+                    reachTo = Vector3.Lerp(player.PickupPalm, player.PickupItem, onThing); reachLeft = player.PickupLeft;
+                }
                 Reaching = Mathf.MoveTowards(Reaching, switching || picking ? 1f : 0f, dt * 7f);
-                // Bent over the thing as the hand-built body bends, round the model's own left-right line.
-                if (picking && spine) spine.rotation = Quaternion.AngleAxis(pickupBend * player.PickupBow, player.model.right) * spine.rotation;
+                // Bent over the thing as the hand-built body bends, round the model's own left-right line, the picking shoulder
+                // turned forward.
+                if (picking && spine)
+                {
+                    float bow = player.PickupBow;
+                    spine.rotation = Quaternion.AngleAxis(pickupBend * bow, player.model.right) * Quaternion.AngleAxis(pickupTwist * bow * (player.PickupLeft ? 1f : -1f), player.model.up) * spine.rotation;
+                }
                 if (Reaching > 0f)
                 {
                     Vector3 hint = -player.model.up + player.model.right * (reachLeft ? -.4f : .4f) - player.model.forward * .3f;
@@ -298,7 +322,12 @@ namespace CozyQuest
                 Place(belt.hoeHolster, chest, backAt, backTurn);
                 Place(belt.axeHolster, hips, beltAt, beltTurn);
             }
-            if (puppet) puppet.localPosition = Vector3.up * seatLift * seat;
+            Lift();
+        }
+        // Lifted onto a seat, and leaning in over a thing being picked up.
+        void Lift()
+        {
+            if (puppet) puppet.localPosition = Vector3.up * seatLift * seat + leanTowards * lean;
         }
         static void Place(GameObject holster, Transform bone, Vector3 at, Quaternion turn)
         {

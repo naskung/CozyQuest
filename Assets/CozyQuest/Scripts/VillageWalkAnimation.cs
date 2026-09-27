@@ -79,8 +79,9 @@ namespace CozyQuest
         public bool PickingUp => pickingUp;
         /// <summary>The left hand is the one picking up (the right holds a tool).</summary>
         public bool PickupLeft => pickingUp && pickupLeft;
-        /// <summary>How far the body is bent over a thing being picked up, 0 to 1.</summary>
+        /// <summary>How far the body is bent over a thing being picked up, 0 to 1, and where the thing is.</summary>
         public float PickupBow => Bow();
+        public Vector3 PickupItem => pickupItem;
         public float PickupClock => pickupClock;
         /// <summary>Counts pick-ups, so a thing being carried knows when its own pick-up has been cut short.</summary>
         public int PickupTicket { get; private set; }

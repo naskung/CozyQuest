@@ -24,8 +24,10 @@
   **highland** (a 3 m plateau in the north with the mine in its cliff and the spring falling from it, a 1.5 m bench in
   the west, stone steps up both) and a **new, better-proportioned wanderer** with skinned clothes, then **free CC0
   characters**: the wanderer shown as a KayKit adventurer with its own walk, run and tool animations, three villagers from
-  one model, and Quaternius animals and a slime (`Documentation/FREE_CHARACTER_ASSETS.md`).
-  Latest full Unity play-mode run: **514 checks, RESULT: PASS** (2026-09-27).
+  one model, and Quaternius animals and a slime (`Documentation/FREE_CHARACTER_ASSETS.md`), then **tools in the KayKit
+  look** (the pack's own axe, the rest redrawn to match), the adventurer's arms reaching for tools and things, gestures for
+  using things, and villagers holding the pack's own things the right way up.
+  Latest full Unity play-mode run: **519 checks, RESULT: PASS** (2026-09-27).
   Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
@@ -37,6 +39,49 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## Tools in the KayKit look, reaching and gestures, villagers holding things right — 2026-09-27
+
+Manas (in Thai): shouldn't the tools and crafted things match the theme? Picking things up and putting them away looks
+strange or does nothing; putting a tool on the back looks strange; the NPC holds the axe upside down; why doesn't my axe
+look like the NPC's, in the same theme?
+
+Handoff: `Documentation/FREE_CHARACTER_ASSETS.md` ("Tools in the pack's look", "Reaching and gestures", villagers).
+
+- [x] **The axe is the pack's own** (the Woodcutter's one-handed axe, `Accessories/axe_1handed.fbx`, 0.97 m, colours read
+      from the Barbarian's atlas into the mesh, held where the pack's hand slot holds it). The shared long handle no longer
+      shows with it; the hand takes the tucked axe just under its head (`PlayerToolbelt.AxeGrab` 0.3).
+- [x] **Every other hand tool redrawn in the pack's style and colours** (`Kit…` colours read from the KayKit atlases):
+      thick eight-sided handles bound in the blue-grey leather, chunky steel heads with a bright edge, gold fittings — hoe,
+      sickle, pickaxe, shovel, hammer, bug net, lantern, rod and watering can. Icons, dropped tools and the ones riding on
+      the body are built from the same meshes. Furnishings and props are unchanged (asked Manas whether to do them next).
+- [x] **A swing leads with the blade the pack's way** (`AnimatedWanderer.SwingTurn`: a half turn for the axe and hammer,
+      a quarter turn the other way for the rest; it was the wrong way round), and a tool only follows the hand through its
+      own swing, not through a pick-up or a reach.
+- [x] **Reaching** (`AnimatedWanderer.Reach`, a two-bone reach on the adventurer's arms after the Animator): changing
+      tools, the hand goes back over the shoulder to the hoe and out to the axe at the belt; picking up, the adventurer bends
+      further (the spine bends and turns the picking shoulder forward, and the body leans in as far as the thing is beyond
+      reach) and the free hand goes down to the thing, takes it and carries it — the thing now rides in the drawn hand
+      (`VillagePlayer.HoldingPalm`), not the hidden one. Tested at the farthest a dropped thing lands (0.10 m from it).
+- [x] **Gestures for using things** (`PlayerInteractor.Used`): a chest, a station, a door, the well or the stall gets the
+      pack's `Interact`; pulling a crop or lifting a furnishing plays the pick-up.
+- [x] **Villagers hold the pack's own things in the pack's pose** (the Barbarian's axe and mug, the Mage's book, borrowed
+      with their exact hand slot and pose; the axe was the left-hand one in the right hand, blade up). A carry layer holds
+      their carrying arm steady while they stand or walk (`VillagerCarries`, `VillageNpc.carryLayer`): the axe forward at the
+      side with the blade down, the mug upright in front (probed: the walk alone swung the axe head down behind them, the
+      pack's idle tipped the mug on its side).
+- [x] **Checks** (`VillagePlayCheck.Characters.cs`): the hand reaches the back and the belt when tools change (within
+      8 cm); the axe is the Woodcutter's (same length) and its blade leads a chop; the Woodcutter never carries it head down
+      or blade up and the Baker's mug stays upright; picking up, the free hand goes down to the thing and carries it; using
+      the well plays the reach with the hoe still carried. Review shots now leave out whatever stands between the camera and
+      the subject. **Full run: 519 checks, RESULT: PASS.** Budgets unchanged (556 renderers, 601 with every crop ripe,
+      236 shadow casters). Review sheet: `Documentation/ArtReview/Adventurer-reach-and-KayKit-tools.png`.
+- [x] Fixed on the way: `FurniturePlacement` kept the bag it found in its `Awake`, which can run before the wanderer's
+      (a latent race that failed "Selecting a crafted furnishing…" in one run); it now looks again when selecting. The
+      shovel's "same square" check aims its second dig from where the first stood (the wanderer had turned between them).
+- Limits (honest): the adventurer's arms are short, so a thing lying far ahead is reached by bending and leaning in and
+  rises the last few centimetres to the hand; reaching for the hoe the hand can stop up to 8 cm short of the middle of the
+  back; the reach turns the upper arm and forearm, not the wrist.
 
 ## Free CC0 characters: an animated adventurer, villagers, animals — 2026-09-27
 
@@ -1273,6 +1318,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-27 | Claude Code | Tools in the KayKit look: the wanderer's axe is the pack's own (the Woodcutter's), every other hand tool redrawn chunky in colours from the axe's swatches; `SwingTurn` fixed so blades lead the pack's way; arm reach over the clips (to the back and belt when switching, down to a thing when picking up, with a bend, twist and lean), the thing carried in the drawn hand; `Interact` gesture for using things; villagers hold the Barbarian's axe and mug and the Mage's book in the pack's pose, with carry layers so the axe never hangs head down and the mug stays upright (clip probe); fixed a `FurniturePlacement` Awake race; 519 checks PASS. |
 | 2026-09-27 | Claude Code | Free CC0 characters (KayKit Adventurers, Quaternius animals and monsters, licences beside them): the wanderer shown as the KayKit Rogue with its own walk, run and tool clips (`AnimatedWanderer`), dressed by the wardrobe (atlas repainting in `CozyQuest/Storybook textured`, hand-made hats, glasses and bags worn on it, eight new KayKit hats and outfits in seven languages, a 12-card window), tools held at their own angle and swung with the hand; three villagers from one model (`VillageNpc`); animals and a slime (`AmbientCreature`); homestead zones kept on every rebuild; 514 Unity checks passed; 556 renderers |
 | 2026-09-26 | Claude Code | Highland and a new wanderer: a 3 m north plateau (the mine in its cliff, the spring falling from its rim) and a 1.5 m west bench with strata cliffs, grassy tops, back slopes and stone steps (`VillageBuilder.Highland.cs`); trees raised onto it; `RaisedGround` and creatures finding raised ground; a five-heads-tall wanderer with skinned shirt and trousers, new face and hair, refit bags and straps, rig constants for the new proportions; 9 new checks, chair check reworded; 499 Unity checks passed; 551 renderers |
 | 2026-09-26 | Claude Code | Starter homestead art pass: shared `ArtPalette`; flagstone paths with soft verges; a brook with a spring, waterfall and flowing-water shader into the pond; arched footbridge; open-fronted workshop with its own cutaway; open furniture yard; firs, birches and willows with carved trunks; every village prop (fences, signs, bench, boulders, lanterns, stall, mine, barrel, flowers, cottage furniture and door) redrawn without primitives; stray root Cube removed; quieter day grade; `FurnitureInstance.Start` → `StartWork`; primitive audit, quick homestead check and in-play homestead review; 490 Unity checks passed; 527 renderers (was 788) |

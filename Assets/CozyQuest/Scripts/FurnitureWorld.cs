@@ -395,6 +395,8 @@ namespace CozyQuest
 
         public bool Select(string item)
         {
+            // The wanderer finds its bag in its own Awake, which may run after this one's.
+            if (!bag && player) bag = player.Bag;
             if (!Items.IsFurniture(item, out string id) || !bag || bag.Count(item) <= 0) return false;
             selected = id; turning = 0;
             belt?.Stow(true);

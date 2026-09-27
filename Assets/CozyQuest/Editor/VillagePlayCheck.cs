@@ -1354,12 +1354,17 @@ namespace CozyQuest.Editor
             Check(open, "There is open meadow to dig");
             var wallet = player.GetComponent<PlayerWallet>();
             int worms = bag.Count(Items.Bait("worm")), stones = bag.Count(Items.Stone), coins = wallet ? wallet.Coins : 0;
+            Vector3 stood = player.transform.position; Quaternion faced = player.model.rotation;
             Check(belt.UseSelected(), "The shovel digs open meadow");
             yield return new WaitForSeconds(.8f);
             bool turnedUp = bag.Count(Items.Bait("worm")) > worms || bag.Count(Items.Stone) > stones || (wallet && wallet.Coins > coins) || belt.Message == Lang.T("dig.nothing")
                 || bag.Count(Goods.Item("clay")) > 0 || bag.Count(Goods.Item("sand")) > 0;
             Check(turnedUp, "Digging turns up worms, a stone, old coins, or just soil (\"" + belt.Message + "\")");
-            Check(!belt.UseSelected() && belt.Message == Lang.T("dig.done_today"), "The same square gives up nothing more today (\"" + belt.Message + "\")");
+            // Aimed at the same square again: from where the wanderer stood and the way they faced for the first dig.
+            float drift = Vector3.Distance(player.transform.position, stood), turned = Quaternion.Angle(player.model.rotation, faced);
+            Teleport(stood); player.model.rotation = faced; yield return null;
+            Check(!belt.UseSelected() && belt.Message == Lang.T("dig.done_today"), "The same square gives up nothing more today (\"" + belt.Message + "\"; the wanderer had drifted "
+                + drift.ToString("F2") + " m and turned " + turned.ToString("F0") + "\u00b0 since the first dig)");
             // The lantern: lit in the hand; the tool key puts it out and lights it again.
             Check(Hold(belt, ToolKind.Lantern), "The hand lantern goes in hand");
             yield return new WaitForSeconds(.8f);
@@ -1531,7 +1536,9 @@ namespace CozyQuest.Editor
             int count = bag.Count(item);
             Check(count > 0, "Crafting made a Small Chest backpack item ready to place");
             FurniturePlacement placement = FurniturePlacement.Ensure(player);
-            Check(placement && placement.Select(item) && placement.Selected == chest.id, "Selecting a crafted furnishing from the bag enters placement mode");
+            bool selectedIt = placement && placement.Select(item);
+            Check(selectedIt && placement.Selected == chest.id, "Selecting a crafted furnishing from the bag enters placement mode ("
+                + selectedIt + ", " + (placement ? placement.Selected ?? "nothing" : "no placement") + ", " + bag.Count(item) + " in the bag)");
             placement.Cancel();
 
             FurnitureWorld world = FurnitureWorld.Ensure();

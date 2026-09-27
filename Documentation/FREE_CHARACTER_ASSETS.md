@@ -47,9 +47,32 @@ Where the files are, with their licences and our notes: `Assets/CozyQuest/Import
   The wardrobe window shows twelve choices (three by four) so a slot's eight things and "nothing" fit.
 - **Holding tools** (2026-09-27, Manas: "holding the hoe and tools looks strange"). A carried tool keeps the angle the
   hand-made pose gives it (head up and forward at the side, the can hanging, the rod up), in the adventurer's hand. Only
-  through a swing (dig, chop, swipe, hammer) does it follow the hand slot, turned so its blade leads (`SwingTurn`), and
-  back after (`SwingHold`). Pouring, sowing and casting keep the tool's own angle. While tools change hands it is held as
-  carried. The hoe rides across its back and the axe at its belt.
+  through the tool's own swing (dig, chop, swipe, hammer) does it follow the hand slot, turned so its blade leads the way
+  the pack's weapons do (towards the slot's -x: `SwingTurn`, a half turn for the axe and hammer, a quarter turn for the
+  hoe, sickle, pickaxe, shovel and net), and back after (`SwingHold`). Pouring, sowing and casting keep the tool's own
+  angle; so does a tool held through a pick-up or a reach. The hoe rides across its back and the axe at its belt.
+- **Tools in the pack's look** (2026-09-27, Manas: the tools and crafted things should match the theme; "why doesn't my
+  axe look like the NPC's"):
+  - the **axe is the pack's own one-handed axe**, the one the Woodcutter carries: taken from
+    `Accessories/axe_1handed.fbx` at the villagers' scale (0.97 m), its colours read from the Barbarian's atlas into the
+    mesh, held where the pack's hand slot holds it, in two pieces (steel head, handle with its grip; `KayKitAxeMesh` in
+    `VillageBuilder.Crafted.cs`);
+  - the **other tools are made to match it**: thick, soft eight-sided wooden handles bound in the pack's blue-grey leather,
+    chunky steel heads with a bright edge, gold fittings, all in the colours read from the KayKit atlases (`KitSteel`,
+    `KitWood`, `KitGrip`, `KitGold`… in `VillageBuilder.Crafted.cs`): hoe, sickle, pickaxe, shovel, hammer, bug net,
+    lantern, fishing rod, watering can. The hotbar icons, the tools lying on the ground and the ones riding on the body
+    are all built from the same meshes.
+- **Reaching and gestures** (2026-09-27, Manas: picking up and putting things away looked strange or did nothing, and
+  so did putting a tool on the back). Laid over the clips, after the Animator, by a two-bone reach on the adventurer's
+  arms (`AnimatedWanderer.Reach`):
+  - changing tools, its right hand goes where the hand-made hand does: back over the shoulder to where the hoe rides, to
+    the axe at the belt, and back, the tool turning to lie as it will ride there;
+  - picking a thing up, it bends further than the pack's pick-up (the spine bends and turns the picking shoulder forward,
+    and the body leans in by as much as the thing lies beyond its reach, up to 0.4 m) and its free hand (the left one
+    when a tool is in the right) goes down to the thing itself, takes it, and carries it to the bag or to where it rides:
+    the thing travels in the hand that is drawn (`VillagePlayer.HoldingPalm`);
+  - using something (a chest, a station, a door, the well, the stall) puts a hand out to it (the pack's `Interact`);
+    pulling a crop or lifting a furnishing plays the pick-up (`PlayerInteractor.Used`).
 - **Animations** (`Assets/CozyQuest/Characters/Wanderer.controller`, built from the pack's clips):
   - stand, walk and run by pace (Idle, Walking_A, Running_A, sped to the game's 4.5 and 7.5 m/s);
   - **dig/till** (hoe, shovel, pickaxe): 2H_Melee_Attack_Chop;
@@ -58,12 +81,18 @@ Where the files are, with their licences and our notes: `Assets/CozyQuest/Import
   - hammer: 1H_Melee_Attack_Chop;
   - watering, sowing and fertiliser: Use_Item;
   - casting the rod: Throw, then 1H_Ranged_Aiming while fishing;
-  - picking up: PickUp;
+  - picking up, pulling a crop, lifting a furnishing: PickUp;
+  - using a chest, a station, a door or the well: Interact;
   - in the air: Jump_Idle; seated: Sit_Chair_Idle (lifted so the hips meet the seat).
 
   Each action clip plays at the speed that fits the game's own action (a 0.6 s swing, a 1.3 s pour).
 - **Three villagers from one model** (`Villagers` in the village; `VillageNpc`), each the KayKit Rogue with its atlas
-  repainted (hair, skin, tunic and trim) and its own thing in hand:
+  repainted (hair, skin, tunic and trim) and its own thing in hand, **borrowed from another KayKit character in the exact
+  hand slot and pose that character holds it** (the Barbarian's axe and mug, the Mage's book; 2026-09-27, Manas: "the NPC
+  holds the axe upside down" — it had the left-hand axe in its right hand, blade up). While they stand or walk, their
+  carrying arm is held steady by a layer of their controller (`VillagerCarries`, `VillageNpc.carryLayer`): the axe as the
+  pack's idle holds a weapon, forward at the side with the blade down (the walk alone swung it head down behind them), and
+  the mug up in front, upright (the pack's idle tips a cup on its side). Gestures and sitting use the whole body.
   - **Baker**: blonde, red tunic, a mug; stands at the market stall and waves, cheers and offers.
   - **Scholar**: black hair, blue and mustard, a book; sits reading on the grass by the green.
   - **Woodcutter**: auburn, olive and brown, an axe; strolls a round between the workshop yard and the lane.
@@ -93,7 +122,12 @@ Where the files are, with their licences and our notes: `Assets/CozyQuest/Import
   `puppetColours` (swatches to repaint). Add `wear.<id>` to all seven language files.
 - **A different base look**: `PlayerModel` in `VillageBuilder.Characters.cs` (all five share the skeleton and the clips).
 - **Another villager**: add a row to `looks` in `BuildVillagers` (which atlas swatches to repaint: 0 skin, 1 hair, 8 and
-  9 the tunic and trim; what to hold; where and how they spend the day).
+  9 the tunic and trim; which character's held piece to borrow, by its name in that character's file, such as the
+  Barbarian's `1H_Axe` or `Mug`, the Knight's `Round_Shield`, the Mage's `Spellbook`; which carry layer, if any; where
+  and how they spend the day).
+- **Another tool**: author it in the held tool's space (the fist at y 0.06, the handle up +y, the head leading along +z,
+  or +x for an axe-like one) with the `Kit…` colours and `KitWrap`/`KitCollar`, put it on the tool with `ToolPiece`, and
+  give `SwingTurn` its lead.
 - **Another clip for an action**: change `WandererActs` (the clip name as in the pack, and how long the game's action
   lasts). The Animator enters each action from any state on the `Act` trigger with the `Action` number
   (`AnimatedWanderer.Act`).
@@ -110,12 +144,21 @@ and the full validation:
 - the hoe, axe, sickle, watering can and shovel each play their clip with the tool held in the puppet's hand all the way
   through, and the hand really moves;
 - the hoe rides on the adventurer's back, is carried head up, and follows the hand through a dig;
+- changing tools, the adventurer's hand reaches back to where the hoe rides and out to the axe at the belt (within 8 cm;
+  the short arm stops just short of the middle of its back);
+- the wanderer's axe is the Woodcutter's own (the same length), and its blade leads a chop;
+- the Woodcutter never carries the axe head down or blade up, and the Baker's mug stays upright;
+- picking up a thing lying as far as a dropped thing lands (1.05 m ahead, 30° to the other side), the free hand gets
+  within 0.1 m of it and the thing rides in that hand;
+- using the well puts a hand out to it, the hoe still carried;
 - the wardrobe dresses it: a red flannel and blue trousers repaint it, a straw hat and glasses sit on its head, a hood,
   a knight's mail and cape, a rucksack, a wizard's hat and robe swap its parts;
 - three villagers from one model differ in colour and held item, one strolls and one sits;
 - the creatures are animated and moving.
 
-Full validation on 2026-09-27: **514 checks, RESULT: PASS** (`Documentation/PlaytestReport.txt`). Review images:
+Full validation on 2026-09-27: **519 checks, RESULT: PASS** (`Documentation/PlaytestReport.txt`). Review images:
+`Documentation/ArtReview/Adventurer-reach-and-KayKit-tools.png` (a chop, the reach to the back, a pick-up, the reach
+at the well, the Woodcutter and the Baker, and the tools' pictures),
 `Documentation/ArtReview/Adventurer-dressed.png`, `Adventurer-tools.png`, `Adventurer-wardrobe.png`,
 `Villagers-and-creatures.png`.
 
@@ -134,9 +177,13 @@ Checks that step `VillagePlayer.Move` by hand bypass this and test the hand-buil
   adventurer.
 - No free clip is a real dig or a real pour: tilling uses a two-handed overhead chop, watering the pack's "use item".
   Action clips are sped up to the game's quick actions (the dig about 2.7 times).
-- Switching tools and picking up are shown by the clip and the tool changing hands; the hand-made wanderer's reach to the
-  back or the belt is not re-created on the puppet. A thing being picked up still travels to the hand-made hand's
-  (unseen) position.
+- The adventurer's arms are short (chibi): reaching back for the hoe the hand stops up to 8 cm short, and a thing that
+  lies far ahead (a dropped thing lands 0.85–1.05 m ahead) is reached by bending and leaning in (the feet slide a little
+  with the lean), the thing rising the last few centimetres to meet the hand. The reach turns the upper arm and forearm
+  only; the wrist keeps the clip's angle.
+- The villagers' carrying arm is held still while they walk (no swing on that side).
+- Crafted furnishings (the 200 CRAFT pieces), the village props and the buildings keep their own storybook look; only the
+  hand tools were redrawn in the pack's style.
 - Villagers and creatures follow set places and rounds; they do not path-find, talk, trade or react to the wanderer.
 - The Quaternius animals are older, more angular models, softened on import; their colours were painted from the
   pack's preview picture because the files carry none.

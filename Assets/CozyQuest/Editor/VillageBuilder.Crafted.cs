@@ -33,11 +33,12 @@ namespace CozyQuest.Editor
         // Each piece is authored in the held tool's space (the fist closes at y 0.06 with the handle running up +y; the
         // hoe, sickle, pickaxe, shovel and net lead along +z, the axe and hammer along +x) and kept in the unit box of its
         // own bounds (ToolPiece), so the play check's per-piece probe measures the piece and not the air round it.
-        // The KayKit adventurers' colours, read from their atlases: steel light to dark and its bright edge, warm wood, the
-        // blue-grey leather their grips are bound in, dark leather and gold. The alpha is the gloss.
-        static readonly Color KitSteel = Hex("AAB8BE", .35f), KitSteelMid = Hex("818C91", .3f), KitSteelDark = Hex("596064", .25f), KitEdge = Hex("E6ECEF", .5f),
-            KitWood = Hex("C8855F", .06f), KitWoodMid = Hex("B16F52", .05f), KitWoodDark = Hex("9B5A45", .04f),
-            KitGrip = Hex("6084A3", .08f), KitGripDark = Hex("4D6C82", .06f), KitLeather = Hex("6B5C53", .05f), KitGold = Hex("F5CB60", .45f), KitGoldDark = Hex("D09745", .35f);
+        // The KayKit adventurers' colours, read from the very swatches of the Barbarian's atlas the pack's axe is painted
+        // from (steel 11 and 4, its bright edge 10, wood 13, the grip's blue-grey leather 18), and its gold.
+        // The alpha is the gloss.
+        static readonly Color KitSteel = Hex("98A5AA", .35f), KitSteelMid = Hex("7F898E", .3f), KitSteelDark = Hex("596064", .25f), KitEdge = Hex("D4DBDE", .5f),
+            KitWood = Hex("A4624A", .06f), KitWoodMid = Hex("9B5A45", .05f), KitWoodDark = Hex("824130", .04f),
+            KitGrip = Hex("587A96", .08f), KitGripDark = Hex("446174", .06f), KitGold = Hex("F5CB60", .45f), KitGoldDark = Hex("D09745", .35f);
         /// <summary>A grip bound in the pack's blue-grey leather: turns from `low` to `high`, each a little proud of a stave of
         /// radius `r`.</summary>
         static void KitWrap(Sculpt s, float r, float low, float high, int turns, int sides = 8)
@@ -106,8 +107,8 @@ namespace CozyQuest.Editor
             var s = new Sculpt();
             s.At(new Vector3(0, .6f, 0)).Lathe(new[]{ V(.034f, 0f), V(.045f, .012f), V(.046f, .082f), V(.04f, .098f), V(.02f, .106f), V(0, .108f) }, 8, (t, a) => t > .55f ? KitSteel : KitSteelDark);
             s.At(Matrix4x4.identity).Tube(Curve(new Vector3(.01f, .665f, .03f), new Vector3(.018f, .668f, .08f), new Vector3(.02f, .658f, .12f), 5), t => Mathf.Lerp(.026f, .02f, t), 8, t => KitSteelDark, false);
-            s.At(new Vector3(.02f, .648f, .195f), Quaternion.Euler(14f, 0f, 0f)).Pillow(Vector3.zero, new Vector3(.105f, .019f, .085f), 4f, 16, 8,
-                d => d.z > .74f ? KitEdge : d.y > .4f ? KitSteel : KitSteelMid);
+            s.At(new Vector3(.02f, .646f, .2f), Quaternion.Euler(16f, 0f, 0f)).Pillow(Vector3.zero, new Vector3(.11f, .012f, .09f), 4f, 16, 8,
+                d => d.z > .7f ? KitEdge : d.y > .4f ? KitSteel : KitSteelMid);
             s.At(Matrix4x4.identity);
             return s.Build("Hoe head");
         }

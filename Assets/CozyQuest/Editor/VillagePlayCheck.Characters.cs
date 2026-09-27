@@ -124,7 +124,7 @@ namespace CozyQuest.Editor
                 yield return null;
                 reached = Mathf.Max(reached, animated.Reaching);
                 if (animated.Reaching > .98f) gap = Mathf.Max(gap, animated.ReachGap);
-                if (!shotSwitch && animated.Reaching > .98f) { shotSwitch = true; Snap(player.model, 1f, new Vector3(-2.2f, .9f, -2.4f), "switch-to-back"); }
+                if (!shotSwitch && animated.Reaching > .98f) { shotSwitch = true; Snap(player.model, .9f, new Vector3(2.4f, 1.3f, -2.8f), "switch-to-back"); }
             }
             Check(reached > .98f && gap < .1f && player.InHand == ToolKind.Axe,
                 "Changing tools, the adventurer's hand reaches back to where the hoe rides and out to the axe at its belt (" + reached.ToString("F2") + ", at most " + gap.ToString("F3") + " m off)");
@@ -191,6 +191,13 @@ namespace CozyQuest.Editor
             int woodBefore = player.Bag.Count(Items.Wood);
             GroundItem log = GroundItems.Active ? GroundItems.Active.DropMaterial(Items.Wood, 1, player) : null;
             for (float t = 0f; t < .8f; t += Time.deltaTime) { player.Move(Vector2.zero, Time.deltaTime); yield return null; }
+            // Where a dropped thing lands farthest from the free (left) hand: 1.05 m ahead and 30 degrees to the right.
+            if (log)
+            {
+                Vector3 far = player.transform.position + Quaternion.AngleAxis(30f, Vector3.up) * Vector3.ProjectOnPlane(player.model.forward, Vector3.up).normalized * 1.05f;
+                log.transform.position = new Vector3(far.x, log.transform.position.y, far.z);
+                yield return null;
+            }
             var interactor = player.GetComponent<PlayerInteractor>();
             if (log) interactor.Use(log);
             Vector3 lying = log ? log.model.position : player.transform.position;
@@ -208,10 +215,10 @@ namespace CozyQuest.Editor
                     lowest = Mathf.Min(lowest, player.ShownPalm.Value.y - player.transform.position.y);
                     if (player.PickupClock > VillageWalkAnimation.ReachTime) riding = Mathf.Max(riding, Vector3.Distance(log.model.position, player.ShownPalm.Value));
                 }
-                if (!shotPick && player.PickupClock > VillageWalkAnimation.ReachTime * .9f) { shotPick = true; Snap(player.model, .6f, new Vector3(2.4f, .8f, 2f), "pick-up"); }
+                if (!shotPick && player.PickupClock > VillageWalkAnimation.ReachTime * .9f) { shotPick = true; Snap(player.model, .5f, new Vector3(3.2f, 1.4f, 1.2f), "pick-up"); }
             }
             Check(pickClip && leftHand && nearest < .15f && lowest < .4f && riding < .01f,
-                "Picking up, the adventurer's free hand goes down to the thing (" + nearest.ToString("F2") + " m from it, " + lowest.ToString("F2")
+                "Picking up a thing dropped as far as things land, the adventurer's free hand goes down to it (" + nearest.ToString("F2") + " m from it, " + lowest.ToString("F2")
                 + " m off the ground) and carries it in that hand (" + riding.ToString("F3") + " m)");
             if (player.Bag.Count(Items.Wood) > woodBefore) player.Bag.Take(Items.Wood, player.Bag.Count(Items.Wood) - woodBefore);
             // Using a thing (the well) puts a hand out to it; the tool in hand stays as carried.
@@ -227,7 +234,7 @@ namespace CozyQuest.Editor
                     yield return null;
                     reachedOut |= animator.GetCurrentAnimatorStateInfo(0).IsName("Interact");
                 }
-                Snap(player.model, .9f, new Vector3(2.4f, .9f, 2.2f), "interact");
+                Snap(player.model, .8f, new Vector3(3f, 1.2f, 2.2f), "interact");
             }
             Check(well && reachedOut && animated.LastAct == AnimatedWanderer.Act.Interact && animated.SwingHold < .01f,
                 "Using the well, the adventurer puts a hand out to it (the pack's Interact), the hoe still carried");

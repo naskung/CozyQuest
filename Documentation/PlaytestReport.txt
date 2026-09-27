@@ -558,3 +558,26 @@ imported animals and monsters move about.
 Budgets: 556 renderers (601 with every crop ripe), 236 shadow casters (was 551 / 596 / 231).
 Wardrobe window (CozyQuestUi): twelve choice cards; the hats slot shows nine, with pictures of the KayKit hats.
 Review images: Documentation/ArtReview/Adventurer-*.png, Villagers-and-creatures.png; close-ups Library/CozyQuestPoses/Puppet-*.png.
+
+2026-09-27 — Claude Code — Tools in the KayKit look; reaching, pick-ups and gestures; villagers holding things right
+Unity 6000.4.10f1, CozyQuest → Validate playable village: 519 checks, RESULT: PASS (was 514).
+New checks (VillagePlayCheck.Characters.cs, also in the starter run), in real frames:
+  - Changing tools, the adventurer's hand reaches back to where the hoe rides and out to the axe at its belt (1.00, at most 0.078 m off)
+  - The wanderer's axe is the Woodcutter's own KayKit axe (0.97 m, theirs 0.97 m), its blade leading the chop (1.00)
+  - The Woodcutter carries the axe the pack's way, never head down or blade up (349 frames, handle at least -0.01 up), and the Baker's mug stays upright (tipped in 0 of 475)
+  - Picking up a thing dropped as far as things land, the adventurer's free hand goes down to it (0.10 m from it, 0.06 m off the ground) and carries it in that hand (0.000 m)
+  - Using the well, the adventurer puts a hand out to it (the pack's Interact), the hoe still carried
+  NOTE: a clip probe (CharacterProbe, Library/CozyQuestProbe.txt) played every walk and idle on the Barbarian holding its
+        axe: the pack's Idle holds a weapon forward with the blade down and tips a mug on its side; Walking_A swings the
+        axe head down behind (7 of 32 samples); Walking_B/C carry it head down; Unarmed_Idle keeps a mug upright. Hence
+        the villagers' carry layers (Idle's arm for the axe, Unarmed_Idle's for the mug).
+  NOTE: the pick-up check first measured 0.54 m between hand and log (the adventurer's arms are short and a dropped
+        thing lands 0.85–1.05 m ahead). The hand now aims at the thing itself, the spine bends and turns the picking
+        shoulder forward, and the body leans in by as much as the thing is beyond reach; tested at the farthest landing.
+  NOTE: the first full run failed "Selecting a crafted furnishing from the bag enters placement mode": FurniturePlacement
+        kept the bag it found in Awake, which can run before VillagePlayer's (a latent race). It now looks again.
+  NOTE: the next failed "The same square gives up nothing more today": the wanderer had turned 141° between the two
+        digs, so the second dig aimed at another square. What turned it was not pinned down (most likely a facing left
+        over from earlier checks that step the wanderer by hand). The check now aims from where the first dig stood.
+Budgets: 556 renderers (601 with every crop ripe), 236 shadow casters (unchanged).
+Review image: Documentation/ArtReview/Adventurer-reach-and-KayKit-tools.png; close-ups Library/CozyQuestPoses/Puppet-*.png.

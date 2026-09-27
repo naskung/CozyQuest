@@ -50,6 +50,7 @@ namespace CozyQuest
         public bool PickingUp => walkAnimation != null && walkAnimation.PickingUp;
         public bool PickupLeft => walkAnimation != null && walkAnimation.PickupLeft;
         public float PickupBow => walkAnimation != null ? walkAnimation.PickupBow : 0f;
+        public Vector3 PickupItem => walkAnimation != null ? walkAnimation.PickupItem : transform.position;
         public float PickupClock => walkAnimation != null ? walkAnimation.PickupClock : 0f;
         public int PickupTicket => walkAnimation != null ? walkAnimation.PickupTicket : 0;
         public Vector3 PickupPalm => walkAnimation != null ? walkAnimation.PickupPalm : transform.position;
