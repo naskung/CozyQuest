@@ -19,6 +19,7 @@ Shader "CozyQuest/Ghost"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "CozyNormals.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
             CBUFFER_END
@@ -35,7 +36,7 @@ Shader "CozyQuest/Ghost"
             }
             half4 Frag(Varyings input) : SV_Target
             {
-                half3 normal = normalize(input.normalWS);
+                half3 normal = CozyNormal(input.normalWS, input.positionWS, GetWorldSpaceNormalizeViewDir(input.positionWS), true);
                 half3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 half rim = pow(1 - saturate(abs(dot(normal, view))), 2);
                 half shade = .75 + .25 * saturate(normal.y * .5 + .5);

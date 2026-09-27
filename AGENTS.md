@@ -168,7 +168,11 @@ homestead's checks (about a minute), `CozyQuestUiHomestead.request` captures six
 `CozyQuestMap.request` saves a straight-down map of the whole village to `Library/CozyQuestMap.png` (the middle pixel is
 world 0,0, x to the right, z up, about 40 pixels a metre; handy for finding open ground), `CozyQuestCharacters.request` rebuilds the imported characters (puppet, villagers, creatures), `CozyQuestProbe.request`
 reports the imported models' sizes, bones, clips and atlas swatches to `Library/CozyQuestProbe.txt`, `CozyQuestStop.request`
-leaves Play mode (for a run cut short when Unity lost focus), and `CozyQuestPose.request` renders the wanderer's tool poses
+leaves Play mode (for a run cut short when Unity lost focus), `CozyQuestBlockPreview.request` photographs the hammer's build
+kit (every design in every material, a sheet a tab) to `Library/CozyQuestBlocks-*.png` without touching the scene,
+`CozyQuestBlocks.request` rebuilds only the build kit's catalogue, pictures and palette, `CozyQuestNaNProbe.request` renders the
+meshes known to carry normals of no length and counts NaN pixels to `Library/CozyQuestNaN.txt` (for a white blaze in play), and
+`CozyQuestPose.request` renders the wanderer's tool poses
 to `Library/CozyQuestPoses/` with a clipping report. After editing scripts, give Unity a few seconds in front to recompile
 before queuing a request, or the request runs the old code. Scripts recompiled during Manas's Play session reset
 non-serialized state; `VillageSounds` rebuilds its voices after that, but other components may not. **The editor only ticks while it has focus**, so a queued

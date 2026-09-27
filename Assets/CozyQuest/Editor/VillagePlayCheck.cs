@@ -1709,6 +1709,65 @@ namespace CozyQuest.Editor
             build.AimAt(cell);
             Check(build.Remove() && !world.Has(cell) && bag.Count(Items.Wood) == wood, "Taking the wall down gives its 2 wood back");
 
+            // The kit: fifty-odd designs in eight tabs, each in the materials it comes in; every block with a clean model,
+            // a picture, a cost and a name.
+            BlockCatalog kit = world.catalog;
+            int designCount = 0, tabCount = 0;
+            foreach (BuildCategory tab in (BuildCategory[])Enum.GetValues(typeof(BuildCategory))) { int n = kit.Designs(tab).Count; designCount += n; if (n > 0) tabCount++; }
+            bool Clean(Mesh mesh) => mesh && mesh.vertexCount > 0 && Array.TrueForAll(mesh.normals, n => n.sqrMagnitude > .25f);
+            var incomplete = new System.Collections.Generic.List<string>();
+            foreach (BlockType b in kit.blocks)
+            {
+                string named = kit.Name(b);
+                bool leafOk = b.shape != BlockShape.Door && b.shape != BlockShape.Gate || !b.collider || Clean(b.collider);
+                if (!Clean(b.mesh) || !leafOk || !b.icon || b.costItems.Length == 0 || named.Contains("design.") || named.Contains("material.")) incomplete.Add(b.id);
+            }
+            Check(designCount >= 50 && tabCount == 8 && kit.blocks.Length >= 150 && incomplete.Count == 0,
+                "The hammer builds " + designCount + " designs in " + tabCount + " tabs, " + kit.blocks.Length + " blocks in their materials, each with a clean model, a picture, a cost and a name"
+                + (incomplete.Count > 0 ? " (not: " + string.Join(", ", incomplete.GetRange(0, Math.Min(8, incomplete.Count))) + ")" : ""));
+            // Choosing: a tab, a design in it, then what it is made of; the next design keeps the material when it comes in it.
+            build.SelectCategory(BuildCategory.Walls); build.SelectDesign("wall"); build.SelectMaterial("brick");
+            BlockType brickWall = build.Block;
+            int bricksEach = brickWall != null && BlockCatalog.Cost(brickWall).TryGetValue(Goods.Item("brick"), out int b2) ? b2 : 0;
+            build.SelectDesign("arched_window");
+            Check(brickWall != null && brickWall.id == "brick_wall" && bricksEach == 2 && build.Block.id == "brick_arched_window",
+                "The palette picks a design, then its material: a brick wall costs 2 bricks, and the arched window picked next is brick too (" + build.Name() + ")");
+            build.SelectCategory(BuildCategory.Roofs);
+            bool roofsFirst = build.Block.category == BuildCategory.Roofs && build.Block.design == "roof";
+            build.SelectCategory(BuildCategory.Walls);
+            bool wallsKept = build.Block.id == "brick_wall";
+            build.SelectCategory(BuildCategory.Openings);
+            Check(roofsFirst && wallsKept && build.Block.id == "brick_arched_window", "Each tab opens on its first design, and going back to a tab finds what was chosen there");
+            build.SelectCategory(BuildCategory.Walls);
+            yield return null; yield return null;
+            var palette = Object.FindAnyObjectByType<BuildPanel>();
+            int Shown(RectTransform[] rects) => Array.FindAll(rects, r => r && r.gameObject.activeSelf).Length;
+            Check(palette && palette.Showing && Shown(palette.tabs) == 9 && Shown(palette.cards) == kit.Designs(BuildCategory.Walls).Count && Shown(palette.swatches) == kit.Variants("wall").Count,
+                "The palette shows its 9 tabs, the " + kit.Designs(BuildCategory.Walls).Count + " wall designs and the " + kit.Variants("wall").Count + " materials a wall comes in");
+            // A brick wall is paid for in the workshop's bricks, and gives them back.
+            bag.Add(Goods.Item("brick"), 2); int bricks = bag.Count(Goods.Item("brick"));
+            build.AimAt(cell); yield return new WaitForSeconds(.7f);
+            build.AimAt(cell);
+            Check(belt.UseSelected() && world.Has(cell) && world.At(cell, out _, out _)?.id == "brick_wall" && bag.Count(Goods.Item("brick")) == bricks - 2, "A brick wall is built from 2 of the workshop's bricks (\"" + belt.Message + "\")");
+            build.AimAt(cell);
+            Check(build.Remove() && !world.Has(cell) && bag.Count(Goods.Item("brick")) == bricks, "Taking it down gives the bricks back");
+            yield return null;
+            // Every block stands in its cell, solid, and comes down again.
+            var unsolid = new System.Collections.Generic.List<string>();
+            foreach (BlockType b in kit.blocks)
+            {
+                world.Place(cell, b, 0);
+                Physics.SyncTransforms();
+                bool solid = false;
+                foreach (Collider hit in Physics.OverlapBox(world.Base(cell) + Vector3.up * b.height * .5f, new Vector3(.49f, b.height * .5f - .01f, .49f), Quaternion.identity, Physics.AllLayers, QueryTriggerInteraction.Ignore))
+                    if (hit.GetComponentInParent<BuiltBlock>()) { solid = true; break; }
+                if (!world.Has(cell) || !solid || world.Remove(cell) != b || world.Has(cell)) unsolid.Add(b.id);
+                yield return null;
+            }
+            Check(unsolid.Count == 0, "Every one of the " + kit.blocks.Length + " blocks stands in its cell, solid, and comes down again"
+                + (unsolid.Count > 0 ? " (not: " + string.Join(", ", unsolid.GetRange(0, Math.Min(8, unsolid.Count))) + ")" : ""));
+            build.Select(false, WallIndex());
+
             // A plan: the fenced pen, every piece at once, for what all its pieces cost.
             spot = Free(pen, null);
             Check(spot.HasValue && pen.cells.Length > 10, "There is room for the fenced pen (" + pen.cells.Length + " pieces)");

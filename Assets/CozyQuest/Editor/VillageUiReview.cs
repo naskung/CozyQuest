@@ -497,6 +497,11 @@ namespace CozyQuest.Editor
                     yield return Capture("build-plan-ghost");
                     build.Select(false, System.Array.FindIndex(world.catalog.blocks, b => b.id == "window")); build.Turn(); build.Turn(); build.AimAt(origin + new Vector3Int(0, 0, -2));
                     yield return new WaitForSeconds(.3f); yield return Capture("build-block-ghost");
+                    // The palette: the walls tab in brick, and the roofs tab in slate.
+                    build.SelectCategory(BuildCategory.Walls); build.SelectDesign("wall"); build.SelectMaterial("brick");
+                    yield return new WaitForSeconds(.3f); yield return Capture("build-palette-walls");
+                    build.SelectCategory(BuildCategory.Roofs); build.SelectMaterial("slate");
+                    yield return new WaitForSeconds(.3f); yield return Capture("build-palette-roofs");
                     foreach (BlueprintCell c in cabin.cells) world.Place(origin + c.at, world.catalog.Find(c.block), c.turn);
                     build.Select(false, 0); belt.Select(ToolKind.Hoe); yield return new WaitForSeconds(.5f);
                     view.Snap(); canvas.enabled = false; yield return new WaitForSeconds(.3f);
@@ -511,7 +516,7 @@ namespace CozyQuest.Editor
                     // The stone house, the hut and the pen beside it, for a look at every block.
                     // Out of the cabin first, so no roofs are hidden, then a moment for the new blocks to be drawn.
                     player.ReturnHome(); yield return null;
-                    foreach (string id in new[]{ "stone_house", "garden_hut", "fenced_pen" })
+                    foreach (string id in new[]{ "stone_house", "garden_hut", "fenced_pen", "timber_cottage", "brick_house" })
                     {
                         Blueprint plan = world.catalog.Plan(id);
                         if (!Spot(plan, out Vector3Int at)) continue;

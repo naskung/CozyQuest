@@ -19,6 +19,7 @@ Shader "CozyQuest/Wild foliage"
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
         HLSLINCLUDE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "CozyNormals.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
                 half _Gloss, _Wrap, _Rim, _Glow, _Seasonal, _SeeThrough;
@@ -87,9 +88,10 @@ Shader "CozyQuest/Wild foliage"
             half Wrapped(half3 normal, half3 direction) { return saturate((dot(normal, direction) + _Wrap) / (1 + _Wrap)); }
             half4 Frag(Varyings input, bool front : SV_IsFrontFace) : SV_Target
             {
-                SeeThrough(input.positionWS, input.positionCS);
-                half3 normal = normalize(input.normalWS) * (front ? 1 : -1);
+                // The normal first: its fallback reads screen derivatives, which want every pixel of the quad still running.
                 half3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                half3 normal = CozyNormal(input.normalWS, input.positionWS, view, front);
+                SeeThrough(input.positionWS, input.positionCS);
                 half3 albedo = input.color.rgb;
                 half gloss = input.color.a * _Gloss;
                 float2 screen = GetNormalizedScreenSpaceUV(input.positionCS);
@@ -151,14 +153,14 @@ Shader "CozyQuest/Wild foliage"
             #endif
             )
             {
+                float3 normalWS = CozyNormal(input.normalWS, input.positionWS, GetWorldSpaceNormalizeViewDir(input.positionWS), true);
                 SeeThrough(input.positionWS, input.positionCS);
                 #if defined(_GBUFFER_NORMALS_OCT)
-                    float3 normalWS = normalize(input.normalWS);
                     float2 octNormalWS = PackNormalOctQuadEncode(normalWS);
                     float2 remappedOctNormalWS = saturate(octNormalWS * 0.5 + 0.5);
                     outNormalWS = half4(PackFloat2To888(remappedOctNormalWS), 0.0);
                 #else
-                    outNormalWS = half4(NormalizeNormalPerPixel(input.normalWS), 0.0);
+                    outNormalWS = half4(normalWS, 0.0);
                 #endif
                 #ifdef _WRITE_RENDERING_LAYERS
                     outRenderingLayers = EncodeMeshRenderingLayer();

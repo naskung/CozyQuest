@@ -10,8 +10,8 @@ using Object = UnityEngine.Object;
 
 namespace CozyQuest.Editor
 {
-    // Building with the hammer: fourteen blocks on a one-metre grid (floors, walls, a window, a door, roofs, steps,
-    // fences, posts and a lantern), four ready-made plans made from them, the catalogue that keeps their models and
+    // Building with the hammer: fifty-four designs on a one-metre grid, each in the materials it comes in (VillageBuilder.
+    // BuildKit.cs and BuildDesigns.cs), ready-made plans made from them, the catalogue that keeps their models and
     // icons, the see-through ghost, the rocks the hammer breaks for stone, the palette on the HUD, and the CRAFT tab of
     // the bag.
     public static partial class VillageBuilder
@@ -20,262 +20,11 @@ namespace CozyQuest.Editor
         public const string BlockCatalogPath = BuildFolder + "/Block catalogue.asset";
         const string BlockIconFolder = IconFolder + "/Blocks";
 
-        static readonly (string id, BlockShape shape, int height, string[] items, int[] counts)[] BlockSpecs =
-        {
-            ("plank_floor", BlockShape.Slab, 1, new[]{ Items.Wood }, new[]{ 1 }),
-            ("stone_floor", BlockShape.Slab, 1, new[]{ Items.Stone }, new[]{ 1 }),
-            ("log_wall", BlockShape.Cube, 1, new[]{ Items.Wood }, new[]{ 2 }),
-            ("plank_wall", BlockShape.Cube, 1, new[]{ Items.Wood }, new[]{ 2 }),
-            ("stone_wall", BlockShape.Cube, 1, new[]{ Items.Stone }, new[]{ 2 }),
-            ("window", BlockShape.Cube, 1, new[]{ Items.Wood }, new[]{ 2 }),
-            ("door", BlockShape.Door, 2, new[]{ Items.Wood }, new[]{ 3 }),
-            ("thatch_roof", BlockShape.Wedge, 1, new[]{ Items.Fibre }, new[]{ 3 }),
-            ("tile_roof", BlockShape.Wedge, 1, new[]{ Items.Stone, Items.Wood }, new[]{ 1, 1 }),
-            ("roof_ridge", BlockShape.Ridge, 1, new[]{ Items.Fibre }, new[]{ 2 }),
-            ("stairs", BlockShape.Stairs, 1, new[]{ Items.Wood }, new[]{ 2 }),
-            ("fence", BlockShape.Fence, 1, new[]{ Items.Wood }, new[]{ 1 }),
-            ("post", BlockShape.Post, 1, new[]{ Items.Wood }, new[]{ 1 }),
-            ("lantern", BlockShape.Lantern, 1, new[]{ Items.Wood, Items.Fibre }, new[]{ 1, 1 }),
-            ("homestead_flag", BlockShape.Post, 1, new[]{ Items.Wood, Items.Stone, Items.Fibre }, new[]{ 6, 2, 2 }),
-        };
-
-        // ---- The blocks. Each sits in its one-metre cell with its origin at the middle of the cell's floor, facing +z.
+        // ---- The colours the blocks are drawn in (the designs are in VillageBuilder.BuildDesigns.cs).
         static readonly Color PlankA = Hex("B88A58", .12f), PlankB = Hex("A27648", .1f), Beam = Hex("6A4A30", .12f), Bark = Hex("7A5434", .06f), BarkLight = Hex("94683E", .06f);
         static readonly Color LogEnd = Hex("D8B07A", .12f), LogRing = Hex("B88C58", .12f), Chink = Hex("CDBB92", .04f), StoneA = Hex("A09C92", .14f), StoneB = Hex("B8B2A4", .14f);
         static readonly Color Mortar = Hex("7E786C", .04f), Straw = Hex("D8B464", .05f), StrawDark = Hex("B48C44", .05f), TileA = Hex("C0583A", .25f), TileB = Hex("A4462E", .25f);
         static readonly Color Glass = Hex("A8D0DC", .9f), Iron = Hex("45464A", .6f), Lamp = Hex("FFE7A0", .7f);
-        static Mesh BlockMesh(string id, out Mesh extra)
-        {
-            extra = null;
-            // Cozy Crafted: every board and core bevelled a little, graded, nudged (VillageBuilder.CozyCrafted.cs).
-            var s = Crafted(Seed(id), true, .015f); var rng = new System.Random(Seed(id));
-            switch (id)
-            {
-                case "plank_floor":
-                    s.Block(new Vector3(0, .05f, 0), new Vector3(.99f, .1f, .99f), Beam);
-                    for (int i = 0; i < 5; i++)
-                    {
-                        float z = -.4f + i * .2f;
-                        s.Block(new Vector3(0, BuildWorld.SlabTop - .03f, z), new Vector3(1f, .06f, .188f), i % 2 == 0 ? PlankA : PlankB);
-                        foreach (float x in new[]{ -.44f, .44f }) s.Block(new Vector3(x, BuildWorld.SlabTop, z), new Vector3(.02f, .004f, .02f), Iron);
-                    }
-                    break;
-                case "stone_floor":
-                    s.Block(new Vector3(0, .05f, 0), new Vector3(.99f, .1f, .99f), Mortar);
-                    for (int i = 0; i < 4; i++)
-                    {
-                        Vector3 at = new Vector3(i % 2 == 0 ? -.25f : .25f, .12f, i < 2 ? -.25f : .25f) + new Vector3(Range(rng, -.01f, .01f), 0, Range(rng, -.01f, .01f));
-                        Color c = Color.Lerp(StoneA, StoneB, (float)rng.NextDouble());
-                        s.Pillow(at, new Vector3(.23f, .03f, .23f), 5f, 12, 6, d => d.y > .5f ? c : Shade(c, .85f));
-                    }
-                    break;
-                case "log_wall":
-                    s.Block(new Vector3(0, .5f, 0), new Vector3(1f, 1f, .74f), Chink);
-                    for (int row = 0; row < 4; row++)
-                        foreach (float side in new[]{ -1f, 1f })
-                        {
-                            s.place = Matrix4x4.TRS(new Vector3(0, .125f + row * .25f, side * .37f), Quaternion.Euler(0, 0, 90), Vector3.one);
-                            int seed = row * 2 + (side > 0 ? 1 : 0);
-                            s.Lathe(new[]{ V(0, -.5f), V(.06f, -.5f), V(.11f, -.5f), V(.13f, -.49f), V(.13f, .49f), V(.11f, .5f), V(.06f, .5f), V(0, .5f) }, 10,
-                                (t, a) => t < .1f || t > .9f ? (Mathf.RoundToInt(t * 7f) % 2 == 0 ? LogEnd : LogRing) : Color.Lerp(Bark, BarkLight, .5f + .5f * Mathf.Sin(a * 5f + seed)), .04f, seed);
-                        }
-                    s.place = Matrix4x4.identity;
-                    break;
-                case "plank_wall":
-                    s.Block(new Vector3(0, .5f, 0), new Vector3(1f, 1f, .9f), PlankB);
-                    foreach (float side in new[]{ -1f, 1f })
-                    {
-                        for (int i = 0; i < 5; i++)
-                            s.Block(new Vector3(-.4f + i * .2f, .5f, side * .47f), new Vector3(.19f, .98f, .06f), i % 2 == 0 ? PlankA : Color.Lerp(PlankA, PlankB, .6f));
-                        foreach (float y in new[]{ .05f, .95f }) s.Block(new Vector3(0, y, side * .485f), new Vector3(1f, .1f, .04f), Beam);
-                    }
-                    break;
-                case "stone_wall":
-                    s.Block(new Vector3(0, .5f, 0), new Vector3(.96f, 1f, .96f), Mortar);
-                    for (int face = 0; face < 4; face++)
-                    {
-                        Quaternion turn = Quaternion.Euler(0, face * 90f, 0);
-                        for (int row = 0; row < 4; row++)
-                        {
-                            float offset = row % 2 == 0 ? 0f : .25f;
-                            for (int k = -1; k <= 2; k++)
-                            {
-                                float from = Mathf.Max(-.5f, -.5f + offset + (k) * .5f), to = Mathf.Min(.5f, -.5f + offset + (k + 1) * .5f);
-                                if (to - from < .05f) continue;
-                                Color c = Color.Lerp(StoneA, StoneB, (float)rng.NextDouble());
-                                Vector3 at = turn * new Vector3((from + to) * .5f, 0, .46f) + Vector3.up * (.125f + row * .25f);
-                                Vector3 half = Abs(turn * new Vector3((to - from) * .5f - .015f, .11f, .045f));
-                                s.Pillow(at, half, 4f, 8, 4, d => d.y > .4f ? Shade(c, 1.08f) : c);
-                            }
-                        }
-                    }
-                    break;
-                case "window":
-                    s.Block(new Vector3(0, .15f, 0), new Vector3(1f, .3f, .9f), PlankB);
-                    s.Block(new Vector3(0, .9f, 0), new Vector3(1f, .2f, .9f), PlankB);
-                    foreach (float x in new[]{ -.375f, .375f }) s.Block(new Vector3(x, .55f, 0), new Vector3(.25f, .5f, .9f), PlankB);
-                    foreach (float side in new[]{ -1f, 1f })
-                    {
-                        for (int i = 0; i < 5; i++)
-                        {
-                            float x = -.4f + i * .2f;
-                            if (Mathf.Abs(x) < .3f) { s.Block(new Vector3(x, .15f, side * .47f), new Vector3(.19f, .3f, .06f), PlankA); s.Block(new Vector3(x, .9f, side * .47f), new Vector3(.19f, .2f, .06f), PlankA); }
-                            else s.Block(new Vector3(x, .5f, side * .47f), new Vector3(.19f, .98f, .06f), i % 2 == 0 ? PlankA : Color.Lerp(PlankA, PlankB, .6f));
-                        }
-                        // The trim round the opening.
-                        s.Block(new Vector3(0, .8f, side * .49f), new Vector3(.62f, .06f, .04f), Beam);
-                        s.Block(new Vector3(0, .3f, side * .49f), new Vector3(.62f, .06f, .04f), Beam);
-                        foreach (float x in new[]{ -.28f, .28f }) s.Block(new Vector3(x, .55f, side * .49f), new Vector3(.06f, .56f, .04f), Beam);
-                    }
-                    s.Block(new Vector3(0, .55f, 0), new Vector3(.5f, .5f, .03f), Glass);
-                    s.Block(new Vector3(0, .55f, 0), new Vector3(.04f, .5f, .06f), Beam);
-                    s.Block(new Vector3(0, .55f, 0), new Vector3(.5f, .04f, .06f), Beam);
-                    // A sill with a box of flowers on the front.
-                    s.Block(new Vector3(0, .27f, .52f), new Vector3(.66f, .04f, .1f), Beam);
-                    s.Block(new Vector3(0, .2f, .56f), new Vector3(.56f, .1f, .12f), PlankA);
-                    Color[] blooms = { Hex("E0523A", .3f), Hex("F2C23A", .3f), Hex("E88AB0", .3f), Hex("FFFFFF", .3f) };
-                    for (int i = 0; i < 7; i++)
-                    {
-                        Vector3 at = new Vector3(-.22f + i * .073f, .28f + Range(rng, 0f, .03f), .56f + Range(rng, -.03f, .03f));
-                        s.Blob(at + Vector3.down * .02f, new Vector3(.04f, .03f, .04f), 6, 4, rng, d => Hex("5E9A3A", .2f), .2f);
-                        s.Blob(at + Vector3.up * .02f, Vector3.one * .022f, 6, 4, rng, d => blooms[i % blooms.Length], .1f);
-                    }
-                    break;
-                case "door":
-                    foreach (float x in new[]{ -.45f, .45f }) s.Block(new Vector3(x, 1f, 0), new Vector3(.1f, 2f, 1f), PlankB);
-                    s.Block(new Vector3(0, 1.93f, 0), new Vector3(1f, .14f, 1f), Beam);
-                    s.Block(new Vector3(0, .015f, 0), new Vector3(.8f, .03f, 1f), Beam);
-                    foreach (float side in new[]{ -1f, 1f })
-                        foreach (float x in new[]{ -.42f, .42f }) s.Block(new Vector3(x, .95f, side * .49f), new Vector3(.08f, 1.9f, .04f), Beam);
-                    // The leaf, in its hinge's space: from the hinge at x 0 across to x 0.8.
-                    var leaf = Crafted(Seed(id) + 1, true, .012f);
-                    for (int i = 0; i < 4; i++) leaf.Block(new Vector3(.1f + i * .2f, .95f, 0), new Vector3(.195f, 1.9f, .07f), i % 2 == 0 ? PlankA : Color.Lerp(PlankA, PlankB, .5f));
-                    foreach (float side in new[]{ -1f, 1f })
-                    {
-                        foreach (float y in new[]{ .35f, 1.55f }) leaf.Block(new Vector3(.4f, y, side * .05f), new Vector3(.76f, .12f, .03f), Beam);
-                        leaf.Block(new Vector3(.4f, .95f, side * .05f), new Vector3(.08f, 1.3f, .03f), Quaternion.Euler(0, 0, -30f), Beam);
-                        foreach (float y in new[]{ .35f, 1.55f }) leaf.Block(new Vector3(.14f, y, side * .07f), new Vector3(.26f, .05f, .015f), Iron);
-                        leaf.place = Matrix4x4.TRS(new Vector3(.68f, .95f, side * .075f), Quaternion.Euler(90, 0, 0), Vector3.one);
-                        leaf.Lathe(new[]{ V(.035f, -.006f), V(.042f, 0f), V(.035f, .006f), V(.028f, 0f), V(.035f, -.006f) }, 10, (t, a) => Iron);
-                        leaf.place = Matrix4x4.identity;
-                    }
-                    extra = leaf.Build("door leaf");
-                    break;
-                case "thatch_roof": case "tile_roof":
-                    Slope(s, id == "tile_roof", false);
-                    break;
-                case "roof_ridge":
-                    Slope(s, false, true);
-                    break;
-                case "stairs":
-                    for (int i = 0; i < 4; i++)
-                    {
-                        float h = (i + 1) * .25f, z = .5f - (i + .5f) * .25f;
-                        s.Block(new Vector3(0, h * .5f, z), new Vector3(.9f, h, .25f), PlankB);
-                        s.Block(new Vector3(0, h - .02f, z + .01f), new Vector3(.92f, .04f, .27f), i % 2 == 0 ? PlankA : Color.Lerp(PlankA, PlankB, .5f));
-                    }
-                    foreach (float x in new[]{ -.475f, .475f })
-                        s.Facet(new Vector3(x, 0, .5f), new Vector3(x, 1f, -.5f), new Vector3(x, 0, -.5f), Beam);
-                    foreach (float x in new[]{ -.475f, .475f })
-                        s.Facet(new Vector3(x, 0, .5f), new Vector3(x, 0, -.5f), new Vector3(x, 1f, -.5f), Beam);
-                    break;
-                case "fence":
-                    foreach (float x in new[]{ -.44f, .44f })
-                    {
-                        s.Block(new Vector3(x, .42f, 0), new Vector3(.1f, .84f, .1f), Beam);
-                        s.Pillow(new Vector3(x, .86f, 0), new Vector3(.06f, .04f, .06f), 3f, 8, 4, d => Beam);
-                    }
-                    foreach (float y in new[]{ .3f, .68f }) s.Block(new Vector3(0, y, 0), new Vector3(1f, .07f, .05f), PlankA);
-                    for (int i = 0; i < 3; i++) s.Block(new Vector3(-.2f + i * .2f, .45f, .035f), new Vector3(.1f, .78f, .03f), i % 2 == 0 ? PlankB : PlankA);
-                    break;
-                case "post":
-                    s.Block(new Vector3(0, .47f, 0), new Vector3(.22f, .94f, .22f), Beam);
-                    s.Pillow(new Vector3(0, .96f, 0), new Vector3(.14f, .04f, .14f), 3f, 8, 4, d => Shade(Beam, 1.15f));
-                    break;
-                case "homestead_flag":
-                    s.Pillow(new Vector3(0, .07f, 0), new Vector3(.3f, .11f, .3f), 4f, 10, 5, d => StoneA);
-                    s.Block(new Vector3(0, .68f, 0), new Vector3(.12f, 1.25f, .12f), Beam);
-                    s.Pillow(new Vector3(0, 1.32f, 0), new Vector3(.12f, .05f, .12f), 3f, 8, 4, d => Shade(Beam, 1.2f));
-                    // A sewn pennant gives a claimed spot a readable silhouette from the elevated camera.
-                    s.Facet(new Vector3(.05f, 1.17f, 0), new Vector3(.05f, .72f, 0), new Vector3(.53f, 1.04f, 0), TileA);
-                    s.Facet(new Vector3(-.05f, 1.17f, 0), new Vector3(-.53f, 1.04f, 0), new Vector3(-.05f, .72f, 0), TileB);
-                    s.Block(new Vector3(.25f, 1.04f, .005f), new Vector3(.035f, .035f, .08f), Straw);
-                    break;
-                default: // lantern
-                    s.Block(new Vector3(0, .02f, 0), new Vector3(.3f, .04f, .3f), Beam);
-                    s.Block(new Vector3(0, .45f, 0), new Vector3(.12f, .86f, .12f), Beam);
-                    s.Block(new Vector3(0, .9f, 0), new Vector3(.24f, .04f, .24f), Iron);
-                    s.Block(new Vector3(0, 1.04f, 0), new Vector3(.2f, .24f, .2f), Lamp);
-                    foreach (float x in new[]{ -.1f, .1f }) foreach (float z in new[]{ -.1f, .1f }) s.Block(new Vector3(x, 1.04f, z), new Vector3(.03f, .26f, .03f), Iron);
-                    s.place = Matrix4x4.Translate(new Vector3(0, 1.16f, 0));
-                    s.Lathe(new[]{ V(.16f, 0f), V(.16f, .02f), V(.05f, .1f), V(.02f, .12f), V(0, .12f) }, 4, (t, a) => Iron);
-                    s.place = Matrix4x4.identity;
-                    break;
-            }
-            return s.Build(id);
-        }
-        static Vector3 Abs(Vector3 v) => new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
-        // A roof slope, low at +z and a whole cell high at -z, or a ridge peaked across the middle at half height.
-        // Thatch is laid in shaggy rows; tiles in scalloped rows. The rows start a little past the edge, for an eave.
-        static void Slope(Sculpt s, bool tiles, bool ridge)
-        {
-            var rng = new System.Random(tiles ? 41 : ridge ? 43 : 42);
-            Color a = tiles ? TileA : Straw, b = tiles ? TileB : StrawDark, under = Beam;
-            // The two faces (a ridge has one each side), the gable ends and the underside.
-            void Face(Vector3 low, Vector3 high, int rows)
-            {
-                Vector3 up = (high - low).normalized, normal = Vector3.Cross(up, Vector3.right).normalized;
-                // Wound so the rows face outwards, whichever way the slope runs.
-                bool flip = normal.y < 0f;
-                if (flip) normal = -normal;
-                void Face4(int a, int b, int c, int d) { if (flip) s.Quad(a, d, c, b); else s.Quad(a, b, c, d); }
-                for (int r = 0; r < rows; r++)
-                {
-                    float s0 = r / (float)rows - (r == 0 ? .08f : .03f), s1 = (r + 1f) / rows;
-                    const int across = 9;
-                    var lower = new int[across]; var upper = new int[across];
-                    for (int k = 0; k < across; k++)
-                    {
-                        float x = -.5f + k / (float)(across - 1);
-                        float lip = tiles ? (k % 2 == 0 ? .03f : .06f) : .045f + (float)rng.NextDouble() * .025f;
-                        Color c = tiles ? ((k / 2 + r) % 2 == 0 ? a : b) : Color.Lerp(a, b, (float)rng.NextDouble() * .7f);
-                        Vector3 bottom = Vector3.Lerp(low, high, s0) + normal * lip + Vector3.right * x;
-                        Vector3 top = Vector3.Lerp(low, high, s1) + normal * .015f + Vector3.right * x;
-                        lower[k] = s.Point(bottom + (tiles ? Vector3.zero : -up * (float)rng.NextDouble() * .03f), Shade(c, .82f));
-                        upper[k] = s.Point(top, c);
-                    }
-                    for (int k = 0; k < across - 1; k++) Face4(lower[k], upper[k], upper[k + 1], lower[k + 1]);
-                    // The row's front edge, so its thickness shows at the eave.
-                    var edge = new int[across];
-                    for (int k = 0; k < across; k++) edge[k] = s.Point(Vector3.Lerp(low, high, s0) + Vector3.right * (-.5f + k / (float)(across - 1)) - normal * .01f, Shade(b, .7f));
-                    for (int k = 0; k < across - 1; k++) Face4(edge[k], lower[k], lower[k + 1], edge[k + 1]);
-                }
-            }
-            if (ridge)
-            {
-                Face(new Vector3(0, 0, .5f), new Vector3(0, .5f, 0), 3);
-                Face(new Vector3(0, 0, -.5f), new Vector3(0, .5f, 0), 3);
-                foreach (float x in new[]{ -.5f, .5f })
-                {
-                    s.Facet(new Vector3(x, 0, .5f), new Vector3(x, .5f, 0), new Vector3(x, 0, -.5f), under);
-                    s.Facet(new Vector3(x, 0, .5f), new Vector3(x, 0, -.5f), new Vector3(x, .5f, 0), under);
-                }
-                // A bound bundle along the top.
-                s.place = Matrix4x4.TRS(new Vector3(0, .5f, 0), Quaternion.Euler(0, 0, 90), Vector3.one);
-                s.Lathe(new[]{ V(0, -.52f), V(.07f, -.52f), V(.08f, -.5f), V(.08f, .5f), V(.07f, .52f), V(0, .52f) }, 8, (t, ang) => Mathf.Repeat(t * 9f, 1f) < .15f ? Beam : StrawDark);
-                s.place = Matrix4x4.identity;
-                return;
-            }
-            Face(new Vector3(0, 0, .5f), new Vector3(0, 1f, -.5f), 5);
-            // Gable ends, the back and the underside, in the timber under the roof.
-            foreach (float x in new[]{ -.5f, .5f })
-            {
-                s.Facet(new Vector3(x, 0, .5f), new Vector3(x, 1f, -.5f), new Vector3(x, 0, -.5f), under);
-                s.Facet(new Vector3(x, 0, .5f), new Vector3(x, 0, -.5f), new Vector3(x, 1f, -.5f), under);
-            }
-            s.Quad(s.Point(new Vector3(-.5f, 0, -.5f), under), s.Point(new Vector3(-.5f, 1f, -.5f), under), s.Point(new Vector3(.5f, 1f, -.5f), under), s.Point(new Vector3(.5f, 0, -.5f), under));
-            s.Quad(s.Point(new Vector3(-.5f, .002f, .5f), under), s.Point(new Vector3(-.5f, .002f, -.5f), under), s.Point(new Vector3(.5f, .002f, -.5f), under), s.Point(new Vector3(.5f, .002f, .5f), under));
-        }
         // Convex shapes to walk on: a slope (for roofs and steps) and a ridge.
         static Mesh WedgeCollider(bool ridge)
         {
@@ -292,7 +41,8 @@ namespace CozyQuest.Editor
 
         // ---- Plans: a wall round the edge (the door in the middle of the south wall, windows on the upper row), a
         // floor inside, and a pitched roof over it with the gable ends filled. Cells are centred on the aimed cell.
-        static Blueprint House(string id, int w, int d, int wallHeight, string wall, string roof, string floor, bool lantern)
+        static Blueprint House(string id, int w, int d, int wallHeight, string wall, string roof, string floor, bool lantern,
+            string window = "window", string door = "door", string ridge = "roof_ridge")
         {
             var cells = new List<BlueprintCell>();
             void Add(int x, int y, int z, string block, int turn = 0) => cells.Add(new BlueprintCell { at = new Vector3Int(x - w / 2, y, z - d / 2), block = block, turn = turn });
@@ -303,11 +53,11 @@ namespace CozyQuest.Editor
                     {
                         bool west = x == 0, east = x == w - 1, south = z == 0, north = z == d - 1;
                         if (!west && !east && !south && !north) { if (y == 0 && floor != null) Add(x, 0, z, floor); continue; }
-                        if (south && x == doorX) { if (y == 0) Add(x, 0, z, "door", 2); continue; }
+                        if (south && x == doorX) { if (y == 0) Add(x, 0, z, door, 2); continue; }
                         bool corner = (west || east) && (south || north);
-                        bool window = y == 1 && !corner && ((south || north) && (x == 1 || x == w - 2) || (west || east) && z == d / 2);
-                        int turn = window ? (south ? 2 : north ? 0 : west ? 3 : 1) : (west || east) && !corner ? 1 : 0;
-                        Add(x, y, z, window ? "window" : wall, turn);
+                        bool glazed = y == 1 && !corner && ((south || north) && (x == 1 || x == w - 2) || (west || east) && z == d / 2);
+                        int turn = glazed ? (south ? 2 : north ? 0 : west ? 3 : 1) : (west || east) && !corner ? 1 : 0;
+                        Add(x, y, z, glazed ? window : wall, turn);
                     }
             for (int k = 0; k < d / 2; k++)
             {
@@ -316,7 +66,7 @@ namespace CozyQuest.Editor
                 for (int z = k + 1; z < d - 1 - k; z++) { Add(0, y, z, wall, 1); Add(w - 1, y, z, wall, 1); }
             }
             // The ridge runs along x, like the rows of the roof under it.
-            if (d % 2 == 1) for (int x = 0; x < w; x++) Add(x, wallHeight + d / 2, d / 2, "roof_ridge", 0);
+            if (d % 2 == 1) for (int x = 0; x < w; x++) Add(x, wallHeight + d / 2, d / 2, ridge, 0);
             if (lantern) Add(doorX + 1, 0, -1, "lantern");
             return new Blueprint { id = id, size = new Vector3Int(w, wallHeight + (d + 1) / 2, d), cells = cells.ToArray() };
         }
@@ -341,6 +91,9 @@ namespace CozyQuest.Editor
             House("log_cabin", 5, 5, 2, "log_wall", "thatch_roof", "plank_floor", false),
             House("stone_house", 6, 4, 2, "stone_wall", "tile_roof", "stone_floor", true),
             Pen("fenced_pen", 5, 5),
+            // Two made from the newer materials: lime plaster in a timber frame under shingles, and brick under clay tiles.
+            House("timber_cottage", 5, 4, 2, "plaster_wall", "shingle_roof", "plank_floor", false, "plaster_shuttered_window", "plaster_door"),
+            House("brick_house", 6, 5, 2, "brick_wall", "tile_roof", "brick_floor", true, "brick_arched_window", "brick_arched_door", "clay_tile_ridge"),
         };
 
         [MenuItem("CozyQuest/Rebuild block catalogue")]
@@ -359,6 +112,9 @@ namespace CozyQuest.Editor
                 mesh.name = name; used.Add(name);
                 if (kept.TryGetValue(name, out Mesh saved)) { Refill(saved, mesh); Object.DestroyImmediate(mesh); mesh = saved; EditorUtility.SetDirty(saved); }
                 else { AssetDatabase.AddObjectToAsset(mesh, catalog); kept[name] = mesh; }
+                // Colours kept as bytes, not floats: they are hex colours to begin with, and 205 blocks' worth of float
+                // colours made the catalogue a third bigger.
+                if (mesh.colors.Length > 0) mesh.colors32 = mesh.colors32;
                 return mesh;
             }
             Mesh wedge = Keep("Wedge collider", WedgeCollider(false)), ridge = Keep("Ridge collider", WedgeCollider(true));
@@ -366,25 +122,41 @@ namespace CozyQuest.Editor
             var shots = new List<(Mesh, string, Quaternion)>();
             var temporary = new List<Mesh>();
             Quaternion look = Quaternion.AngleAxis(-12f, Vector3.right) * Quaternion.AngleAxis(215f, Vector3.up);
-            foreach (var spec in BlockSpecs)
-            {
-                Mesh mesh = Keep(spec.id + " block", BlockMesh(spec.id, out Mesh leaf));
-                var block = new BlockType { id = spec.id, shape = spec.shape, height = spec.height, costItems = spec.items, costCounts = spec.counts, mesh = mesh };
-                if (leaf) block.collider = Keep(spec.id + " leaf", leaf);
-                else if (spec.shape == BlockShape.Wedge || spec.shape == BlockShape.Stairs) block.collider = wedge;
-                else if (spec.shape == BlockShape.Ridge) block.collider = ridge;
-                blocks.Add(block);
-                // The door's picture shows its leaf shut in the frame.
-                Mesh picture = mesh;
-                if (leaf)
+            var hulls = new Dictionary<string, Mesh>();
+            foreach (Design d in KitDesigns())
+                foreach (string stuff in d.stuff)
                 {
-                    picture = new Mesh();
-                    picture.CombineMeshes(new[]{ new CombineInstance { mesh = mesh, transform = Matrix4x4.identity }, new CombineInstance { mesh = block.collider, transform = Matrix4x4.Translate(new Vector3(-.4f, 0, 0)) } }, true, true);
-                    temporary.Add(picture);
+                    string id = KitId(d, stuff);
+                    var (items, counts) = KitCost(d, stuff);
+                    var k = new Piece(StuffOf(stuff), Seed(id));
+                    d.draw(k);
+                    Mesh mesh = Keep(id + " block", k.s.Build(id));
+                    Mesh leaf = k.LeafIfAny?.Build(id + " leaf");
+                    var block = new BlockType
+                    {
+                        id = id, design = d.id, material = stuff, category = d.tab, shape = d.shape, height = d.height, costItems = items, costCounts = counts, mesh = mesh,
+                        faces = d.faces, boxes = d.boxes ?? new Bounds[0], glow = d.glow,
+                    };
+                    if (leaf) block.collider = Keep(id + " leaf", leaf);
+                    else if (d.hull != null)
+                    {
+                        if (!hulls.TryGetValue(d.id, out Mesh hull)) hulls[d.id] = hull = Keep(d.id + " collider", Hull(d.id + " collider", d.hull));
+                        block.collider = hull;
+                    }
+                    else if (d.shape == BlockShape.Wedge || d.shape == BlockShape.Stairs) block.collider = wedge;
+                    else if (d.shape == BlockShape.Ridge) block.collider = ridge;
+                    blocks.Add(block);
+                    // A door's or a gate's picture shows its leaf shut in the frame.
+                    Mesh picture = mesh;
+                    if (leaf)
+                    {
+                        picture = new Mesh { indexFormat = IndexFormat.UInt32 };
+                        picture.CombineMeshes(new[]{ new CombineInstance { mesh = mesh, transform = Matrix4x4.identity }, new CombineInstance { mesh = block.collider, transform = Matrix4x4.Translate(new Vector3(-.4f, 0, 0)) } }, true, true);
+                        temporary.Add(picture);
+                    }
+                    // Doors, windows and gates are seen more from the front, so the deep frame does not hide them.
+                    shots.Add((picture, BlockIconFolder + "/" + id + ".png", d.front ? Quaternion.AngleAxis(-10f, Vector3.right) * Quaternion.AngleAxis(196f, Vector3.up) : look));
                 }
-                // The door and the window are seen more from the front, so the deep frame does not hide them.
-                shots.Add((picture, BlockIconFolder + "/" + spec.id + ".png", spec.id == "door" || spec.id == "window" ? Quaternion.AngleAxis(-10f, Vector3.right) * Quaternion.AngleAxis(196f, Vector3.up) : look));
-            }
             foreach (var pair in kept) if (!used.Contains(pair.Key)) Object.DestroyImmediate(pair.Value, true);
             catalog.blocks = blocks.ToArray();
             catalog.blueprints = Blueprints();
@@ -654,44 +426,55 @@ namespace CozyQuest.Editor
             return s.Build("Rock chip");
         }
 
-        // ---- The hammer's palette, down the left side of the screen while it is in hand.
+        // ---- The hammer's palette, down the left side of the screen while it is in hand: a row of tabs (one for each kind
+        // of block and one for the plans), the designs of the chosen tab, the materials of the chosen design, and the
+        // chosen block's name, material and cost.
         static void BuildPalette(VillageHud hud, VillagePlayer player, BuildTool build)
         {
             Replace(hud, "Build palette");
             var palette = hud.GetComponent<BuildPanel>() ?? hud.gameObject.AddComponent<BuildPanel>();
-            // Cozy Crafted: bigger cards for the block pictures, and text that reads at a glance.
-            const float card = 46f, gap = 5f, left = 12f;
-            const int columns = 4;
-            int blockCount = BlockSpecs.Length, planCount = Blueprints().Length;
-            int blockRows = (blockCount + columns - 1) / columns, planRows = (planCount + columns - 1) / columns;
-            float width = left * 2f + columns * card + (columns - 1) * gap;
-            float height = 34f + blockRows * (card + gap) + 24f + planRows * (card + gap) + 104f;
+            const float card = 46f, gap = 5f, left = 12f, tabHeight = 30f, swatch = 30f;
+            const int columns = 4, rows = 3, tabColumns = 5, materials = 6;
+            int tabCount = System.Enum.GetValues(typeof(BuildCategory)).Length + 1;
+            float inner = columns * card + (columns - 1) * gap, width = left * 2f + inner;
+            float tabWidth = (inner - (tabColumns - 1) * 4f) / tabColumns;
+            int tabRows = (tabCount + tabColumns - 1) / tabColumns;
+            float cardsTop = -10f - tabRows * (tabHeight + 4f) - 20f;
+            float swatchTop = cardsTop - rows * (card + gap) - 18f;
+            float infoTop = swatchTop - swatch - 6f;
+            float height = -infoTop + 20f + 36f + 44f;
             // Under the date card, clear of the minimap in the bottom-left corner.
             RectTransform panel = Panel("Build palette", hud.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -160), new Vector2(width, height));
             Skin(panel, "Panel", 2.2f).raycastTarget = true;
-            Label("Blocks", panel, Lang.English("ui.blocks"), new Vector2(left, -12), new Vector2(width - left * 2f, 18), 14, FontStyle.Bold).color = Ink;
-            RectTransform Card(string name, int index, float top)
+            RectTransform Card(string name, float x, float y, float w, float h, float icon)
             {
-                RectTransform c = Panel(name, panel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(left + index % columns * (card + gap), top - index / columns * (card + gap)), new Vector2(card, card));
+                RectTransform c = Panel(name, panel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, y), new Vector2(w, h));
                 Skin(c, "Card", 2.6f).raycastTarget = true;
-                Picture("Icon", c, new Vector2(.5f, .5f), Vector2.zero, new Vector2(card - 8, card - 8));
+                Picture("Icon", c, new Vector2(.5f, .5f), Vector2.zero, new Vector2(icon, icon)).preserveAspect = true;
                 return c;
             }
-            var blocks = new RectTransform[blockCount];
-            for (int i = 0; i < blockCount; i++) blocks[i] = Card("Block " + BlockSpecs[i].id, i, -34);
-            float plansTop = -34 - blockRows * (card + gap) - 4;
-            Label("Plans", panel, Lang.English("ui.plans"), new Vector2(left, plansTop), new Vector2(width - left * 2f, 18), 14, FontStyle.Bold).color = Ink;
-            var plans = new RectTransform[planCount];
-            for (int i = 0; i < planCount; i++) plans[i] = Card("Plan " + (i + 1), i, plansTop - 22);
-            float infoTop = plansTop - 22 - planRows * (card + gap) - 2;
-            Text name = Label("Chosen", panel, "", new Vector2(left, infoTop), new Vector2(width - left * 2f, 20), 15, FontStyle.Bold);
-            name.color = Ink; name.resizeTextForBestFit = true; name.resizeTextMinSize = 10; name.resizeTextMaxSize = 15;
-            Text cost = Label("Cost", panel, "", new Vector2(left, infoTop - 22), new Vector2(width - left * 2f, 40), 12, FontStyle.Normal);
-            cost.color = InkMuted; cost.supportRichText = true;
-            Text keys = Label("Keys", panel, "", new Vector2(left, infoTop - 62), new Vector2(width - left * 2f, 42), 11, FontStyle.Normal);
-            keys.color = InkMuted; keys.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var tabs = new RectTransform[tabCount];
+            for (int i = 0; i < tabCount; i++)
+                tabs[i] = Card("Tab " + (i + 1), left + i % tabColumns * (tabWidth + 4f), -10f - i / tabColumns * (tabHeight + 4f), tabWidth, tabHeight, tabHeight - 6f);
+            // Written by the palette itself (the tab, or what the pointer is over), so it starts empty.
+            Text heading = Label("Heading", panel, "", new Vector2(left, cardsTop + 18f), new Vector2(inner, 16), 13, FontStyle.Bold);
+            heading.color = Ink; heading.resizeTextForBestFit = true; heading.resizeTextMinSize = 9; heading.resizeTextMaxSize = 13;
+            var cards = new RectTransform[columns * rows];
+            for (int i = 0; i < cards.Length; i++) cards[i] = Card("Design " + (i + 1), left + i % columns * (card + gap), cardsTop - i / columns * (card + gap), card, card, card - 8f);
+            Text material = Label("Material", panel, "", new Vector2(left, swatchTop + 16f), new Vector2(inner, 15), 11, FontStyle.Bold);
+            material.color = InkMuted; material.resizeTextForBestFit = true; material.resizeTextMinSize = 8; material.resizeTextMaxSize = 11;
+            float swatchGap = (inner - materials * swatch) / (materials - 1);
+            var swatches = new RectTransform[materials];
+            for (int i = 0; i < materials; i++) swatches[i] = Card("Material " + (i + 1), left + i * (swatch + swatchGap), swatchTop, swatch, swatch, swatch - 4f);
+            Text name = Label("Chosen", panel, "", new Vector2(left, infoTop), new Vector2(inner, 20), 15, FontStyle.Bold);
+            name.color = Ink; name.resizeTextForBestFit = true; name.resizeTextMinSize = 9; name.resizeTextMaxSize = 15;
+            Text cost = Label("Cost", panel, "", new Vector2(left, infoTop - 21), new Vector2(inner, 36), 12, FontStyle.Normal);
+            cost.color = InkMuted; cost.supportRichText = true; cost.resizeTextForBestFit = true; cost.resizeTextMinSize = 8; cost.resizeTextMaxSize = 12;
+            Text keys = Label("Keys", panel, "", new Vector2(left, infoTop - 58), new Vector2(inner, 42), 11, FontStyle.Normal);
+            keys.color = InkMuted; keys.horizontalOverflow = HorizontalWrapMode.Wrap; keys.resizeTextForBestFit = true; keys.resizeTextMinSize = 8; keys.resizeTextMaxSize = 11;
             panel.gameObject.SetActive(false);
-            palette.panel = panel; palette.blockCards = blocks; palette.planCards = plans; palette.chosenName = name; palette.chosenCost = cost; palette.keys = keys;
+            palette.panel = panel; palette.tabs = tabs; palette.cards = cards; palette.swatches = swatches;
+            palette.heading = heading; palette.materialName = material; palette.chosenName = name; palette.chosenCost = cost; palette.keys = keys;
             palette.cardSprite = Ui("Card"); palette.cardChosen = Ui("Card worn"); palette.player = player;
             var ignore = new List<RectTransform> { panel };
             foreach (string blocking in new[]{ "Hotbar", "Rows button", "Pattern button", "Settings button", "Info button" })

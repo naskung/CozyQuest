@@ -190,8 +190,8 @@ namespace CozyQuest
         }
         static Vector3Int PatchOf(Vector3Int cell) => new Vector3Int(Mathf.FloorToInt(cell.x / (float)Chunk), cell.y, Mathf.FloorToInt(cell.z / (float)Chunk));
 
-        // Each block's collider: a box for walls and floors, its own convex shape for slopes and steps, the frame and a
-        // swinging leaf for a door, a light for a lantern.
+        // Each block's collider: a box for walls and floors, its own boxes for the lighter pieces, its own convex shape for
+        // slopes and steps, the frame and a swinging leaf for a door or a gate; and a light for a lamp or a fire.
         void MakeSolid(Vector3Int cell, BlockType block, int turn)
         {
             var go = new GameObject("Built " + block.id);
@@ -199,35 +199,48 @@ namespace CozyQuest
             go.transform.SetPositionAndRotation(Base(cell), Quaternion.Euler(0, 90f * turn, 0));
             go.AddComponent<BuiltBlock>().cell = cell;
             void Box(Vector3 centre, Vector3 size) { var box = go.AddComponent<BoxCollider>(); box.center = centre; box.size = size; }
+            // The leaf hangs on a hinge at the left of the opening, and {Use} swings it.
+            void Leaf(Vector3 centre, Vector3 size, float reach)
+            {
+                if (!block.collider) return;
+                var hinge = new GameObject("Door hinge"); hinge.transform.SetParent(go.transform, false); hinge.transform.localPosition = new Vector3(-.4f, 0, 0);
+                var leaf = new GameObject("Door leaf", typeof(MeshFilter), typeof(MeshRenderer)); leaf.transform.SetParent(hinge.transform, false);
+                leaf.GetComponent<MeshFilter>().sharedMesh = block.collider; leaf.GetComponent<MeshRenderer>().sharedMaterial = material;
+                var leafBox = leaf.AddComponent<BoxCollider>(); leafBox.center = centre; leafBox.size = size;
+                var near = go.AddComponent<SphereCollider>(); near.isTrigger = true; near.radius = 1.2f; near.center = new Vector3(0, reach, 0);
+                var door = go.AddComponent<HingedDoor>(); door.leaf = hinge.transform; door.openAngle = -100f;
+            }
             switch (block.shape)
             {
                 case BlockShape.Cube: Box(new Vector3(0, .5f, 0), Vector3.one); break;
                 case BlockShape.Slab: Box(new Vector3(0, SlabTop * .5f, 0), new Vector3(1f, SlabTop, 1f)); break;
                 case BlockShape.Fence: Box(new Vector3(0, .45f, 0), new Vector3(1f, .9f, .16f)); break;
                 case BlockShape.Post: Box(new Vector3(0, .5f, 0), new Vector3(.24f, 1f, .24f)); break;
-                case BlockShape.Lantern:
-                    Box(new Vector3(0, .6f, 0), new Vector3(.24f, 1.2f, .24f));
-                    var glow = new GameObject("Lantern light", typeof(Light)); glow.transform.SetParent(go.transform, false); glow.transform.localPosition = new Vector3(0, 1.05f, 0);
-                    Light light = glow.GetComponent<Light>(); light.type = LightType.Point; light.color = new Color(1f, .82f, .54f); light.range = 5f; light.shadows = LightShadows.None;
-                    lanterns.Add(light);
-                    break;
+                case BlockShape.Lantern: Box(new Vector3(0, .6f, 0), new Vector3(.24f, 1.2f, .24f)); break;
                 case BlockShape.Door:
                     Box(new Vector3(-.45f, 1f, 0), new Vector3(.1f, 2f, 1f)); Box(new Vector3(.45f, 1f, 0), new Vector3(.1f, 2f, 1f)); Box(new Vector3(0, 1.93f, 0), new Vector3(1f, .14f, 1f));
-                    if (block.collider)
-                    {
-                        // The leaf hangs on a hinge at the left of the opening.
-                        var hinge = new GameObject("Door hinge"); hinge.transform.SetParent(go.transform, false); hinge.transform.localPosition = new Vector3(-.4f, 0, 0);
-                        var leaf = new GameObject("Door leaf", typeof(MeshFilter), typeof(MeshRenderer)); leaf.transform.SetParent(hinge.transform, false);
-                        leaf.GetComponent<MeshFilter>().sharedMesh = block.collider; leaf.GetComponent<MeshRenderer>().sharedMaterial = material;
-                        var leafBox = leaf.AddComponent<BoxCollider>(); leafBox.center = new Vector3(.4f, .95f, 0); leafBox.size = new Vector3(.8f, 1.9f, .08f);
-                        var reach = go.AddComponent<SphereCollider>(); reach.isTrigger = true; reach.radius = 1.2f; reach.center = new Vector3(0, 1f, 0);
-                        var door = go.AddComponent<HingedDoor>(); door.leaf = hinge.transform; door.openAngle = -100f;
-                    }
+                    Leaf(new Vector3(.4f, .95f, 0), new Vector3(.8f, 1.9f, .08f), 1f);
+                    break;
+                case BlockShape.Gate:
+                    Box(new Vector3(-.46f, .5f, 0), new Vector3(.1f, 1f, .16f)); Box(new Vector3(.46f, .5f, 0), new Vector3(.1f, 1f, .16f));
+                    Leaf(new Vector3(.4f, .47f, 0), new Vector3(.8f, .8f, .08f), .5f);
+                    break;
+                case BlockShape.Boxes:
+                    foreach (Bounds box in block.boxes) Box(box.center, box.size);
+                    if (block.boxes.Length == 0) Box(new Vector3(0, .5f, 0), Vector3.one);
                     break;
                 default:
                     if (block.collider) { var mesh = go.AddComponent<MeshCollider>(); mesh.sharedMesh = block.collider; mesh.convex = true; }
                     else Box(new Vector3(0, .5f, 0), Vector3.one);
                     break;
+            }
+            // A lamp or a fire lights up after dark (a lantern from before the designs had its light at the top).
+            Vector3 glow = block.glow != Vector3.zero ? block.glow : block.shape == BlockShape.Lantern ? new Vector3(0, 1.05f, 0) : Vector3.zero;
+            if (glow != Vector3.zero)
+            {
+                var lamp = new GameObject("Lantern light", typeof(Light)); lamp.transform.SetParent(go.transform, false); lamp.transform.localPosition = glow;
+                Light light = lamp.GetComponent<Light>(); light.type = LightType.Point; light.color = new Color(1f, .82f, .54f); light.range = 5f; light.shadows = LightShadows.None;
+                lanterns.Add(light);
             }
             solids[cell] = go;
             if (block.id == "homestead_flag")

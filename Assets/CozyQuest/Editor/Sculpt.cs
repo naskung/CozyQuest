@@ -351,7 +351,26 @@ namespace CozyQuest.Editor
             mesh.SetTriangles(triangles, 0);
             if (skinned) mesh.boneWeights = weights.ToArray();
             mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            MendNormals(mesh);
             return mesh;
+        }
+        // A point that lies only on faces of no size is given no normal, and a normal of no length lights as NaN (a black
+        // spot that bloom spreads into a white blaze). Such a point takes the way of a face of its own that has a size, or
+        // up when it has none.
+        void MendNormals(Mesh mesh)
+        {
+            Vector3[] normals = mesh.normals;
+            var bad = new HashSet<int>();
+            for (int i = 0; i < normals.Length; i++) if (!(normals[i].sqrMagnitude > 1e-12f)) bad.Add(i);
+            if (bad.Count == 0) return;
+            for (int t = 0; t < triangles.Count && bad.Count > 0; t += 3)
+            {
+                Vector3 face = Unit(Vector3.Cross(vertices[triangles[t + 1]] - vertices[triangles[t]], vertices[triangles[t + 2]] - vertices[triangles[t]]));
+                if (face == Vector3.zero) continue;
+                for (int k = 0; k < 3; k++) if (bad.Remove(triangles[t + k])) normals[triangles[t + k]] = face;
+            }
+            foreach (int i in bad) normals[i] = Vector3.up;
+            mesh.normals = normals;
         }
         // Each corner of each face gets the normal of the faces round its point that meet its own face at no more than
         // `crease` degrees; points are then shared again wherever position, normal and colour agree.

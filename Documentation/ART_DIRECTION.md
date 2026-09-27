@@ -44,6 +44,21 @@ work (see "What this style never touches" below).
 
 `Crafted(seed)` gives a sculpt with all of these switched on; every environment builder listed below uses it.
 
+A lesson from the first run (2026-09-27): Unity's `Vector3.normalized` returns zero for anything shorter than 1e-5, which
+the cross product of a millimetre-sized face is. A zero normal lights as not-a-number, and the bloom turns one such pixel
+into a white blaze with a black heart. The crease shading (`Sculpt.Creased`, `KitMesh.Build`) therefore makes faces unit
+by hand and gives a face with no direction of its own the direction of the faces round it; the smooth path (`Sculpt.Build`
+without crease) mends any point `RecalculateNormals` leaves without a normal (`MendNormals`).
+
+The blaze came back in play (2026-09-27): meshes saved before those fixes still carry such normals, among them the fishing
+rod, the small wildlife, the old wanderer's head and seed pouch, crop leaves and the pond plants (52 meshes; the tools and
+creatures are protected, so their files are left as they are). The shaders now guard against it instead:
+`Shaders/CozyNormals.hlsl` gives a point with a normal of no length its face's own normal (from screen derivatives, turned
+to the camera), in every custom lit shader (Storybook lit and textured, Wild foliage, Meadow and foliage, Ghost). Storybook
+lit and textured and Meadow and foliage also have their own DepthNormals pass now: URP Lit's, which they borrowed, wrote NaN
+into the normals ambient occlusion reads, and the occlusion's blur is what made the dark heart round. Any new lit shader
+should normalise its normals with `CozyNormal`, and not borrow `Lit/DepthNormals`.
+
 ### 1. Free third-party character assets used
 
 | Asset | Used for | Licence / source |
@@ -74,20 +89,22 @@ All made in code by `VillageBuilder`, rebuilt by **`CozyQuest → Rebuild enviro
   sides, crease shading, grading, colour variation).
 - **Trees**: the broadleaves' crowns are **layered foliage** — three or four tiers of chunky leaf cushions, each dark
   underneath and sunlit on top, narrowing upwards, with forked branches; firs, birches and willows and every trunk are
-  graded and softened by the same rules.
+  graded and softened by the same rules. **The streamed world** round the village grows the same layered broadleaves
+  (a near and a far version) and firs, and its stumps, bushes, rocks and pebbles follow the rules (`VillageBuilder.World.cs`).
+- **The highland's cliff faces**: their strata keep their stone colours and are crease-shaded, the ledges crisp.
 - **Storage and craft stations** (all 200 furnishings, through the shared furniture helpers): chamfered boxes, at most
   eight sides round, graded parts, crease shading, in the village's own woods, stones and metals (`FP` now reads
   `ArtPalette`; an earlier pass today had sampled KayKit's atlas colours, now removed).
-- **The player's building blocks and house plans** (`BlockMesh`): every board and core bevelled, graded and varied.
-- **The build palette** (the hammer's panel): larger block pictures (46 px) and larger text.
+- **The hammer's build kit**: 54 designs, each in its materials (see "The hammer's build kit" below), every piece
+  original: raised boards, bricks and stones with soft bevelled edges, round logs with ringed ends, rows of thatch, clay
+  tile, shingle and slate, timber frames and arches.
+- **The build palette** (the hammer's panel): tabs, design cards and material swatches with the blocks' own pictures.
 - **Lighting**: the golden-hour light is kept (warm low sun, cool sky fill, soft shadows, light ambient occlusion).
 
 ### 3. Still placeholder, or not yet in this style
 
-- **The streamed world past the village** (`VillageBuilder.World.cs`, the chunk kit): its wild trees, bushes, rocks,
-  flowers and grass keep the earlier look. Next in line.
-- **The highland's cliff faces and grassy tops** (`HighlandFace`, `HighlandTop`) and the meadow ground and grass carpets:
-  unchanged.
+- **The streamed world's wildflowers, tall tufts and grass tiles**, **the highland's grassy tops** (`HighlandTop`) and **the
+  meadow ground and grass carpets**: unchanged (organic ground cover).
 - **The kitchen garden's raised beds, the farm plots and the crops**: outside this brief, unchanged.
 - **The goods and small items** (sack, seed pouch, fertiliser, logs, stone): restyled earlier today with some colours
   sampled from KayKit's atlas; they are inventory items, left alone under the preserve rule. To be moved to `ArtPalette`
@@ -105,6 +122,46 @@ creatures, the wildlife, the tools, their icons, the hotbar, the inventory or th
 `InstallWildlife`…). After rebuilding the places, it re-attaches only the environment's own wiring: the well that
 fills the can, the seed stall and the order board, the breakable rocks, where the hammer may build, the build palette, the
 lamps the night brightens, the map's places, the footstep surfaces, and which lamps and trees the wildlife uses.
+
+## The hammer's build kit (2026-09-27)
+
+Code: `Editor/VillageBuilder.BuildKit.cs` (materials, costs, laying pieces) and `Editor/VillageBuilder.BuildDesigns.cs`
+(the designs). Every block is one metre on the grid, its origin at the middle of its cell's floor, facing +z; a door's or a
+gate's leaf is drawn in its hinge's space (x 0 to 0.8). All of it is modelled with `Sculpt` under `Crafted(seed)`: no
+imported meshes, no textures, nothing from KayKit.
+
+| Tab | Designs | Materials |
+|---|---|---|
+| Floors | floor, platform, foundation, path, deck | plank, split log, flagstone, brick (basket weave), cut stone; foundations masonry only; decks wood only |
+| Walls | wall, half wall, thin wall, pillar, braced wall, wall with a niche, ivy wall, fireplace, chimney | plank, log, fieldstone, brick, plaster and timber, cut stone (the fireplace and chimney in masonry) |
+| Windows and doors | square (with a flower box), round, arched, shuttered, tall, wide windows; plank, arched and stable doors; doorway, archway | all six wall materials (archway: stone, brick, plaster, cut stone) |
+| Roofs | slope, ridge, hip corner, valley, low roof, awning, dormer, turret | thatch, clay tile, wood shingle, slate |
+| Frame | post, beam, column, brace, buttress | wood, stone or brick as suits each |
+| Stairs | stairs, ramp, low steps | the floor materials |
+| Fences | fence, picket fence, garden wall, railing, gate, wattle fence | plank, log, iron, masonry as suits each |
+| Lights and more | lantern, wall lamp, hanging lantern, homestead flag, planter, rose trellis, signpost | wood, iron, stone as suits each |
+
+How each material is laid, so a new design matches:
+
+- **Plank**: upright boards a fifth of a cell wide, alternating two tones, raised 2.8 cm with 2.4 cm bevels; rails in dark
+  timber. **Log**: round logs every quarter cell, bark with a light-dark swirl and ringed ends, on pale chinking.
+- **Fieldstone**: pillowed stones of random length in courses a quarter cell high, the same stones wherever a course is cut,
+  a mossy one now and then low down; dark mortar. **Brick**: three to a cell, courses a tenth high, broken joints, three
+  tones on pale lime mortar; soldier courses over square heads, a ring of bricks over arches, cream-painted frames.
+- **Plaster and timber**: a mottled lime panel (a grid of points each a shade off) in a dark oak frame at every cell edge.
+- **Cut stone**: dressed blocks half a cell long in quarter-cell courses, pale and warm, a plinth course and keystones.
+- **Roofs**: rows laid from the eave up, the first a little past it; thatch shaggy, clay tiles in channels with a scalloped
+  lip, shingles two wide and staggered, slate thin and staggered; ridges capped with a bound bundle, lapped half-round tiles
+  or a roll. Undersides, gables and fascias in dark timber.
+- **Openings** have a casing on both faces (timber for wood and plaster, a dressed surround for stone and cut stone, bricks
+  for brick), glass in the middle of the wall with glazing bars, and a sill in front. Doors are four boards on ledges with
+  a brace, strap hinges and a ring, their wood by material (natural, blue-painted with brick, green with plaster).
+
+Adding a design: add a `Design` to `KitDesigns()` (its tab, shape, materials, amount, and boxes or hull if it is not a full
+cell), draw it with the helpers (`WallPart`, `HoleWall`, `Casing`, `Glazing`, `FloorTop`, `RoofRows`, `RidgeLine`,
+`Facing`, `Raised`), add `design.{id}` to all seven language files, then run `CozyQuest → Preview build kit` to look at it
+in every material before `CozyQuest → Rebuild build kit and palette`. New `BlockShape` values go at the end: saves store
+them as numbers.
 
 ## Third-party assets
 

@@ -591,3 +591,24 @@ Unity 6000.4.10f1, CozyQuest → Validate playable village: 519 checks, RESULT: 
         butt drawn in (0.4), about the old sickle's size. Second run: PASS.
   Pose review (CozyQuestPose): clean.
 Budgets: 556 renderers (601 with every crop ripe), 236 shadow casters (unchanged).
+
+2026-09-27 — Claude Code — Cozy Crafted environment; the hammer's build kit (54 designs, 11 materials, 205 blocks)
+Unity 6000.4.10f1, CozyQuest → Validate playable village: 526 checks, RESULT: PASS (519 before, 7 new).
+  - Environment rebuilt in the Cozy Crafted look (CozyQuest → Rebuild environment); zero-normal fix in Sculpt.Creased and
+    KitMesh.Build (tiny faces lit as NaN and bloomed into a white blaze). Starter-homestead run after it: 41 checks, PASS.
+  NOTE: the first full run after the environment rebuild stopped at check 212: "The next plot lines up flush beside the
+        first" (the first hoe stroke found no plot). Manas had just come back to the machine and the hoe aims by the
+        pointer; it passed in every earlier run and in this one, unchanged.
+  New checks (VillagePlayCheck.cs, after the plank wall):
+  - The hammer builds 54 designs in 8 tabs, 205 blocks in their materials, each with a clean model, a picture, a cost and a name
+  - The palette picks a design, then its material: a brick wall costs 2 bricks, and the arched window picked next is brick too (Arched window · Brick)
+  - Each tab opens on its first design, and going back to a tab finds what was chosen there
+  - The palette shows its 9 tabs, the 9 wall designs and the 6 materials a wall comes in
+  - A brick wall is built from 2 of the workshop's bricks ("Built: Wall · Brick.")
+  - Taking it down gives the bricks back
+  - Every one of the 205 blocks stands in its cell, solid, and comes down again
+  Kit sheets (CozyQuestBlockPreview): every design in every material looked at; fixed before the run: shingles in stripes
+  (now staggered), clay tiles in a checker (now channels), stone and cut-stone stair treads flush with the step top (now
+  raised), the split-log floor too thin, stepping stones too small.
+Budgets: 507 renderers, 555 with every crop ripe (215 casters).
+Review images: Documentation/ArtReview/Build-kit-54-designs.png, Documentation/ArtReview/Build-palette-walls-brick.png.

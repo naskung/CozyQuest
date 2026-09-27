@@ -37,7 +37,7 @@ namespace CozyQuest.Editor
             var player = Object.FindAnyObjectByType<VillagePlayer>();
             // The furnishings first: the cottage is furnished from their catalogue.
             BuildFurnitureCatalog(true);
-            BuildBlockCatalog();
+            BlockCatalog blocks = BuildBlockCatalog();
             ReshapeHomestead();
             ApplyStorybookArt();
             Transform golden = FreshArt(parent, GoldenGroup);
@@ -61,7 +61,7 @@ namespace CozyQuest.Editor
             if (player) InstallEconomyParts(player);
             BuildRocks(field);
             var world = parent.GetComponentInChildren<BuildWorld>(true);
-            if (world) { world.catalog = BuildBlockCatalog(); ClearForBuilding(world); }
+            if (world) { world.catalog = blocks; ClearForBuilding(world); }
             var build = player ? player.GetComponent<BuildTool>() : null;
             if (hud && build) BuildPalette(hud, player, build);
             RebindEnvironmentLights();

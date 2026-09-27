@@ -26,8 +26,9 @@
   characters**: the wanderer shown as a KayKit adventurer with its own walk, run and tool animations, three villagers from
   one model, and Quaternius animals and a slime (`Documentation/FREE_CHARACTER_ASSETS.md`), then **tools in the KayKit
   look** (the pack's own axe, the rest redrawn to match), the adventurer's arms reaching for tools and things, gestures for
-  using things, and villagers holding the pack's own things the right way up.
-  Latest full Unity play-mode run: **519 checks, RESULT: PASS** (2026-09-27).
+  using things, and villagers holding the pack's own things the right way up, then an original **Cozy Crafted Fantasy**
+  look for the environment, and a **hammer build kit of 54 designs, each in its materials** (205 blocks, 11 materials).
+  Latest full Unity play-mode run: **526 checks, RESULT: PASS** (2026-09-27).
   Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
@@ -39,6 +40,69 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## The white blaze in play, fixed in the shaders — 2026-09-27
+
+Manas (a screenshot of a white blaze with a black dot in play): fix it, and say what it is.
+
+- [x] **What it was**: 52 saved meshes carry normals of no length at a few points (scanned from the asset files: the fishing
+      rod's shaft, 258 points; the small wildlife; the old wanderer's head and seed pouch; the ranger cap; crop leaves; the pond
+      plants; the baits). Normalising such a normal gives NaN: a black spot. Storybook lit and two other shaders also borrowed
+      URP Lit's DepthNormals pass, which wrote that NaN into the normals ambient occlusion reads; the occlusion blurred it round,
+      and bloom spread it into the blaze. The earlier fix mended the meshes being rebuilt, not the ones already saved.
+- [x] **The fix, without touching the protected tools, creatures or wanderer**: `Shaders/CozyNormals.hlsl`. A point whose
+      normal has no length takes its face's own normal (from screen derivatives, turned to the camera). Used by Storybook lit,
+      Storybook textured, Wild foliage, Meadow and foliage and Ghost. The first three and Meadow and foliage now have their own
+      DepthNormals pass instead of URP Lit's. Every other normal is lit exactly as before.
+- [x] **At the source**: `Sculpt.Build`'s smooth path now mends points `RecalculateNormals` leaves without a normal
+      (`MendNormals`), so rebuilt crops, plants and the like no longer carry them.
+- [x] **Probe**: `CozyQuest → Probe for NaN pixels` (`Library/CozyQuestNaNProbe.request`) renders the worst of those meshes from
+      ten sides into a high-range image and counts NaN pixels, in Storybook lit and in URP Lit as a control.
+      NAN_RESULT
+
+## The hammer's build kit: 54 designs, each in its materials — 2026-09-27
+
+Manas: add about 50 designs to the hammer's build menu, and let the player choose the material each is made of.
+
+Handoff: **`Documentation/ART_DIRECTION.md` → "The hammer's build kit"** (designs, materials, costs, how to add one).
+
+- [x] **54 designs in 8 tabs** (`VillageBuilder.BuildDesigns.cs`): floors (floor, platform, foundation, path, deck), walls
+      (wall, half wall, thin wall, pillar, braced wall, wall with a niche, ivy wall, fireplace, chimney), windows and doors
+      (square, round, arched, shuttered, tall and wide windows; plank, arched and stable doors; doorway, archway), roofs
+      (slope, ridge, hip corner, valley, low roof, awning, dormer, turret), frame (post, beam, column, brace, buttress),
+      stairs (stairs, ramp, low steps), fences (fence, picket fence, garden wall, railing, gate, wattle fence), lights and
+      more (lantern, wall lamp, hanging lantern, homestead flag, planter, rose trellis, signpost).
+- [x] **11 materials** (`VillageBuilder.BuildKit.cs`): plank, log, fieldstone, brick, plaster and timber, cut stone; thatch,
+      clay tile, wood shingle, slate; iron. Each design comes in the ones that make sense (walls and openings in all six
+      wall materials, roofs in all four roof materials), **205 blocks** in all, every one an original Cozy Crafted model
+      and a baked picture. Costs: plank, log and shingle cost wood; fieldstone and slate stone; thatch fibre; brick, cut
+      stone and clay tile the workshop's goods of those names; plaster clay and a wood; iron the workshop's iron. A door's
+      leaf is wood whatever its frame. The fifteen blocks from before keep their ids and costs (except the clay-tile roof,
+      which now costs tiles instead of stone and wood), so saves, plans and checks still find them.
+- [x] **The palette** (`BuildPanel`): a row of tabs, the chosen tab's designs, the chosen design's materials as swatches;
+      the pointer over any of them names it; the chosen block's name ("Arched window · Brick"), material and cost. Each tab
+      remembers what was chosen there; a design keeps the material in hand when it comes in it. `{Pattern}` steps through
+      the designs, tab after tab, then the plans.
+- [x] **Build world**: two new shapes (appended, so saves keep their numbers): `Boxes` (a block made of its own boxes: half
+      walls, beams, lamps, planters) and `Gate` (a swinging leaf between posts); any block can glow after dark
+      (`BlockType.glow`: lanterns, lamps, fireplaces); slopes that are not a plain wedge (hip, valley, low roof, turret,
+      low steps) carry a convex collider made from their corners.
+- [x] **Two new plans**: a timber cottage (plaster walls, shuttered windows, shingle roof) and a brick house (arched windows
+      and door, clay-tile roof, brick floor, a lantern).
+- [x] **Names** in all seven languages (tabs, designs, materials, plans); the old `block.*` names replaced. The cut fonts
+      already held every new character but one (Chinese 龛), so that name was reworded instead of re-cutting the fonts.
+- [x] **Tools**: `CozyQuest → Preview build kit` (`Library/CozyQuestBlockPreview.request`) photographs every design in
+      every material, a sheet a tab, to `Library/CozyQuestBlocks-*.png`, without touching the scene;
+      `CozyQuest → Rebuild build kit and palette` (`Library/CozyQuestBlocks.request`) rebuilds only the catalogue, its
+      pictures and the palette.
+- [x] **Checks** added: 50+ designs in 8 tabs, each block with a clean model (no zero normals), a picture, a cost and a
+      name; tab, design and material picking; the palette showing 9 tabs, the wall designs and a wall's 6 materials; a brick
+      wall built from and refunded in bricks; every block placed, solid in its cell and taken down again.
+      Full Unity play-mode run: **526 checks, RESULT: PASS** (the 519 before and 7 new; the tidy-rows check that stopped the
+      earlier run passed). Review images: `Documentation/ArtReview/Build-kit-54-designs.png` (every design in every material, a panel a
+      tab) and `Documentation/ArtReview/Build-palette-walls-brick.png`.
+- Untouched: the player, villagers, animals, tools and their icons, the inventory and tool actions (the hammer's own swing
+  and `PlayerToolbelt` are as they were; only what it builds and its palette changed).
 
 ## Cozy Crafted Fantasy: an original look for the environment — 2026-09-27
 
@@ -76,7 +140,13 @@ touches).
       the KayKit-sampled colours from earlier today are gone); chamfers, grading and creases kept.
 - [x] **Player-built blocks and plans**: bevelled, graded, varied. **Build palette**: larger pictures and text.
 - [x] Fixed on the way: the footstep-ground bake read the cottage parts' renderers; it now falls back to their colliders.
-- [x] **Checks**: ENV_RESULT
+- [x] Fixed after Manas saw a white blaze with a dark dot: faces too small for Unity's `normalized` (under 1e-5) got
+      zero normals, which light as NaN and bloom turns into a blaze. `Sculpt.Creased` and `KitMesh.Build` now normalise by
+      hand and fall back to the face's own normal. 155 environment and 245 furniture meshes scanned clean. The fishing
+      rod's shaft had the same fault; it is a tool mesh (protected), and the shaders now handle it (see the blaze entry above).
+- [x] **Checks**: the starter-homestead run, 41 checks, PASS. The full run after the rebuild stopped at check 212 of 519
+      (211 passed): the tidy-rows hoe check, just as Manas came back to the machine (the hoe aims by the pointer). It had
+      passed in every earlier run. Re-run with the build kit (the entry above): 526 checks, PASS.
 - Still placeholder / not in this style (see the document): the meadow ground and grass, the highland's grassy tops,
   the kitchen garden and crops (outside the brief), the goods and small items (inventory, left alone), the buried soil slab
   and the mine's dark inside; the camera is still the perspective diorama camera.

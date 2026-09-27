@@ -7,8 +7,8 @@ namespace CozyQuest
     /// <summary>Building with the hammer. With it in hand the pointer shows: it aims at the ground or at the face of a
     /// block, and a ghost of the chosen block (green where it fits, red where it does not) shows where it will go.
     /// {Tool} or a left click builds it, paying from the bag; {Remove} or a right click takes a block down and gives its
-    /// cost back. {Pattern} chooses the next block, {Rows} turns it. A plan builds a whole house at once. Facing a rock,
-    /// the hammer breaks it for stone instead.</summary>
+    /// cost back. The palette chooses a tab, a design in it and the material it is made of; {Pattern} chooses the next
+    /// design, {Rows} turns it. A plan builds a whole house at once. Facing a rock, the hammer breaks it for stone instead.</summary>
     [RequireComponent(typeof(PlayerToolbelt))]
     public sealed class BuildTool : MonoBehaviour
     {
@@ -32,6 +32,9 @@ namespace CozyQuest
         Vector3Int? forced;
         bool showingPointer;
         readonly Dictionary<int, Mesh> planMeshes = new Dictionary<int, Mesh>();
+        // The block last chosen in each tab, and the material last picked, so a tab or a design comes back as it was left.
+        readonly Dictionary<BuildCategory, int> lastInTab = new Dictionary<BuildCategory, int>();
+        string lastMaterial;
         public RectTransform[] ignoreAreas = new RectTransform[0];
         /// <summary>For the checks: aim only by where the wanderer faces, never by the pointer.</summary>
         public bool IgnorePointer { get; set; }
@@ -71,22 +74,51 @@ namespace CozyQuest
             Plans = plans;
             int count = Catalog ? (plans ? Catalog.blueprints.Length : Catalog.blocks.Length) : 0;
             Index = count > 0 ? (index % count + count) % count : 0;
+            if (Block != null) lastInTab[Block.category] = Index;
             VillageSounds.Play(Sfx.BagRustle, .3f, 1.3f);
         }
-        /// <summary>The next block, and after the last block the plans, and round again.</summary>
+        /// <summary>A tab of the palette: the block last chosen there, else its first design.</summary>
+        public void SelectCategory(BuildCategory category)
+        {
+            if (!Catalog) return;
+            if (lastInTab.TryGetValue(category, out int index) && index < Catalog.blocks.Length && Catalog.blocks[index].category == category) { Select(false, index); return; }
+            BlockType first = Catalog.First(category);
+            if (first != null) SelectDesign(first.design);
+        }
+        /// <summary>The plans tab, at the plan last chosen.</summary>
+        public void SelectPlans() => Select(true, Plans ? Index : 0);
+        /// <summary>A design, in the material in hand when it comes in it, else the one last picked, else its first.</summary>
+        public void SelectDesign(string design)
+        {
+            if (!Catalog) return;
+            BlockType block = (Block != null ? Catalog.Variant(design, Block.material) : null) ?? Catalog.Variant(design, lastMaterial) ?? Catalog.Variant(design, null);
+            if (block != null) Select(false, Catalog.IndexOf(block));
+        }
+        /// <summary>The design in hand, made of something else.</summary>
+        public void SelectMaterial(string material)
+        {
+            if (!Catalog || Block == null) return;
+            BlockType block = Catalog.Variant(Block.design, material);
+            if (block == null) return;
+            lastMaterial = material;
+            Select(false, Catalog.IndexOf(block));
+        }
+        /// <summary>{Pattern}: the next design, tab after tab, then the plans, and round again.</summary>
         public void Next()
         {
             if (!Catalog) return;
-            int blocks = Catalog.blocks.Length, plans = Catalog.blueprints.Length;
-            int flat = (Plans ? blocks : 0) + Index + 1;
-            flat %= Mathf.Max(1, blocks + plans);
-            Select(flat >= blocks, flat >= blocks ? flat - blocks : flat);
+            var designs = new List<string>();
+            foreach (BuildCategory tab in (BuildCategory[])System.Enum.GetValues(typeof(BuildCategory))) designs.AddRange(Catalog.Designs(tab));
+            int at = Plans || Block == null ? -1 : designs.IndexOf(Block.design);
+            if (Plans && Index + 1 < Catalog.blueprints.Length) Select(true, Index + 1);
+            else if (!Plans && at + 1 >= designs.Count && Catalog.blueprints.Length > 0) Select(true, 0);
+            else if (designs.Count > 0) SelectDesign(designs[Plans ? 0 : (at + 1) % designs.Count]);
             belt.Say(Name());
         }
         public void Turn() { Turning = (Turning + 1) & 3; VillageSounds.Play(Sfx.Equip, .35f, 1.3f); }
         /// <summary>For the checks: aim at this cell for the next build or removal, whatever the pointer says.</summary>
         public void AimAt(Vector3Int cell) { forced = cell; Aim(); }
-        public string Name() => Plans ? Lang.T("plan." + Plan?.id) : Lang.T("block." + Block?.id);
+        public string Name() => Plans ? Lang.T("plan." + Plan?.id) : Catalog ? Catalog.Name(Block) : "";
         string CostText(Dictionary<string, int> cost)
         {
             string text = "";
@@ -144,7 +176,7 @@ namespace CozyQuest
             if (block == null) return false;
             int lost = 0;
             foreach (var pair in BlockCatalog.Cost(block)) lost += pair.Value - player.Bag.Add(pair.Key, pair.Value);
-            belt.Say(lost > 0 ? Lang.F("build.removed_full", Lang.T("block." + block.id)) : Lang.F("build.removed", Lang.T("block." + block.id)));
+            belt.Say(lost > 0 ? Lang.F("build.removed_full", Catalog.Name(block)) : Lang.F("build.removed", Catalog.Name(block)));
             VillageSounds.Play(Sfx.Logs, .5f, 1.2f);
             return true;
         }
