@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Orchard foliage
-  m_Shader: {fileID: 4800000, guid: 8202b303c7bd3480789cad9f38eeaf02, type: 3}
+  m_Shader: {fileID: 4800000, guid: b2ece6999ccc547b8a6cc0d8154f2c5f, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -30,6 +30,7 @@ Material:
     - _Glow: 0.4
     - _Rim: 0.22
     - _Seasonal: 0.5
+    - _SeeThrough: 1
     - _SrcBlend: 1
     - _Wrap: 0.5
     - _ZWrite: 1

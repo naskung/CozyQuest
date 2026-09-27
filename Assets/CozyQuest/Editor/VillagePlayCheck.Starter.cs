@@ -20,6 +20,14 @@ namespace CozyQuest.Editor
             if (!water) yield break;
             Check(water.GetComponent<Renderer>().sharedMaterial.shader.name == "CozyQuest/Brook water" && water.GetComponent<MeshFilter>().sharedMesh.uv.Length > 0,
                 "The brook runs with its own flowing-water shader");
+            // The village's trees, in the scene as it is: every crown and trunk in a material that thins out between the
+            // camera and the wanderer, as the wild trees do.
+            var treeParts = new List<Renderer>();
+            foreach (Renderer part in village.GetComponentsInChildren<Renderer>())
+                if (part.name == "Tree trunk" || part.transform.parent && part.transform.parent.name == "Tree crown" && part.name != "Felled trunk") treeParts.Add(part);
+            int thinning = treeParts.FindAll(part => part.sharedMaterial && part.sharedMaterial.shader.name == "CozyQuest/Wild foliage" && part.sharedMaterial.GetFloat("_SeeThrough") > .9f).Count;
+            Check(treeParts.Count >= 40 && thinning == treeParts.Count,
+                "Every village tree's crown and trunk thins out between the camera and the wanderer, as the wild trees do (" + thinning + " of " + treeParts.Count + ")");
             Vector3 forward = Vector3.ProjectOnPlane(player.view.forward, Vector3.up).normalized, right = Vector3.Cross(Vector3.up, forward);
             Vector2 Toward(Vector3 world) => new Vector2(Vector3.Dot(world, right), Vector3.Dot(world, forward));
 

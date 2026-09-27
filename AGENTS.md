@@ -171,7 +171,9 @@ reports the imported models' sizes, bones, clips and atlas swatches to `Library/
 leaves Play mode (for a run cut short when Unity lost focus), `CozyQuestBlockPreview.request` photographs the hammer's build
 kit (every design in every material, a sheet a tab) to `Library/CozyQuestBlocks-*.png` without touching the scene,
 `CozyQuestBlocks.request` rebuilds only the build kit's catalogue, pictures and palette, `CozyQuestNaNProbe.request` renders the
-meshes known to carry normals of no length and counts NaN pixels to `Library/CozyQuestNaN.txt` (for a white blaze in play), and
+meshes known to carry normals of no length and counts NaN pixels to `Library/CozyQuestNaN.txt` (for a white blaze in play),
+`CozyQuestTreeFade.request` puts the village trees on the see-through material and photographs one to
+`Library/CozyQuestTreeFade.png`, and
 `CozyQuestPose.request` renders the wanderer's tool poses
 to `Library/CozyQuestPoses/` with a clipping report. After editing scripts, give Unity a few seconds in front to recompile
 before queuing a request, or the request runs the old code. Scripts recompiled during Manas's Play session reset

@@ -32,6 +32,7 @@ namespace CozyQuest.Editor
             foreach(string name in new[]{"Clay sunlit","Clay rose","Clay aged","Old mortar","Lime plaster","Oak grain","Rose petals","Blue petals","Daisy petals","Path dust"})
                 Mat(name);
             Material foliage = VertexMaterial("Orchard foliage");
+            VertexMaterial("Orchard bark");
             Material meadow = VertexMaterial("Meadow weave");
             var floor = parent.Find("Landscape/Village meadow");
             if (floor)
@@ -60,13 +61,16 @@ namespace CozyQuest.Editor
         {
             string path=Root+"/Materials/"+name+".mat";
             var material=AssetDatabase.LoadAssetAtPath<Material>(path);
-            var shader=Shader.Find("CozyQuest/Storybook lit");
+            // The village's crowns and trunks are drawn like the wild trees (Wild foliage): the same storybook light, and
+            // thinned out wherever they stand between the camera and the wanderer, so a tree never hides them.
+            bool leafy=name=="Orchard foliage", tree=leafy || name=="Orchard bark";
+            var shader=Shader.Find(tree ? "CozyQuest/Wild foliage" : "CozyQuest/Storybook lit");
             if(!material) {material=new Material(shader);AssetDatabase.CreateAsset(material,path);}
             material.shader=shader;
             // Crowns wrap the light further and glow where the sun comes through them; the ground stays matte.
-            bool leafy=name=="Orchard foliage";
             material.SetColor("_BaseColor",Color.white);material.SetFloat("_Gloss",0f);
             material.SetFloat("_Wrap",leafy?.5f:.3f);material.SetFloat("_Rim",leafy?.22f:.03f);material.SetFloat("_Glow",leafy?.4f:0f);
+            if(tree) {material.SetFloat("_SeeThrough",1f);material.SetFloat("_Seasonal",leafy?.5f:0f);}
             EditorUtility.SetDirty(material);palette[name]=material;return material;
         }
         static Mesh MeadowSurface()

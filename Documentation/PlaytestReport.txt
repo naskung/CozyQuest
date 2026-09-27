@@ -612,3 +612,11 @@ Unity 6000.4.10f1, CozyQuest → Validate playable village: 526 checks, RESULT: 
   raised), the split-log floor too thin, stepping stones too small.
 Budgets: 507 renderers, 555 with every crop ripe (215 casters).
 Review images: Documentation/ArtReview/Build-kit-54-designs.png, Documentation/ArtReview/Build-palette-walls-brick.png.
+
+2026-09-27 — Claude Code — White blaze in play (shader NaN guard); village trees thin out over the wanderer
+  NaN probe (CozyQuestNaNProbe): PASS — 11 meshes carrying normals of no length, 10 views each: 0 NaN pixels in Storybook lit,
+    9,909 in URP Lit as a control (Rod shaft 9,815; the dropped rod 94). Shaders imported with no errors.
+  Starter run (CozyQuestStarterCheck): 31 checks passed, none failed; Unity left Play mode before the run finished (no RESULT).
+  New check: "Every village tree's crown and trunk thins out between the camera and the wanderer, as the wild trees do (88 of 88)".
+  Review image: Documentation/ArtReview/Village-tree-fade.png (the same tree with the wanderer's spot elsewhere, and behind it).
+

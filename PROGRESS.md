@@ -41,6 +41,23 @@
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
 
+## Village trees thin out over the wanderer, like the wild ones — 2026-09-27
+
+Manas (screenshots, twice): a village tree stays solid over the wanderer, while a streamed-world tree thins out.
+
+- [x] **Why**: the streamed world's trees use `Wild foliage`, which dithers whatever stands between the camera and the
+      wanderer (focused by `WorldStreamer`). The village's crowns used `Orchard foliage` on plain `Storybook lit`, and their
+      trunks `Storybook craft`.
+- [x] **Fix**: `VertexMaterial` puts `Orchard foliage` and a new `Orchard bark` on `Wild foliage` (see-through on, the same
+      light as before); `DressVillageTrees` gives the trunks the bark. The environment rebuild does this with the rest;
+      `CozyQuest → Village trees thin out over the wanderer` (`Library/CozyQuestTreeFade.request`) does only the trees and
+      photographs one with and without the wanderer behind it (`Documentation/ArtReview/Village-tree-fade.png`).
+- [x] **Check** (starter run, on the scene's renderers, not only the materials): every village crown and trunk thins out,
+      88 of 88, PASS. The rest of that starter run passed as far as it went (31 checks, no failure); Unity left Play mode
+      before it finished, so it wants re-running.
+- Note: an in-flight Codex change for the same fade (plus denser wild grass and wild hills) was no longer in the working
+  tree when this was done (it had been reset to `89d18e4`); this is a separate implementation of the fade only.
+
 ## The white blaze in play, fixed in the shaders — 2026-09-27
 
 Manas (a screenshot of a white blaze with a black dot in play): fix it, and say what it is.
@@ -58,7 +75,8 @@ Manas (a screenshot of a white blaze with a black dot in play): fix it, and say 
       (`MendNormals`), so rebuilt crops, plants and the like no longer carry them.
 - [x] **Probe**: `CozyQuest → Probe for NaN pixels` (`Library/CozyQuestNaNProbe.request`) renders the worst of those meshes from
       ten sides into a high-range image and counts NaN pixels, in Storybook lit and in URP Lit as a control.
-      NAN_RESULT
+      Result: **PASS**: 11 meshes, 10 views each, **0 NaN pixels in Storybook lit, 9,909 in URP Lit** (the rod shaft
+      alone 9,815). The control confirms the cause and the fix.
 
 ## The hammer's build kit: 54 designs, each in its materials — 2026-09-27
 

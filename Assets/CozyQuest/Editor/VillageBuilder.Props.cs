@@ -58,12 +58,12 @@ namespace CozyQuest.Editor
         }
         static Mesh CrownOf(TreeKind kind, int index) =>
             kind == TreeKind.Pine ? PineCrown(index % 2) : kind == TreeKind.Birch ? BirchCrown(index % 2) : kind == TreeKind.Willow ? WillowCrown(index % 2) : OrchardCrowns()[index % 6];
-        /// <summary>Gives every village tree its kind's crown and trunk. The trunk's collider and the crown's node (its
-        /// sway, its fall, the birds' perches) are kept.</summary>
+        /// <summary>Gives every village tree its kind's crown and trunk, in the materials that thin out between the camera
+        /// and the wanderer. The trunk's collider and the crown's node (its sway, its fall, the birds' perches) are kept.</summary>
         static void DressVillageTrees()
         {
             Material foliage = VertexMaterial("Orchard foliage");
-            Material craft = palette[CraftMat];
+            Material bark = VertexMaterial("Orchard bark");
             foreach (Transform node in parent.GetComponentsInChildren<Transform>(true))
             {
                 if (node.name != "Tree crown") continue;
@@ -80,7 +80,7 @@ namespace CozyQuest.Editor
                     if (sibling.name == "Tree trunk" && Vector3.ProjectOnPlane(sibling.position - node.position, Vector3.up).sqrMagnitude < .01f)
                     {
                         var filter = sibling.GetComponent<MeshFilter>();
-                        if (filter) { filter.sharedMesh = TrunkMesh(kind); sibling.GetComponent<Renderer>().sharedMaterial = craft; }
+                        if (filter) { filter.sharedMesh = TrunkMesh(kind); sibling.GetComponent<Renderer>().sharedMaterial = bark; }
                     }
             }
         }

@@ -51,6 +51,7 @@ namespace CozyQuest.Editor
             else if (Requested("Library/CozyQuestBlockPreview.request")) BlockLineup();
             else if (Requested("Library/CozyQuestBlocks.request")) RebuildBuildKit();
             else if (Requested("Library/CozyQuestNaNProbe.request")) NaNProbe();
+            else if (Requested("Library/CozyQuestTreeFade.request")) FadeVillageTrees();
             else if (Requested("Library/CozyQuestEnvironment.request")) RebuildEnvironment();
             else if (Requested("Library/CozyQuestFurniture.request")) { RebuildFurnitureMenu(); File.WriteAllText("Library/CozyQuestFurniture.result", "PASS: Furniture catalogue rebuilt.\n"); }
         }
