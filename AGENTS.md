@@ -56,6 +56,7 @@ this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/`, builders in
 | Art: the shared palette and the starter homestead (paths, brook and spring, footbridge, workshop, yard, four kinds of tree, props in the furniture kit's hand) | `ArtPalette` (every colour), `WorldChunk.Tone` (the ground's colour, meadow and chunks alike); `Shaders/BrookWater.shader` | `Materials/Brook water.mat`, `Meshes/` (path pieces, brook, bridge, workshop, crowns, trunks…) | `VillageBuilder.Homestead.cs` (the plan, paths, clearing, pipeline), `.Brook.cs`, `.Workshop.cs`, `.Props.cs` — see `Documentation/ART_DIRECTION.md` "Starter homestead" |
 | Imported CC0 characters: the wanderer shown as a KayKit adventurer (the hand-built rig still runs unseen underneath; the wardrobe dresses it through `WardrobeItem.puppetParts` / `puppetCells`), three villagers from one model, a few Quaternius animals and a slime | `AnimatedWanderer` (drives the puppet's Animator, holds tools in its hand, reaches its arms to the holsters and to things picked up, gestures at what is used), `VillageNpc` (villagers, with a carry layer for the arm that holds something), `AmbientCreature`; the tools, furnishings, goods and small things are drawn in the KayKit look (the pack's own axe; every tool handle is the axe's, heads built with `Editor/KitMesh.cs` in `VillageBuilder.KitTools.cs`; furnishings and goods through the shared furniture helpers with `Sculpt.Chamfer`, `Sculpt.Grade` and `Sculpt.crease`; `CozyQuest → Tools: render the lineup` for a side-by-side); `Shaders/StorybookTextured.shader` | `Imported/KayKit/`, `Imported/Quaternius/` (licences beside them), `Characters/` (controllers, materials, recoloured atlases) | `VillageBuilder.Characters.cs` (`InstallCharacters`), `CharacterImport.cs` (import rules) — see `Documentation/FREE_CHARACTER_ASSETS.md` |
 | The highland: a 3 m plateau in the north (the mine's cliff, the spring's fall) and a 1.5 m bench in the west, stone steps up both | `RaisedGround` (marks its colliders; `Wildlife.SurfaceAt` finds it from above) | `Meshes/North rise *`, `West bench *`, `Highland steps *` | `VillageBuilder.Highland.cs` (`Rises`, `HighlandSteps`; built by `BuildHomestead`) — see `Documentation/ART_DIRECTION.md` "Highland" |
+| Willowmere town, south of the village: 25 buildings of build kit blocks round a paved square with a fountain, streets, a park and a farm, and 25 townsfolk living their days by the clock (asleep at night but the watch, at work, walking the paths, out in the square of an evening; {Use} talks to them in a bubble); the town's places on the map and the HUD | `Town/TownLife` (places, path graph, `Route`, market day), `Town/Townsfolk` (the day's plan, walking, poses, talking), `Town/TownModels` (a building put together from its blocks when it loads), `Town/TownBubble`; `ChunkLayout.Towns`/`InTown` (the wild keeps out), `WorldStreamer.paved` (no grass through the paving) | `Characters/Townsfolk.controller`, `Characters/Materials/Townsfolk *.mat`; names and lines `npc.*`, `job.*`, `town.*` in the language files | `VillageBuilder.Town.cs` (plan, buildings, square, fountain, fields, props, places, paths), `.Townsfolk.cs` (the people and their days, the bubble, map pins); `CozyQuest → Build the town` |
 | Playing the running game from outside (for AI assistants): the game bridge and the CozyQuest MCP server | `Bridge/GameBridge` (127.0.0.1:47777, one JSON line each way; starts itself in the editor and development builds), `Bridge/BridgeCommands` (state, inventory, nearby, walk_to, use_tool, interact, eat, sleep, screenshot, debug helpers), `Bridge/BridgeJson`; `VillagePlayer.Autopilot`, `PlayerInteractor.Current` | `Tools/cozyquest_mcp.py` (stdio MCP, standard-library Python), `.mcp.json` | `GameBridgeMenu` (on/off), `Library/CozyQuestPlay.request` |
 | Checks and reviews | | `Library/CozyQuestValidation.txt`, `Library/CozyQuestUi/`, `Library/CozyQuestPoses/`, `Library/CozyQuestMap.png` | `VillagePlayCheck.cs`, `VillageUiReview.cs`, `VillagePoseReview.cs`, `VillageMap.cs` |
 
@@ -85,6 +86,25 @@ The village is no longer flat everywhere: the highland rises round its north and
 (`IsGround` is false there, and its boxes are in `protectedGround` and `keepClear`), so nothing is tilled or built on
 it. Anything that looks for the ground with a short ray from just above y 0 will start inside it: cast from above onto
 `RaisedGround` instead, as `Wildlife.SurfaceAt` does.
+
+### The town
+
+Willowmere town (x −46…46, z −98…−23) is built into `SampleScene` by `BuildTown()` at the end of `Build`, or alone by
+`CozyQuest → Build the town` (`Library/CozyQuestTown.request`), which replaces the `Willowmere town` group and nothing
+else. The plan (streets, square, fountain, fields, lots) is the top of `VillageBuilder.Town.cs`; its rect is repeated in
+`ChunkLayout.Towns` (change both; the wild keeps out of it). Buildings keep only which block goes where and are combined
+when they load (`TownModels`); a building is one `Lot(id, style, x, z, yaw, width, depth, storeys)`.
+
+A townsperson is one `Folk` in `TownFolk()` (`VillageBuilder.Townsfolk.cs`): an id and a job (add `npc.{id}` and
+`job.{job}` to all seven language files, and `town.say.job.{job}` for what they say at work), a home lot, colours for the
+Rogue atlas swatches, and optionally a borrowed head, hat or held thing. Their `day` is a list of stops,
+`S(hour, place, activity, chance, other place, other activity, days)`: at that hour (±15 minutes, a little later in
+winter mornings, later on summer evenings) they walk to the place along the town's paths and do the activity; with the
+chance they go elsewhere instead; `days` limits a stop to market day (every seventh day) or the others. Places are named
+spots from `TownSpots` / `TownDressing` (`P("bench sq1a")`), a house's door `D(lot)` (going `Inside` hides them) or its
+yard `Y(lot)`. The plan is drawn from the day's seed, so a day replays the same; the clock jumping (sleep, loading)
+snaps everyone to where they would be. Every place must be reachable on the path graph (`TownGraph`); the town check
+walks every route. The town's runtime cost: 25 building renderers, clustered props, 25 skinned people (hidden indoors).
 
 ### Adding a tool
 
@@ -194,6 +214,10 @@ bushes (laden and bare), a log and a lump of stone to `Library/CozyQuestBerries.
 `CozyQuestSurvivalCheck.request` plays only the vitals, eating, drinking, fainting, berry bush and game bridge checks
 (about a minute), `CozyQuestPlay.request` just plays the village (for the MCP server's `start_game`), `CozyQuestUiSurvival.request` plays and photographs a tree breaking into logs, a rock into stone, a berry bush before
 and after picking, the wanderer's card in five moods (and in Thai) and the bag with berries to `Library/CozyQuestUi/survival-*.png`, and
+`CozyQuestTown.request` rebuilds only the town (buildings, dressing, places, paths, townsfolk, map pins) and saves the
+scene, `CozyQuestTownCheck.request` plays only the town's checks (about half a minute), `CozyQuestUiTown.request` plays and
+photographs the town (the square morning, evening and night, the smithy, the main street, the park, the farm, a talk
+bubble, and three views from above) to `Library/CozyQuestUi/town-*.png`, and
 `CozyQuestPose.request` renders the wanderer's tool poses
 to `Library/CozyQuestPoses/` with a clipping report. After editing scripts, give Unity a few seconds in front to recompile
 before queuing a request, or the request runs the old code. Scripts recompiled during Manas's Play session reset

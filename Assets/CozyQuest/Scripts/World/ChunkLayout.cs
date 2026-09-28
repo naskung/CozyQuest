@@ -40,6 +40,16 @@ namespace CozyQuest
         public const float TreeCell = 5.2f, FlowerCell = 2f, GrassTile = 8f;
         /// <summary>The village meadow's half width: chunk (0, 0) grows nothing inside it.</summary>
         public const float VillageHalf = 24f;
+        /// <summary>Where Willowmere's town stands, south of the meadow (2026-09-28): nothing wild grows there, whatever the
+        /// chunk; its lanes, gardens and trees are its own. Only ever grown: a tree's id is its layout cell, so leaving
+        /// cells empty moves nothing elsewhere.</summary>
+        public static readonly Rect[] Towns = { Rect.MinMaxRect(-46f, -98f, 46f, -23f) };
+        public static bool InTown(Vector3 at, float margin)
+        {
+            foreach (Rect r in Towns)
+                if (at.x > r.xMin - margin && at.x < r.xMax + margin && at.z > r.yMin - margin && at.z < r.yMax + margin) return true;
+            return false;
+        }
 
         ChunkLayout(Vector2Int chunk) { this.chunk = chunk; }
 
@@ -110,7 +120,7 @@ namespace CozyQuest
                     continue;
                 }
                 // Clear of the wall at the world's edge, and of the village and what it already has past its meadow.
-                if (!WorldGrid.Inside(at, .8f) || (village && (InVillage(at, 2.5f) || KeptOut(keepOut, at, 2.5f)))) continue;
+                if (!WorldGrid.Inside(at, .8f) || (village && (InVillage(at, 2.5f) || KeptOut(keepOut, at, 2.5f))) || InTown(at, 2.5f)) continue;
                 float wood = Wood(at.x, at.z);
                 if (c < wood * .82f || c > .985f)
                 {
@@ -120,7 +130,7 @@ namespace CozyQuest
                         float turn = h * Mathf.PI * 2f;
                         var bush = new Plant { cell = cell, at = at + new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn)) * 1.9f, yaw = h * 720f, scale = .8f + .5f * g,
                             variant = Mathf.Min((int)(f * bushKinds), bushKinds - 1) };
-                        if (WorldGrid.Inside(bush.at, 1f) && !(village && (InVillage(bush.at, 1.5f) || KeptOut(keepOut, bush.at, 1.5f)))) layout.bushes.Add(bush);
+                        if (WorldGrid.Inside(bush.at, 1f) && !(village && (InVillage(bush.at, 1.5f) || KeptOut(keepOut, bush.at, 1.5f))) && !InTown(bush.at, 1.5f)) layout.bushes.Add(bush);
                     }
                 }
                 else if (c > .955f && wood < .6f && rockKinds > 0)
@@ -145,7 +155,7 @@ namespace CozyQuest
                     float a = Next(rng), b = Next(rng), c = Next(rng), e = Next(rng), f = Next(rng);
                     var at = new Vector3(corner.x + (ix + a) * FlowerCell, 0f, corner.z + (iz + b) * FlowerCell);
                     float drift = Mathf.PerlinNoise(at.x * .06f + 50f, at.z * .06f + 80f);
-                    if (drift < .52f || c > .7f || !WorldGrid.Inside(at, 1f) || (village && (InVillage(at, .6f) || KeptOut(keepOut, at, .6f)))) continue;
+                    if (drift < .52f || c > .7f || !WorldGrid.Inside(at, 1f) || (village && (InVillage(at, .6f) || KeptOut(keepOut, at, .6f))) || InTown(at, .6f)) continue;
                     if (Wood(at.x, at.z) > .55f) continue;
                     // A drift is mostly one colour, with a stray or two of the next.
                     float hue = Mathf.PerlinNoise(at.x * .021f + 11f, at.z * .021f + 3f) * flowerKinds * 1.6f + (f < .15f ? 1f : 0f);
@@ -163,7 +173,7 @@ namespace CozyQuest
                 {
                     float a = Next(rng), b = Next(rng), c = Next(rng), e = Next(rng), f = Next(rng);
                     var at = new Vector3(corner.x + (ix + a) * cell, 0f, corner.z + (iz + b) * cell);
-                    if (!WorldGrid.Inside(at, 1f) || (village && (InVillage(at, .6f) || KeptOut(keepOut, at, .6f)))) continue;
+                    if (!WorldGrid.Inside(at, 1f) || (village && (InVillage(at, .6f) || KeptOut(keepOut, at, .6f))) || InTown(at, .6f)) continue;
                     float wood = Wood(at.x, at.z);
                     float drift = Mathf.PerlinNoise(at.x * .045f + 140f, at.z * .045f + 20f) + (wood > .2f && wood < .7f ? .12f : 0f);
                     if (tuftKinds > 0 && drift > .6f && c < .5f)
@@ -198,7 +208,7 @@ namespace CozyQuest
                 {
                     float a = Next(picks), b = Next(picks), c = Next(picks), e = Next(picks), f = Next(picks);
                     var at = new Vector3(corner.x + (ix + .15f + .7f * a) * cell, 0f, corner.z + (iz + .15f + .7f * b) * cell);
-                    if (!WorldGrid.Inside(at, 1.5f) || (village && (InVillage(at, 1.4f) || KeptOut(keepOut, at, 1.4f)))) continue;
+                    if (!WorldGrid.Inside(at, 1.5f) || (village && (InVillage(at, 1.4f) || KeptOut(keepOut, at, 1.4f))) || InTown(at, 2f)) continue;
                     float wood = Wood(at.x, at.z);
                     float chance = .16f + (wood > .12f && wood < .72f ? .2f : 0f) + (village ? .3f : 0f);
                     if (c > chance || Crowded(layout, at, 1.8f)) continue;

@@ -17,12 +17,12 @@ namespace CozyQuest.Editor
             {
                 if (state != PlayModeStateChange.EnteredPlayMode) return;
                 bool craft = SessionState.GetBool("CozyQuest.UiCraft", false), world = SessionState.GetBool("CozyQuest.UiWorld", false), home = SessionState.GetBool("CozyQuest.UiHomestead", false);
-                bool life = SessionState.GetBool("CozyQuest.UiSurvival", false);
-                if (!SessionState.GetBool("CozyQuest.Ui", false) && !craft && !world && !home && !life) return;
+                bool life = SessionState.GetBool("CozyQuest.UiSurvival", false), town = SessionState.GetBool("CozyQuest.UiTown", false);
+                if (!SessionState.GetBool("CozyQuest.Ui", false) && !craft && !world && !home && !life && !town) return;
                 SessionState.SetBool("CozyQuest.Ui", false); SessionState.SetBool("CozyQuest.UiCraft", false); SessionState.SetBool("CozyQuest.UiWorld", false); SessionState.SetBool("CozyQuest.UiHomestead", false);
-                SessionState.SetBool("CozyQuest.UiSurvival", false);
+                SessionState.SetBool("CozyQuest.UiSurvival", false); SessionState.SetBool("CozyQuest.UiTown", false);
                 var runner = new GameObject("Temporary UI review").AddComponent<VillageUiReviewRunner>();
-                runner.craftOnly = craft; runner.worldOnly = world; runner.homesteadOnly = home; runner.survivalOnly = life;
+                runner.craftOnly = craft; runner.worldOnly = world; runner.homesteadOnly = home; runner.survivalOnly = life; runner.townOnly = town;
             };
             EditorApplication.update += Watch;
         }
@@ -32,14 +32,15 @@ namespace CozyQuest.Editor
             nextWatch = EditorApplication.timeSinceStartup + 1d;
             if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
             bool craft = File.Exists("Library/CozyQuestUiCraft.request"), world = File.Exists("Library/CozyQuestUiWorld.request"), home = File.Exists("Library/CozyQuestUiHomestead.request");
-            bool life = File.Exists("Library/CozyQuestUiSurvival.request");
-            if (!File.Exists("Library/CozyQuestUi.request") && !craft && !world && !home && !life) return;
+            bool life = File.Exists("Library/CozyQuestUiSurvival.request"), town = File.Exists("Library/CozyQuestUiTown.request");
+            if (!File.Exists("Library/CozyQuestUi.request") && !craft && !world && !home && !life && !town) return;
             foreach (string pending in new[]{ "Build", "Cottage", "Garden", "Tools", "Inventory", "Art", "Hud", "Look", "Audio", "Wanderer", "Check" })
                 if (File.Exists("Library/CozyQuest" + pending + ".request")) return;
             if (craft) { File.Delete("Library/CozyQuestUiCraft.request"); SessionState.SetBool("CozyQuest.UiCraft", true); EditorApplication.isPlaying = true; return; }
             if (world) { File.Delete("Library/CozyQuestUiWorld.request"); SessionState.SetBool("CozyQuest.UiWorld", true); EditorApplication.isPlaying = true; return; }
             if (home) { File.Delete("Library/CozyQuestUiHomestead.request"); SessionState.SetBool("CozyQuest.UiHomestead", true); EditorApplication.isPlaying = true; return; }
             if (life) { File.Delete("Library/CozyQuestUiSurvival.request"); SessionState.SetBool("CozyQuest.UiSurvival", true); EditorApplication.isPlaying = true; return; }
+            if (town) { File.Delete("Library/CozyQuestUiTown.request"); SessionState.SetBool("CozyQuest.UiTown", true); EditorApplication.isPlaying = true; return; }
             File.Delete("Library/CozyQuestUi.request");
             Run();
         }
@@ -63,6 +64,9 @@ namespace CozyQuest.Editor
         /// <summary>Only the wanderer's life: a tree breaking into logs, a rock into stone, the berry bushes, the card in
         /// several moods and the bag with berries (Library/CozyQuestUiSurvival.request).</summary>
         public bool survivalOnly;
+        /// <summary>Only the town and its townsfolk: the square morning, evening and night, the smithy, the main street,
+        /// the park, the farm, someone talking, and three views from above (Library/CozyQuestUiTown.request).</summary>
+        public bool townOnly;
         IEnumerator Start()
         {
             Directory.CreateDirectory(Folder);
@@ -80,6 +84,12 @@ namespace CozyQuest.Editor
             Lang.Set("en", false);
             VillageClock.Active?.Set(1, Season.Spring, 1, 10 * 60f);
             player.Bag.Add(Items.Crop("turnip", 3), 6); player.Bag.Add(Items.Wood, 12); player.Bag.Add(Items.Crop("beet", 5), 3);
+            if (townOnly)
+            {
+                yield return Town(player);
+                File.WriteAllText("Library/CozyQuestUiTown.result", "PASS: town review saved to " + Folder + "\n");
+                EditorApplication.isPlaying = false; yield break;
+            }
             if (survivalOnly)
             {
                 yield return Survival(player, belt, hud, inventory);
@@ -275,6 +285,38 @@ namespace CozyQuest.Editor
         // map out there, and the land from above.
         // The starter homestead as it plays: the green, the workshop and its yard, the bridge, the spring, in the warm
         // afternoon, and the green again at dusk with the lanterns lit.
+        static IEnumerator Town(VillagePlayer player)
+        {
+            VillageClock clock = VillageClock.Active;
+            var view = player.view ? player.view.GetComponent<VillageCamera>() : null;
+            foreach (var (hour, at, name) in new[]{ (9.5f, new Vector3(-2f, .06f, -49.5f), "town-square-morning"), (18.3f, new Vector3(1f, .06f, -50.5f), "town-square-evening"),
+                (22.5f, new Vector3(0f, .06f, -47.5f), "town-square-night"), (10f, new Vector3(-19f, .06f, -51.2f), "town-smithy"), (10.5f, new Vector3(0f, .06f, -31f), "town-main-street"),
+                (15f, new Vector3(-20f, .06f, -77.5f), "town-park"), (9f, new Vector3(14f, .06f, -87.2f), "town-farm") })
+            {
+                clock.Set(1, Season.Spring, 1, hour * 60f);
+                player.TeleportTo(at); player.model.rotation = Quaternion.identity; if (view) view.Snap();
+                yield return new WaitForSeconds(1.5f);
+                yield return Capture(name);
+            }
+            clock.Set(1, Season.Spring, 1, 9f * 60f);
+            yield return null; yield return null;
+            Townsfolk baker = Townsfolk.All.Find(f => f.id == "greta");
+            if (baker)
+            {
+                player.TeleportTo(baker.transform.position + baker.transform.forward * 1.7f + Vector3.up * .06f);
+                player.model.rotation = Quaternion.LookRotation(-baker.transform.forward); if (view) view.Snap();
+                yield return new WaitForSeconds(.5f);
+                baker.Interact(player);
+                yield return new WaitForSeconds(.7f);
+                yield return Capture("town-talk");
+            }
+            player.model.gameObject.SetActive(false);
+            Shoot(new Vector3(0f, 1f, -52f), new Vector3(-16f, 20f, -24f), Folder + "/town-overview.png");
+            Shoot(new Vector3(0f, 1.5f, -44f), new Vector3(-7f, 6f, -11f), Folder + "/town-inn-and-bakery.png");
+            Shoot(new Vector3(-19f, 1f, -47f), new Vector3(-6f, 5f, -9f), Folder + "/town-smithy-closeup.png");
+            player.model.gameObject.SetActive(true);
+            player.ReturnHome();
+        }
         static IEnumerator StarterHomestead(VillagePlayer player)
         {
             VillageClock clock = VillageClock.Active;
@@ -475,11 +517,32 @@ namespace CozyQuest.Editor
                 var tries = new System.Collections.Generic.List<Vector3Int>();
                 for (int x = -12; x <= 18; x++) for (int z = -16; z <= 14; z++) tries.Add(new Vector3Int(x, 0, z));
                 tries.Sort((a, b) => (new Vector2(a.x - 9, a.z + 12)).sqrMagnitude.CompareTo((new Vector2(b.x - 9, b.z + 12)).sqrMagnitude));
-                bool Spot(Blueprint plan, out Vector3Int where)
+                // Where plans already stand for the review: the next keeps well away, so none stands in another's picture.
+                var taken = new System.Collections.Generic.List<Vector3Int>();
+                // No wild tree between a plan and the camera looking at it from its centre + view.
+                bool InView(Vector3 centre, Vector3 view)
+                {
+                    WorldStreamer streamer = WorldStreamer.Active;
+                    if (!streamer) return true;
+                    Vector2 a = new Vector2(centre.x, centre.z), ab = new Vector2(view.x, view.z);
+                    foreach (Vector2Int chunk in streamer.Loaded)
+                    {
+                        ChunkLayout layout = streamer.LayoutOf(chunk);
+                        if (layout == null) continue;
+                        foreach (ChunkLayout.Plant tree in layout.trees)
+                        {
+                            Vector2 p = new Vector2(tree.at.x, tree.at.z);
+                            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+                            if ((a + ab * t - p).sqrMagnitude < 3.2f * 3.2f) return false;
+                        }
+                    }
+                    return true;
+                }
+                bool Spot(Blueprint plan, out Vector3Int where, Vector3 view = default)
                 {
                     foreach (Vector3Int at in tries)
                     {
-                        bool ok = true;
+                        bool ok = !taken.Exists(t => (t - at).sqrMagnitude < 16 * 16) && (view == Vector3.zero || InView(world.Centre(at), view));
                         foreach (BlueprintCell c in plan.cells) if (world.Blocked(at + c.at, world.catalog.Find(c.block), null, false) != null) { ok = false; break; }
                         // Room in front to stand and look.
                         for (int step = 1; ok && step <= 3; step++) ok = world.Blocked(at + new Vector3Int(0, 0, -plan.size.z / 2 - step), world.catalog.blocks[0], null) == null;
@@ -533,12 +596,20 @@ namespace CozyQuest.Editor
                     player.TeleportTo(world.Base(origin) + new Vector3(0, BuildWorld.SlabTop + .06f, 0)); view.Snap(); yield return new WaitForSeconds(.5f);
                     yield return Capture("build-cabin-inside");
                     // The stone house, the hut and the pen beside it, for a look at every block.
-                    // Out of the cabin first, so no roofs are hidden, then a moment for the new blocks to be drawn.
+                    // Out of the cabin first, so no roofs are hidden, then a moment for the new blocks to be drawn. The meadow
+                    // has no room left for the larger plans, so they go out east into the wild, its ground loaded first.
                     player.ReturnHome(); yield return null;
+                    var wild = new Vector3(52f, 0f, 6f);
+                    player.TeleportTo(wild + new Vector3(0f, .06f, 0f)); view.Snap(); yield return new WaitForSeconds(1f);
+                    tries.Clear();
+                    for (int x = -30; x <= 30; x++) for (int z = -30; z <= 30; z++) tries.Add(new Vector3Int(Mathf.RoundToInt(wild.x) + x, 0, Mathf.RoundToInt(wild.z) + z));
+                    tries.Sort((a, b) => (new Vector2(a.x - wild.x, a.z - wild.z)).sqrMagnitude.CompareTo((new Vector2(b.x - wild.x, b.z - wild.z)).sqrMagnitude));
+                    var missed = new System.Collections.Generic.List<string>();
                     foreach (string id in new[]{ "stone_house", "garden_hut", "fenced_pen", "timber_cottage", "brick_house", "village_cottage", "open_workshop" })
                     {
                         Blueprint plan = world.catalog.Plan(id);
-                        if (!Spot(plan, out Vector3Int at)) continue;
+                        if (!Spot(plan, out Vector3Int at, new Vector3(-4.5f, 3.2f, -7.5f))) { missed.Add(id); continue; }
+                        taken.Add(at);
                         foreach (BlueprintCell c in plan.cells) world.Place(at + c.at, world.catalog.Find(c.block), c.turn);
                         yield return new WaitForSeconds(.2f);
                         player.model.gameObject.SetActive(false);
@@ -564,7 +635,7 @@ namespace CozyQuest.Editor
                     gardenCells.Add(new BlueprintCell { at = new Vector3Int(-2, 1, 1), block = "birch_tree" });
                     gardenCells.Add(new BlueprintCell { at = new Vector3Int(-3, 1, 1), block = "ferns" });
                     var garden = new Blueprint { id = "review_garden", size = new Vector3Int(6, 3, 4), cells = gardenCells.ToArray() };
-                    if (System.Array.TrueForAll(garden.cells, c => world.catalog.Find(c.block) != null) && Spot(garden, out Vector3Int plot))
+                    if (System.Array.TrueForAll(garden.cells, c => world.catalog.Find(c.block) != null) && Spot(garden, out Vector3Int plot, new Vector3(-3.5f, 5.2f, -8.5f)))
                     {
                         foreach (BlueprintCell c in garden.cells) world.Place(plot + c.at, world.catalog.Find(c.block), c.turn);
                         yield return new WaitForSeconds(.2f);
@@ -572,6 +643,9 @@ namespace CozyQuest.Editor
                         Shoot(world.Centre(plot) + Vector3.up * .3f, new Vector3(-3.5f, 5.2f, -8.5f), Folder + "/build-landscape-garden.png");
                         player.model.gameObject.SetActive(true);
                     }
+                    else missed.Add("review_garden");
+                    if (missed.Count > 0) File.WriteAllText("Library/CozyQuestUiCraft.why", "No room for: " + string.Join(", ", missed) + "\n");
+                    player.ReturnHome(); yield return null;
                 }
                 build.IgnorePointer = false;
             }

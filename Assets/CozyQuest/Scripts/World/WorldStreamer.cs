@@ -23,6 +23,7 @@ namespace CozyQuest
         [Tooltip("The leaves thrown up by a falling tree: the village's.")] public ParticleSystem leafBurst;
         [Tooltip("The chips thrown up by a rock: the village's.")] public ParticleSystem rockChips;
         [Tooltip("What the village already has past its meadow, which chunk (0, 0) grows nothing on.")] public Bounds[] keepOut = Array.Empty<Bounds>();
+        [Tooltip("The town's paved square and streets (VillageBuilder.Town): no wild grass pokes up through them.")] public Bounds[] paved = Array.Empty<Bounds>();
         [Tooltip("Seconds a chunk the wanderer has left stays loaded, in case they step back.")] public float unloadDelay = 3f;
         /// <summary>Chunks each way loaded whole, and drawn from afar.</summary>
         public const int NearReach = 1, FarReach = 2;
@@ -404,6 +405,13 @@ namespace CozyQuest
             foreach (Bounds b in keepOut)
                 if (at.x > b.min.x - margin && at.x < b.max.x + margin && at.z > b.min.z - margin && at.z < b.max.z + margin) return true;
             return false;
+        }
+        /// <summary>The paved areas that reach into <paramref name="area"/>, into <paramref name="into"/> (cleared first).</summary>
+        public void PavedIn(Bounds area, List<Bounds> into)
+        {
+            into.Clear();
+            foreach (Bounds b in paved)
+                if (b.max.x > area.min.x && b.min.x < area.max.x && b.max.z > area.min.z && b.min.z < area.max.z) into.Add(b);
         }
         /// <summary>Whether this point is loaded ground inside the world (or the village meadow), at least
         /// <paramref name="margin"/> metres from the world's edge: where creatures may go and blocks may stand.</summary>

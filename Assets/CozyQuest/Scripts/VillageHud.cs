@@ -37,6 +37,7 @@ namespace CozyQuest
         bool[] visited;
         PlayerToolbelt belt;
         PlayerWallet wallet;
+        WorldMap map;
         void Awake()
         {
             visited = new bool[landmarks.Length];
@@ -74,10 +75,27 @@ namespace CozyQuest
             ShowCoins();
             if (!player) return;
             // Where the wanderer is, and the places the explore quest wants seen.
-            string nearby = Lang.T("place.green");
+            string nearby = Lang.T(InTown(player.position) ?? "place.green");
             for (int i = 0; i < landmarks.Length; i++)
                 if (landmarks[i] && Vector3.Distance(player.position, landmarks[i].position) < 3.8f) { visited[i] = true; nearby = Lang.T(names[i]); }
             if (location) Lang.Show(location, nearby);
+        }
+
+        // In the town, the name of its nearest place on the map (the square, the inn, the park...); null outside it.
+        string InTown(Vector3 at)
+        {
+            if (!ChunkLayout.InTown(at, 0f)) return null;
+            if (!map) map = GetComponent<WorldMap>();
+            if (!map) return null;
+            string key = null; float best = float.MaxValue;
+            for (int i = 0; i < map.places.Length && i < map.placeKeys.Length; i++)
+            {
+                Transform place = map.places[i];
+                if (!place || !ChunkLayout.InTown(place.position, 0f)) continue;
+                float d = (place.position - at).sqrMagnitude;
+                if (d < best) { best = d; key = map.placeKeys[i]; }
+            }
+            return key;
         }
 
         void ShowCoins()

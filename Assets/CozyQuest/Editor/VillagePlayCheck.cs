@@ -39,6 +39,8 @@ namespace CozyQuest.Editor
             if(File.Exists("Library/CozyQuestStarterCheck.request")) {File.Delete("Library/CozyQuestStarterCheck.request");SessionState.SetBool("CozyQuest.CheckStarter",true);Run();return;}
             // The wanderer's life alone: vitals, faces, eating, drinking, fainting, berry bushes (about a minute).
             if(File.Exists("Library/CozyQuestSurvivalCheck.request")) {File.Delete("Library/CozyQuestSurvivalCheck.request");SessionState.SetBool("CozyQuest.CheckSurvival",true);Run();return;}
+            // The town and its townsfolk alone (about a minute).
+            if(File.Exists("Library/CozyQuestTownCheck.request")) {File.Delete("Library/CozyQuestTownCheck.request");SessionState.SetBool("CozyQuest.CheckTown",true);Run();return;}
             if(!File.Exists("Library/CozyQuestCheck.request")) return;
             // Let a pending rebuild bake into the scene first, or the checks run against the old one.
             foreach(string pending in new[]{"Build","Cottage","Garden","Tools","Inventory","Art","Hud","Look","Audio","Wanderer"})
@@ -727,6 +729,13 @@ namespace CozyQuest.Editor
                 while(life.MoveNext()) yield return life.Current;
                 yield break;
             }
+            if(SessionState.GetBool("CozyQuest.CheckTown",false))
+            {
+                SessionState.SetBool("CozyQuest.CheckTown",false);
+                IEnumerator town=TownChecks(player,player.GetComponent<PlayerToolbelt>());
+                while(town.MoveNext()) yield return town.Current;
+                yield break;
+            }
             if(SessionState.GetBool("CozyQuest.CheckStarter",false))
             {
                 SessionState.SetBool("CozyQuest.CheckStarter",false);
@@ -1351,6 +1360,8 @@ namespace CozyQuest.Editor
             while (languageSteps.MoveNext()) yield return languageSteps.Current;
             IEnumerator survivalSteps = SurvivalChecks(player, belt, hud);
             while (survivalSteps.MoveNext()) yield return survivalSteps.Current;
+            IEnumerator townSteps = TownChecks(player, belt);
+            while (townSteps.MoveNext()) yield return townSteps.Current;
             // Last, because loading reloads the village.
             IEnumerator saveSteps = SaveChecks(player, belt);
             while (saveSteps.MoveNext()) yield return saveSteps.Current;

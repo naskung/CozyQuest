@@ -34,8 +34,10 @@
   feed, red refusals, an interface size), a game bridge for AI play (MCP), and **a build kit of 165 designs**: the
   village's own buildings in their parts (plinth walls, cottage windows, canopied doors, bargeboarded roof ends, chimneys
   through the roof, an open timber bay…) and a landscape tab (turf, rock, hedges, flowers, trees, water, bridges).
-  Latest full Unity play-mode run: **612 checks, RESULT: PASS** (2026-09-28, after the 165-design build kit, which also
-  fixed the palette-tab failure left by commit `0ba769a`).
+  Then **Willowmere town** south of the village: 25 buildings of build kit blocks round a paved square with a fountain,
+  streets, a park and a farm, and **25 townsfolk living their days by the clock** (work, walks, evenings in the square,
+  the night watch), who talk in a bubble.
+  Latest full Unity play-mode run: **626 checks, RESULT: PASS** (2026-09-28, after the town).
   Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
@@ -47,6 +49,57 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## Willowmere town: a big village south of the old one, with 25 townsfolk living their days — 2026-09-28
+
+Manas (Thai): make where I am a big village, with NPCs in different places and a natural life cycle. Chosen (asked):
+grow Willowmere south — a main street, a town square, about 20 houses, bakery, smithy, inn, town hall, a farm and about
+24 townsfolk on the clock — leaving the starter village as it is.
+
+Handoff: **`AGENTS.md` → "The town"** (how it is laid out, adding a house or a townsperson and their day) and
+**`Documentation/ART_DIRECTION.md` → "Willowmere town"** (the styles, what each building is made of, the people).
+
+- [x] **The plan** (`VillageBuilder.Town.cs`, x −46…46, z −98…−23): the main street from the village's south lane to a
+      **paved square with a fountain**, on past the town hall to the farm; west and east roads; a farm track to **two
+      fields**; a **park** with a looping path, benches, trees and play spots. Streets are flagstone paths like the
+      village's (`PathPiece` takes how thickly stones are laid). The wild keeps out (`ChunkLayout.Towns`, `InTown`) and
+      the grass tiles' blades keep off the paving (`WorldStreamer.paved`, cut in `WorldChunk.BuildGrass`).
+- [x] **25 buildings of the hammer's build kit blocks** (`HousePieces`, 11 styles): 20 houses in six styles (cottage,
+      brick, stone, log, timber, plank), **the Willow Inn**, **the bakery**, **the store**, **the town hall** with its
+      tower, **the smithy** with an open bay, and **the barn**. The scene keeps only which block goes where; `TownModels`
+      puts each building together into one mesh and renderer when it loads, leaving out faces inside closed buildings.
+- [x] **Dressing**: market stalls, benches, a picnic table, flower beds and planters, lamp posts with warm lights, a
+      notice board, a well, the inn's sign, bunting and woodpile, counters, the smithy's anvil and forge, farm props, an
+      orchard and park trees, merged into clusters.
+- [x] **25 townsfolk** (`Town/Townsfolk.cs`, `Town/TownLife.cs`; the roster in `VillageBuilder.Townsfolk.cs`): one
+      KayKit Rogue recoloured per person, some with a borrowed head, hood, helmet or held thing, children smaller.
+      Each has a home, a job and **a day by the clock**: up and out in the morning, at work (the smith hammering at the
+      anvil, the baker at the counter, farmers digging, the storekeeper sweeping the step then at the counter, the teacher
+      reading in the pavilion, the fisher at the dock, the children playing in the park and the square…), home at midday, the afternoon, **out in the square and
+      on the benches of an evening**, home at night — all indoors asleep but **the night watch walking his rounds with a
+      lantern**. They walk the town's path graph (Dijkstra over ~3 m nodes), sit, chat in rings, play, and wave or cheer
+      now and then; the day is drawn from its seed (±15 minutes, some stops by chance or elsewhere), **market day** every
+      seventh day brings out the stalls, summer evenings run later and winter mornings start later; sleeping or loading
+      snaps everyone to where they would be.
+- [x] **Talking**: beside a townsperson {Use} offers "Talk to Greta (Baker)"; they turn to the wanderer and answer in a
+      bubble over their head (`Town/TownBubble.cs`) with a line for their job, the time of day, what they are doing or
+      market day. A townsperson passing close greets the wanderer now and then.
+- [x] **The map** names the town square, the inn, bakery, smithy, town hall, park and farm; the **HUD's place line** names
+      the nearest of them while the wanderer is in the town (it said "Village green" everywhere before).
+- [x] **Words**: 89 new keys (names, jobs, lines, places) in all seven languages, every character checked against the cut
+      fonts.
+- [x] **Checks** (`VillagePlayCheck.Town.cs`, `Library/CozyQuestTownCheck.request`, also in the full run): paths and
+      places; 25 buildings standing and solid; streets, square, fountain and props; nothing wild in the town; 25 complete
+      townsfolk in 20+ colourings; every place in every day reachable; at 2:30 all indoors but the watch on patrol; at
+      9:00 the smith hammering, the baker at the counter, the farmer digging, the shopkeeper out; people setting off in
+      the morning; 6+ out socialising at 18:00; talking to the baker; the map's pins.
+      Also checked: the card names the nearest town place, and no grass blade pokes through the square's paving.
+      Town check: **14 town checks, RESULT: PASS**. Full Unity play-mode run: **626 checks, RESULT: PASS** (621 renderers of
+      900, 263 shadow casters of 550; 507 and 215 before the town).
+      Review images: `Documentation/ArtReview/Town-*.png`.
+- Known: the town's buildings come to about 2.7 million points (the blocks are detailed; draw calls, not triangles, are
+  this project's budget, and the whole town adds 25 building renderers). The town's houses are not entered.
+- Untouched: the wanderer, the three village villagers, the tools, the starter village.
 
 ## The build kit grows to 165 designs: the house in its parts, and the landscape — 2026-09-28
 

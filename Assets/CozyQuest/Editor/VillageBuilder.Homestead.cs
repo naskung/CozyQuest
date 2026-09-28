@@ -362,7 +362,7 @@ namespace CozyQuest.Editor
                 }
             }
         }
-        static void PathPiece(Sculpt s, List<Vector2> line, int start, int end, float half, System.Random rng, bool openStart, bool openEnd)
+        static void PathPiece(Sculpt s, List<Vector2> line, int start, int end, float half, System.Random rng, bool openStart, bool openEnd, float stones = 1f)
         {
             // The earth: five strips across, the meadow's own colour at the rim so it melts into the grass.
             float[] across = { -half - .38f, -half - .02f, -half * .55f, 0f, half * .55f, half + .02f, half + .38f };
@@ -388,7 +388,7 @@ namespace CozyQuest.Editor
             // Flagstones, packed in the middle and scattered at the edges; each a soft, flat, rounded slab.
             var placed = new List<Vector3>();
             float length = (end - start) * .3f;
-            int tries = Mathf.RoundToInt(length * half * 26f);
+            int tries = Mathf.RoundToInt(length * half * 26f * stones);
             for (int t = 0; t < tries; t++)
             {
                 float u = Range(rng, start, end);

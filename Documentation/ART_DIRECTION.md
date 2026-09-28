@@ -203,6 +203,47 @@ in every material before `CozyQuest → Rebuild build kit and palette`. The prev
 that tab. To lay a part of a piece in another material (a stone plinth under a plaster wall), use `k.In("stone")`. New `BlockShape` values go at the end: saves store
 them as numbers.
 
+## Willowmere town, south of the village (2026-09-28)
+
+Manas (Thai): make where the wanderer stands a big village, with townsfolk in different places living a natural day.
+Chosen: grow Willowmere south, keeping the starter village as it is.
+
+**Layout** (world metres, x east, z north; the one place it is laid out is the top of `Editor/VillageBuilder.Town.cs`):
+the main street leaves the village's south lane at z −19 and runs to a **paved square** (x −11…11, z −60…−44) with a
+**fountain** in its middle (0, −52), then on south past the town hall to the farm; a west and an east road leave the
+square's sides; a farm track runs east to two **fields**; a path loops through the **park** in the south-west. The town
+rect `ChunkLayout.Towns` (x −46…46, z −98…−23) keeps the streamed wild out (trees, bushes, rocks, flowers, tall grass,
+pebbles, berry bushes), and `WorldStreamer.paved` (the square and the streets) keeps the grass tiles' blades from poking
+through the paving.
+
+**Buildings: 25, every one made of the hammer's build kit blocks**, as a plan would lay them (`HousePieces`): a plinth
+course, walls, windows either side of the door, a second storey where there is one, roof rows with bargeboarded ends,
+the ridge, an attic window in the gable and a chimney. Eleven styles (`StyleOf`), each a set of block ids: cottage
+(plaster, shuttered windows, tiled canopy door, clay tiles), brick (arched windows, slate), stone (thatch), log
+(shingles), timber (close-framed plaster, leaded windows), plank (thatch); and the named ones — **the Willow Inn** (two
+storeys, framed upper floor, bunting and a hanging sign), **the bakery** (brick, a shop window, a counter out front),
+**the store** (plank shop window), **the town hall** (two storeys of cut stone, mullioned and chapel windows, a round tower
+with a slate turret), **the smithy** (board-and-batten on stone with an open timber bay, anvil and forge), **the barn**.
+A new house is one `Lot(...)` line; a new style is one `StyleOf` case naming existing blocks.
+
+The scene keeps only which block goes where: `TownModels` combines each building into one mesh and one renderer in the
+craft material when it loads (in the editor too; the mesh is never saved), and leaves out the faces inside a closed
+building (`hollow`). Buildings are solid boxes (the town's houses are not entered; that stays for the player's own).
+
+**Dressing** (`TownDressing`, `TownProps`): market stalls, benches, a picnic table, beds and planters by doors, lamp
+posts with warm lights, the notice board, a well, the inn's sign and woodpile, the bakery's and store's counters, the
+smithy's anvil and forge, farm props, an orchard and park trees, all from the furniture catalogue and the build kit,
+merged into clusters so the town adds few renderers.
+
+**Townsfolk: 25**, one KayKit Rogue model recoloured per person (tunic, trim, hair, skin swatches of its atlas;
+`Characters/Materials/Townsfolk *.mat`), some with another KayKit hero's head, hood, helmet or held thing borrowed, and
+children at .72 scale. Innkeeper, cook, baker and apprentice, smith, storekeeper, mayor, teacher, three children, two
+farmers, gardener, carpenter, fruit seller, florist, fisher, two elders, the night watch (helmet and lantern),
+herbalist, merchant, laundress, painter. KayKit remains the only source of character models; nothing here changes the
+wanderer or the three village villagers.
+
+Review images: `Documentation/ArtReview/Town-*.png`.
+
 ## Third-party assets
 
 Manas approved **legally licensed external assets** on 2026-09-24 (CC0 packs such as Kenney or

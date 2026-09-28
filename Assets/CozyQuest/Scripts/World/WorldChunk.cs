@@ -36,6 +36,7 @@ namespace CozyQuest
         static readonly List<Color> tints = new List<Color>();
         static readonly List<int> corners = new List<int>(), kept = new List<int>();
         static readonly List<CombineInstance> parts = new List<CombineInstance>();
+        static readonly List<Bounds> paving = new List<Bounds>();
 
         internal void Setup(WorldStreamer owner)
         {
@@ -215,10 +216,12 @@ namespace CozyQuest
             grassMesh.Clear();
             if (parts.Count > 0) grassMesh.CombineMeshes(parts.ToArray(), true, true);
             parts.Clear();
-            // Grass the sickle cut or a block covered stays gone, and none grows where the village already has things.
+            // Grass the sickle cut or a block covered stays gone, and none grows where the village already has things
+            // or through the town's paving.
             bool village = Coord == WorldGrid.Village;
             MeadowFarming field = streamer.field;
-            if (village || (field && field.AnyCut(Bounds())))
+            streamer.PavedIn(Bounds(), paving);
+            if (village || paving.Count > 0 || (field && field.AnyCut(Bounds())))
             {
                 grassMesh.GetVertices(points);
                 grassMesh.GetTriangles(corners, 0);
@@ -230,13 +233,19 @@ namespace CozyQuest
                     for (int k = 0; k < 3 && !gone; k++)
                     {
                         Vector3 p = points[corners[i + k]] + origin;
-                        gone = (field && field.IsCut(p)) || (village && streamer.KeptOut(p, .2f));
+                        gone = (field && field.IsCut(p)) || (village && streamer.KeptOut(p, .2f)) || (k == 0 && Paved(p));
                     }
                     if (!gone) { kept.Add(corners[i]); kept.Add(corners[i + 1]); kept.Add(corners[i + 2]); }
                 }
                 grassMesh.SetTriangles(kept, 0);
             }
             grassMesh.RecalculateBounds();
+        }
+        bool Paved(Vector3 at)
+        {
+            foreach (Bounds b in paving)
+                if (at.x > b.min.x && at.x < b.max.x && at.z > b.min.z && at.z < b.max.z) return true;
+            return false;
         }
         Matrix4x4 Placed(ChunkLayout.Plant plant) =>
             Matrix4x4.TRS(plant.at - transform.position, Quaternion.Euler(0f, plant.yaw, 0f), Vector3.one * plant.scale);
