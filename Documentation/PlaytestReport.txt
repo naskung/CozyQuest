@@ -5,6 +5,23 @@ PASS: Exactly one playable character
 PASS: Exactly one audio listener
 PASS: No missing script components in scene
 PASS: All scene mesh materials have supported shaders
+PASS: Storybook meadow is baked in the saved scene
+PASS: Meadow color variation is baked into original geometry
+PASS: Golden hour tonemapping, grading, white balance, split tone, bloom, vignette and focus are persisted as volume subassets
+PASS: Daylight keeps a neutral overall color filter
+PASS: Golden hour dressing and sunbeams are baked into the scene, and the meadow opens onto the streamed world (no walls, no painted backdrop)
+PASS: The village is seen through a perspective diorama camera
+PASS: The wanderer carries the village sound bank
+PASS: Recorded footsteps on grass (6 takes)
+PASS: Recorded footsteps on stone (10 takes)
+PASS: Recorded footsteps on masonry (7 takes)
+PASS: Recorded footsteps on wood (8 takes)
+PASS: Recorded footsteps on soil (5 takes)
+PASS: Recorded footsteps on gravel (3 takes)
+PASS: Every action has a recorded sound (63 actions)
+PASS: Meadow and breeze ambience beds are loaded
+PASS: Footsteps know the ground: meadow grass, lane stone, cottage floorboards, bed soil, the stone front step
+PASS: Exposed default volumes keep walking lighter than running
 PASS: Input System keyboard detected
 PASS: W moves correctly at walking speed
 PASS: S moves correctly at walking speed
@@ -17,6 +34,28 @@ PASS: RightArrow moves correctly at walking speed
 PASS: Diagonal input is normalized (no speed boost)
 PASS: Releasing movement keys eases to a complete stop
 PASS: R returns the character to spawn
+PASS: The cottage has a hinged door and its own cutaway
+PASS: No cutaway rides on the character; each building owns its own
+PASS: A cutaway only ever fades its own building (1 pieces)
+PASS: Nearby cottage door shows one clear E prompt
+PASS: E opens the door and never teleports the character (open=True, drift=0.145)
+PASS: The prompt follows the door from open to closed
+PASS: Standing outside leaves the cottage whole
+PASS: E closes the door again from the same spot
+PASS: Six raised beds and a satchel exist
+PASS: The garden starts with beds to pick and bare beds to sow
+PASS: A bare bed offers to be sown
+PASS: A ripe bed offers to be picked
+PASS: Picking a ripe bed puts 8 Beet in the satchel
+PASS: A picked bed is bare again, ready to sow
+PASS: What was picked shows above the minimap
+PASS: E sows the bare bed and the crop starts growing
+PASS: A fresh sowing shows sprouts or young leaves, not a grown plant
+PASS: Seedlings cannot be picked before they ripen
+PASS: A growing bed reports how far along it is ("Beet  ·  57% grown")
+PASS: A sown bed ripens on its own clock
+PASS: A ripe bed has its full-grown leaves
+PASS: A second harvest stacks on top of the first
 PASS: LeftShift runs visibly faster than walking
 PASS: Releasing LeftShift returns to walking without releasing movement
 PASS: RightShift runs visibly faster than walking
@@ -24,6 +63,7 @@ PASS: Releasing RightShift returns to walking without releasing movement
 PASS: Releasing one Shift keeps running while the other remains held
 PASS: Running diagonally has no speed boost
 PASS: Shift alone does not move the character
+PASS: Footsteps and the meadow ambience reach the output with ample headroom (peak 0.2051)
 PASS: Procedural leg and arm rig exists
 PASS: Walking accelerates smoothly to full speed
 PASS: Legs alternate with opposite arm swings over 20 degrees
@@ -38,13 +78,541 @@ PASS: Holding against a wall recovers without endless stepping or recoil
 PASS: Blocked movement does not emit footfalls
 PASS: Cottage walls block walking through the house
 PASS: Running into the cottage recoils and recovers without clipping
+PASS: A shut door keeps the doorway closed
+PASS: Opening the door alone does not fade the cottage
+PASS: Walking through the doorway carries the character onto the cottage floor
+PASS: Entering is one continuous walk, never a jump (largest step 0.075 m)
+PASS: Standing inside softly dissolves that cottage's roof and camera-side walls
+PASS: A dissolved wall still casts, so the village outside is unchanged
+PASS: Walking back out restores the cottage behind the character
 PASS: Garden fence blocks walking through rails
 PASS: Tree trunk blocks movement
-PASS: Meadow boundary keeps the player on the map
+PASS: Walking east off the meadow carries on onto the wild ground past it (x 30.6)
 PASS: Cave entrance is reachable and has a walkable floor
-PASS: Visiting all three landmarks completes the exploration checklist
-PASS: Elevated camera smoothly settles on its target
+PASS: Visiting all three landmarks completes the explore quest
+PASS: A meadow breeze drives the village
+PASS: Grass, foliage and blossoms bend with the breeze (222 sway points)
+PASS: Grass and foliage never block the walk
+PASS: Meadow grass patches are present
+PASS: The village stays inside its draw-call budget (507 renderers)
+PASS: Shadow casters stay affordable (215 casting into 2 cascades)
+PASS: Grass bends in the breeze (peak 12.8 degrees)
+PASS: Stilling the wind settles every blade back to rest
+PASS: Leaves drift across the meadow
+PASS: Every drifting leaf is rendered
+PASS: Drifting leaves travel on the wind
+PASS: Drifting leaves recycle before sinking through the meadow
+PASS: Elevated camera can realign exactly after a play-test move
 PASS: Player stays grounded at spawn
+PASS: Space jumps about a metre and lands again (peak 1.24 m)
+PASS: A second press in the air double-jumps higher, and a third does nothing (peak 2.17 m)
+PASS: Coyote time: a jump just after leaving the ground is still a full ground jump
+PASS: After the coyote window a press spends the air jump instead
+PASS: Jump buffering: a press just before landing jumps on touchdown
+PASS: A press long before landing is dropped, not stored
+PASS: Toolbelt, meadow field and HUD are baked into the scene
+PASS: Tool actions have recorded swing and impact sounds
+PASS: Starter hoe, axe, sickle, a full watering can and 24 seeds are owned
+PASS: Keyboard selects Axe and HUD follows (held Axe, HUD "Axe")
+PASS: Keyboard selects Seeds and HUD follows (held Seeds, HUD "Golden turnip seeds ×24")
+PASS: Keyboard selects Hoe and HUD follows (held Hoe, HUD "Hoe")
+PASS: Every hotbar item shows its picture, rendered from the item's own model (8 of 8)
+PASS: Inventory window is baked into the HUD
+PASS: Inventory panel is baked into the HUD
+PASS: Inventory has ten quick slots
+PASS: Inventory draws 24 backpack cells and the satchel opens 12 of them
+PASS: Opening the inventory locks movement and displays the backpack
+PASS: Moving an equipment slot reorders its hotkey while keeping the held item in hand
+PASS: A held tool can move into the upper backpack and leaves the hand empty
+PASS: A backpack tool can return to a lower quick slot and becomes held again
+PASS: Dragging a held tool to the backpack clears the hand
+PASS: Dragging a stored tool back to a quick slot equips it again
+PASS: Moving backpack stacks changes their stored order without changing amounts
+PASS: Closing the inventory restores play controls
+PASS: Tab opens the inventory during play
+PASS: I closes the inventory during play
+PASS: Wardrobe, its catalogue and the character window are baked
+PASS: Every garment slot offers at least three things, each with an icon (34 items, 0 without)
+PASS: The wanderer starts in a straw hat and the teal work shirt
+PASS: C opens the wardrobe over the bag, locks movement and turns the portrait camera on
+PASS: The portrait camera sees only the wanderer
+PASS: Glasses and a mouth cover are worn together
+PASS: A mask takes the place of both
+PASS: Putting glasses back on takes the mask off
+PASS: Choosing a hat card dresses the wanderer in it
+PASS: The first card takes the hat off
+PASS: A rucksack opens 18 backpack slots and holds 150
+PASS: A smaller bag is refused while something sits in a slot it would not have (Your things will not fit in the Satchel. Empty some slots first.)
+PASS: Back in the satchel: 12 slots, and the slung hoe sits closer to the back
+PASS: With the hoe in hand, the axe rides in the belt and the seed pouch on its strap
+PASS: With the axe in hand, the hoe is slung across the back
+PASS: Esc closes the wardrobe and gives the controls back
+PASS: Changing to the axe starts by putting the hoe away, still in hand
+PASS: The hoe goes back across the back first; the hand gets there (0.00 m)
+PASS: Then the axe comes out of the belt while the hoe stays on the back
+PASS: Pressing the axe's key again puts it back in the belt: empty hands
+PASS: The hoe is drawn from the back into empty hands
+PASS: X puts the hoe away too
+PASS: Every kind of thing can be dropped: hoe, axe, seeds, crops, wood
+PASS: G drops the axe on the ground in front and leaves the hands empty
+PASS: The axe lands a step ahead and offers to be picked up ("Press E to pick up: Axe")
+PASS: E picks the axe up: it is counted at once and the wanderer bends down for it
+PASS: The wanderer bends down (head 0.72 m lower, hand 0.28 m off the ground), takes the axe and tucks it in the belt
+PASS: Dragging the seeds out of the bag drops the whole pouch (24)
+PASS: Dragging a stack out of the bag drops all of it (beet@1 ×12)
+PASS: Picking them up puts every seed and every beet@1 back
+PASS: A gear and an (i) sit at the top right; the key list is gone from the corner of the screen
+PASS: Settings opens with a key for each of the 18 controls
+PASS: Jump can be set to J by clicking it and pressing J
+PASS: Giving the tool Drop's key swaps them: tool G, drop F
+PASS: Closing settings gives the controls back
+PASS: J now jumps
+PASS: How to play lists the keys as they are set now (jump: J)
+PASS: Opening settings from How to play puts How to play away
+PASS: Reset puts every key back, and the effects volume follows its slider
+PASS: Open meadow supports a whole soil footprint
+PASS: F with hoe tills a persistent new meadow plot
+PASS: Using a hoe animates the held tool, arms and body
+PASS: Hoe swing produces a soft tool whoosh
+PASS: Hoe strike produces a soil impact sound
+PASS: The tool hangs from the right hand's grip, not from the torso
+PASS: The handle stays closed in the swinging hand (arm 67°, drift 0.000 m)
+PASS: The held tool never passes through the wanderer, walking or swinging (clear)
+PASS: Overlapping a tilled plot is rejected
+PASS: Reject protected or unsupported ground at (0.00, 0.00, -6.00)
+PASS: Reject protected or unsupported ground at (-8.00, 0.00, 5.00)
+PASS: Reject protected or unsupported ground at (-5.30, 0.00, -7.20)
+PASS: Reject protected or unsupported ground at (24.00, 0.00, 0.00)
+PASS: Hoe cannot till out of reach
+PASS: Seeds plant tilled soil with their crop and consume exactly one seed
+PASS: Young meadow plants have a small leafy silhouette without ripe roots
+PASS: Meadow seedlings cannot be harvested early
+PASS: Planting an occupied tile does not spend another seed
+PASS: Sown in dry soil, the seeds wait for water
+PASS: The watering can comes out of the bag into the hand
+PASS: The can waters the plot in front, one of its 20 waterings
+PASS: Water runs from the rose while the can is tipped, and stops when it is set upright (43 drops)
+PASS: Fresh-watered soil is full of water, and drawn darker
+PASS: Wet soil grows the crop in village time and dries as the hours pass (6 h: grown 25%, soil 73% wet)
+PASS: Left a day, the soil dries out and the crop waits at 92% for water
+PASS: Part-grown, it shows its middle stage
+PASS: Watered again, meadow turnips grow on, show their roots and ripen
+PASS: E harvests four turnips (★★★☆☆), returns one seed, and leaves reusable soil
+PASS: Empty seed inventory cannot plant
+PASS: A nearby tree has an axe target and crown reference
+PASS: Axe swing 1 damages the nearby tree with feedback (hits=2, swing=0.83, feedback=0.69)
+PASS: Axe swing 2 damages the nearby tree with feedback (hits=1, swing=0.83, feedback=0.68)
+PASS: Axe swing 3 damages the nearby tree with feedback (hits=0, swing=0.83, feedback=0.68)
+PASS: Axe strikes produce three whooshes and three wood impact sounds
+PASS: The third chop fells the tree: it starts to topple, to break into 2 logs
+PASS: The felled tree topples over onto the meadow, away from the woodcutter (80°)
+PASS: A moment after it lands the fallen tree breaks up, leaving the stump
+PASS: ...into 2 logs lying along where it fell, away from the woodcutter, one wood each
+PASS: Stump retains a small stable collider
+PASS: A stump cannot award duplicate logs
+PASS: Walking over the logs gathers them into the bag: +2 wood
+PASS: Open meadow has room for two plots side by side on the meadow's grid
+PASS: With tidy rows on, the hoe's square jumps onto the grid ((2.40, 0.00, -14.40) for (2.40, 0.00, -14.40)), and the rows switch shows beside the hotbar
+PASS: The next plot lines up flush beside the first ((3.60, 0.00, -14.40))
+PASS: Plots side by side join into one bed: each is open only on its outer sides
+PASS: T turns tidy rows off and on again
+PASS: Open meadow has room for a 2 × 2 block
+PASS: A 2 × 2 pattern lays out four squares from the one in front, and the pattern button says 4
+PASS: One stroke of the hoe tills all four, joined into one bed
+PASS: One press with the seeds sows all four, a seed each
+PASS: Q moves on to the next pattern (4 plots side by side)
+PASS: The picker shows all 12 patterns and choosing 4 × 2 sets it
+PASS: Open grassy meadow is there to cut
+PASS: Grass stands in the way of the hoe until it is cut: the square shows terracotta ("Grass in the way: cut it with the sickle first.")
+PASS: The sickle is in hand, short handle and all, aimed at the square
+PASS: The sickle sweeps and the grass falls as the blade passes, giving 1 fibre
+PASS: Then the hoe tills the cut square
+PASS: The seed catalogue holds 100 crops in 8 kinds, each with its icon, 3 to 5 stages of growth, its produce, days to ripen and its seasons (100 complete)
+PASS: Crops that flower first show five stages (49), and every season has crops that grow well in it (50, 58, 57, 16)
+PASS: A tilled plot is bare and dry, ready to sow
+PASS: The market stall is the seed stall ("Press {Use} to browse the seed stall")
+PASS: {Use} at the stall opens it on the roots: 15 cards
+PASS: Each card shows the seasons its crop likes (the turnip: spring, not summer)
+PASS: Each tab shows its own kind, a card and a picture for each crop
+PASS: A card gives a handful of 5 carrot seeds
+PASS: The supplies tab offers the two fertilisers and two baits, worms and crickets, with their pictures
+PASS: The stall gives a tub of 5 worms, into the bag
+PASS: Growth and quality fertiliser, five handfuls each, each in a slot of its own
+PASS: The stall closes and gives the controls back
+PASS: The carrot seeds have a slot of their own, marked with a carrot
+PASS: Carrot seeds sow a carrot plot: its own sprouts, one seed spent
+PASS: It takes the carrot's own 3 days to ripen
+PASS: In dry soil the carrots do not grow
+PASS: Quality fertiliser is worked into the carrots' soil by hand, a handful used
+PASS: A plot takes one fertiliser at a time ("This soil is already fertilised.")
+PASS: An empty can pours nothing ("The can is empty: fill it at the well or the pond.")
+PASS: At the well the tool key fills the can: 20/20
+PASS: The well offers to fill the can ("Press E to fill the watering can  ·  3/20")
+PASS: {Use} at the well fills it too
+PASS: Watered from the can, the carrots start to grow
+PASS: They grow in village time while the soil dries (a quarter grown, soil 18% wet)
+PASS: They come up through all 4 of their stages, sprout to ripe
+PASS: Kept wet, the carrots ripen, their own roots showing
+PASS: Picking gives 4 carrots and a carrot seed back, and uses up the fertiliser
+PASS: Never left dry, fed quality fertiliser and in season, they are picked at 5 stars ★★★★★
+PASS: What is picked shows for a moment above the minimap, with its stars
+PASS: A dropped carrot lies on the ground as a carrot
+PASS: A summer crop sown in spring grows at half speed
+PASS: Growth fertiliser makes it grow half as fast again
+PASS: A crop left dry most of the time is picked at one or two stars (at best 2)
+PASS: Every meadow plot slot can be placed on suitable ground
+PASS: All meadow crops ripe remain within budget (555 renderers, 215 casters)
+PASS: Meadow plots persist while walking away and using other tools (24 plots)
+PASS: No sound in the whole run clips the output: door, harvest, chops, a falling tree (peak 0.52)
+PASS: The map has a camera straight down over the village drawing into a texture, a minimap, and the whole village with 6 places
+PASS: The minimap shows in the corner and is drawn again twice a second (3 times in 1.2 s)
+PASS: The minimap follows the wanderer, north up, with the arrow in the middle
+PASS: The arrow points the way the wanderer faces (east)
+PASS: M opens the map of the whole village and holds the wanderer still; the minimap steps aside
+PASS: Every place on the map is named, and the arrow stands where the wanderer does
+PASS: M again closes it and gives the controls back
+PASS: Esc closes the map too
+PASS: The bag has BAG and CRAFT tabs, with paged cards for all 218 recipes
+PASS: The CRAFT tab shows the recipes in place of the bag
+PASS: Crafting flies takes 3 fibre and a stick and gives 5 flies (made)
+PASS: Without a small fish, cut bait cannot be made ("You don't have everything it needs.")
+PASS: A tool is only made with room for it
+PASS: A hammer is made from 3 wood and 3 stone (made)
+PASS: The Small Chest is a furniture recipe, not a menu-only entry
+PASS: The first furniture recipe makes a Small Chest and puts it in the backpack
+PASS: The Large Chest is under Storage, and crafting it puts it in the backpack
+PASS: The CRAFT page has 12 category tabs, each with its picture; every recipe is under exactly one (tools 10, fishing 6, farming 22, storage 20)
+PASS: Choosing Cooking shows its 20 recipes, a page of 15 at a time ("Cooking  ·  20")
+PASS: ...and its second page holds the rest (5)
+PASS: Tools fit on one page, with no page arrows
+PASS: The bag closes from the CRAFT tab and gives the controls back
+PASS: The hammer builds into the village's build grid; 5 rocks stand about the meadow
+PASS: The hammer does not break rocks ("Rocks are broken with a pickaxe.")
+PASS: The wanderer starts with a pickaxe
+PASS: Three blows of the pickaxe break a rock into 3 lumps of stone round where it stood ("The rock splits into 3 lumps of stone: walk over them to gather them.")
+PASS: Walking over them gathers the stone: +3
+PASS: A broken rock has pushed up again 2 days later
+PASS: There is open meadow to build on
+PASS: The hammer builds a plank wall where it aims, for 2 wood ("Built: Wall · Plank.")
+PASS: A built wall is solid: the wanderer walks into it and stops (-14.34 before -14)
+PASS: A block in mid-air is refused ("It needs something under it or beside it.")
+PASS: Taking the wall down gives its 2 wood back
+PASS: The hammer builds 165 designs in 9 tabs, 479 blocks in their materials, each with a clean model, a picture, a cost and a name
+PASS: The palette picks a design, then its material: a brick wall costs 2 bricks, and the arched window picked next is brick too (Arched window · Brick)
+PASS: Each tab opens on its first design, and going back to a tab finds what was chosen there
+PASS: The palette shows its 10 tabs, the first 12 of the 22 wall designs and the 6 materials a wall comes in (showing True: 10 tabs, 12 cards, 6 swatches; in hand Hammer, window open False)
+PASS: The walls tab's 22 designs are paged: choosing the last opens its page (2 / 2)
+PASS: The landscape tab has 31 designs: turf, rock, hedges, flowers, trees, water, bridges (Grass block)
+PASS: A brick wall is built from 2 of the workshop's bricks ("Built: Wall · Brick.")
+PASS: Taking it down gives the bricks back
+PASS: Every one of the 479 blocks stands in its cell, solid, and comes down again
+PASS: A built well and built pond water can be drunk from; a wall cannot (drinkable: stone_well, pond_water)
+PASS: The village cottage (97 pieces) and the open workshop (49 pieces) are plans of the village's own parts: plinth walls, shuttered windows, a canopied door, bargeboarded roof ends, a chimney, an open timber front
+PASS: There is room for the fenced pen (15 pieces)
+PASS: A plan builds the whole fenced pen at once: 15 pieces for 15 wood ("Built: Fenced pen.")
+PASS: The garden hut plan has walls, a door, windows and a thatched roof: 47 pieces, 59 wood and 48 fibre
+PASS: The pond holds 25 kinds of fish in 6 families, each with its model, picture and a difficulty of 1 to 5, and there are 8 baits
+PASS: Each bait draws its own fish: cut bait predators, worms bottom feeders and fry, flies surface feeders, dough the carp
+PASS: Some fish keep their hours and seasons: the moonfish comes at night, the pike in autumn and winter
+PASS: The rod has its float, its line and the reeling bar, and there is a pond to fish
+PASS: Away from water the rod will not cast ("Face the water to cast.")
+PASS: Without bait nothing is cast ("No bait. Worms turn up in tilled soil and at the stall; other baits are crafted.")
+PASS: On the dock with worms, the rod casts and a worm goes on the hook
+PASS: A bite, a fight on the reel, and a fish in the bag: fish.minnow@3 ("Caught: Minnow  ★★★☆☆  ·  5 cm")
+PASS: At the pond the can fills too
+PASS: The settlement catalogue contains 200 stable furniture definitions and recipes
+PASS: All 200 furnishings appear in the shared craft recipe list
+PASS: Each of the 200 furnishings has a model and a picture of its own (200 models, 200 pictures)
+PASS: Every model stands on the ground inside its footprint
+PASS: The bag shows each furnishing's own picture
+PASS: Crafting made a Small Chest backpack item ready to place
+PASS: Selecting a crafted furnishing from the bag enters placement mode (True, small_chest, 1 in the bag)
+PASS: There is clear loaded ground where a settlement furnishing may be placed
+PASS: A placed chest is solid and rejects overlapping furniture
+PASS: A placed piece is one object drawn by one renderer: its own model, in the storybook craft material
+PASS: An arch is walked through (its collider only finds it for picking up); a chest is solid
+PASS: A placed furnishing is used with {Use} and picked up by holding it ("E  Open Small Chest   ·   hold E  pick up")
+PASS: Holding {Use} returns a furnishing to the backpack so it can be moved to another settlement
+PASS: Placed furnishing state records its id, rotation and world position for save/load
+PASS: The wanderer keeps buffs and coins, and the bag has pictures
+PASS: Every one of the 200 furnishings has a use: 48 stations, 40 stores, 12 planters, 23 lights, 9 seats, 4 beds, 4 animal homes, 60 with an action of their own
+PASS: Every furnishing says what it does, on its card and in its window ("Makes Grilled fish (1 any fish), Baked potato (1 Potato or the like), Popcorn (1 Sweet corn or the like). Burns wood or charcoal. Lights 7 m round it while it burns, and through the night when it has wood. +2 comfort to beds within 8 m.")
+PASS: Every station's recipes exist (65 recipes)
+PASS: Each of the 79 goods (planks, bricks, cloth, bread, jam…) has its own picture (79)
+PASS: Every good has a name ("Bread")
+PASS: An unlit campfire is drawn without its flames (and knows where its flames glow)
+PASS: Putting a fish in the campfire starts it grilling; a fish is taken, the smallest first (started)
+PASS: Without wood the campfire waits: nothing cooks
+PASS: Wood from the bag goes on the fire (15 fuel)
+PASS: Cooking, the campfire burns: its flames show and it casts light
+PASS: A working fire crackles where it stands
+PASS: Half an hour later the fish is grilled, and one wood is burnt (1 made, 14 fuel left)
+PASS: Done, the fire dies down again
+PASS: {Use} at the campfire opens its window: its three recipes, what it made, and its fuel
+PASS: What the station made is collected into the bag
+PASS: Eating the grilled fish leaves the wanderer well fed: they walk faster ("Well fed 2:00")
+PASS: Stone goes into the small chest, a whole stack at once
+PASS: The chest's window shows what it holds in its twelve slots, beside the bag
+PASS: Crafting takes what it needs from a chest nearby when the bag has none (made a hammer)
+PASS: A pantry keeps food, not stone
+PASS: A tier-2 piece (a wooden fence, with planks) is only made near a simple workbench ("Make this near a Simple Workbench.")
+PASS: What is left in the delivery crate is sold overnight (28 coins)
+PASS: A planter shows bare soil, for the crop sown in it to grow in
+PASS: With carrot seeds in hand, {Use} sows the planter ("Carrot  ·  0% grown  ·  dry: needs water   ·   hold E  pick up")
+PASS: Watered, the carrots ripen in the planter and are picked (2)
+PASS: Grain, greens and fibre (as hay) go into the coop's trough as feed (10 in 4 stacks)
+PASS: Fed, the hens lay two eggs a day (2 eggs, 9 feed left)
+PASS: The eggs are collected into the bag
+PASS: Two days on, the hive has honeycomb (1) and the log mushrooms (2)
+PASS: {Use} collects them
+PASS: A lantern post takes lamp oil for four nights, and waits for dusk
+PASS: At dusk it lights itself, burning a night's oil
+PASS: By day it is out
+PASS: {Use} on a chair sits the wanderer down on its seat, and time passes faster
+PASS: Getting up puts time back to its pace
+PASS: A night in the sturdy bed with a rug nearby leaves the wanderer rested (comfort 9, 10 h)
+PASS: A wash leaves you fresh; the totem gives luck once a day
+PASS: Sharpened tools split a rock in fewer blows (3 → 1)
+PASS: {Use} swings the gate open, and it can be walked through
+PASS: …and shut again
+PASS: An irrigation barrel waters the planters round it in the morning
+PASS: The market stall buys a stack from the bag (40 coins)
+PASS: The lockbox keeps savings
+PASS: A letter comes to the mailbox in the morning, with a gift
+PASS: A named signpost shows on the map
+PASS: The survey tripod finds a rich spot, and digging there turns up a hoard ("A buried hoard! 51 coins, ore and clay.")
+PASS: A stone path is quicker to walk on and sounds like stone
+PASS: A chest with things in it is not picked up until it is emptied
+PASS: A travel trunk picked up and set down again still holds what it did
+PASS: Every expedition chest opens onto the same store
+PASS: Every action, station, animal and bird has its own recorded sound (63 effects, 16 loops, the calls and the night)
+PASS: The starter homestead has its brook, footbridge and workshop
+PASS: The brook runs with its own flowing-water shader
+PASS: Every village tree's crown and trunk thins out between the camera and the wanderer, as the wild trees do (88 of 88)
+PASS: The footbridge carries the wanderer over the brook (x 16.4, 0.48 m up at the arch)
+PASS: The brook's banks keep the wanderer out of the water (stopped at (14.3, 0.0, 13.7) (16.2, 0.0, 15.9) (11.9, 0.0, 4.9))
+PASS: Nobody digs in the brook or the workshop ("Keep paths, buildings and plants clear.")
+PASS: Stepping into the workshop opens its roof and leaves the cottage whole
+PASS: Walking back out of the workshop closes its roof
+PASS: The homestead yard is open for furniture (fits)
+PASS: A piece placed in the yard is picked up into the bag again
+PASS: The woods mix broadleaves, firs, birches and willows (Orchard, Birch, Pine, Willow)
+PASS: No prop in the village is a bare primitive (none)
+PASS: The village has its highland: the north rise and the west bench, with ground to walk on
+PASS: The stone steps climb the north cliff onto the top (3.00 m up; the climb reached (-4.74, 3.02, 19.13), 97% of the flight; feet never more than 0.00 m into a tread)
+PASS: The stone steps climb the west bench onto the top (1.51 m up; the climb reached (-16.38, 1.53, -7.86), 98% of the flight; feet never more than 0.00 m into a tread)
+PASS: The north cliff stops the wanderer at its foot ((-10.0, 0.0, 19.1))
+PASS: The plateau's back slopes down to the woods and walks (down to 0.03 m, steepest drop 3.9 m/s)
+PASS: Nobody tills the highland ("Keep paths, buildings and plants clear.")
+PASS: Trees on the highland stand on it (26 up there, 0 out of place)
+PASS: The spring falls from the plateau's rim into its pool
+PASS: The shirt bends at the shoulders and elbows and the trousers at the hips and knees (skinned to the rig)
+PASS: The wanderer is shown as the imported KayKit adventurer, run by its own Animator
+PASS: Only the adventurer is drawn (29 parts), on the layer the wardrobe portrait sees
+PASS: Walking plays the adventurer's walk at the wanderer's pace (4.5 m/s, feet 0.76 m apart and back)
+PASS: Running plays the run (7.5 m/s, feet 0.89 m apart and back)
+PASS: The Hoe plays the adventurer's Dig clip with the tool in its hand (states Move Dig; grip 0.000 m off, hand moved 0.61 m)
+PASS: The Axe plays the adventurer's Chop clip with the tool in its hand (states Move Chop; grip 0.000 m off, hand moved 0.54 m)
+PASS: The Sickle plays the adventurer's Swipe clip with the tool in its hand (states Move Swipe; grip 0.000 m off, hand moved 0.43 m)
+PASS: The WateringCan plays the adventurer's Use clip with the tool in its hand (states Move Use; grip 0.000 m off, hand moved 0.39 m)
+PASS: The Shovel plays the adventurer's Dig clip with the tool in its hand (states Move Dig; grip 0.000 m off, hand moved 0.60 m)
+PASS: The hoe rides across the adventurer's back while another tool is in hand
+PASS: The hoe is carried head up (0.70) and follows the adventurer's hand through the dig (1.00)
+PASS: Changing tools, the adventurer's hand reaches back to where the hoe rides and out to the axe at its belt (1.00, at most 0.080 m off)
+PASS: The wanderer's axe is the Woodcutter's own KayKit axe (0.97 m, theirs 0.97 m), its blade leading the chop (1.00)
+PASS: The Woodcutter carries the axe the pack's way, never head down or blade up (916 frames, handle at least -0.01 up), and the Baker's mug stays upright (tipped in 0 of 1100)
+PASS: Picking up a thing dropped as far as things land, the adventurer's free hand goes down to it (0.10 m from it, 0.06 m off the ground) and carries it in that hand (0.000 m)
+PASS: Using the well, the adventurer puts a hand out to it (the pack's Interact), the hoe still carried
+PASS: The wardrobe dresses the adventurer: a red flannel and blue trousers repaint it, a straw hat and glasses sit on its head, a hood, a knight's mail and cape, a rucksack, a wizard's hat and robe swap its parts (True, True, True, True)
+PASS: 3 villagers from one model, in 3 colourings, holding Held Mug, Held Spellbook, Held 1H_Axe
+PASS: A villager strolls their round (4.3 m in 6 s) and another sits reading on the grass
+PASS: 5 imported animals and monsters are about, animated (378.0 m between them so far)
+PASS: The shovel is crafted (made)
+PASS: The bug net is crafted (made)
+PASS: The hand lantern is crafted (made)
+PASS: The shovel goes in hand
+PASS: There is open meadow to dig
+PASS: The shovel digs open meadow
+PASS: Digging turns up worms, a stone, old coins, or just soil ("2 worms wriggle out: bait!")
+PASS: The same square gives up nothing more today ("You've dug here today already."; the wanderer had drifted 0.02 m and turned 143° since the first dig)
+PASS: The hand lantern goes in hand
+PASS: The lantern is lit while it is carried
+PASS: The tool key puts it out ("The lantern is out.")
+PASS: and lights it again
+PASS: The village has its wildlife
+PASS: A hundred kinds of creature: 25 fish, 30 birds, 35 insects and 10 small animals, each with its model and picture
+PASS: Wildlife roles identify a fox as a predator, a rabbit as prey and a hedgehog as a forager
+PASS: A nearby tool impact alerts wildlife so it can flee the disturbance
+PASS: The bug net goes in hand
+PASS: The bug net catches the butterfly in front, into the bag, noted as seen ("Caught: Cabbage white!")
+PASS: On a summer morning wild things come round the wanderer: 39 about (loach, carp, crucian, mallard, mallard, dace, minnow, perch, loach, snail, snail, rabbit, dace, bream, swallow, smallcopper, bumblebee, commonblue, frog, honeybee, honeybee, frog, hoverfly, azuredamsel, smallcopper, ladybird, hoverfly, swallow, brimstone, caterpillar, swallow, swallow, cabbagewhite, rabbit, sparrow, commonblue, kestrel, hummingbird, squirrel)
+PASS: Fish swim in the pond
+PASS: A frog on the pond's raised bank sits on it, not sunk into it (0.06 m on a 0.06 m bank)
+PASS: A rabbit running from a noise straight at the garden hedge, and the fox behind it, stop at the hedge (-11.61 before -10.85)
+PASS: No creature is ever under the ground, inside something solid, or a fish out of the water (0)
+PASS: Settings has a DISPLAY tab with the minimap's side
+PASS: The minimap moves to the chosen corner (right, then left)
+PASS: The village has a coin purse, an active market order, and a buildable homestead flag
+PASS: Delivering the active order removes its items and pays 27 coins
+PASS: A homestead flag can be placed and claimed on an open meadow tile
+PASS: Return Home goes to the player's claimed settlement, not the starter village
+PASS: The streamed world is installed, with its storybook chunk kit (8 trees, 4 wildflowers, 4 grass tiles)
+PASS: 8 x 8 chunks of 64 m make a 512 m world with the village as chunk (0, 0); every chunk and every tree in it has a fixed id
+PASS: A chunk grows the same from its seed on every visit, and differently from the next (11 trees, 4 rocks, 248 wildflower patches)
+PASS: The 3 x 3 chunks round the village are loaded whole
+PASS: The ring past them, out to 5 x 5, is drawn from afar, never where a chunk is loaded
+PASS: There is an open way east out of the village into chunk (1, 0) (at z -19)
+PASS: Walking east over the border at x = 32 carries the wanderer seamlessly into chunk (1, 0), feet on the ground (35.1, 0.03)
+PASS: The three chunks ahead load, one a frame, as they come into range
+PASS: The ones left behind wait a moment, in case the wanderer steps back
+PASS: ...then go back to the pool, drawn from afar again
+PASS: A teleport far out loads the chunks round it before the wanderer lands
+PASS: ...and the wanderer stands on its ground
+PASS: There is open grassland far from the village to farm ((126.00, 0.00, 63.60))
+PASS: The sickle goes in hand
+PASS: The sickle cuts the wild grass there too: 10 blades gone from the chunk's carpet
+PASS: The hoe goes in hand
+PASS: The hoe tills it into a plot ("Soil tilled ×1. Take out the seeds, then press {Tool} to plant.
+Found 1 worms for bait.")
+PASS: A pouch of seeds goes in hand
+PASS: ...and seeds are sown in it, 141 m from the village ("Planted: Golden turnip ×1. Water them; {Use} picks them when ripe.")
+PASS: The axe goes in hand
+PASS: The first blow lifts the tree out of its chunk's flora mesh so it can shake ("Chop! 2 more hits to fell this tree.")
+PASS: Three blows fell a wild tree: it topples, to break into 2 logs, and the chunk notes the day (chunk_3_2/tree_11)
+PASS: A wild tree could be reached and felled
+PASS: It falls over, away from the woodcutter (80°)
+PASS: Then it breaks up, leaving a stump in the flora mesh with a small collider
+PASS: ...and 2 logs lying where it fell
+PASS: ...gathered by walking over them: +2 wood
+PASS: The pickaxe goes in hand
+PASS: Three blows of the pickaxe break a wild rock into 3 lumps of stone
+PASS: ...gathered by walking over them: +3 stone
+PASS: A wild rock could be reached and broken
+PASS: A homestead flag is built and claimed out in chunk (2, 1), far from the village
+PASS: Nothing can be built past the edge of the world
+PASS: Back in the village, the far chunks are let go
+PASS: Return Home takes the wanderer to the flag in the far chunk, loading it first
+PASS: ...where they land on its ground
+PASS: Reloaded, the chunk grows as it was left: the felled tree a stump, the broken rock gone
+PASS: ...and the grass cut there stays cut, the plot and its seeds and the flag stand where they were
+PASS: Days later the stump has grown back into a tree and the rock has pushed up again; the chunk forgets both
+PASS: There is a spot by the world's edge to stand on
+PASS: The edge of the world stops the wanderer (223.7 of 224)
+PASS: The village keeps a calendar and a clock, and the light follows it
+PASS: The HUD shows the date and the time ("Spring 3  ·  Year 1", "12:00")
+PASS: At noon the sun is high and bright (2.1); at night the moon is dim (0.60) and the lamps burn brighter
+PASS: After the 28th of winter comes spring 1 of the next year
+PASS: In autumn the meadow turns golden
+PASS: The cottage has a bed to sleep in ("Press E to sleep until tomorrow morning")
+PASS: Sleeping ends the day: it is 06:00 on spring 6, and the morning is saved
+PASS: The en language file has every key, each with the same {…} slots (1553 lines)
+PASS: The th language file has every key, each with the same {…} slots (1553 lines)
+PASS: The zh language file has every key, each with the same {…} slots (1553 lines)
+PASS: The ja language file has every key, each with the same {…} slots (1553 lines)
+PASS: The ko language file has every key, each with the same {…} slots (1553 lines)
+PASS: The ru language file has every key, each with the same {…} slots (1553 lines)
+PASS: The ar language file has every key, each with the same {…} slots (1553 lines)
+PASS: Each language has its typeface, regular and heavy
+PASS: Settings lists the seven languages, each written in itself
+PASS: Choosing ไทย turns the game Thai at once, in the Thai typeface ("ตั้งค่า")
+PASS: The tool line speaks Thai too ("จอบ")
+PASS: Arabic is drawn with its letters joined, right to left, in the Arabic typeface
+PASS: zh: the tool line reads 锄头
+PASS: ja: the tool line reads クワ
+PASS: ko: the tool line reads 괭이
+PASS: ru: the tool line reads Мотыга
+PASS: And back to English, in Nunito
+PASS: The wanderer has health, food, water and rest, shown as four bars on the HUD with a face of its own for each of the 10 moods
+PASS: The face and bars share the top-left card with the place, the date and the time
+PASS: Felled trees and broken rocks have models to break into: a log and a lump of stone
+PASS: Two village hours awake: food 91.0, water 87.0, rest 89.0 (water goes first)
+PASS: A night asleep: rested again (100), only a little hungrier and thirstier (food 68, water 64)
+PASS: An empty belly wears health away (74.0 after two hours)
+PASS: Fed and watered, health mends (63.0)
+PASS: The summer sun makes the wanderer thirstier (water 83.7 after two hours)
+PASS: The face shows happy ("Happy")
+PASS: The face shows fine ("Fine")
+PASS: The face shows hungry ("Hungry")
+PASS: The face shows thirsty ("Thirsty")
+PASS: The face shows sleepy ("Sleepy")
+PASS: The face shows hurt ("Hurt")
+PASS: The face shows starving ("Starving")
+PASS: The face shows parched ("Parched")
+PASS: The face shows exhausted ("Exhausted")
+PASS: The face shows faint ("Faint")
+PASS: The numbers follow the vitals at once, and the bars slide after them (health bar 1.00)
+PASS: With no rest left the wanderer drags their feet
+PASS: A gooseberry: food +3, water +8 ("Gooseberry: Food +3  ·  Water +8")
+PASS: A cloudberry: food +7, water +6
+PASS: A raw carrot fills more than it slakes: food +8, water +3
+PASS: A watermelon is mostly water: food +6, water +22
+PASS: Smoked fish fills the belly but is salty: food +30, water -8
+PASS: Soup is food and drink at once (+24, +28), and the wanderer is well fed
+PASS: Wheat, flour and stone are not eaten
+PASS: Each of the 10 berries fills food and water in its own measure
+PASS: A right-click on a crop in the bag eats it raw ("Tomato ★★☆☆☆  ×2   <color=#8A6A4A>right-click to eat raw, drag to move</color>   <color=#5E7A3A>Food +5  ·  Water +8</color>")
+PASS: The brook, the spring and the pond can be drunk from (15 places)
+PASS: The brook offers a drink ("Press {Use} to drink from the brook")
+PASS: A drink from the brook: water 70
+PASS: The well offers a drink to a thirsty wanderer ("Press E to drink from the well")
+PASS: ...drinks, and fills the can too
+PASS: A drop of three metres, like the plateau's edge, does not hurt
+PASS: A twelve-metre fall hurts (health 44), and the face winces
+PASS: With no health left the wanderer faints
+PASS: ...and wakes at home the next morning, a little mended (06:00, health 35, "You fainted and woke up at home. Eat, drink and rest!")
+PASS: The chunk kit has 10 kinds of berry bush, each laden and bare
+PASS: Every kind of berry has a picture in the bag and a name
+PASS: Some berries are ripe in spring
+PASS: Some berries are ripe in summer
+PASS: Some berries are ripe in autumn
+PASS: Some berries are ripe in winter
+PASS: 112 berry bushes of 10 kinds grow in the chunks round the village
+PASS: A ripe berry bush can be found (Cloudberry bush at (27.13, 0.00, -14.40))
+PASS: The bush offers its berries ("Cloudberry bush  ·  press E to pick the berries")
+PASS: Picking it puts 4 Cloudberry in the bag; the bush is bare and its chunk remembers the day (chunk_0_0/berry_23)
+PASS: A picked bush has nothing more ("Cloudberry bush  ·  picked; ripe again in 4 days")
+PASS: A Blackberry bush scratches bare hands (health 97)
+PASS: ...but not through gloves
+PASS: It fruits again 4 days later
+PASS: Out of its season a bush is bare ("Bilberry bush  ·  no berries this season")
+PASS: The right-hand cards are gone: the coins are in the wanderer's card, the quests under it, what is picked up above the minimap
+PASS: The card shows the coins (141)
+PASS: The quest card sits under the wanderer's card and lists the market order ("<b>Market order</b>  <color=#B5543C>0/4</color>")
+PASS: Its chevron folds it to its heading
+PASS: Its cross hides it
+PASS: J opens the quest page with every quest on it
+PASS: The page shows the card again
+PASS: J closes it again
+PASS: What comes into the bag shows above the minimap, and more of the same adds up (+3 wood)
+PASS: …just above the minimap
+PASS: …and fades a few seconds later
+PASS: The axe goes in hand
+PASS: The axe swung at open ground says, in red by the wanderer, that it wants a tree ("Face a nearby tree to chop it.")
+PASS: …and the line fades
+PASS: The tool's name over the hotbar has faded by now
+PASS: …and shows for a moment when another tool is taken
+PASS: The interface size in Settings makes the whole HUD smaller or larger (80%: 1600 × 900 reference, 125%: 1024 × 576)
+PASS: The game bridge listens on 127.0.0.1:47777
+PASS: It answers a request for the wanderer's state from another program ({"id":7,"ok":true,"result":{"position":{"x":3,"y":0.03,"z":-16},"facing":0,"facing_compass…)
+PASS: …and says so when it cannot do something ({"id":8,"ok":false,"error":"There is no command \"fly\"."})
+PASS: A Small Chest can be placed at a settlement before saving
+PASS: Saving writes slot 1
+PASS: The save holds the date, 25 plots, the bag, furniture, 0 stumps, coins, orders and the claimed home
+PASS: Settings can say what is in a slot ("Summer 12  ·  Year 2  ·  15:30  ·  2026-09-28 08:41")
+PASS: Loading reloads the village and puts the clock back: summer 12, year 2, 15:30
+PASS: The wanderer is back where they stood, with the same bag, and the can 7/20 full (moved 0.03 m, carrots 3, bag 32/32 of 99, can 7)
+PASS: Every plot is back where it was, its crop part-grown as it was, the grass gone round it
+PASS: Felled trees are still stumps (0)
+PASS: What was built is standing again (17 pieces), and the broken rock is still gone
+PASS: The creatures seen (35) and the squares dug today (1) are remembered
+PASS: Coins, delivery progress and the claimed settlement return with the loaded world
+PASS: The placed Small Chest returns with the loaded settlement
+PASS: The save keeps only what was changed out in the world, by id (3 changes: chunk_1_1/tree_4, chunk_1_1/rock_5), and loading puts them back
+PASS: Out there the felled tree is a stump and the broken rock is gone, grown from the chunk's seed with the saved changes over it
+PASS: The berry bush picked before saving is still bare (chunk_1_1/berry_5)
+PASS: Health, food, water and rest come back as they were saved (81/57/43/66)
+PASS: A version 2 save, with no world changes in it, reads
+PASS: …and loads: the village as it was saved, the world grown fresh round it with nothing changed, and the wanderer's bars full
 RESULT: PASS
 
 Live Game-view check (2026-09-16):
@@ -684,3 +1252,24 @@ Unity 6000.4.10f1, full run: 607 checks passed, 1 failed (the same pre-existing 
   minimap"; "Visiting all three landmarks completes the explore quest"; the economy check finds the market quest.
   Settings has a key for each of the 18 controls (J for quests). Budgets unchanged: 507 renderers (555 ripe), 215 casters.
 
+2026-09-28 — Claude Code — Build kit: 165 designs (the house in its parts, the landscape tab), 479 blocks, 8 plans
+Unity 6000.4.10f1, CozyQuest → Validate playable village: 612 checks, RESULT: PASS (the full run above).
+  The pre-existing failure from commit 0ba769a ("The palette shows its 9 tabs…") is fixed: the Landscape tab now has 31
+  designs and the palette was rebuilt with 10 tabs and page arrows; the check now expects 10 tabs and the first 12 cards.
+  Kit rebuild (CozyQuestBlocks.request): PASS — 165 designs, 479 blocks, 8 plans. Models in a file a tab
+  (Building/Block models - {Tab}.asset); the catalogue 36 MB → 0.3 MB; the largest file (Openings) 29 MB.
+  New and changed checks (VillagePlayCheck.cs):
+  - The hammer builds 165 designs in 9 tabs, 479 blocks in their materials, each with a clean model, a picture, a cost and a name
+  - The palette shows its 10 tabs, the first 12 of the 22 wall designs and the 6 materials a wall comes in
+  - The walls tab's 22 designs are paged: choosing the last opens its page (2 / 2)
+  - The landscape tab has 31 designs: turf, rock, hedges, flowers, trees, water, bridges (Grass block)
+  - Every one of the 479 blocks stands in its cell, solid, and comes down again
+  - A built well and built pond water can be drunk from; a wall cannot (drinkable: stone_well, pond_water)
+  - The village cottage (97 pieces) and the open workshop (49 pieces) are plans of the village's own parts
+  Kit sheets (CozyQuestBlockPreview): every new design in every material looked at; fixed before the run: the log corner (one
+  log through the middle → logs on both faces crossing), the ruined wall's bare top (rubble along it), the fanlight hidden
+  in the wall's middle (moved to the front of the opening), a flickering pier cap, a thin stair side wall, small ferns, a
+  sparse birch, too-regular rocks on the rock block and the mine mouth; the plans' gables read as dark roof bands (the plans
+  now use bargeboarded roof ends over stepped gable walls; the gable piece got a capping between two bargeboards).
+Budgets: 507 renderers, 555 with every crop ripe (215 casters), unchanged.
+Review images: Documentation/ArtReview/Build-kit-165-designs.png, Documentation/ArtReview/Build-plans-village-cottage-and-workshop.png.

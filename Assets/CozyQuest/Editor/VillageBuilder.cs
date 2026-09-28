@@ -48,7 +48,12 @@ namespace CozyQuest.Editor
             else if (Requested("Library/CozyQuestPrimitives.request")) AuditPrimitives();
             else if (Requested("Library/CozyQuestCharacters.request")) InstallCharactersMenu();
             else if (Requested("Library/CozyQuestToolPreview.request")) ToolLineup();
-            else if (Requested("Library/CozyQuestBlockPreview.request")) BlockLineup();
+            else if (File.Exists("Library/CozyQuestBlockPreview.request"))
+            {
+                string only = File.ReadAllText("Library/CozyQuestBlockPreview.request").Trim();
+                File.Delete("Library/CozyQuestBlockPreview.request");
+                BlockLineup(only);
+            }
             else if (Requested("Library/CozyQuestBlocks.request")) RebuildBuildKit();
             else if (Requested("Library/CozyQuestNaNProbe.request")) NaNProbe();
             else if (Requested("Library/CozyQuestTreeFade.request")) FadeVillageTrees();

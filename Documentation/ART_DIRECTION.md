@@ -95,9 +95,10 @@ All made in code by `VillageBuilder`, rebuilt by **`CozyQuest → Rebuild enviro
 - **Storage and craft stations** (all 200 furnishings, through the shared furniture helpers): chamfered boxes, at most
   eight sides round, graded parts, crease shading, in the village's own woods, stones and metals (`FP` now reads
   `ArtPalette`; an earlier pass today had sampled KayKit's atlas colours, now removed).
-- **The hammer's build kit**: 54 designs, each in its materials (see "The hammer's build kit" below), every piece
-  original: raised boards, bricks and stones with soft bevelled edges, round logs with ringed ends, rows of thatch, clay
-  tile, shingle and slate, timber frames and arches.
+- **The hammer's build kit**: 165 designs in nine tabs, each in its materials (see "The hammer's build kit" below),
+  every piece original: raised boards, bricks and stones with soft bevelled edges, round logs with ringed ends, rows of
+  thatch, clay tile, shingle, slate and striped canvas, timber frames and arches; since 2026-09-28 also every part the
+  village's own buildings and grounds are made of, so a player can build their like.
 - **The build palette** (the hammer's panel): tabs, design cards and material swatches with the blocks' own pictures.
 - **Wild berry bushes** (2026-09-27, `VillageBuilder.Survival.cs`, `BerryLooks`): ten kinds in the streamed world, each its
   own size and silhouette (a low strawberry patch, a lingonberry mat, knee-high bilberry and gooseberry, a bramble with
@@ -131,23 +132,52 @@ creatures, the wildlife, the tools, their icons, the hotbar, the inventory or th
 fills the can, the seed stall and the order board, the breakable rocks, where the hammer may build, the build palette, the
 lamps the night brightens, the map's places, the footstep surfaces, and which lamps and trees the wildlife uses.
 
-## The hammer's build kit (2026-09-27)
+## The hammer's build kit (2026-09-27, the house in parts and the landscape 2026-09-28)
 
-Code: `Editor/VillageBuilder.BuildKit.cs` (materials, costs, laying pieces) and `Editor/VillageBuilder.BuildDesigns.cs`
-(the designs). Every block is one metre on the grid, its origin at the middle of its cell's floor, facing +z; a door's or a
-gate's leaf is drawn in its hinge's space (x 0 to 0.8). All of it is modelled with `Sculpt` under `Crafted(seed)`: no
-imported meshes, no textures, nothing from KayKit.
+Code: `Editor/VillageBuilder.BuildKit.cs` (materials, costs, laying pieces), `Editor/VillageBuilder.BuildDesigns.cs` (the
+first 54 designs), `Editor/VillageBuilder.BuildDesignsHouse.cs` (the list of the newer ones; floors, walls, windows and
+doors), `Editor/VillageBuilder.BuildDesignsRoofs.cs` (roofs, frame, stairs, fences, lights and more) and
+`Editor/VillageBuilder.BuildLandscape.cs` (the landscape tab). Every block is one metre on the grid, its origin at the
+middle of its cell's floor, facing +z; a door's or a gate's leaf is drawn in its hinge's space (x 0 to 0.8). All of it is
+modelled with `Sculpt` under `Crafted(seed)`: no imported meshes, no textures, nothing from KayKit.
 
-| Tab | Designs | Materials |
+Manas's brief for the second pass (2026-09-28, Thai): another 100–200 designs; whatever is in the village should be in the
+kit too, with its materials, so a player can build a copy of it; and a house split into its parts (doors, windows, stairs,
+roofs…). What stands in the village as a prop the player already crafts (barrels, crates, benches, the market stall's
+counter, the scarecrow, the bird house, the fountain…) stays in the furniture catalogue and is not repeated here.
+
+| Tab | Designs (the newer ones in bold) | Materials |
 |---|---|---|
-| Floors | floor, platform, foundation, path, deck | plank, split log, flagstone, brick (basket weave), cut stone; foundations masonry only; decks wood only |
-| Walls | wall, half wall, thin wall, pillar, braced wall, wall with a niche, ivy wall, fireplace, chimney | plank, log, fieldstone, brick, plaster and timber, cut stone (the fireplace and chimney in masonry) |
-| Windows and doors | square (with a flower box), round, arched, shuttered, tall, wide windows; plank, arched and stable doors; doorway, archway | all six wall materials (archway: stone, brick, plaster, cut stone) |
-| Roofs | slope, ridge, hip corner, valley, low roof, awning, dormer, turret | thatch, clay tile, wood shingle, slate |
-| Frame | post, beam, column, brace, buttress | wood, stone or brick as suits each |
-| Stairs | stairs, ramp, low steps | the floor materials |
-| Fences | fence, picket fence, garden wall, railing, gate, wattle fence | plank, log, iron, masonry as suits each |
-| Lights and more | lantern, wall lamp, hanging lantern, homestead flag, planter, rose trellis, signpost | wood, iron, stone as suits each |
+| Floors | floor, platform, foundation, path, deck, **ceiling, floor with a rug, tiled floor, trapdoor, hearthstone, low platform** | plank, split log, flagstone, brick (basket weave), cut stone, **cobbles**; tiled floor in clay tile, cut stone chequered with slate, or slate |
+| Walls | wall, half wall, thin wall, pillar, braced wall, wall with a niche, ivy wall, fireplace, chimney, **wall on a plinth (the cottage's: a fieldstone course under plaster, plank, log or brick), studded wall, wall with quoins, gable, gable peak, board-and-batten wall (the workshop's), log corner, tower wall, chimney stack, panelled wall, wall with shelves, battlement, ruined wall** | the six wall materials, each design in those that suit it |
+| Windows and doors | square, round, arched, shuttered, tall, wide windows; plank, arched and stable doors; doorway, archway; **cottage window (blue shutters and a flower box), leaded, chapel, mullioned, high and shop windows, serving hatch; door with a tiled canopy, cottage door (painted blue, a light and a knocker), glazed, barn and fanlight doors; cellar door** | the wall materials that suit each |
+| Roofs | slope, ridge, hip corner, valley, low roof, awning, dormer, turret; **roof end left and right (bargeboards), mossy, curved (bellcast) and steep roofs, steep ridge, pyramid roof, hip end, door canopy, porch roof, skylight, flat roof, gable roof, roof with a chimney, market stall canopy** | thatch, clay tile, wood shingle, slate; **striped canvas** for slopes, ridges, low roofs, awnings, porches and the stall |
+| Frame | post, beam, column, brace, buttress, **roof truss, open timber bay (two cells high), wall frame, sill beam, bracket post, pier, mooring post, rafters, arch** | wood, stone or brick as suits each |
+| Stairs | stairs, ramp, low steps, **stairs with a rail, walled stairs, round steps, doorstep, rough stone steps, log steps** | the floor materials |
+| Fences | fence, picket fence, garden wall, railing, gate, wattle fence, **fence corner, board fence, rope fence, garden edging, balustrade, gate pier, picket gate, stile, zigzag fence, palisade, dry-stone wall** | plank, log, iron, masonry as suits each |
+| Lights and more | lantern, wall lamp, hanging lantern, homestead flag, planter, rose trellis, signpost, **lamp post, hanging sign, bunting, window flower box, hay bale, chopping block, well** | wood, iron, stone, brick, canvas, thatch as suits each |
+| **Landscape** | **grass block, grass slope, grass corner, lane (trodden earth, flagstones in earth like the village's paths, or cobbles), gravel path, rock, rocky slope, boulder, pile of stones, hedge, low hedge, topiary, flowering bush, tulip bed, wildflowers, reeds, ferns, mushrooms, stump, fallen log, young tree, young fir, young birch (two cells high), pond water, water lilies, brook stones, pond bank, jetty, footbridge, stone bridge, mine entrance** | **earth and turf, greenery, water**, fieldstone, log, plank as suits each |
+
+The new materials cost: cobbles stone; striped canvas the workshop's cloth (half the amount, rounded up); earth and turf,
+and water, clay (dug with the shovel); greenery fibre. A built **well** and built **water** can be drunk from like the
+village's own (`BuildWorld.MakeSolid` gives them a `DrinkingWater`).
+
+**Building a house from its parts**: walls on a plinth for the ground row, windows on the upper row, a door two cells high;
+the roof over every cell with a **roof end** at each open end (its bargeboard on the outside: on a south slope, turned
+round, the left end is the east one), and the gable walls stepping up under the roof, a round window high in each. Two
+plans are made that way (`Gabled(...)` in `VillageBuilder.Building.cs`): the **village cottage** (plaster on a plinth,
+cottage windows, a door under a tiled canopy, round attic windows, a clay tile roof with bargeboards and a chimney through
+it) and the **open workshop** (board-and-batten on a plinth, an open timber front of two bays, a shingle roof).
+**Gables** (a triangle of wall under a slope, and a peak under a ridge, turned so the tall side faces the ridge) are for a
+parapet gable where the roof stops short of the end: a stone coping on masonry, a capping between two bargeboards on the
+others. A gable is a whole cell deep, like a wall, so it is not used under an overhanging roof.
+
+**Where the models are kept**: the catalogue (`Building/Block catalogue.asset`) now holds only the blocks' list, the plans
+and the shared colliders; the models are in a file a tab (`Building/Block models - {Tab}.asset`, `MeshBundle`), so no one
+file grows past what version control takes well. A rebuild of the same designs changes nothing in them.
+
+**The palette** pages a tab with more designs than its twelve cards: arrows and "1 / 2" by the tab's heading, and choosing a
+design (by a click or `{Pattern}`) opens its page. Ten tabs: the nine kinds and the plans.
 
 How each material is laid, so a new design matches:
 
@@ -168,7 +198,9 @@ How each material is laid, so a new design matches:
 Adding a design: add a `Design` to `KitDesigns()` (its tab, shape, materials, amount, and boxes or hull if it is not a full
 cell), draw it with the helpers (`WallPart`, `HoleWall`, `Casing`, `Glazing`, `FloorTop`, `RoofRows`, `RidgeLine`,
 `Facing`, `Raised`), add `design.{id}` to all seven language files, then run `CozyQuest → Preview build kit` to look at it
-in every material before `CozyQuest → Rebuild build kit and palette`. New `BlockShape` values go at the end: saves store
+in every material before `CozyQuest → Rebuild build kit and palette`. The preview makes sheets of ten designs,
+`Library/CozyQuestBlocks-{Tab}-{n}.png`; text in `Library/CozyQuestBlockPreview.request` (a tab's name) photographs only
+that tab. To lay a part of a piece in another material (a stone plinth under a plaster wall), use `k.In("stone")`. New `BlockShape` values go at the end: saves store
 them as numbers.
 
 ## Third-party assets

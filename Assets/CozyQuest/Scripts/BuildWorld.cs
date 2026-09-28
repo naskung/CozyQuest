@@ -234,6 +234,9 @@ namespace CozyQuest
                     else Box(new Vector3(0, .5f, 0), Vector3.one);
                     break;
             }
+            // A built well or pond can be drunk from, like the village's own.
+            if (block.design == "well") go.AddComponent<DrinkingWater>().place = "water.well";
+            else if (block.material == "water") go.AddComponent<DrinkingWater>().place = "water.pond";
             // A lamp or a fire lights up after dark (a lantern from before the designs had its light at the top).
             Vector3 glow = block.glow != Vector3.zero ? block.glow : block.shape == BlockShape.Lantern ? new Vector3(0, 1.05f, 0) : Vector3.zero;
             if (glow != Vector3.zero)

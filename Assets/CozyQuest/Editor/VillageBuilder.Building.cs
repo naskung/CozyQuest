@@ -10,10 +10,10 @@ using Object = UnityEngine.Object;
 
 namespace CozyQuest.Editor
 {
-    // Building with the hammer: fifty-four designs on a one-metre grid, each in the materials it comes in (VillageBuilder.
-    // BuildKit.cs and BuildDesigns.cs), ready-made plans made from them, the catalogue that keeps their models and
-    // icons, the see-through ghost, the rocks the hammer breaks for stone, the palette on the HUD, and the CRAFT tab of
-    // the bag.
+    // Building with the hammer: some hundred and sixty designs on a one-metre grid, each in the materials it comes in
+    // (VillageBuilder.BuildKit.cs, BuildDesigns.cs, BuildDesignsHouse.cs and BuildLandscape.cs), ready-made plans made
+    // from them, the catalogue that keeps their models (a file of models for each tab) and icons, the see-through ghost,
+    // the rocks the hammer breaks for stone, the palette on the HUD, and the CRAFT tab of the bag.
     public static partial class VillageBuilder
     {
         const string BuildFolder = Root + "/Building";
@@ -85,6 +85,49 @@ namespace CozyQuest.Editor
                 }
             return new Blueprint { id = id, size = new Vector3Int(w, 1, d), cells = cells.ToArray() };
         }
+        /// <summary>A house of the newer parts, the way the village builds them: a plinth course under the walls, windows on
+        /// the upper row, a door in the middle of the south wall (or an open timber front), the roof over it all with a
+        /// bargeboard down each open end (the roof end pieces of <paramref name="roofStuff"/>) and its ridge, the gable
+        /// walls stepping up under it with a round window high in each, and a chimney through the roof when asked for.</summary>
+        static Blueprint Gabled(string id, int w, int d, string plinth, string wall, string window, string door, string roofStuff, string roof, string ridge,
+            string floor = null, string attic = null, string chimney = null, string front = null)
+        {
+            const int wallHeight = 2;
+            var cells = new List<BlueprintCell>();
+            void Add(int x, int y, int z, string block, int turn = 0) => cells.Add(new BlueprintCell { at = new Vector3Int(x - w / 2, y, z - d / 2), block = block, turn = turn });
+            for (int y = 0; y < wallHeight; y++)
+                for (int x = 0; x < w; x++)
+                    for (int z = 0; z < d; z++)
+                    {
+                        bool west = x == 0, east = x == w - 1, south = z == 0, north = z == d - 1, corner = (west || east) && (south || north);
+                        if (!west && !east && !south && !north) { if (y == 0 && floor != null) Add(x, 0, z, floor); continue; }
+                        if (south && !corner && front != null) { if (y == 0) Add(x, 0, z, front); continue; }
+                        if (south && x == w / 2 && door != null) { if (y == 0) Add(x, 0, z, door, 2); continue; }
+                        bool glazed = y == 1 && !corner && ((south || north) && (x == 1 || x == w - 2) || (west || east) && z == d / 2);
+                        int turn = glazed ? (south ? 2 : north ? 0 : west ? 3 : 1) : (west || east) && !corner ? 1 : 0;
+                        Add(x, y, z, glazed ? window : y == 0 && plinth != null ? plinth : wall, turn);
+                    }
+            // Up the roof: the slopes over every cell, the end ones with their bargeboard on the open side (a south slope is
+            // turned round, so its left is the east), and the gable walls stepping up under them at both ends.
+            string endLeft = roofStuff + "_roof_end_left", endRight = roofStuff + "_roof_end_right";
+            for (int k = 0; k < d / 2; k++)
+            {
+                int y = wallHeight + k;
+                foreach (int x in new[]{ 0, w - 1 })
+                    for (int z = k + 1; z < d - 1 - k; z++)
+                    {
+                        bool high = attic != null && k == d / 2 - 1;
+                        Add(x, y, z, high ? attic : wall, high ? (x == 0 ? 3 : 1) : 1);
+                    }
+                for (int x = 0; x < w; x++)
+                {
+                    Add(x, y, k, x == 0 ? endRight : x == w - 1 ? endLeft : roof, 2);
+                    Add(x, y, d - 1 - k, x == 0 ? endLeft : x == w - 1 ? endRight : chimney != null && k == d / 2 - 1 && x == w - 2 ? chimney : roof, 0);
+                }
+            }
+            if (d % 2 == 1) for (int x = 0; x < w; x++) Add(x, wallHeight + d / 2, d / 2, ridge, 0);
+            return new Blueprint { id = id, size = new Vector3Int(w, wallHeight + (d + 1) / 2, d), cells = cells.ToArray() };
+        }
         static Blueprint[] Blueprints() => new[]
         {
             House("garden_hut", 4, 4, 2, "plank_wall", "thatch_roof", "plank_floor", false),
@@ -94,6 +137,13 @@ namespace CozyQuest.Editor
             // Two made from the newer materials: lime plaster in a timber frame under shingles, and brick under clay tiles.
             House("timber_cottage", 5, 4, 2, "plaster_wall", "shingle_roof", "plank_floor", false, "plaster_shuttered_window", "plaster_door"),
             House("brick_house", 6, 5, 2, "brick_wall", "tile_roof", "brick_floor", true, "brick_arched_window", "brick_arched_door", "clay_tile_ridge"),
+            // Two like the village's own buildings (2026-09-28): the cottage (plaster on a stone plinth, shuttered windows with
+            // flower boxes, a door under a tiled canopy, round windows high in the gables, a clay tile roof with bargeboards and
+            // a chimney), and the workshop (board-and-batten on a plinth, an open timber front, a shingle roof).
+            Gabled("village_cottage", 7, 5, "plaster_plinth_wall", "plaster_wall", "plaster_cottage_window", "plaster_canopy_door", "clay_tile", "tile_roof", "clay_tile_ridge",
+                "plank_floor", "plaster_round_window", "clay_tile_chimney_roof"),
+            Gabled("open_workshop", 5, 4, "plank_plinth_wall", "batten_wall", "plank_shuttered_window", null, "shingle", "shingle_roof", "shingle_ridge",
+                null, null, null, "plank_frame_bay"),
         };
 
         [MenuItem("CozyQuest/Rebuild block catalogue")]
@@ -104,14 +154,34 @@ namespace CozyQuest.Editor
             Directory.CreateDirectory(BuildFolder); Directory.CreateDirectory(BlockIconFolder);
             var catalog = AssetDatabase.LoadAssetAtPath<BlockCatalog>(BlockCatalogPath);
             if (!catalog) { catalog = ScriptableObject.CreateInstance<BlockCatalog>(); AssetDatabase.CreateAsset(catalog, BlockCatalogPath); }
-            var kept = new Dictionary<string, Mesh>();
-            foreach (Object sub in AssetDatabase.LoadAllAssetRepresentationsAtPath(BlockCatalogPath)) if (sub is Mesh mesh) kept[mesh.name] = mesh;
-            var used = new HashSet<string>();
-            Mesh Keep(string name, Mesh mesh)
+            // The blocks' models are kept in a file for each tab (Block models - Walls.asset…), so that no one file grows
+            // too large for version control; the catalogue keeps only the shared colliders. A model already saved keeps its
+            // place in its file (moved when its tab's file is another), so rebuilding the same designs changes nothing.
+            var bundles = new Dictionary<BuildCategory, MeshBundle>();
+            foreach (BuildCategory tab in Enum.GetValues(typeof(BuildCategory)))
             {
+                string path = BuildFolder + "/Block models - " + tab + ".asset";
+                var bundle = AssetDatabase.LoadAssetAtPath<MeshBundle>(path);
+                if (!bundle) { bundle = ScriptableObject.CreateInstance<MeshBundle>(); AssetDatabase.CreateAsset(bundle, path); }
+                bundles[tab] = bundle;
+            }
+            var kept = new Dictionary<string, Mesh>();
+            var files = new List<Object> { catalog };
+            foreach (MeshBundle bundle in bundles.Values) files.Add(bundle);
+            foreach (Object file in files)
+                foreach (Object sub in AssetDatabase.LoadAllAssetRepresentationsAtPath(AssetDatabase.GetAssetPath(file)))
+                    if (sub is Mesh mesh) kept[mesh.name] = mesh;
+            var used = new HashSet<string>();
+            Mesh Keep(string name, Mesh mesh, Object home = null)
+            {
+                home = home ? home : catalog;
                 mesh.name = name; used.Add(name);
-                if (kept.TryGetValue(name, out Mesh saved)) { Refill(saved, mesh); Object.DestroyImmediate(mesh); mesh = saved; EditorUtility.SetDirty(saved); }
-                else { AssetDatabase.AddObjectToAsset(mesh, catalog); kept[name] = mesh; }
+                if (kept.TryGetValue(name, out Mesh saved))
+                {
+                    Refill(saved, mesh); Object.DestroyImmediate(mesh); mesh = saved; EditorUtility.SetDirty(saved);
+                    if (AssetDatabase.GetAssetPath(saved) != AssetDatabase.GetAssetPath(home)) { AssetDatabase.RemoveObjectFromAsset(saved); AssetDatabase.AddObjectToAsset(saved, home); }
+                }
+                else { AssetDatabase.AddObjectToAsset(mesh, home); kept[name] = mesh; }
                 // Colours kept as bytes, not floats: they are hex colours to begin with, and 205 blocks' worth of float
                 // colours made the catalogue a third bigger.
                 if (mesh.colors.Length > 0) mesh.colors32 = mesh.colors32;
@@ -130,14 +200,15 @@ namespace CozyQuest.Editor
                     var (items, counts) = KitCost(d, stuff);
                     var k = new Piece(StuffOf(stuff), Seed(id));
                     d.draw(k);
-                    Mesh mesh = Keep(id + " block", k.s.Build(id));
+                    MeshBundle home = bundles[d.tab];
+                    Mesh mesh = Keep(id + " block", k.s.Build(id), home);
                     Mesh leaf = k.LeafIfAny?.Build(id + " leaf");
                     var block = new BlockType
                     {
                         id = id, design = d.id, material = stuff, category = d.tab, shape = d.shape, height = d.height, costItems = items, costCounts = counts, mesh = mesh,
                         faces = d.faces, boxes = d.boxes ?? new Bounds[0], glow = d.glow,
                     };
-                    if (leaf) block.collider = Keep(id + " leaf", leaf);
+                    if (leaf) block.collider = Keep(id + " leaf", leaf, home);
                     else if (d.hull != null)
                     {
                         if (!hulls.TryGetValue(d.id, out Mesh hull)) hulls[d.id] = hull = Keep(d.id + " collider", Hull(d.id + " collider", d.hull));
@@ -158,6 +229,7 @@ namespace CozyQuest.Editor
                     shots.Add((picture, BlockIconFolder + "/" + id + ".png", d.front ? Quaternion.AngleAxis(-10f, Vector3.right) * Quaternion.AngleAxis(196f, Vector3.up) : look));
                 }
             foreach (var pair in kept) if (!used.Contains(pair.Key)) Object.DestroyImmediate(pair.Value, true);
+            foreach (MeshBundle bundle in bundles.Values) EditorUtility.SetDirty(bundle);
             catalog.blocks = blocks.ToArray();
             catalog.blueprints = Blueprints();
             // Each plan's picture: the whole building, as the ghost shows it.
@@ -457,8 +529,22 @@ namespace CozyQuest.Editor
             for (int i = 0; i < tabCount; i++)
                 tabs[i] = Card("Tab " + (i + 1), left + i % tabColumns * (tabWidth + 4f), -10f - i / tabColumns * (tabHeight + 4f), tabWidth, tabHeight, tabHeight - 6f);
             // Written by the palette itself (the tab, or what the pointer is over), so it starts empty.
-            Text heading = Label("Heading", panel, "", new Vector2(left, cardsTop + 18f), new Vector2(inner, 16), 13, FontStyle.Bold);
+            // The heading, and at its right the arrows that turn a tab's pages when it has more designs than cards.
+            const float arrow = 20f;
+            Text heading = Label("Heading", panel, "", new Vector2(left, cardsTop + 18f), new Vector2(inner - arrow * 2f - 44f, 16), 13, FontStyle.Bold);
             heading.color = Ink; heading.resizeTextForBestFit = true; heading.resizeTextMinSize = 9; heading.resizeTextMaxSize = 13;
+            RectTransform Arrow(string name, float x, string glyph)
+            {
+                RectTransform a = Panel(name, panel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, cardsTop + 20f), new Vector2(arrow, 18f));
+                Skin(a, "Card", 1.5f).raycastTarget = true;
+                Centred(a, glyph, 13, true, Ink);
+                a.gameObject.SetActive(false);
+                return a;
+            }
+            RectTransform previousPage = Arrow("Previous page", left + inner - arrow * 2f - 36f, "<");
+            RectTransform nextPage = Arrow("Next page", left + inner - arrow, ">");
+            Text pageLabel = Label("Page", panel, "", new Vector2(left + inner - arrow - 36f, cardsTop + 18f), new Vector2(36f, 16), 10, FontStyle.Bold);
+            pageLabel.color = InkMuted; pageLabel.alignment = TextAnchor.UpperCenter;
             var cards = new RectTransform[columns * rows];
             for (int i = 0; i < cards.Length; i++) cards[i] = Card("Design " + (i + 1), left + i % columns * (card + gap), cardsTop - i / columns * (card + gap), card, card, card - 8f);
             Text material = Label("Material", panel, "", new Vector2(left, swatchTop + 16f), new Vector2(inner, 15), 11, FontStyle.Bold);
@@ -475,6 +561,7 @@ namespace CozyQuest.Editor
             panel.gameObject.SetActive(false);
             palette.panel = panel; palette.tabs = tabs; palette.cards = cards; palette.swatches = swatches;
             palette.heading = heading; palette.materialName = material; palette.chosenName = name; palette.chosenCost = cost; palette.keys = keys;
+            palette.previousPage = previousPage; palette.nextPage = nextPage; palette.pageLabel = pageLabel;
             palette.cardSprite = Ui("Card"); palette.cardChosen = Ui("Card worn"); palette.player = player;
             var ignore = new List<RectTransform> { panel };
             foreach (string blocking in new[]{ "Hotbar", "Rows button", "Pattern button", "Settings button", "Info button" })

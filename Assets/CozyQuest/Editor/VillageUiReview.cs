@@ -515,6 +515,12 @@ namespace CozyQuest.Editor
                     yield return new WaitForSeconds(.3f); yield return Capture("build-palette-walls");
                     build.SelectCategory(BuildCategory.Roofs); build.SelectMaterial("slate");
                     yield return new WaitForSeconds(.3f); yield return Capture("build-palette-roofs");
+                    // A tab of more designs than cards, on its second page, and the landscape tab.
+                    var walls = world.catalog.Designs(BuildCategory.Walls);
+                    build.SelectCategory(BuildCategory.Walls); build.SelectDesign(walls[walls.Count - 1]);
+                    yield return new WaitForSeconds(.3f); yield return Capture("build-palette-walls-page2");
+                    build.SelectCategory(BuildCategory.Landscape);
+                    yield return new WaitForSeconds(.3f); yield return Capture("build-palette-landscape");
                     foreach (BlueprintCell c in cabin.cells) world.Place(origin + c.at, world.catalog.Find(c.block), c.turn);
                     build.Select(false, 0); belt.Select(ToolKind.Hoe); yield return new WaitForSeconds(.5f);
                     view.Snap(); canvas.enabled = false; yield return new WaitForSeconds(.3f);
@@ -529,7 +535,7 @@ namespace CozyQuest.Editor
                     // The stone house, the hut and the pen beside it, for a look at every block.
                     // Out of the cabin first, so no roofs are hidden, then a moment for the new blocks to be drawn.
                     player.ReturnHome(); yield return null;
-                    foreach (string id in new[]{ "stone_house", "garden_hut", "fenced_pen", "timber_cottage", "brick_house" })
+                    foreach (string id in new[]{ "stone_house", "garden_hut", "fenced_pen", "timber_cottage", "brick_house", "village_cottage", "open_workshop" })
                     {
                         Blueprint plan = world.catalog.Plan(id);
                         if (!Spot(plan, out Vector3Int at)) continue;
@@ -537,6 +543,33 @@ namespace CozyQuest.Editor
                         yield return new WaitForSeconds(.2f);
                         player.model.gameObject.SetActive(false);
                         Shoot(world.Centre(at) + Vector3.up * .8f, new Vector3(-4.5f, 3.2f, -7.5f), Folder + "/build-" + id + ".png");
+                        player.model.gameObject.SetActive(true);
+                    }
+                    // A little garden from the landscape tab: a lane, flowers, water with lilies and brook stones, a bank,
+                    // turf rising to a hedge, and young trees.
+                    string[,] ground =
+                    {
+                        { "stone_lane", "stone_lane", "stone_lane", "stone_lane", "stone_lane", "stone_lane" },
+                        { "flower_bed", "wildflowers", "lily_pond", "pond_water", "brook_stones", "boulder" },
+                        { "grass_slope", "grass_block", "pond_bank", "pond_bank", "reeds", "young_tree" },
+                        { "grass_block", "grass_block", "hedge", "hedge", "fir_tree", "topiary" },
+                    };
+                    var gardenCells = new System.Collections.Generic.List<BlueprintCell>();
+                    for (int z = 0; z < 4; z++)
+                        for (int x = 0; x < 6; x++)
+                        {
+                            string id = ground[z, x];
+                            gardenCells.Add(new BlueprintCell { at = new Vector3Int(x - 3, 0, z - 2), block = id, turn = id == "pond_bank" || id == "grass_slope" ? 2 : 0 });
+                        }
+                    gardenCells.Add(new BlueprintCell { at = new Vector3Int(-2, 1, 1), block = "birch_tree" });
+                    gardenCells.Add(new BlueprintCell { at = new Vector3Int(-3, 1, 1), block = "ferns" });
+                    var garden = new Blueprint { id = "review_garden", size = new Vector3Int(6, 3, 4), cells = gardenCells.ToArray() };
+                    if (System.Array.TrueForAll(garden.cells, c => world.catalog.Find(c.block) != null) && Spot(garden, out Vector3Int plot))
+                    {
+                        foreach (BlueprintCell c in garden.cells) world.Place(plot + c.at, world.catalog.Find(c.block), c.turn);
+                        yield return new WaitForSeconds(.2f);
+                        player.model.gameObject.SetActive(false);
+                        Shoot(world.Centre(plot) + Vector3.up * .3f, new Vector3(-3.5f, 5.2f, -8.5f), Folder + "/build-landscape-garden.png");
                         player.model.gameObject.SetActive(true);
                     }
                 }

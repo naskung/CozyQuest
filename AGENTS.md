@@ -44,7 +44,7 @@ this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/`, builders in
 | What furniture does: stores, stations (recipes, fuel, jobs), lamps, planters, animals, beds, seats, water, effects on things round it, one-off actions; {Use} uses a piece, holding {Use} picks it up; the window it opens | `FurnitureUses` (one line per piece), `FurnitureInstance` (state and behaviour, ticked in village minutes), `FurnitureWindow`, `Homestead` (one-off actions, sleep, sit, mail, quest board, digging), `FurnitureText` (what each says it does), `FurnitureAudio` (station loops) | saved per piece (`FurnitureState`) and for the homestead (`HomesteadState`) | `VillageBuilder.FurnitureWindow.cs` |
 | Goods: 69 things the homestead makes or gathers (planks, bricks, cloth, glass, iron, eggs, honey, bread, soups, jams, teas…); 66 station recipes; selling prices | `Goods` (bag keys `goods.<id>`, prices, what stores keep), `Workshop` (recipes), `Items` | `Textures/Icons/Goods/` | `VillageBuilder.Goods.cs` (models and pictures) |
 | Buffs: well fed (faster), rested (harvests a star better), fresh (creatures let you closer), lucky (fish), sharp tools | `PlayerBuffs` (on the wanderer; HUD card under the clock) | saved in `SaveData.buffs` | `InstallFurniture` adds it |
-| Building with the hammer: 15 blocks, 4 house plans, the homestead flag | `BuildTool`, `BuildWorld`, `BuildPanel`, `BlockCatalog`, `SettlementMarker` | `Building/Block catalogue.asset` | `VillageBuilder.Building.cs` |
+| Building with the hammer: 165 designs in 9 tabs (479 blocks, 16 materials), 8 plans, the homestead flag | `BuildTool`, `BuildWorld`, `BuildPanel`, `BlockCatalog`, `MeshBundle`, `SettlementMarker` | `Building/Block catalogue.asset` (the list and plans), `Building/Block models - {Tab}.asset` (the models) | `VillageBuilder.Building.cs`, `.BuildKit.cs`, `.BuildDesigns.cs`, `.BuildDesignsHouse.cs`, `.BuildDesignsRoofs.cs`, `.BuildLandscape.cs` |
 | Fishing: the pond, rod, 8 baits, 25 fish, the reeling bar | `FishingRod`, `ReelGame`, `ReelPanel`, `FishingWater`, `FishCatalog` | `Fishing/Fish catalogue.asset` | `VillageBuilder.Fishing.cs` |
 | Wildlife: 100 kinds (25 fish, 30 birds, 35 insects, 10 small animals), alerts and instincts | `Wildlife`, `CreatureCatalog` | `Wildlife/Creature catalogue.asset` | `VillageBuilder.Wildlife.cs` (species), `.Creatures.cs` (models); see `Documentation/WILDLIFE_BEHAVIOUR.md` |
 | Economy and homesteads (M3): coins, market orders, paid stall | `PlayerWallet`, `MarketOrders`, `SeedWindow` | | `VillageBuilder.cs`, `.Building.cs` (`InstallEconomyParts`) |
@@ -183,7 +183,8 @@ homestead's checks (about a minute), `CozyQuestUiHomestead.request` captures six
 world 0,0, x to the right, z up, about 40 pixels a metre; handy for finding open ground), `CozyQuestCharacters.request` rebuilds the imported characters (puppet, villagers, creatures), `CozyQuestProbe.request`
 reports the imported models' sizes, bones, clips and atlas swatches to `Library/CozyQuestProbe.txt`, `CozyQuestStop.request`
 leaves Play mode (for a run cut short when Unity lost focus), `CozyQuestBlockPreview.request` photographs the hammer's build
-kit (every design in every material, a sheet a tab) to `Library/CozyQuestBlocks-*.png` without touching the scene,
+kit (every design in every material, sheets of ten designs, `Library/CozyQuestBlocks-{Tab}-{n}.png`; a tab's name as the
+request's text photographs only that tab) without touching the scene,
 `CozyQuestBlocks.request` rebuilds only the build kit's catalogue, pictures and palette, `CozyQuestNaNProbe.request` renders the
 meshes known to carry normals of no length and counts NaN pixels to `Library/CozyQuestNaN.txt` (for a white blaze in play),
 `CozyQuestTreeFade.request` puts the village trees on the see-through material and photographs one to
@@ -261,12 +262,15 @@ has one `Picture` and a `Badge` for the crop a seed pouch grows.
 
 ## Building, fishing and crafting
 
-- **Blocks and plans** live in `Assets/CozyQuest/Building/Block catalogue.asset`, built by `VillageBuilder.Building.cs`
-  (menu `CozyQuest → Rebuild block catalogue`; the wanderer rebuild does it too). A block is a line in `BlockSpecs`
-  (id, shape, height in cells, cost) and a case in `BlockMesh`: modelled in its one-metre cell with the origin at the
-  middle of the floor, facing +z. Slopes and steps walk on the convex `WedgeCollider`; a door's leaf is modelled in its
-  hinge's space and kept in the block's `collider`. A plan is made by `House(...)` or `Pen(...)` in `Blueprints()`,
-  centred on the aimed cell. Ids never change: saves keep blocks by id.
+- **Blocks and plans** live in `Assets/CozyQuest/Building/Block catalogue.asset` (the blocks' list, the plans and the
+  shared colliders) and `Building/Block models - {Tab}.asset` (the models, a file a tab, so none grows too big for git),
+  built by `VillageBuilder.Building.cs` (`CozyQuest → Rebuild build kit and palette`, `Library/CozyQuestBlocks.request`).
+  A block is a `Design` in `KitDesigns()` (the first 54 in `.BuildDesigns.cs`, the house's parts in
+  `.BuildDesignsHouse.cs`/`.BuildDesignsRoofs.cs`, the landscape in `.BuildLandscape.cs`) made in each of its materials
+  (`.BuildKit.cs`): modelled in its one-metre cell with the origin at the middle of the floor, facing +z. How to add one:
+  `Documentation/ART_DIRECTION.md` → "The hammer's build kit". Slopes walk on a convex collider; a door's leaf is modelled
+  in its hinge's space and kept in the block's `collider`. A plan is made by `House(...)`, `Gabled(...)` or `Pen(...)` in
+  `Blueprints()`, centred on the aimed cell. Ids never change: saves keep blocks by id.
 - `BuildWorld` (on "Built things") keeps every placed block, one collider object per block and one merged mesh per 8 × 8
   patch and level; it hides what is above head height when the wanderer stands under a roof, clears the grass and tucks
   bushes away under a block. It will not build on the lanes, buildings, props or pond (`keepClear`), on tilled plots,

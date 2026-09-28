@@ -5,19 +5,29 @@ using static CozyQuest.Editor.Sculpt;
 
 namespace CozyQuest.Editor
 {
-    // The hammer's fifty-four designs (the materials, costs and the laying of pieces are in VillageBuilder.BuildKit.cs).
+    // The hammer's first fifty-four designs (the materials, costs and the laying of pieces are in VillageBuilder.BuildKit.cs;
+    // the house's parts are in BuildDesignsHouse.cs and the landscape in BuildLandscape.cs, and follow these in each tab).
     // Each sits in its one-metre cell with its origin at the middle of the cell's floor, facing +z; a door's or a gate's
     // leaf is drawn in its hinge's space, from the hinge at x 0 across to x 0.8.
     public static partial class VillageBuilder
     {
+        static readonly string[] CanvasRoofStuff = { "thatch", "clay_tile", "shingle", "slate", "canvas" };
         static List<Design> kitDesigns;
-        static List<Design> KitDesigns() => kitDesigns ??= new List<Design>
+        static List<Design> KitDesigns()
+        {
+            if (kitDesigns != null) return kitDesigns;
+            kitDesigns = FirstDesigns();
+            kitDesigns.AddRange(HouseDesigns());
+            kitDesigns.AddRange(LandscapeDesigns());
+            return kitDesigns;
+        }
+        static List<Design> FirstDesigns() => new List<Design>
         {
             // ---- Floors
             new Design { id = "floor", tab = BuildCategory.Floors, shape = BlockShape.Slab, stuff = FloorStuff, faces = false, draw = DrawFloor },
             new Design { id = "platform", tab = BuildCategory.Floors, shape = BlockShape.Boxes, boxes = new[]{ Box3(0, .25f, 0, 1f, .5f, 1f) }, stuff = FloorStuff, faces = false, draw = DrawPlatform },
             new Design { id = "foundation", tab = BuildCategory.Floors, stuff = MasonryStuff, amount = 2, faces = false, draw = DrawFoundation },
-            new Design { id = "path", tab = BuildCategory.Floors, shape = BlockShape.Boxes, boxes = new[]{ Box3(0, .03f, 0, 1f, .06f, 1f) }, stuff = new[]{ "plank", "stone", "brick", "cut_stone" }, draw = DrawPath },
+            new Design { id = "path", tab = BuildCategory.Floors, shape = BlockShape.Boxes, boxes = new[]{ Box3(0, .03f, 0, 1f, .06f, 1f) }, stuff = new[]{ "plank", "stone", "brick", "cut_stone", "cobble" }, draw = DrawPath },
             new Design { id = "deck", tab = BuildCategory.Floors, shape = BlockShape.Boxes, boxes = new[]{ Box3(0, .225f, 0, 1f, .45f, 1f) }, stuff = WoodStuff, faces = false, draw = DrawDeck },
             // ---- Walls
             new Design { id = "wall", tab = BuildCategory.Walls, stuff = WallStuff, amount = 2, draw = DrawWall },
@@ -42,15 +52,15 @@ namespace CozyQuest.Editor
             new Design { id = "doorway", tab = BuildCategory.Openings, shape = BlockShape.Door, height = 2, stuff = WallStuff, amount = 2, front = true, draw = k => DrawDoor(k, false, false, false) },
             new Design { id = "archway", tab = BuildCategory.Openings, shape = BlockShape.Door, height = 2, stuff = new[]{ "stone", "brick", "plaster", "cut_stone" }, amount = 2, front = true, draw = k => DrawDoor(k, true, false, false) },
             // ---- Roofs
-            new Design { id = "roof", tab = BuildCategory.Roofs, shape = BlockShape.Wedge, stuff = RoofStuff, amount = 3, draw = DrawRoof },
-            new Design { id = "ridge", tab = BuildCategory.Roofs, shape = BlockShape.Ridge, stuff = RoofStuff, amount = 2, draw = DrawRidge },
+            new Design { id = "roof", tab = BuildCategory.Roofs, shape = BlockShape.Wedge, stuff = CanvasRoofStuff, amount = 3, draw = DrawRoof },
+            new Design { id = "ridge", tab = BuildCategory.Roofs, shape = BlockShape.Ridge, stuff = CanvasRoofStuff, amount = 2, draw = DrawRidge },
             new Design { id = "roof_corner", tab = BuildCategory.Roofs, shape = BlockShape.Wedge, stuff = RoofStuff, amount = 3, draw = DrawRoofCorner,
                 hull = new[]{ new Vector3(-.5f, 0, .5f), new Vector3(.5f, 0, .5f), new Vector3(.5f, 0, -.5f), new Vector3(-.5f, 0, -.5f), new Vector3(-.5f, 1f, -.5f) } },
             new Design { id = "roof_valley", tab = BuildCategory.Roofs, shape = BlockShape.Wedge, stuff = RoofStuff, amount = 3, draw = DrawRoofValley,
                 hull = new[]{ new Vector3(-.5f, 0, .5f), new Vector3(.5f, 0, .5f), new Vector3(.5f, 0, -.5f), new Vector3(-.5f, 0, -.5f), new Vector3(-.5f, 1f, -.5f), new Vector3(.5f, 1f, -.5f), new Vector3(-.5f, 1f, .5f) } },
-            new Design { id = "low_roof", tab = BuildCategory.Roofs, shape = BlockShape.Wedge, stuff = RoofStuff, amount = 2, draw = DrawLowRoof,
+            new Design { id = "low_roof", tab = BuildCategory.Roofs, shape = BlockShape.Wedge, stuff = CanvasRoofStuff, amount = 2, draw = DrawLowRoof,
                 hull = new[]{ new Vector3(-.5f, 0, .5f), new Vector3(.5f, 0, .5f), new Vector3(.5f, 0, -.5f), new Vector3(-.5f, 0, -.5f), new Vector3(-.5f, .5f, -.5f), new Vector3(.5f, .5f, -.5f) } },
-            new Design { id = "awning", tab = BuildCategory.Roofs, shape = BlockShape.Boxes, boxes = new[]{ Box3(0, .87f, 0, 1f, .24f, 1f) }, stuff = RoofStuff, amount = 2, draw = DrawAwning },
+            new Design { id = "awning", tab = BuildCategory.Roofs, shape = BlockShape.Boxes, boxes = new[]{ Box3(0, .87f, 0, 1f, .24f, 1f) }, stuff = CanvasRoofStuff, amount = 2, draw = DrawAwning },
             new Design { id = "dormer", tab = BuildCategory.Roofs, shape = BlockShape.Wedge, stuff = RoofStuff, amount = 4, draw = DrawDormer },
             new Design { id = "turret_roof", tab = BuildCategory.Roofs, shape = BlockShape.Wedge, stuff = RoofStuff, amount = 3, faces = false, draw = DrawTurretRoof,
                 hull = new[]{ new Vector3(-.5f, 0, .5f), new Vector3(.5f, 0, .5f), new Vector3(.5f, 0, -.5f), new Vector3(-.5f, 0, -.5f), new Vector3(0, 1.15f, 0) } },
@@ -132,6 +142,9 @@ namespace CozyQuest.Editor
                             if (b - a < .05f) continue;
                             Raised(s, new Vector3((a + b) * .5f, 0, -.5f + (r + .5f) / 6f), Vector3.right, Vector3.back, (b - a) * .5f - .008f, 1f / 12f - .008f, .045f, .02f, PieceTone(k));
                         }
+                    break;
+                case "cobble":
+                    FloorTop(k, -.5f, .5f, -.5f, .5f, .03f);
                     break;
                 default:
                     // Square pavers, grass in the joints.
@@ -326,9 +339,9 @@ namespace CozyQuest.Editor
                 k.s.Blob(at + Vector3.up * .02f, Vector3.one * .022f, 6, 4, k.rng, d => blooms[i % blooms.Length], .1f);
             }
         }
-        static void Shutters(Piece k, Hole h, float z)
+        static void Shutters(Piece k, Hole h, float z, Color? paint = null)
         {
-            Color c = k.m.id == "plaster" ? k.m.leaf : Hex("6F8FA6", .14f);
+            Color c = paint ?? (k.m.id == "plaster" ? k.m.leaf : Hex("6F8FA6", .14f));
             float x0 = h.x + .065f, x1 = Mathf.Min(.5f, x0 + .2f);
             foreach (float side in new[]{ -1f, 1f })
             {
@@ -369,10 +382,11 @@ namespace CozyQuest.Editor
         }
         /// <summary>A door of four boards on ledges, braced, with strap hinges and a ring to pull it: square, round-headed
         /// to its arch, or split across the middle like a stable's.</summary>
-        static void DoorLeaf(Piece k, bool arched, bool split)
+        static void DoorLeaf(Piece k, bool arched, bool split, Color? paint = null)
         {
             Sculpt s = k.Leaf;
-            Color a = k.m.leaf, b = Color.Lerp(k.m.leaf, Shade(k.m.leaf, .82f), .6f), ledge = Shade(k.m.leaf, .78f);
+            Color wood = paint ?? k.m.leaf;
+            Color a = wood, b = Color.Lerp(wood, Shade(wood, .82f), .6f), ledge = Shade(wood, .78f);
             float Top(float x) => arched ? 1.46f + Mathf.Sqrt(Mathf.Max(0f, .16f - (x - .4f) * (x - .4f))) - .02f : 1.9f;
             for (int i = 0; i < 4; i++)
             {
@@ -468,6 +482,7 @@ namespace CozyQuest.Editor
             foreach (float x in new[]{ -.5f, .5f })
                 Face4(s, new Vector3(x, low - .02f, .5f), new Vector3(x, low + .015f, .5f), new Vector3(x, high + .015f, -.5f), new Vector3(x, high - .02f, -.5f), Beam, new Vector3(x, 0, 0));
             s.Block(new Vector3(0, high - .04f, -.46f), new Vector3(1f, .08f, .07f), Beam);
+            if (k.m.id == "canvas") Valance(k, new Vector3(-.5f, low, .52f), new Vector3(.5f, low, .52f), Vector3.forward);
             float dz = .75f, dy = .3f;
             foreach (float x in new[]{ -.4f, .4f })
             {
@@ -524,7 +539,9 @@ namespace CozyQuest.Editor
             float h = (to - from).magnitude * .5f + .02f;
             Matrix4x4 was = s.place;
             s.place = was * Matrix4x4.TRS((from + to) * .5f, Quaternion.FromToRotation(Vector3.up, to - from), Vector3.one);
-            if (m.id == "thatch")
+            if (m.id == "canvas")
+                s.Lathe(new[]{ V(0, -h), V(.035f, -h), V(.04f, -h + .01f), V(.04f, h - .01f), V(.035f, h), V(0, h) }, 8, (t, a) => m.b);
+            else if (m.id == "thatch")
                 s.Lathe(new[]{ V(0, -h), V(.07f, -h), V(.08f, -h + .02f), V(.08f, h - .02f), V(.07f, h), V(0, h) }, 8, (t, a) => Mathf.Repeat(t * 9f, 1f) < .15f ? Beam : m.b);
             else
             {

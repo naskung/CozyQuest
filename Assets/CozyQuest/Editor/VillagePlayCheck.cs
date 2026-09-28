@@ -1746,8 +1746,8 @@ namespace CozyQuest.Editor
             build.AimAt(cell);
             Check(build.Remove() && !world.Has(cell) && bag.Count(Items.Wood) == wood, "Taking the wall down gives its 2 wood back");
 
-            // The kit: fifty-odd designs in eight tabs, each in the materials it comes in; every block with a clean model,
-            // a picture, a cost and a name.
+            // The kit: some hundred and sixty designs in nine tabs, each in the materials it comes in; every block with a
+            // clean model, a picture, a cost and a name.
             BlockCatalog kit = world.catalog;
             int designCount = 0, tabCount = 0;
             foreach (BuildCategory tab in (BuildCategory[])Enum.GetValues(typeof(BuildCategory))) { int n = kit.Designs(tab).Count; designCount += n; if (n > 0) tabCount++; }
@@ -1759,7 +1759,7 @@ namespace CozyQuest.Editor
                 bool leafOk = b.shape != BlockShape.Door && b.shape != BlockShape.Gate || !b.collider || Clean(b.collider);
                 if (!Clean(b.mesh) || !leafOk || !b.icon || b.costItems.Length == 0 || named.Contains("design.") || named.Contains("material.")) incomplete.Add(b.id);
             }
-            Check(designCount >= 50 && tabCount == 8 && kit.blocks.Length >= 150 && incomplete.Count == 0,
+            Check(designCount >= 160 && tabCount == 9 && kit.blocks.Length >= 400 && incomplete.Count == 0,
                 "The hammer builds " + designCount + " designs in " + tabCount + " tabs, " + kit.blocks.Length + " blocks in their materials, each with a clean model, a picture, a cost and a name"
                 + (incomplete.Count > 0 ? " (not: " + string.Join(", ", incomplete.GetRange(0, Math.Min(8, incomplete.Count))) + ")" : ""));
             // Choosing: a tab, a design in it, then what it is made of; the next design keeps the material when it comes in it.
@@ -1779,9 +1779,23 @@ namespace CozyQuest.Editor
             yield return null; yield return null;
             var palette = Object.FindAnyObjectByType<BuildPanel>();
             int Shown(RectTransform[] rects) => Array.FindAll(rects, r => r && r.gameObject.activeSelf).Length;
-            Check(palette && palette.Showing && Shown(palette.tabs) == 9 && Shown(palette.cards) == kit.Designs(BuildCategory.Walls).Count && Shown(palette.swatches) == kit.Variants("wall").Count,
-                "The palette shows its 9 tabs, the " + kit.Designs(BuildCategory.Walls).Count + " wall designs and the " + kit.Variants("wall").Count + " materials a wall comes in"
+            int wallDesigns = kit.Designs(BuildCategory.Walls).Count, wallCards = palette ? Math.Min(palette.cards.Length, wallDesigns) : 0;
+            Check(palette && palette.Showing && Shown(palette.tabs) == 10 && Shown(palette.cards) == wallCards && Shown(palette.swatches) == kit.Variants("wall").Count,
+                "The palette shows its 10 tabs, the first " + wallCards + " of the " + wallDesigns + " wall designs and the " + kit.Variants("wall").Count + " materials a wall comes in"
                 + (palette ? " (showing " + palette.Showing + ": " + Shown(palette.tabs) + " tabs, " + Shown(palette.cards) + " cards, " + Shown(palette.swatches) + " swatches; in hand " + player.InHand + ", window open " + VillageWindows.AnyOpen + ")" : " (no palette)"));
+            // A tab with more designs than cards turns its pages with the arrows by its heading.
+            bool arrows = palette && palette.nextPage && palette.previousPage && palette.nextPage.gameObject.activeSelf && palette.previousPage.gameObject.activeSelf;
+            int pageBefore = palette ? palette.Page : -1;
+            build.SelectDesign(kit.Designs(BuildCategory.Walls)[wallDesigns - 1]);
+            yield return null; yield return null;
+            Check(wallDesigns > wallCards && arrows && palette.Page == (wallDesigns - 1) / palette.cards.Length && pageBefore == 0 && palette.pageLabel.text.Contains("/"),
+                "The walls tab's " + wallDesigns + " designs are paged: choosing the last opens its page (" + (palette ? palette.pageLabel.text : "") + ")");
+            build.SelectCategory(BuildCategory.Landscape);
+            yield return null;
+            Check(build.Block != null && build.Block.category == BuildCategory.Landscape && kit.Designs(BuildCategory.Landscape).Count >= 25,
+                "The landscape tab has " + kit.Designs(BuildCategory.Landscape).Count + " designs: turf, rock, hedges, flowers, trees, water, bridges (" + build.Name() + ")");
+            build.SelectCategory(BuildCategory.Walls); build.SelectDesign("wall"); build.SelectMaterial("brick");
+            yield return null;
             // A brick wall is paid for in the workshop's bricks, and gives them back.
             bag.Add(Goods.Item("brick"), 2); int bricks = bag.Count(Goods.Item("brick"));
             build.AimAt(cell); yield return new WaitForSeconds(.7f);
@@ -1804,6 +1818,29 @@ namespace CozyQuest.Editor
             }
             Check(unsolid.Count == 0, "Every one of the " + kit.blocks.Length + " blocks stands in its cell, solid, and comes down again"
                 + (unsolid.Count > 0 ? " (not: " + string.Join(", ", unsolid.GetRange(0, Math.Min(8, unsolid.Count))) + ")" : ""));
+            // A built well, and built water, can be drunk from (a frame between them, for the one taken down to go).
+            var drinkable = new System.Collections.Generic.List<string>();
+            foreach (string id in new[]{ "stone_well", "pond_water", "stone_wall" })
+            {
+                BlockType b = kit.Find(id);
+                if (b == null || !world.Place(cell, b, 0)) continue;
+                Physics.SyncTransforms();
+                foreach (Collider hit in Physics.OverlapBox(world.Base(cell) + Vector3.up * .5f, new Vector3(.49f, .49f, .49f)))
+                    if (hit.GetComponentInParent<BuiltBlock>() && hit.GetComponentInParent<DrinkingWater>()) { drinkable.Add(id); break; }
+                world.Remove(cell);
+                yield return null;
+            }
+            Check(drinkable.Contains("stone_well") && drinkable.Contains("pond_water") && !drinkable.Contains("stone_wall"),
+                "A built well and built pond water can be drunk from; a wall cannot (drinkable: " + string.Join(", ", drinkable) + ")");
+            // The village's own buildings as plans made of the new parts.
+            var cottagePlan = kit.Plan("village_cottage"); var workshopPlan = kit.Plan("open_workshop");
+            bool Has(Blueprint plan, string block) => plan != null && Array.Exists(plan.cells, c => c.block == block);
+            bool Whole(Blueprint plan) => plan != null && Array.TrueForAll(plan.cells, c => kit.Find(c.block) != null);
+            Check(Whole(cottagePlan) && Has(cottagePlan, "plaster_plinth_wall") && Has(cottagePlan, "plaster_cottage_window") && Has(cottagePlan, "plaster_canopy_door")
+                && Has(cottagePlan, "clay_tile_roof_end_left") && Has(cottagePlan, "clay_tile_roof_end_right") && Has(cottagePlan, "plaster_round_window") && Has(cottagePlan, "clay_tile_chimney_roof")
+                && Whole(workshopPlan) && Has(workshopPlan, "plank_frame_bay") && Has(workshopPlan, "batten_wall") && Has(workshopPlan, "shingle_roof_end_left"),
+                "The village cottage (" + (cottagePlan != null ? cottagePlan.cells.Length : 0) + " pieces) and the open workshop (" + (workshopPlan != null ? workshopPlan.cells.Length : 0)
+                + " pieces) are plans of the village's own parts: plinth walls, shuttered windows, a canopied door, bargeboarded roof ends, a chimney, an open timber front");
             build.Select(false, WallIndex());
 
             // A plan: the fenced pen, every piece at once, for what all its pieces cost.

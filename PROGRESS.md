@@ -2,7 +2,7 @@
 
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
-- Last updated: 2026-09-27
+- Last updated: 2026-09-28
 - Last updated by: Claude Code
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
@@ -30,9 +30,12 @@
   look for the environment, and a **hammer build kit of 54 designs, each in its materials** (205 blocks, 11 materials),
   then **a life for the wanderer**: health, food, water and rest with a face for each mood on a new top-left card,
   hunger, thirst, sleep, hurting and fainting, food and drink that each give their own, drinking at the water, **ten wild
-  berry bushes**, and trees that break into logs and rocks into stone.
-  Latest full Unity play-mode run: **587 checks passed, 1 pre-existing failure** (2026-09-27: the hammer palette's tab
-  count, from commit `0ba769a`'s unfinished `Landscape` tab; see "Known issue" in the life section below).
+  berry bushes**, and trees that break into logs and rocks into stone, then a tidier HUD (quests on the left, a pickup
+  feed, red refusals, an interface size), a game bridge for AI play (MCP), and **a build kit of 165 designs**: the
+  village's own buildings in their parts (plinth walls, cottage windows, canopied doors, bargeboarded roof ends, chimneys
+  through the roof, an open timber bay…) and a landscape tab (turf, rock, hedges, flowers, trees, water, bridges).
+  Latest full Unity play-mode run: **612 checks, RESULT: PASS** (2026-09-28, after the 165-design build kit, which also
+  fixed the palette-tab failure left by commit `0ba769a`).
   Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
@@ -44,6 +47,53 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## The build kit grows to 165 designs: the house in its parts, and the landscape — 2026-09-28
+
+Manas (Thai): add another 100–200 build designs; whatever the village has should be in the build menu too, with its
+materials, so a player can build a copy; and a house should come apart into its structure — doors, windows, stairs, roofs.
+
+Handoff: **`Documentation/ART_DIRECTION.md` → "The hammer's build kit"** (the table of every design, the materials and what
+they cost, how to build a house from its parts, where the models are kept, how to add a design).
+
+- [x] **111 new designs** (54 → 165) in `VillageBuilder.BuildDesignsHouse.cs` (the list; floors, walls, windows and doors),
+      `.BuildDesignsRoofs.cs` (roofs, frame, stairs, fences, lights and more) and `.BuildLandscape.cs` (the landscape tab):
+      floors 6 (ceiling, rug, tiled, trapdoor, hearthstone, low platform), walls 13 (the cottage's wall on a stone plinth,
+      studded, quoins, gable and gable peak, the workshop's board-and-batten, log corner, tower, chimney stack, panelled,
+      shelves, battlement, ruined), windows and doors 13 (the cottage's blue-shuttered window with its flower box, leaded,
+      chapel, mullioned, high, shop, serving hatch; door under a tiled canopy, the blue cottage door, glazed, barn and
+      fanlight doors; cellar doors), roofs 15 (roof ends with bargeboards, mossy, bellcast, steep and its ridge, pyramid, hip
+      end, door canopy, porch, skylight, flat, gable roof, a roof with the cottage's chimney through it, the market stall's
+      striped canopy), frame 9, stairs 6, fences 11, lights and more 7 (lamp post, hanging sign, bunting, window box, hay
+      bale, chopping block, a well), and **landscape 31** (grass block, slope and corner; lanes of earth, flagstones or
+      cobbles; gravel; rock, rocky slope, boulder, pile of stones; hedges, topiary, a flowering bush, tulip bed, wildflowers,
+      reeds, ferns, mushrooms; stump, fallen log; a young broadleaf, fir and birch two cells high; pond water, water lilies,
+      brook stones, a pond bank; the jetty, a footbridge, a stone bridge; a mine entrance).
+- [x] **5 new materials**: cobbles (stone), striped canvas (the workshop's cloth), earth and turf (clay), greenery (fibre),
+      water (clay). Canvas also comes to the slope, ridge, low roof and awning (a tent or a market stall from the kit);
+      cobbles to the floor, platform, path and stairs. **479 blocks** in all (205 before).
+- [x] **Village props that are furniture** (barrels, crates, benches, the stall's counter, scarecrow, bird house,
+      fountain, campfire, weather vane…) stay in the furniture catalogue, which already builds them; not repeated.
+- [x] **Two plans made of the new parts** (`Gabled(...)`): the **village cottage** and the **open workshop** (8 plans in all).
+- [x] **Built wells and water can be drunk from** (`BuildWorld.MakeSolid` gives them a `DrinkingWater`).
+- [x] **Palette paging**: arrows and "1 / 2" by the tab heading when a tab has more than 12 designs (the runtime side came
+      in `0ba769a`; the builder now makes the arrows). 10 tabs (9 kinds and the plans) — this fixes the known failing check
+      from `0ba769a` (the Landscape tab had no blocks and the palette was never rebuilt).
+- [x] **The models are kept a file a tab** (`Building/Block models - {Tab}.asset`, `MeshBundle`): the catalogue went from
+      36 MB to 0.3 MB and the largest file is Openings at 29 MB, so nothing nears git's limits. Unchanged designs rebuild
+      byte for byte.
+- [x] **Names** for the 111 designs, 5 materials, the Landscape tab and 2 plans in all seven languages; every character
+      checked against the cut fonts (two Chinese names reworded: 蕨 and 桦 are not in the Chinese font).
+- [x] **Tools**: the preview makes sheets of ten designs (`Library/CozyQuestBlocks-{Tab}-{n}.png`) and can be asked for one
+      tab (the tab's name as the request's text); `Piece.In(stuff)` lays part of a piece in another material.
+- [x] **Checks**: 160+ designs in 9 tabs and 400+ blocks, each with a clean model, picture, cost and name; the palette's
+      10 tabs and paging; the landscape tab; every block solid in its cell; a built well and pond water drinkable (a wall
+      not); both new plans made only of existing blocks and holding their parts.
+      Kit rebuild: **165 designs, 479 blocks, 8 plans, PASS**. Full Unity play-mode run: **612 checks, RESULT: PASS**
+      (the old palette failure fixed).
+      Review images: `Documentation/ArtReview/Build-kit-165-designs.png` (every design in every material, sheets of ten) and
+      `Documentation/ArtReview/Build-plans-village-cottage-and-workshop.png`.
+- Untouched: the player, villagers, animals, tools and their icons, the inventory, the hammer's own actions.
 
 ## A tidier HUD: quests on the left, a pickup feed, red refusals, an interface size — 2026-09-27
 
@@ -167,7 +217,7 @@ pictures that show how the wanderer is (sleepy, hungry, hurt…).
       checks, +2 save checks); survival-only run 54 PASS. Budgets unchanged: 507 renderers (555 with every crop ripe), 215
       casters. In-play frames: `Documentation/ArtReview/Logs-stone-and-berries-in-play.png`, `Vitals-card-moods.png`
       (`CozyQuestUiSurvival.request` makes them).
-- **Known issue (pre-existing, not from this work)**: commit `0ba769a` ("update", 16:18) added a `Landscape` tab to
+- **Known issue (pre-existing, not from this work; fixed 2026-09-28 by the 165-design build kit)**: commit `0ba769a` ("update", 16:18) added a `Landscape` tab to
   `BuildCategory` (and palette paging, `MeshBundle`) without rebuilding the scene's hammer palette or giving the tab any
   blocks, so the check "The palette shows its 9 tabs…" fails (8 shown) and stops a full run there. The full runs above
   logged that one check instead of throwing and it was then put back as it was (its message now prints the counts).

@@ -10,14 +10,15 @@ using Object = UnityEngine.Object;
 
 namespace CozyQuest.Editor
 {
-    // The hammer's kit in the Cozy Crafted look (Documentation/ART_DIRECTION.md): fifty-four designs in eight tabs, each
-    // made in the materials it makes sense in. Walls come in plank, log, fieldstone, brick, lime plaster in a timber frame
-    // or cut stone; floors in plank, split log, flagstone, brick or cut stone; roofs in thatch, clay tile, wood shingle or
-    // slate; a few fixtures in iron. Every piece is original: raised boards, bricks and stones with soft bevelled edges
-    // and a shade of their own, round logs with ringed ends, rows of thatch and tiles, timber frames and arches. The
-    // fifteen blocks from before keep their ids (the plank wall is still "plank_wall"), so saves, plans and checks still
-    // find them. This file is the materials, the costs and the laying of pieces; VillageBuilder.BuildDesigns.cs draws the
-    // designs.
+    // The hammer's kit in the Cozy Crafted look (Documentation/ART_DIRECTION.md): some hundred and sixty designs in nine
+    // tabs, each made in the materials it makes sense in. Walls come in plank, log, fieldstone, brick, lime plaster in a
+    // timber frame or cut stone; floors in plank, split log, flagstone, brick, cut stone or cobbles; roofs in thatch, clay
+    // tile, wood shingle, slate or striped canvas; a few fixtures in iron; the landscape in earth and turf, greenery and
+    // water. Every piece is original: raised boards, bricks and stones with soft bevelled edges and a shade of their own,
+    // round logs with ringed ends, rows of thatch and tiles, timber frames and arches. The fifteen blocks from before keep
+    // their ids (the plank wall is still "plank_wall"), so saves, plans and checks still find them. This file is the
+    // materials, the costs and the laying of pieces; VillageBuilder.BuildDesigns.cs draws the first designs,
+    // BuildDesignsHouse.cs the house's parts and BuildLandscape.cs the ground, the water and what grows.
     public static partial class VillageBuilder
     {
         // ---- The materials: the tones their pieces are laid in, the mortar or core behind them, the trim round their
@@ -29,6 +30,8 @@ namespace CozyQuest.Editor
             public Stuff(string id, Color a, Color b, Color c, Color joint, Color trim, Color leaf) { this.id = id; this.a = a; this.b = b; this.c = c; this.joint = joint; this.trim = trim; this.leaf = leaf; }
             public bool Masonry => id == "stone" || id == "brick" || id == "cut_stone";
             public bool Wood => id == "plank" || id == "log";
+            /// <summary>Laid by nature, not by hand: turf, plants and water.</summary>
+            public bool Natural => id == "earth" || id == "greenery" || id == "water";
         }
         static Dictionary<string, Stuff> stuffs;
         // Made on first use: the colours it is made from are set in the other files' fields.
@@ -47,11 +50,17 @@ namespace CozyQuest.Editor
                 ["shingle"] = new Stuff("shingle", Hex("9A7048", .1f), Hex("7E5A3A", .1f), Hex("A88458", .1f), Beam, Beam, Beam),
                 ["slate"] = new Stuff("slate", Hex("5F6770", .3f), Hex("6E7784", .3f), Hex("535B66", .3f), Beam, Beam, Beam),
                 ["iron"] = new Stuff("iron", Hex("4E545B", .5f), Hex("34383D", .45f), Hex("5E656C", .5f), Hex("34383D", .45f), Beam, Beam),
+                // Round cobbles set in trodden earth; the market's striped canvas; and the landscape's turf, greenery and water.
+                ["cobble"] = new Stuff("cobble", Hex("A09C92", .16f), Hex("B8B2A4", .16f), Hex("B3A48A", .16f), Hex("8E805F", .02f), Hex("6E4A2C", .1f), Hex("8A5E3A", .1f)),
+                ["canvas"] = new Stuff("canvas", Hex("D9BF8A", .04f), Hex("C8563E", .06f), Hex("E8D4A8", .04f), Beam, Beam, Beam),
+                ["earth"] = new Stuff("earth", Hex("6FA544", .04f), Hex("95BF4E", .04f), Hex("5C963E", .04f), Hex("7A6244", .02f), Hex("6A5A3A", .02f), Hex("5B4130", .02f)),
+                ["greenery"] = new Stuff("greenery", LeafGreen, LeafLight, LeafDeep, Hex("2F5A2A", .06f), Bark, BarkLight),
+                ["water"] = new Stuff("water", Hex("3F8A88", .85f), Hex("5FA9A0", .85f), Hex("2E6E72", .85f), Hex("6A5A3A", .02f), Hex("B3A48A", .14f), Hex("F1F6EC", .9f)),
             };
             return stuffs[id];
         }
         static readonly string[] WallStuff = { "plank", "log", "stone", "brick", "plaster", "cut_stone" }, MasonryStuff = { "stone", "brick", "cut_stone" },
-            FloorStuff = { "plank", "log", "stone", "brick", "cut_stone" }, RoofStuff = { "thatch", "clay_tile", "shingle", "slate" }, WoodStuff = { "plank", "log" };
+            FloorStuff = { "plank", "log", "stone", "brick", "cut_stone", "cobble" }, RoofStuff = { "thatch", "clay_tile", "shingle", "slate" }, WoodStuff = { "plank", "log" };
         static readonly Color PaleStone = Hex("D0C8B6", .12f), Soot = Hex("3A3430", .02f), FlameOrange = Hex("FF9E3D", .5f), FlameCore = Hex("FFE08A", .6f),
             Ember = Hex("C8442A", .3f), LeafGreen = Hex("5E9A3E", .1f), LeafLight = Hex("8FC45A", .1f), LeafDeep = Hex("3F6E32", .1f), SoilTop = Hex("5B4130", .04f),
             CreamPaint = Hex("EDE2C4", .14f), ClayPot = Hex("C07B4F", .1f);
@@ -68,6 +77,10 @@ namespace CozyQuest.Editor
             public Sculpt Leaf => leaf ??= Crafted(seed + 1, true, .012f);
             public Sculpt LeafIfAny => leaf;
             public float Next(float from, float to) => from + (float)rng.NextDouble() * (to - from);
+            Piece(Stuff m, Piece on) { this.m = m; seed = on.seed; s = on.s; rng = on.rng; }
+            /// <summary>The same piece, laid in another material for a part of it: a stone plinth under a plaster wall, the
+            /// clay tiles of a door's canopy.</summary>
+            public Piece In(string stuff) => new Piece(StuffOf(stuff), this);
         }
         /// <summary>One of the material's tones, a little lighter or darker each time, so no two pieces are alike.</summary>
         static Color PieceTone(Piece k)
@@ -137,6 +150,10 @@ namespace CozyQuest.Editor
                     case "clay_tile": Add(Goods.Item("tile"), a); break;
                     case "plaster": Add(Goods.Item("clay"), a); Add(Items.Wood, 1); break;
                     case "iron": Add(Goods.Item("iron"), (a + 1) / 2); break;
+                    case "cobble": Add(Items.Stone, a); break;
+                    case "canvas": Add(Goods.Item("cloth"), (a + 1) / 2); break;
+                    case "earth": case "water": Add(Goods.Item("clay"), a); break;
+                    case "greenery": Add(Items.Fibre, a); break;
                 }
                 foreach (var c in d.extra) Add(c.item, c.count);
             }
@@ -383,6 +400,26 @@ namespace CozyQuest.Editor
                             float t = Mathf.Min(yb, Mathf.Min(Top(a), Top(b)));
                             if (t - ya < .04f) continue;
                             Raised(s, new Vector3((a + b) * .5f, (ya + t) * .5f, z), right, up, (b - a) * .5f - .007f, (t - ya) * .5f - .007f, .03f, .026f, PieceTone(k));
+                        }
+                    }
+                    break;
+                case "cobble":
+                    // Round cobbles an eighth of a cell high, packed in earth.
+                    for (int r = 0; r < 24; r++)
+                    {
+                        float ya = Mathf.Max(r * .125f, y0), yb = Mathf.Min(r * .125f + .125f, y1);
+                        if (yb - ya < .04f) continue;
+                        var row = new System.Random(k.seed * 17 + r * 613);
+                        for (float x = -.5f - (float)row.NextDouble() * .1f; x < .5f;)
+                        {
+                            float w = .1f + (float)row.NextDouble() * .06f;
+                            float a = Mathf.Max(x, x0), b = Mathf.Min(x + w, x1); x += w;
+                            if (b - a < .04f) continue;
+                            float t = Mathf.Min(yb, Mathf.Min(Top(a), Top(b)));
+                            if (t - ya < .04f) continue;
+                            Color c = PieceTone(k);
+                            s.Pillow(new Vector3((a + b) * .5f, (ya + t) * .5f, z + .004f), new Vector3((b - a) * .5f - .01f, (t - ya) * .5f - .012f, .035f), 2.6f, 8, 4,
+                                d => d.y > .4f ? Shade(c, 1.06f) : c);
                         }
                     }
                     break;
@@ -683,6 +720,21 @@ namespace CozyQuest.Editor
                             }
                         }
                     break;
+                case "cobble":
+                    // Round cobbles in rows, each row set half a cobble along, earth between.
+                    for (int r = 0; r < 6; r++)
+                    {
+                        float za = Mathf.Lerp(z0, z1, r / 6f), zb = Mathf.Lerp(z0, z1, (r + 1) / 6f);
+                        for (float x = x0 - (r & 1) * .08f; x < x1 - .03f;)
+                        {
+                            float w = k.Next(.13f, .19f), a = Mathf.Max(x, x0), b = Mathf.Min(x + w, x1); x += w;
+                            if (b - a < .05f) continue;
+                            Color c = PieceTone(k);
+                            s.Pillow(new Vector3((a + b) * .5f, y - .01f, (za + zb) * .5f + k.Next(-.008f, .008f)), new Vector3((b - a) * .5f - .012f, .03f, (zb - za) * .5f - .012f), 2.4f, 8, 4,
+                                d => d.y > .5f ? c : Shade(c, .84f));
+                        }
+                    }
+                    break;
                 default: // cut stone: square slabs
                     for (int qx = 0; qx < 2; qx++)
                         for (int qz = 0; qz < 2; qz++)
@@ -721,6 +773,8 @@ namespace CozyQuest.Editor
                         // Shingles two wide, every course set half a shingle along, each its own weathering.
                         case "shingle": lip = ((i + r) & 1) == 0 ? .03f : .042f; c = (((i + (r & 1)) / 2 * 5 + r * 7) % 3) switch { 0 => m.a, 1 => m.b, _ => m.c }; break;
                         case "slate": lip = .022f + ((i + r) & 1) * .008f; c = (((i + (r & 1)) / 2 * 5 + r) % 3) switch { 0 => m.a, 1 => m.b, _ => m.c }; break;
+                        // Canvas in stripes down the slope, stretched almost flat.
+                        case "canvas": lip = .008f; c = Shade((i / 2) % 2 == 0 ? m.a : m.b, (r & 1) == 0 ? 1f : .97f); break;
                         default: lip = .045f + (float)rng.NextDouble() * .025f; c = Color.Lerp(m.a, m.b, (float)rng.NextDouble() * .7f); break;
                     }
                     lower[i] = P(t0, u) + normal * lip - (m.id == "thatch" ? upSlope.normalized * (float)rng.NextDouble() * .03f : Vector3.zero);
@@ -754,7 +808,9 @@ namespace CozyQuest.Editor
                 return;
             }
             s.place = was * Matrix4x4.TRS(new Vector3(0, y, 0), Quaternion.Euler(0, 0, 90), Vector3.one);
-            if (m.id == "thatch")
+            if (m.id == "canvas")
+                s.Lathe(new[]{ V(0, -h), V(.035f, -h), V(.04f, -h + .01f), V(.04f, h - .01f), V(.035f, h), V(0, h) }, 8, (t, a) => m.b);
+            else if (m.id == "thatch")
                 s.Lathe(new[]{ V(0, -h), V(.07f, -h), V(.08f, -h + .02f), V(.08f, h - .02f), V(.07f, h), V(0, h) }, 8, (t, a) => Mathf.Repeat(t * 9f, 1f) < .15f ? Beam : m.b);
             else
             {
@@ -820,10 +876,12 @@ namespace CozyQuest.Editor
             Debug.Log("CozyQuest: build kit rebuilt (" + designs + " designs, " + blocks.blocks.Length + " blocks).");
         }
 
-        /// <summary>Every design in every material, a sheet for each tab (designs across, materials back), photographed to
-        /// Library/CozyQuestBlocks-{tab}.png without touching the scene or the catalogue (Library/CozyQuestBlockPreview.request).</summary>
+        /// <summary>Every design in every material, sheets for each tab of ten designs at most (designs across, materials
+        /// back), photographed to Library/CozyQuestBlocks-{tab}-{sheet}.png without touching the scene or the catalogue
+        /// (Library/CozyQuestBlockPreview.request; its text, when there is any, names the only tab to photograph).</summary>
         [MenuItem("CozyQuest/Preview build kit")]
-        static void BlockLineup()
+        static void BlockLineup() => BlockLineup("");
+        static void BlockLineup(string only)
         {
             LoadPalette();
             if (!palette.ContainsKey(CraftMat)) CraftMaterials();
@@ -832,16 +890,20 @@ namespace CozyQuest.Editor
             camera.orthographic = true; camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = new Color(.86f, .88f, .8f);
             camera.nearClipPlane = .1f; camera.farClipPlane = 200f;
             var data = camera.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>(); data.renderPostProcessing = false;
-            const int width = 2400, height = 1500;
+            const int width = 2400, height = 1500, perSheet = 10;
             camera.aspect = width / (float)height;
             foreach (BuildCategory tab in Enum.GetValues(typeof(BuildCategory)))
+            for (int sheet = 0; ; sheet++)
             {
+                if (only.Length > 0 && !string.Equals(only, tab.ToString(), StringComparison.OrdinalIgnoreCase)) break;
+                if (sheet == 0) foreach (string stale in Directory.GetFiles("Library", "CozyQuestBlocks-" + tab + "*.png")) File.Delete(stale);
+                List<Design> designs = KitDesigns().FindAll(d => d.tab == tab);
+                if (sheet * perSheet >= designs.Count) break;
                 var root = new GameObject("Block lineup") { hideFlags = HideFlags.HideAndDontSave }.transform;
                 root.position = IconStudio + Vector3.right * 80f;
                 int column = 0;
-                foreach (Design d in KitDesigns())
+                foreach (Design d in designs.GetRange(sheet * perSheet, Mathf.Min(perSheet, designs.Count - sheet * perSheet)))
                 {
-                    if (d.tab != tab) continue;
                     for (int row = 0; row < d.stuff.Length; row++)
                     {
                         string id = KitId(d, d.stuff[row]);
@@ -875,7 +937,7 @@ namespace CozyQuest.Editor
                 RenderTexture.active = target;
                 var shot = new Texture2D(width, height, TextureFormat.RGB24, false); shot.ReadPixels(new Rect(0, 0, width, height), 0, 0); shot.Apply();
                 RenderTexture.active = null; target.Release(); Object.DestroyImmediate(target);
-                File.WriteAllBytes("Library/CozyQuestBlocks-" + tab + ".png", shot.EncodeToPNG());
+                File.WriteAllBytes("Library/CozyQuestBlocks-" + tab + "-" + (sheet + 1) + ".png", shot.EncodeToPNG());
                 Object.DestroyImmediate(shot);
                 Object.DestroyImmediate(root.gameObject);
             }
