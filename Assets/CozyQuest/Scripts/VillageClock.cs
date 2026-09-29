@@ -46,7 +46,10 @@ namespace CozyQuest
             skip = 0f;
             DeltaMinutes = delta;
             if (delta > 0f) Advance(delta);
+            // For what lights up by the clock in shaders (lit windows, Handmade.WindowLight).
+            Shader.SetGlobalFloat(HourId, Hour); Shader.SetGlobalFloat(NightId, Night);
         }
+        static readonly int HourId = Shader.PropertyToID("_CozyHour"), NightId = Shader.PropertyToID("_CozyNight");
         void Advance(float delta)
         {
             int before = Mathf.FloorToInt(minutes / 10f);

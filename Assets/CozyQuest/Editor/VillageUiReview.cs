@@ -291,7 +291,8 @@ namespace CozyQuest.Editor
             var view = player.view ? player.view.GetComponent<VillageCamera>() : null;
             foreach (var (hour, at, name) in new[]{ (9.5f, new Vector3(-2f, .06f, -49.5f), "town-square-morning"), (18.3f, new Vector3(1f, .06f, -50.5f), "town-square-evening"),
                 (22.5f, new Vector3(0f, .06f, -47.5f), "town-square-night"), (10f, new Vector3(-19f, .06f, -51.2f), "town-smithy"), (10.5f, new Vector3(0f, .06f, -31f), "town-main-street"),
-                (15f, new Vector3(-20f, .06f, -77.5f), "town-park"), (9f, new Vector3(14f, .06f, -87.2f), "town-farm") })
+                (15f, new Vector3(-20f, .06f, -77.5f), "town-park"), (9f, new Vector3(14f, .06f, -87.2f), "town-farm"),
+                (7.1f, new Vector3(-28f, .06f, -52f), "town-breakfast-west-road"), (19.6f, new Vector3(27f, .06f, -52f), "town-dusk-east-road") })
             {
                 clock.Set(1, Season.Spring, 1, hour * 60f);
                 player.TeleportTo(at); player.model.rotation = Quaternion.identity; if (view) view.Snap();
@@ -314,6 +315,9 @@ namespace CozyQuest.Editor
             Shoot(new Vector3(0f, 1f, -52f), new Vector3(-16f, 20f, -24f), Folder + "/town-overview.png");
             Shoot(new Vector3(0f, 1.5f, -44f), new Vector3(-7f, 6f, -11f), Folder + "/town-inn-and-bakery.png");
             Shoot(new Vector3(-19f, 1f, -47f), new Vector3(-6f, 5f, -9f), Folder + "/town-smithy-closeup.png");
+            // Gardens: a log house's and a cottage's, from the road.
+            Shoot(new Vector3(-28f, 1f, -48.6f), new Vector3(-5f, 4.2f, -8.5f), Folder + "/town-garden-log-house.png");
+            Shoot(new Vector3(28f, 1.2f, -49f), new Vector3(5f, 4.5f, -8.5f), Folder + "/town-garden-cottage.png");
             player.model.gameObject.SetActive(true);
             player.ReturnHome();
         }

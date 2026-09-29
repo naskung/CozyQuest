@@ -72,21 +72,22 @@ namespace CozyQuest.Editor
         struct TownLot { public string id, style; public Vector2 at; public float yaw; public int w, d, storeys; }
         static TownLot Lot(string id, string style, float x, float z, float yaw, int w, int d, int storeys = 1) =>
             new TownLot { id = id, style = style, at = new Vector2(x, z), yaw = yaw, w = w, d = d, storeys = storeys };
-        // Each faces its street: yaw 0 its door to the south, 90 to the west, 180 to the north, -90 to the east.
+        // Each faces its street: yaw 0 its door to the south, 90 to the west, 180 to the north, -90 to the east. Turned a
+        // degree or three and set back a little each, and some of two storeys, so no row is ruled straight.
         static readonly TownLot[] TownLots =
         {
-            Lot("house_n1", "cottage", -7.5f, -27.5f, -90f, 6, 5), Lot("house_n2", "brick", 7.5f, -27.5f, 90f, 6, 5),
-            Lot("house_n3", "timber", -7.5f, -34f, -90f, 4, 5), Lot("house_n4", "plank", 7.5f, -34f, 90f, 4, 5),
-            Lot("inn", "inn", -8f, -40.5f, 0f, 9, 6, 2), Lot("bakery", "bakery", 8f, -40.5f, 0f, 7, 6),
-            Lot("town_hall", "hall", -8f, -64f, 180f, 9, 7, 2), Lot("store", "store", 8f, -63.5f, 180f, 7, 6),
-            Lot("smithy", "smithy", -19f, -46.5f, 0f, 6, 5),
-            Lot("house_w1", "log", -28f, -46.5f, 0f, 6, 5), Lot("house_w2", "stone", -37f, -46.5f, 0f, 5, 5),
-            Lot("house_w3", "cottage", -19f, -57.5f, 180f, 6, 5), Lot("house_w4", "brick", -28f, -57.5f, 180f, 6, 5), Lot("house_w5", "timber", -37f, -57.5f, 180f, 5, 5),
-            Lot("house_e1", "plank", 19f, -46.5f, 0f, 6, 5), Lot("house_e2", "cottage", 28f, -46.5f, 0f, 6, 5), Lot("house_e3", "log", 37f, -46.5f, 0f, 5, 5),
-            Lot("house_e4", "stone", 19f, -57.5f, 180f, 6, 5), Lot("house_e5", "timber", 28f, -57.5f, 180f, 6, 5), Lot("house_e6", "brick", 37f, -57.5f, 180f, 5, 5),
-            Lot("house_s1", "brick", -7.5f, -72f, -90f, 6, 5), Lot("house_s2", "cottage", 7.5f, -71f, 90f, 6, 5),
-            Lot("house_s3", "plank", -7.5f, -82f, -90f, 5, 5), Lot("house_s4", "stone", 7.5f, -78f, 90f, 5, 5),
-            Lot("barn", "barn", 18f, -80.5f, 0f, 7, 5),
+            Lot("house_n1", "cottage", -7.6f, -27.3f, -92f, 6, 5), Lot("house_n2", "brick", 7.4f, -27.8f, 91.5f, 6, 5, 2),
+            Lot("house_n3", "timber", -7.8f, -34.2f, -88f, 4, 5, 2), Lot("house_n4", "plank", 7.3f, -33.9f, 93f, 4, 5),
+            Lot("inn", "inn", -8f, -40.5f, 0f, 9, 6, 2), Lot("bakery", "bakery", 8f, -40.5f, -1.5f, 7, 6),
+            Lot("town_hall", "hall", -8f, -64f, 180f, 9, 7, 2), Lot("store", "store", 8f, -63.5f, 181f, 7, 6),
+            Lot("smithy", "smithy", -19f, -46.5f, 2f, 6, 5),
+            Lot("house_w1", "log", -28f, -46.3f, 3f, 6, 5), Lot("house_w2", "stone", -37.2f, -46.8f, -2.5f, 5, 5),
+            Lot("house_w3", "cottage", -19.1f, -57.7f, 178f, 6, 5, 2), Lot("house_w4", "brick", -28.2f, -57.4f, 182f, 6, 5), Lot("house_w5", "timber", -37f, -57.8f, 177f, 5, 5, 2),
+            Lot("house_e1", "plank", 19.2f, -46.4f, -2f, 6, 5), Lot("house_e2", "cottage", 28f, -46.8f, 2.5f, 6, 5, 2), Lot("house_e3", "log", 37.1f, -46.4f, -3f, 5, 5),
+            Lot("house_e4", "stone", 19f, -57.6f, 181.5f, 6, 5), Lot("house_e5", "timber", 28.2f, -57.3f, 178f, 6, 5, 2), Lot("house_e6", "brick", 37f, -57.7f, 183f, 5, 5),
+            Lot("house_s1", "brick", -7.6f, -72f, -88f, 6, 5), Lot("house_s2", "cottage", 7.5f, -71.2f, 92f, 6, 5),
+            Lot("house_s3", "plank", -7.4f, -82.2f, -91.5f, 5, 5), Lot("house_s4", "stone", 7.6f, -78f, 88f, 5, 5),
+            Lot("barn", "barn", 18f, -80.5f, -2f, 7, 5),
         };
         static Quaternion Yaw(float yaw) => Quaternion.Euler(0f, yaw, 0f);
         static Vector3 OnLot(TownLot lot, Vector3 local) => new Vector3(lot.at.x, 0f, lot.at.y) + Yaw(lot.yaw) * local;
@@ -148,18 +149,22 @@ namespace CozyQuest.Editor
             for (int f = 0; f < TownFields.Length; f++)
                 NoShadow(MeshObject("Field " + (f + 1), SaveMesh("Town field " + (f + 1), Field(TownFields[f], 4410 + f)), Vector3.zero, Vector3.one, CraftMat, town));
 
-            // ---- The buildings, each put together from the build kit.
+            // ---- The buildings, each put together from the build kit, bent a little as if by hand, their windows lit of
+            // an evening and their chimneys smoking.
+            Material glow = ShaderMaterial("Window glow", "CozyQuest/Window glow"), puff = ShaderMaterial("Smoke puff", "CozyQuest/Smoke puff");
             Transform houses = Node("Buildings", Vector3.zero, town);
+            Transform smokes = Node("Chimney smoke", Vector3.zero, town);
+            int chimneys = 0;
             foreach (TownLot lot in TownLots)
             {
                 HouseStyle style = StyleOf(lot.style);
                 var pieces = new List<TownModels.Piece>();
-                Vector3 door = HousePieces(blocks, lot, style, pieces);
+                Vector3 door = HousePieces(blocks, lot, style, pieces, out Vector3? flue);
                 var go = new GameObject(lot.id, typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(houses, false);
                 go.transform.SetPositionAndRotation(new Vector3(lot.at.x, 0f, lot.at.y), Yaw(lot.yaw));
                 go.GetComponent<MeshRenderer>().sharedMaterial = palette[CraftMat];
-                var models = go.AddComponent<TownModels>(); models.pieces = pieces.ToArray();
+                var models = go.AddComponent<TownModels>(); models.pieces = pieces.ToArray(); models.bend = true; models.windowLight = glow;
                 int height = lot.storeys * 2;
                 // A closed building's inside is never seen: the inner faces of its walls are left out as it is put together.
                 if (style.front == null) models.hollow = new Bounds(new Vector3(0f, height * .5f, 0f), new Vector3(lot.w - 1.8f, height - .1f, lot.d - 1.8f));
@@ -174,6 +179,13 @@ namespace CozyQuest.Editor
                 }
                 else { var box = go.AddComponent<BoxCollider>(); box.center = new Vector3(0f, height * .5f, 0f); box.size = new Vector3(lot.w - .1f, height, lot.d - .1f); }
                 if (lot.style == "hall") TownHallTower(blocks, lot, houses);
+                if (flue.HasValue)
+                {
+                    Vector3 mouth = OnLot(lot, flue.Value);
+                    ChimneySmoke.Fire fire = lot.style == "bakery" ? ChimneySmoke.Fire.Bakery : lot.style == "smithy" ? ChimneySmoke.Fire.Forge : lot.style == "inn" ? ChimneySmoke.Fire.Inn : ChimneySmoke.Fire.Home;
+                    ChimneySmoke.Make(smokes, mouth + Handmade.Offset(mouth), puff, fire, (LotHash(lot.id) % 1000) / 1000f);
+                    chimneys++;
+                }
                 // The places at its door: just in front of it (going in and coming out), and a step to its side in the yard.
                 Vector3 front = OnLot(lot, door + new Vector3(0f, 0f, -.95f));
                 spots.Add("door:" + lot.id, front, lot.yaw);
@@ -183,7 +195,18 @@ namespace CozyQuest.Editor
             // ---- Props, lamps and green things, in clusters.
             var props = new TownProps(blocks, furniture, town, lights);
             TownDressing(props, spots);
+            List<Bounds> paved = TownPaved();
+            TownGardens(props, town, paved);
             props.Finish();
+            int wild = TownWildEdges(town, paved, AssetDatabase.LoadAssetAtPath<ChunkKit>(WorldFolder + "/Chunk kit.asset"));
+            var world = parent.GetComponentInChildren<BuildWorld>(true);
+            if (world)
+            {
+                world.smoke = puff; world.windowLight = glow;
+                var wildKit = AssetDatabase.LoadAssetAtPath<ChunkKit>(WorldFolder + "/Chunk kit.asset");
+                if (wildKit) { world.edgeGrass = wildKit.grass; world.edgeTufts = wildKit.tufts; world.edgeFlowers = wildKit.flowers; }
+                EditorUtility.SetDirty(world);
+            }
 
             // ---- The town's paths as a graph, its places tied to it, and the life that walks it.
             var life = town.gameObject.AddComponent<TownLife>();
@@ -193,14 +216,16 @@ namespace CozyQuest.Editor
             TownPins();
             TownKeepClear();
             EditorUtility.SetDirty(life);
-            return buildings + " buildings (" + vertices + " points), " + props.Count + " props in " + props.Clusters + " clusters, " + lights.Count + " lamps, "
+            return buildings + " buildings (" + vertices + " points), " + chimneys + " smoking chimneys, " + props.Count + " props in " + props.Clusters + " clusters, "
+                + wild + " tufts and flowers, " + lights.Count + " lamps, "
                 + life.nodes.Length + " path nodes, " + life.spots.Length + " places, " + folk + " townsfolk";
         }
 
         // ---- A building's pieces: the build kit's blocks, cell by cell, as a plan would lay them (see Gabled in
         // VillageBuilder.Building.cs), centred on the lot. Returns the middle of its door's threshold, in the lot's space.
-        static Vector3 HousePieces(BlockCatalog blocks, TownLot lot, HouseStyle st, List<TownModels.Piece> pieces)
+        static Vector3 HousePieces(BlockCatalog blocks, TownLot lot, HouseStyle st, List<TownModels.Piece> pieces, out Vector3? chimney)
         {
+            chimney = null;
             int w = lot.w, d = lot.d, wallHeight = lot.storeys * 2, doorX = w / 2;
             Vector3 doorAt = new Vector3(doorX - (w - 1) * .5f, 0f, -(d * .5f));
             void Add(string id, int x, int y, int z, int turn)
@@ -227,6 +252,8 @@ namespace CozyQuest.Editor
                         int turn = glazed || shopFront ? (south ? 2 : north ? 0 : west ? 3 : 1) : (west || east) && !corner ? 1 : 0;
                         string id = shopFront ? st.shop : glazed ? (upperRow && st.upperWindow != null ? st.upperWindow : st.window)
                             : y == 0 ? st.plinth : upperRow && st.upper != null ? st.upper : st.wall;
+                        // Ivy up a stretch of side wall on some.
+                        if (!glazed && !shopFront && !corner && (west || east) && IvyOf(id) != null && IvyAt(lot, x, y, z, out int ivyTurn)) { id = IvyOf(id); turn = ivyTurn; }
                         Add(id, x, y, z, turn);
                     }
             // The roof over every cell, bargeboards at the open ends, the gable walls stepping up under it.
@@ -243,7 +270,9 @@ namespace CozyQuest.Editor
                 for (int x = 0; x < w; x++)
                 {
                     Add(x == 0 ? endRight : x == w - 1 ? endLeft : st.roof, x, y, k, 2);
-                    Add(x == 0 ? endLeft : x == w - 1 ? endRight : st.chimney != null && k == d / 2 - 1 && x == w - 2 ? st.chimney : st.roof, x, y, d - 1 - k, 0);
+                    bool flue = st.chimney != null && k == d / 2 - 1 && x == w - 2;
+                    Add(x == 0 ? endLeft : x == w - 1 ? endRight : flue ? st.chimney : st.roof, x, y, d - 1 - k, 0);
+                    if (flue) chimney = new Vector3(x - (w - 1) * .5f, y, d - 1 - k - (d - 1) * .5f) + ChimneySmoke.TopOf("chimney_roof").Value;
                 }
             }
             if (d % 2 == 1) for (int x = 0; x < w; x++) Add(st.ridge, x, wallHeight + d / 2, d / 2, 0);
@@ -261,7 +290,7 @@ namespace CozyQuest.Editor
             int rise = lot.storeys * 2 + 2;
             for (int y = 0; y < rise; y++) pieces.Add(new TownModels.Piece { mesh = blocks.Find("cut_stone_tower_wall").mesh, at = new Vector3(0f, y, 0f) });
             pieces.Add(new TownModels.Piece { mesh = blocks.Find("slate_turret_roof").mesh, at = new Vector3(0f, rise, 0f) });
-            var models = go.AddComponent<TownModels>(); models.pieces = pieces.ToArray(); models.Build();
+            var models = go.AddComponent<TownModels>(); models.pieces = pieces.ToArray(); models.bend = true; models.Build();
             var box = go.AddComponent<CapsuleCollider>(); box.radius = .45f; box.height = rise; box.center = new Vector3(0f, rise * .5f, 0f);
         }
 
@@ -505,15 +534,6 @@ namespace CozyQuest.Editor
                 (-41.5f, -44f, "fir_tree"), (41.5f, -44.5f, "fir_tree"), (-41.2f, -61f, "young_tree"), (41.6f, -61.5f, "birch_tree"),
                 (12.8f, -74f, "young_tree"), (-12.2f, -86f, "fir_tree") })
                 p.Block("Trees", id, P(x, z), (x * 37f + z * 11f) % 360f, "trunk");
-            // Planters either side of each door.
-            foreach (TownLot lot in TownLots)
-            {
-                if (lot.style == "smithy" || lot.style == "barn" || lot.style == "inn" || lot.style == "bakery" || lot.style == "store" || lot.style == "hall") continue;
-                int doorX = lot.w / 2; float dx = doorX - (lot.w - 1) * .5f;
-                foreach (float side in new[]{ -1.05f, 1.05f })
-                    p.Block("Gardens", "brick_planter", OnLot(lot, new Vector3(dx + side, 0f, -lot.d * .5f - .45f)), lot.yaw + 180f, "none");
-            }
-
             // The park: a pavilion, benches along the path, flower beds, trees, a birdbath.
             p.Furnishing("Park", "garden_pavilion", P(-22f, -70.8f), 180f);
             spots.Add("pavilion", P(-22f, -72.6f), 180f);
@@ -612,6 +632,8 @@ namespace CozyQuest.Editor
             List<int> laneIds = Chain(laneTo);
             List<int> eastIds = Chain(PathLines[3]);
             List<int> dockIds = Chain(new[]{ V(8.8f, 5.6f), V(8.2f, 3.4f), V(8.1f, 1.2f), V(8.9f, .3f) }, 2f);
+            // Each garden's path from the door out through the gap in its fence.
+            foreach (Vector2[] line in TownDoorPaths) Chain(Smooth(line, .3f), 1.5f);
             // Out along the west road's end to the meadow where the herbalist gathers.
             Chain(new[]{ V(-42.5f, -52f), V(-43f, -60f), V(-44f, -67f), V(-43.6f, -75f), V(-43.2f, -81f) }, 3f);
             // Wherever two chains come within a step of each other, they join.
@@ -657,19 +679,7 @@ namespace CozyQuest.Editor
         {
             var world = parent.GetComponentInChildren<BuildWorld>(true);
             if (!world) return;
-            var town = new List<Bounds>{ new Bounds(new Vector3(TownSquare.center.x, .5f, TownSquare.center.y), new Vector3(TownSquare.width, 2f, TownSquare.height)) };
-            foreach (var street in TownStreets)
-            {
-                List<Vector2> line = Smooth(street.spine, .3f);
-                for (int i = 0; i < line.Count - 1; i += 6)
-                {
-                    Vector2 a = line[i], b = line[Mathf.Min(i + 6, line.Count - 1)];
-                    var box = new Bounds(new Vector3(a.x, .5f, a.y), Vector3.zero);
-                    box.Encapsulate(new Vector3(b.x, .5f, b.y));
-                    box.Expand(new Vector3(street.half * 2f, 2f, street.half * 2f));
-                    town.Add(box);
-                }
-            }
+            List<Bounds> town = TownPaved();
             // The village's own areas stay; the town's from an earlier build are let go (one of its street's first boxes
             // lies north of the town's edge, so they are told apart by matching, not by where they are).
             bool Ours(Bounds b) => b.center.z <= -23.5f || town.Exists(t => (t.center - b.center).sqrMagnitude < .0001f && (t.size - b.size).sqrMagnitude < .0001f);

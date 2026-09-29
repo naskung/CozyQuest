@@ -1843,6 +1843,23 @@ namespace CozyQuest.Editor
             }
             Check(drinkable.Contains("stone_well") && drinkable.Contains("pond_water") && !drinkable.Contains("stone_wall"),
                 "A built well and built pond water can be drunk from; a wall cannot (drinkable: " + string.Join(", ", drinkable) + ")");
+            // Made by hand: a built chimney smokes, and a built window's glass is ready to light up of an evening.
+            BlockType chimneyTop = kit.Find("stone_chimney"), glazedBlock = Array.Find(kit.blocks, b => b.design == "window");
+            bool smokes = false, lights = false;
+            if (chimneyTop != null && world.Place(cell, chimneyTop, 0))
+            {
+                yield return null;
+                smokes = world.GetComponentsInChildren<ChimneySmoke>().Length > 0;
+                world.Remove(cell); yield return null;
+            }
+            if (glazedBlock != null && world.Place(cell, glazedBlock, 0))
+            {
+                yield return null; yield return null;
+                foreach (MeshFilter lit in world.GetComponentsInChildren<MeshFilter>())
+                    if (lit.name == "Lit windows" && lit.sharedMesh && lit.sharedMesh.vertexCount > 0) lights = true;
+                world.Remove(cell); yield return null;
+            }
+            Check(smokes && lights && world.smoke && world.windowLight, "A built chimney smokes, and a built window's glass lights up of an evening");
             // The village's own buildings as plans made of the new parts.
             var cottagePlan = kit.Plan("village_cottage"); var workshopPlan = kit.Plan("open_workshop");
             bool Has(Blueprint plan, string block) => plan != null && Array.Exists(plan.cells, c => c.block == block);

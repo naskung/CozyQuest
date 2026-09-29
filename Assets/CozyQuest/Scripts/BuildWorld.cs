@@ -16,6 +16,11 @@ namespace CozyQuest
     {
         public BlockCatalog catalog;
         public Material material;
+        [Tooltip("Chimney smoke (ChimneySmoke), from any chimney built with a mouth.")] public Material smoke;
+        [Tooltip("Windows lit of an evening (Handmade.WindowLight); none: no lit windows.")] public Material windowLight;
+        [Tooltip("Tall grass and wildflowers grown along the outside foot of walls built on the ground (the streamed world's own), "
+            + "in this material; none: bare feet.")] public Material edgeGrass;
+        public Mesh[] edgeTufts = Array.Empty<Mesh>(), edgeFlowers = Array.Empty<Mesh>();
         public MeadowFarming field;
         [Tooltip("The lanes, the buildings, the props and the pond: areas in world space that are not built on.")] public Bounds[] keepClear = Array.Empty<Bounds>();
         [Tooltip("Bushes that give way to a block built over them, and come back when it is taken down.")] public Transform[] undergrowth = Array.Empty<Transform>();
@@ -28,6 +33,8 @@ namespace CozyQuest
         readonly Dictionary<Vector3Int, Placed> cells = new Dictionary<Vector3Int, Placed>();
         readonly Dictionary<Vector3Int, GameObject> solids = new Dictionary<Vector3Int, GameObject>();
         readonly Dictionary<Vector3Int, MeshRenderer> patches = new Dictionary<Vector3Int, MeshRenderer>();
+        readonly Dictionary<Vector3Int, MeshRenderer> litPatches = new Dictionary<Vector3Int, MeshRenderer>();
+        readonly Dictionary<Vector3Int, MeshFilter> edgePatches = new Dictionary<Vector3Int, MeshFilter>();
         readonly HashSet<Vector3Int> dirty = new HashSet<Vector3Int>();
         readonly List<Light> lanterns = new List<Light>();
         readonly HashSet<Transform> tucked = new HashSet<Transform>();
@@ -245,6 +252,10 @@ namespace CozyQuest
                 Light light = lamp.GetComponent<Light>(); light.type = LightType.Point; light.color = new Color(1f, .82f, .54f); light.range = 5f; light.shadows = LightShadows.None;
                 lanterns.Add(light);
             }
+            // A chimney with a mouth smokes, as a home's does.
+            Vector3? mouth = ChimneySmoke.TopOf(block.design);
+            if (smoke && mouth.HasValue)
+                ChimneySmoke.Make(go.transform, go.transform.TransformPoint(mouth.Value), smoke, ChimneySmoke.Fire.Home, Mathf.Repeat(cell.x * .37f + cell.z * .61f, 1f));
             solids[cell] = go;
             if (block.id == "homestead_flag")
             {
@@ -277,7 +288,14 @@ namespace CozyQuest
                 parts.Add(new CombineInstance { mesh = block.mesh, transform = Matrix4x4.TRS(Base(pair.Key), Quaternion.Euler(0, 90f * pair.Value.turn, 0), Vector3.one) });
             }
             patches.TryGetValue(patch, out MeshRenderer renderer);
-            if (parts.Count == 0) { if (renderer) Destroy(renderer.gameObject); patches.Remove(patch); return; }
+            if (parts.Count == 0)
+            {
+                if (litPatches.TryGetValue(patch, out MeshRenderer glass) && glass) Destroy(glass.GetComponent<MeshFilter>().sharedMesh);
+                if (edgePatches.TryGetValue(patch, out MeshFilter edge) && edge) Destroy(edge.sharedMesh);
+                if (renderer) { Destroy(renderer.GetComponent<MeshFilter>().sharedMesh); Destroy(renderer.gameObject); }
+                patches.Remove(patch); litPatches.Remove(patch); edgePatches.Remove(patch);
+                return;
+            }
             if (!renderer)
             {
                 var go = new GameObject("Built patch " + patch, typeof(MeshFilter), typeof(MeshRenderer));
@@ -290,7 +308,69 @@ namespace CozyQuest
             if (!mesh) { mesh = new Mesh { name = "Built " + patch, indexFormat = IndexFormat.UInt32 }; filter.sharedMesh = mesh; }
             mesh.Clear();
             mesh.CombineMeshes(parts.ToArray(), true, true);
+            // Bent a little, as if built by hand, its walls' feet grown over, and its windows lit of an evening.
+            Handmade.Bend(mesh, renderer.transform.localToWorldMatrix);
+            if (patch.y == 0) GrowEdges(patch, renderer);
+            if (!windowLight) return;
+            if (!litPatches.TryGetValue(patch, out MeshRenderer lit) || !lit)
+            {
+                var go = new GameObject("Lit windows", typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(renderer.transform, false);
+                lit = go.GetComponent<MeshRenderer>(); lit.sharedMaterial = windowLight; lit.shadowCastingMode = ShadowCastingMode.Off; lit.receiveShadows = false;
+                go.GetComponent<MeshFilter>().sharedMesh = new Mesh { name = "Lit windows " + patch };
+                litPatches[patch] = lit;
+            }
+            lit.gameObject.SetActive(Handmade.WindowLight(mesh, renderer.transform.localToWorldMatrix, lit.GetComponent<MeshFilter>().sharedMesh));
         }
+        // Tall grass and a flower or two along the outside of each wall standing on the ground: not in a doorway, not
+        // indoors (under something built), not on a tilled plot. Chosen from the cell, so it grows back the same.
+        void GrowEdges(Vector3Int patch, MeshRenderer renderer)
+        {
+            if (!edgeGrass || edgeTufts.Length == 0) return;
+            var parts = new List<CombineInstance>();
+            foreach (var pair in cells)
+            {
+                Vector3Int cell = pair.Key;
+                if (cell.y != 0 || pair.Key != pair.Value.origin || PatchOf(cell) != patch) continue;
+                BlockType block = catalog ? catalog.Find(pair.Value.block) : null;
+                if (block == null || block.shape == BlockShape.Door || block.shape == BlockShape.Gate
+                    || block.category != BuildCategory.Walls && block.category != BuildCategory.Openings) continue;
+                var rng = new System.Random(cell.x * 73856093 ^ cell.z * 19349663);
+                foreach (Vector3Int side in new[]{ Vector3Int.forward, Vector3Int.back, Vector3Int.left, Vector3Int.right })
+                {
+                    Vector3Int next = cell + side;
+                    if (cells.ContainsKey(next) || Roofed(next)) continue;
+                    Vector3 across = new Vector3(side.z, 0f, side.x);
+                    for (int i = 0; i < 2; i++)
+                    {
+                        Vector3 at = Base(cell) + (Vector3)side * (.56f + (float)rng.NextDouble() * .18f) + across * ((float)rng.NextDouble() - .5f) * .9f;
+                        if (field && field.PlotAt(at)) continue;
+                        bool flower = edgeFlowers.Length > 0 && rng.NextDouble() < .25;
+                        Mesh mesh = flower ? edgeFlowers[rng.Next(edgeFlowers.Length)] : edgeTufts[rng.Next(edgeTufts.Length)];
+                        if (!mesh) continue;
+                        parts.Add(new CombineInstance { mesh = mesh, transform = root.worldToLocalMatrix * Matrix4x4.TRS(at, Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f), Vector3.one * (.6f + (float)rng.NextDouble() * .45f)) });
+                    }
+                }
+            }
+            if (!edgePatches.TryGetValue(patch, out MeshFilter edges) || !edges)
+            {
+                var go = new GameObject("Edge greenery", typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(root, false);
+                go.transform.SetParent(renderer.transform, true);
+                var look = go.GetComponent<MeshRenderer>(); look.sharedMaterial = edgeGrass; look.shadowCastingMode = ShadowCastingMode.Off;
+                edges = go.GetComponent<MeshFilter>(); edges.sharedMesh = new Mesh { name = "Edge greenery " + patch, indexFormat = IndexFormat.UInt32 };
+                edgePatches[patch] = edges;
+            }
+            edges.sharedMesh.Clear();
+            if (parts.Count > 0) edges.sharedMesh.CombineMeshes(parts.ToArray(), true, true);
+            edges.gameObject.SetActive(parts.Count > 0);
+        }
+        bool Roofed(Vector3Int cell)
+        {
+            for (int level = cell.y + 1; level <= MaxLevel; level++) if (cells.ContainsKey(new Vector3Int(cell.x, level, cell.z))) return true;
+            return false;
+        }
+
         // Standing under a roof, the floors above the wanderer's feet are hidden so the camera can see in.
         void ShowInside()
         {
@@ -309,6 +389,7 @@ namespace CozyQuest
                 bool near = Vector3.Distance(new Vector3(player.transform.position.x, 0, player.transform.position.z), centre) < 14f;
                 bool show = !roofed || !near || pair.Key.y <= shown;
                 if (pair.Value.enabled != show) pair.Value.enabled = show;
+                if (litPatches.TryGetValue(pair.Key, out MeshRenderer lit) && lit && lit.enabled != show) lit.enabled = show;
             }
             foreach (var pair in solids)
             {

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Object = UnityEngine.Object;
 
 namespace CozyQuest
 {
@@ -23,19 +24,24 @@ namespace CozyQuest
         public Piece[] pieces = Array.Empty<Piece>();
         [Tooltip("A closed building's inside, in its own space: faces wholly within it are never seen (the inner faces of its "
             + "walls) and are left out. Zero size: nothing left out.")] public Bounds hollow;
-        Mesh made;
+        [Tooltip("Bent a little as if built by hand (Handmade.Bend): the buildings, not the props.")] public bool bend;
+        [Tooltip("Its windows' glass lit of an evening with this material (Window glow); none: no lit windows.")] public Material windowLight;
+        Mesh made, lit;
+        GameObject windows;
         /// <summary>How many points the built mesh has (0 before it is built), for the checks.</summary>
         public int Vertices => made ? made.vertexCount : 0;
+        /// <summary>How many points of glass light up of an evening (0: none).</summary>
+        public int LitGlass => lit ? lit.vertexCount : 0;
 
         void OnEnable() => Build();
         void OnDisable()
         {
-            if (!made) return;
             var filter = GetComponent<MeshFilter>();
-            if (filter && filter.sharedMesh == made) filter.sharedMesh = null;
-            if (Application.isPlaying) Destroy(made); else DestroyImmediate(made);
-            made = null;
+            if (made && filter && filter.sharedMesh == made) filter.sharedMesh = null;
+            Drop(made); Drop(lit); Drop(windows);
+            made = null; lit = null; windows = null;
         }
+        static void Drop(Object thing) { if (!thing) return; if (Application.isPlaying) Destroy(thing); else DestroyImmediate(thing); }
         public void Build()
         {
             var filter = GetComponent<MeshFilter>();
@@ -48,8 +54,26 @@ namespace CozyQuest
             else made.Clear();
             made.CombineMeshes(parts.ToArray(), true, true);
             if (hollow.size.sqrMagnitude > 0f) Hollow();
+            if (bend) Handmade.Bend(made, transform.localToWorldMatrix);
             made.RecalculateBounds();
             filter.sharedMesh = made;
+            LightWindows();
+        }
+        // A copy of the glass, drawn over it by the Window glow material (not saved, like the mesh).
+        void LightWindows()
+        {
+            if (!windowLight) return;
+            if (!lit) lit = new Mesh { name = name + " (lit windows)", hideFlags = HideFlags.DontSave };
+            bool any = Handmade.WindowLight(made, transform.localToWorldMatrix, lit);
+            if (!windows)
+            {
+                windows = new GameObject("Lit windows", typeof(MeshFilter), typeof(MeshRenderer)) { hideFlags = HideFlags.DontSave };
+                windows.transform.SetParent(transform, false);
+                var look = windows.GetComponent<MeshRenderer>();
+                look.sharedMaterial = windowLight; look.shadowCastingMode = ShadowCastingMode.Off; look.receiveShadows = false;
+                windows.GetComponent<MeshFilter>().sharedMesh = lit;
+            }
+            windows.SetActive(any);
         }
         // Leaves out every triangle whose middle is inside the hollow, and the points only they used.
         void Hollow()

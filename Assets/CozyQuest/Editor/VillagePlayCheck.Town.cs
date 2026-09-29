@@ -11,6 +11,15 @@ namespace CozyQuest.Editor
     // their way along the paths, out in the square of an evening, and ready to talk.
     public sealed partial class VillageCheckRunner
     {
+        // How many houses' door places are reached along their own garden path (a node of theirs within half a metre).
+        static int TownFootpaths(TownLife life)
+        {
+            if (!life) return 0;
+            int reached = 0;
+            foreach (TownSpot spot in life.spots)
+                if (spot.name.StartsWith("door:house_") && spot.node >= 0 && Vector3.Distance(life.nodes[spot.node], spot.at) < .5f) reached++;
+            return reached;
+        }
         IEnumerator TownChecks(VillagePlayer player, PlayerToolbelt belt)
         {
             TownLife life = TownLife.Active;
@@ -40,6 +49,28 @@ namespace CozyQuest.Editor
                         foreach (ChunkLayout.Plant plant in list) { grown++; if (ChunkLayout.InTown(plant.at, 0f)) wild++; }
                 }
             Check(WorldStreamer.Active && grown > 0 && wild == 0, "No wild tree, bush, rock or berry bush grows in the town (" + grown + " grown round it)");
+            // Made by hand: the houses bent a little, windows to light, smoke from the chimneys, gardens and green edges.
+            int bent = 0, glazed = 0; float most = 0f;
+            if (buildings)
+                foreach (TownModels models in buildings.GetComponentsInChildren<TownModels>())
+                {
+                    if (models.LitGlass > 0) glazed++;
+                    if (!models.bend) continue;
+                    Vector3 roofTop = models.transform.TransformPoint(models.GetComponent<MeshFilter>().sharedMesh.bounds.max);
+                    float moved = Handmade.Offset(roofTop).magnitude;
+                    most = Mathf.Max(most, moved);
+                    if (moved > .01f) bent++;
+                }
+            var smoke = Object.FindObjectsByType<ChimneySmoke>(FindObjectsSortMode.None);
+            ChimneySmoke home = Array.Find(smoke, s => s.fire == ChimneySmoke.Fire.Home);
+            Check(bent >= 25 && most > .05f && glazed >= 20 && smoke.Length >= 15 && home && home.Rate(7f) > home.Rate(3f) * 3f,
+                bent + " buildings bent a little as if by hand (up to " + (most * 100f).ToString("0") + " cm at the roof), " + glazed + " with windows that light up of an evening, "
+                + smoke.Length + " chimneys smoking, more at breakfast than at night");
+            Transform gardens = GameObject.Find("Willowmere Village/Willowmere town/Dressing/Gardens")?.transform;
+            Transform edges = GameObject.Find("Willowmere Village/Willowmere town/Wild edges")?.transform;
+            var gardenModels = gardens ? gardens.GetComponent<TownModels>() : null;
+            Check(gardenModels && gardenModels.pieces.Length >= 150 && edges && edges.childCount >= 3 && TownFootpaths(life) >= 15,
+                "Gardens round the houses (" + (gardenModels ? gardenModels.pieces.Length : 0) + " fences, beds, shrubs and more), tall grass and flowers along the walls and lawns, and a path from each door that the townsfolk walk");
 
             List<Townsfolk> folk = Townsfolk.All;
             Townsfolk Who(string id) => folk.Find(f => f.id == id);

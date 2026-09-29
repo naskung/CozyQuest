@@ -289,6 +289,9 @@ namespace CozyQuest.Editor
             if (stale) Object.DestroyImmediate(stale.gameObject);
             var world = Group("Built things").gameObject.AddComponent<BuildWorld>();
             world.catalog = blocks; world.material = palette[CraftMat]; world.field = field;
+            world.smoke = ShaderMaterial("Smoke puff", "CozyQuest/Smoke puff"); world.windowLight = ShaderMaterial("Window glow", "CozyQuest/Window glow");
+            var wildKit = AssetDatabase.LoadAssetAtPath<ChunkKit>(WorldFolder + "/Chunk kit.asset");
+            if (wildKit) { world.edgeGrass = wildKit.grass; world.edgeTufts = wildKit.tufts; world.edgeFlowers = wildKit.flowers; }
             world.ground = field && field.meadow ? field.meadow.bounds.max.y : 0f;
             ClearForBuilding(world);
             var build = player.GetComponent<BuildTool>() ?? player.gameObject.AddComponent<BuildTool>();
