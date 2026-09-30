@@ -22,6 +22,7 @@ namespace CozyQuest
         public bool Felling => fallClock >= 0f;
         public float FallAngle { get; private set; }
         CapsuleCollider trunk;
+        Mesh look, stumpLook;
         Transform model;
         MeshFilter modelFilter;
         MeshRenderer modelRenderer;
@@ -41,9 +42,9 @@ namespace CozyQuest
             if (!trunk) trunk = gameObject.AddComponent<CapsuleCollider>();
         }
         /// <summary>Stands this pooled collider where a chunk's tree grows.</summary>
-        public void Plant(WorldChunk chunk, int index, string id, Vector3 at, float yaw, float size, float tall, bool stump)
+        public void Plant(WorldChunk chunk, int index, string id, Vector3 at, float yaw, float size, float tall, bool stump, Mesh look = null, Mesh stumpLook = null)
         {
-            Chunk = chunk; Index = index; Id = id;
+            Chunk = chunk; Index = index; Id = id; this.look = look; this.stumpLook = stumpLook;
             foot = at; scale = size; height = tall;
             standing = Quaternion.Euler(0f, yaw, 0f);
             transform.SetPositionAndRotation(at, standing);
@@ -58,11 +59,17 @@ namespace CozyQuest
             if (Felling && !clearing) Split();
             Drop(); Chunk = null; Id = null;
         }
+        // The trunk, and as far round it as the crown and the low branches reach at body height (a fir's skirts); the stump
+        // as big as it is drawn.
         void Shape()
         {
             trunk.direction = 1;
-            if (IsStump) { trunk.radius = .3f * scale; trunk.height = .6f * scale; trunk.center = new Vector3(0f, .2f, 0f); }
-            else { trunk.radius = .3f * scale; trunk.height = Mathf.Max(2.4f, height * .6f); trunk.center = new Vector3(0f, trunk.height * .5f, 0f); }
+            if (IsStump) { if (!Solidity.Fit(trunk, stumpLook, scale, .3f * scale)) { trunk.radius = .3f * scale; trunk.height = .6f * scale; trunk.center = new Vector3(0f, .2f, 0f); } return; }
+            float top = Mathf.Max(2.4f, height * .6f);
+            if (!Solidity.Fit(trunk, look, scale, .3f * scale)) { trunk.radius = .3f * scale; trunk.height = top; trunk.center = new Vector3(0f, top * .5f, 0f); return; }
+            // Still as tall as the trunk was, for whatever looks for it up there.
+            float bottom = trunk.center.y - trunk.height * .5f; top = Mathf.Max(top, trunk.center.y + trunk.height * .5f);
+            trunk.height = top - bottom; trunk.center = new Vector3(trunk.center.x, (top + bottom) * .5f, trunk.center.z);
         }
 
         public string Chop(PlayerBag bag)

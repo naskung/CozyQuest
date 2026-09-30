@@ -104,7 +104,8 @@ namespace CozyQuest.Editor
                 }
                 // Its fence or hedge (the town kit's, three metres a length), with a gap at the path, and a length back to
                 // the house's front corners at each side.
-                string fence = lot.style == "brick" || lot.style == "stone" || lot.style == "cottage" ? "town_hedge" : "town_fence";
+                // The kit's tall hedge: its low one, a thin green strip on a kerb, looked like a rod laid on the grass.
+                string fence = lot.style == "brick" || lot.style == "stone" || lot.style == "cottage" ? "town_hedge_tall" : "town_fence";
                 // A kit fence stands along the -x edge of its square: turned 3 it runs along the front, 0 back to the house.
                 void Length(float x, float z, bool across) => p.Block("Gardens", fence, L(x, z) + Yaw(lot.yaw) * (across ? new Vector3(0f, 0f, 1.35f) : new Vector3(1.35f, 0f, 0f)),
                     lot.yaw + (across ? 270f : 0f));

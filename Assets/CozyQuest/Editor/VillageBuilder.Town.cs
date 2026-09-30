@@ -39,7 +39,7 @@ namespace CozyQuest.Editor
         };
         static readonly Rect TownSquare = Rect.MinMaxRect(-11f, -60f, 11f, -44f);
         static readonly Vector2 FountainAt = new Vector2(0f, -52f);
-        const float FountainRadius = 1.7f;
+        const float FountainRadius = 2.3f;
         static readonly Rect[] TownFields = { Rect.MinMaxRect(5f, -95f, 19f, -89f), Rect.MinMaxRect(23f, -95f, 37f, -88.5f) };
 
         // A lot: w squares of the town kit along its front, d deep (each three metres), and how many storeys; w and d kept
@@ -145,8 +145,10 @@ namespace CozyQuest.Editor
                 }
             }
             NoShadow(MeshObject("Town square", SaveMesh("Town square paving", SquarePaving()), Vector3.zero, Vector3.one, CraftMat, ground));
-            var fountain = MeshObject("Town fountain", blocks.Find("town_fountain_carved")?.mesh ?? SaveMesh("Town fountain", Fountain()), new Vector3(FountainAt.x, 0f, FountainAt.y), Vector3.one, CraftMat, town);
-            var basin = fountain.AddComponent<CapsuleCollider>(); basin.radius = FountainRadius; basin.height = 1.6f; basin.center = new Vector3(0f, .8f, 0f);
+            // Our own: a basin, a pillar and a bowl the water falls from. (The kit's carved fountain, blown up to the square,
+            // was a flat ring round a hollow drum.)
+            var fountain = MeshObject("Town fountain", SaveMesh("Town fountain", Fountain()), new Vector3(FountainAt.x, 0f, FountainAt.y), Vector3.one, CraftMat, town);
+            var basin = fountain.AddComponent<CapsuleCollider>(); basin.radius = FountainRadius + .1f; basin.height = 1.6f; basin.center = new Vector3(0f, .8f, 0f);
             for (int f = 0; f < TownFields.Length; f++)
                 NoShadow(MeshObject("Field " + (f + 1), SaveMesh("Town field " + (f + 1), Field(TownFields[f], 4410 + f)), Vector3.zero, Vector3.one, CraftMat, town));
 
@@ -225,9 +227,11 @@ namespace CozyQuest.Editor
             // Keep this as part of the town build, not as a one-off art pass.  New streets and homes may exclude wild
             // growth, but a tree or loose rock that remains visible is always a normal world resource.
             string nature = EnforceNaturalWorldRules();
+            // Nothing the town draws is walked through, and the townsfolk go round it (VillageBuilder.Solid.cs).
+            string solid = MakeSolid() + "; " + ClearTownWays(life);
             return buildings + " buildings (" + vertices + " points), " + chimneys + " smoking chimneys, " + props.Count + " props in " + props.Clusters + " clusters, "
                 + lights.Count + " lamps, "
-                + life.nodes.Length + " path nodes, " + life.spots.Length + " places, " + folk + " townsfolk; " + nature;
+                + life.nodes.Length + " path nodes, " + life.spots.Length + " places, " + folk + " townsfolk; " + nature + "; " + solid;
         }
 
         // ---- A building of the town kit: its pieces in its own space (centred on the lot), its door's middle at the foot
@@ -313,21 +317,23 @@ namespace CozyQuest.Editor
         {
             var s = Crafted(6603);
             Color stone = ArtPalette.StonePale.Gloss(.1f), stoneDark = ArtPalette.StoneWarm.Gloss(.08f), water = ArtPalette.Teal.Gloss(.85f);
-            float R = FountainRadius;
-            s.Lathe(new[]{ V(0, 0), V(R, 0), V(R + .06f, .08f), V(R, .12f), V(R - .03f, .52f), V(R + .1f, .56f), V(R + .1f, .64f), V(R - .22f, .64f), V(R - .22f, .3f), V(0, .3f) }, 10,
+            float R = FountainRadius, k = 1.3f;
+            // The basin: a moulded kerb and a lip, 14 sides so it reads round at the square's size.
+            s.Lathe(new[]{ V(0, 0), V(R, 0), V(R + .06f, .08f), V(R, .12f), V(R - .03f, .52f), V(R + .1f, .56f), V(R + .1f, .64f), V(R - .22f, .64f), V(R - .22f, .3f), V(0, .3f) }, 14,
                 (t, a) => t > .55f && t < .8f ? stone : stoneDark, .02f, 3);
-            s.Lathe(new[]{ V(R - .22f, .5f), V(0, .5f) }, 10, (t, a) => water);
-            s.Lathe(new[]{ V(0, .5f), V(.3f, .5f), V(.26f, .6f), V(.2f, 1.1f), V(.26f, 1.16f), V(.62f, 1.22f), V(.6f, 1.32f), V(.18f, 1.3f), V(.14f, 1.62f), V(.2f, 1.7f), V(0, 1.8f) }, 10,
-                (t, a) => t > .5f && t < .75f ? stoneDark : stone, 0f, 5);
-            s.Lathe(new[]{ V(.55f, 1.28f), V(0, 1.28f) }, 10, (t, a) => water);
+            s.Lathe(new[]{ V(R - .22f, .5f), V(0, .5f) }, 14, (t, a) => water);
+            // The pillar and its bowl, a third larger than the village's.
+            s.Lathe(new[]{ V(0, .5f), V(.3f * k, .5f), V(.26f * k, .6f * k), V(.2f * k, 1.1f * k), V(.26f * k, 1.16f * k), V(.62f * k, 1.22f * k), V(.6f * k, 1.32f * k),
+                V(.18f * k, 1.3f * k), V(.14f * k, 1.62f * k), V(.2f * k, 1.7f * k), V(0, 1.8f * k) }, 12, (t, a) => t > .5f && t < .75f ? stoneDark : stone, 0f, 5);
+            s.Lathe(new[]{ V(.55f * k, 1.28f * k), V(0, 1.28f * k) }, 12, (t, a) => water);
             // Water falling from the bowl into the basin, and ripples where it lands.
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 8; i++)
             {
-                float a = i * Mathf.PI / 3f;
-                Vector3 lip = new Vector3(Mathf.Cos(a) * .63f, 1.23f, Mathf.Sin(a) * .63f), fall = new Vector3(Mathf.Cos(a) * .82f, .52f, Mathf.Sin(a) * .82f);
-                s.Tube(new[]{ lip, Vector3.Lerp(lip, fall, .5f) + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * .08f, fall }, t => .025f + t * .01f, 6, t => ArtPalette.WaterFoam.Gloss(.8f));
+                float a = i * Mathf.PI / 4f;
+                Vector3 lip = new Vector3(Mathf.Cos(a) * .63f * k, 1.23f * k, Mathf.Sin(a) * .63f * k), fall = new Vector3(Mathf.Cos(a) * 1.02f * k, .52f, Mathf.Sin(a) * 1.02f * k);
+                s.Tube(new[]{ lip, Vector3.Lerp(lip, fall, .5f) + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * .1f, fall }, t => .03f + t * .012f, 6, t => ArtPalette.WaterFoam.Gloss(.8f));
             }
-            s.Lathe(new[]{ V(1.05f, .505f), V(.72f, .505f) }, 10, (t, a) => ArtPalette.WaterFoam.Gloss(.8f));
+            s.Lathe(new[]{ V(1.25f * k, .505f), V(.9f * k, .505f) }, 14, (t, a) => ArtPalette.WaterFoam.Gloss(.8f));
             return s.Build("Town fountain");
         }
         // ---- A field: soil laid in rows, each row mounded, with young plants along it.
@@ -378,6 +384,8 @@ namespace CozyQuest.Editor
         {
             readonly BlockCatalog blocks; readonly FurnitureCatalog furniture; readonly Transform town, natural; readonly List<Light> lights;
             readonly Dictionary<string, (List<TownModels.Piece> pieces, List<Bounds> boxes)> clusters = new Dictionary<string, (List<TownModels.Piece>, List<Bounds>)>();
+            // Where trees already stand: a garden's tree is not planted into a street's.
+            readonly List<Vector3> trees = new List<Vector3>();
             public int Count { get; private set; }
             public int Clusters => clusters.Count;
             public TownProps(BlockCatalog blocks, FurnitureCatalog furniture, Transform town, List<Light> lights)
@@ -396,6 +404,8 @@ namespace CozyQuest.Editor
             {
                 if (IsTree(id))
                 {
+                    if (trees.Exists(t => Flat(t, at) < 3f)) return;
+                    trees.Add(at);
                     // Town trees used to be folded into one decorative mesh.  Make each one a normal world tree instead:
                     // it has a trunk collider, falls to the axe, saves its stump and thins out over the player.
                     TreeKind kind = id == "birch_tree" ? TreeKind.Birch : TreeKind.Broadleaf;

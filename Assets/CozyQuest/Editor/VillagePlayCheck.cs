@@ -41,6 +41,8 @@ namespace CozyQuest.Editor
             if(File.Exists("Library/CozyQuestSurvivalCheck.request")) {File.Delete("Library/CozyQuestSurvivalCheck.request");SessionState.SetBool("CozyQuest.CheckSurvival",true);Run();return;}
             // The town and its townsfolk alone (about a minute).
             if(File.Exists("Library/CozyQuestTownCheck.request")) {File.Delete("Library/CozyQuestTownCheck.request");SessionState.SetBool("CozyQuest.CheckTown",true);Run();return;}
+            // Nothing walked through: every part at body height over the village, the town and the streamed world (a minute or two).
+            if(File.Exists("Library/CozyQuestSolidCheck.request")) {File.Delete("Library/CozyQuestSolidCheck.request");SessionState.SetBool("CozyQuest.CheckSolid",true);Run();return;}
             if(!File.Exists("Library/CozyQuestCheck.request")) return;
             // Let a pending rebuild bake into the scene first, or the checks run against the old one.
             foreach(string pending in new[]{"Build","Cottage","Garden","Tools","Inventory","Art","Hud","Look","Audio","Wanderer"})
@@ -736,6 +738,13 @@ namespace CozyQuest.Editor
                 while(town.MoveNext()) yield return town.Current;
                 yield break;
             }
+            if(SessionState.GetBool("CozyQuest.CheckSolid",false))
+            {
+                SessionState.SetBool("CozyQuest.CheckSolid",false);
+                IEnumerator solid=SolidChecks(player);
+                while(solid.MoveNext()) yield return solid.Current;
+                yield break;
+            }
             if(SessionState.GetBool("CozyQuest.CheckStarter",false))
             {
                 SessionState.SetBool("CozyQuest.CheckStarter",false);
@@ -1362,6 +1371,9 @@ namespace CozyQuest.Editor
             while (survivalSteps.MoveNext()) yield return survivalSteps.Current;
             IEnumerator townSteps = TownChecks(player, belt);
             while (townSteps.MoveNext()) yield return townSteps.Current;
+            // Nothing walked through, anywhere on the map (VillagePlayCheck.Solid.cs).
+            IEnumerator solidSteps = SolidChecks(player);
+            while (solidSteps.MoveNext()) yield return solidSteps.Current;
             // Last, because loading reloads the village.
             IEnumerator saveSteps = SaveChecks(player, belt);
             while (saveSteps.MoveNext()) yield return saveSteps.Current;

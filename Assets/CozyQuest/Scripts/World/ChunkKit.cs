@@ -21,9 +21,12 @@ namespace CozyQuest
         [Tooltip("The wild berry bushes laden with berries, one for each kind in Berries.All, in that order.")] public Mesh[] berryBushes = Array.Empty<Mesh>();
         [Tooltip("The same bushes bare: picked, or out of season.")] public Mesh[] berryBare = Array.Empty<Mesh>();
         [Tooltip("Eight-metre squares of grass blades, centred on the origin, vertex-coloured.")] public Mesh[] grassTiles = Array.Empty<Mesh>();
-        [Tooltip("The woodland floor, drawn with the trees and nothing to walk round: in this order, a fallen log, an old stump, "
-            + "red mushrooms, pale mushrooms, a low stump and a fern (the last two the only ones out in the open).")]
+        [Tooltip("The woodland floor, drawn with the trees: in this order, a fallen log, an old stump, red mushrooms, pale "
+            + "mushrooms, a low stump and a fern (the last two the only ones out in the open). The log and stumps stand in the "
+            + "way; the mushrooms and fern are walked through.")]
         public Mesh[] details = Array.Empty<Mesh>();
+        /// <summary>Whether a woodland-floor piece stops the wanderer: the log and the stumps (see <see cref="details"/>).</summary>
+        public static bool SolidDetail(int variant) => variant == 0 || variant == 1 || variant == 4;
         [Tooltip("The ground, vertex-coloured, taking the season.")] public Material ground;
         [Tooltip("The grass carpet and wildflowers, vertex-coloured, taking the season.")] public Material grass;
         [Tooltip("Trees, stumps and bushes. Thins out between the camera and the wanderer, so the woods never hide them.")] public Material flora;

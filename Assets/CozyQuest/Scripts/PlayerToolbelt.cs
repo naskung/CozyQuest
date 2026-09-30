@@ -607,6 +607,14 @@ namespace CozyQuest
             Lay(at, facing);
             return at;
         }
+        /// <summary>How much further than <paramref name="usual"/> a round collider reaches out from its middle.</summary>
+        static float Beyond(Collider hit, float usual)
+        {
+            Vector3 scale = hit.transform.lossyScale;
+            float reach = hit is CapsuleCollider capsule ? capsule.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z))
+                : hit is SphereCollider sphere ? sphere.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z)) : 0f;
+            return Mathf.Max(0f, reach - usual);
+        }
         // A village tree or one grown by a chunk.
         IChoppable FindTree()
         {
@@ -615,10 +623,12 @@ namespace CozyQuest
             {
                 var tree = hit.GetComponent<IChoppable>(); if (tree == null) continue;
                 Vector3 delta = Vector3.ProjectOnPlane(tree.transform.position-transform.position, Vector3.up);
-                if (delta.magnitude >= distance || Vector3.Dot(delta.normalized, Vector3.ProjectOnPlane(player.model.forward, Vector3.up).normalized) < .55f) continue;
+                // A fir's low skirts keep the woodcutter further from its trunk: the axe reaches that much further.
+                float near = delta.magnitude - Beyond(hit, .3f);
+                if (near >= distance || Vector3.Dot(delta.normalized, Vector3.ProjectOnPlane(player.model.forward, Vector3.up).normalized) < .55f) continue;
                 Vector3 basePoint = tree.transform.position; basePoint.y = transform.position.y;
                 if (!MeadowFarming.ClearReach(player, basePoint, hit)) continue;
-                nearest = tree; distance = delta.magnitude;
+                nearest = tree; distance = near;
             }
             return nearest;
         }
@@ -631,8 +641,9 @@ namespace CozyQuest
                 var rock = hit.GetComponentInParent<BreakableRock>();
                 if (!rock || rock.Broken) continue;
                 Vector3 delta = Vector3.ProjectOnPlane(rock.transform.position - transform.position, Vector3.up);
-                if (delta.magnitude >= distance || Vector3.Dot(delta.normalized, facing) < .5f) continue;
-                nearest = rock; distance = delta.magnitude;
+                float near = delta.magnitude - Beyond(hit, .72f * rock.transform.lossyScale.x);
+                if (near >= distance || Vector3.Dot(delta.normalized, facing) < .5f) continue;
+                nearest = rock; distance = near;
             }
             return nearest;
         }

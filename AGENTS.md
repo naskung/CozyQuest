@@ -91,8 +91,10 @@ trees, stump, bushes, flowers, tufts, pebbles, rocks and woodland floor in `Worl
 crowns and trunks, bushes, grass patches, wildflowers and meadow rocks, and the town's garden trees and shrubs are
 Kenney Nature Kit / Town Kit models recoloured by `VillageBuilder.KenneyNature.cs` (`CozyQuest → Kenney nature (whole
 map)`, `Library/CozyQuestNature.request`). It swaps looks only: keep each kind's mesh count in the chunk kit (the layouts
-depend on it), never add colliders to nature that had none, and rerun the pass (it checks that nothing about play changed)
-rather than editing meshes by hand. Other rebuild passes end in it again while `Imported/Kenney/NatureKit` is present.
+depend on it) and rerun the pass (it checks that nothing about play changed) rather than editing meshes by hand. What
+stops the wanderer is measured from the models, not set by hand (`Solidity`): the streamed trees' and village trees'
+trunks reach round their crowns at body height, and bushes, logs, stumps, rocks and berry bushes get pooled colliders
+as big as what they draw, so a new look never leaves an old-sized collider behind. Other rebuild passes end in it again while `Imported/Kenney/NatureKit` is present.
 
 The village is no longer flat everywhere: the highland rises round its north and west. Its ground is not the meadow
 (`IsGround` is false there, and its boxes are in `protectedGround` and `keepClear`), so nothing is tilled or built on
@@ -118,7 +120,9 @@ chance they go elsewhere instead; `days` limits a stop to market day (every seve
 spots from `TownSpots` / `TownDressing` (`P("bench sq1a")`), a house's door `D(lot)` (going `Inside` hides them) or its
 yard `Y(lot)`. The plan is drawn from the day's seed, so a day replays the same; the clock jumping (sleep, loading)
 snaps everyone to where they would be. Every place must be reachable on the path graph (`TownGraph`); the town check
-walks every route. The town's runtime cost: 25 building renderers, clustered props, 25 skinned people (hidden indoors).
+walks every route. After the town is made solid, `ClearTownWays` moves nodes out of anything solid, cuts links that go
+through something and ties each place to a node with a clear way into it; a child at play and the ambient animals only
+run to spots they can reach straight. The town's runtime cost: 25 building renderers, clustered props, 25 skinned people (hidden indoors).
 
 ### Adding a tool
 
@@ -188,6 +192,15 @@ objects, no colliders), a few of each group round the wanderer, and each moves o
 - Colours come from `ArtPalette` (`Scripts/ArtPalette.cs`), not from new hex strings. Homestead features (paths, the
   brook, the workshop, the yard) are laid out in the plan at the top of `VillageBuilder.Homestead.cs`.
 - Nothing is generated at game start. The scene is real, editable objects.
+- **Nothing is walked through.** Whatever the village and the town draw between the knee (0.35 m) and the head (1.6 m)
+  stands in something solid; grass, flowers, water and what is walked on (paths, floors, steps, decks) are the named
+  exceptions in `VillageBuilder.WalkedThrough` (`VillageBuilder.Solid.cs`). `CozyQuest → Make everything solid`
+  (`Library/CozyQuestSolid.request`, also the end of every town build) measures every model's body-height cells
+  (`Solidity.Boxes`), puts boxes where no collider stands yet under `Solid bodies` (`SolidBody`: in the way, never
+  ground), leaves doorways open, and clears the townsfolk's paths of them. **Run it after any pass that adds or moves
+  what stands in the village**, and check with `Library/CozyQuestSolidCheck.request` (`Library/CozyQuestSolid.txt`
+  lists anything still walked through, by model and place). Feet that look for the ground use `Solidity.Floor`, which
+  skips those boxes; anything that walks by itself picks only ways `Solidity.Clear` finds clear.
 - Docs in this repo are written in English.
 
 ## Performance

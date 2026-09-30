@@ -224,9 +224,15 @@ namespace CozyQuest
                 case TownActivity.Play:
                     if (Time.time > idleUntil)
                     {
+                        // Somewhere about the spot they can run to straight, round the fountain and the benches, not through.
                         TownSpot s = SpotAt(atSpot);
-                        Vector2 r = Random.insideUnitCircle * Mathf.Max(s.roam, .5f);
-                        roamGoal = s.at + new Vector3(r.x, 0f, r.y); roaming = true;
+                        for (int tries = 0; tries < 4 && !roaming; tries++)
+                        {
+                            Vector2 r = Random.insideUnitCircle * Mathf.Max(s.roam, .5f);
+                            roamGoal = s.at + new Vector3(r.x, 0f, r.y);
+                            roaming = Solidity.Clear(transform.position, roamGoal, .25f, height) && Solidity.Room(roamGoal, .25f, height);
+                        }
+                        if (!roaming) idleUntil = Time.time + Random.Range(.5f, 1.5f);
                     }
                     break;
                 case TownActivity.Patrol:
@@ -272,9 +278,7 @@ namespace CozyQuest
         void Ground()
         {
             Vector3 at = transform.position;
-            if (Physics.Raycast(at + Vector3.up * 2.5f, Vector3.down, out RaycastHit hit, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
-                && !hit.collider.GetComponentInParent<VillagePlayer>() && hit.normal.y > .6f && hit.point.y < at.y + .6f)
-                transform.position = new Vector3(at.x, hit.point.y, at.z);
+            if (Solidity.Floor(at, 2.5f, 1.5f, .6f, out float y)) transform.position = new Vector3(at.x, y, at.z);
         }
 
         // ---- Talking.

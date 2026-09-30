@@ -19,19 +19,24 @@ namespace CozyQuest
         /// <summary>Berries on it now: not picked since it last fruited, and in its season.</summary>
         public bool Ripe => Kind != null && !Picked && Kind.InSeason(VillageClock.CurrentSeason);
         SphereCollider reach;
+        CapsuleCollider body;
 
         void Awake()
         {
             reach = GetComponent<SphereCollider>();
             if (!reach) reach = gameObject.AddComponent<SphereCollider>();
             reach.isTrigger = true; reach.center = new Vector3(0f, .45f, 0f); reach.radius = .8f;
+            body = GetComponent<CapsuleCollider>();
+            if (!body) body = gameObject.AddComponent<CapsuleCollider>();
         }
-        /// <summary>Stands this pooled reach where a chunk's berry bush grows.</summary>
-        public void Plant(WorldChunk chunk, int index, string id, BerryKind kind, Vector3 at, float scale, int pickedOn)
+        /// <summary>Stands this pooled reach where a chunk's berry bush grows, solid as far as its laden
+        /// <paramref name="look"/> reaches.</summary>
+        public void Plant(WorldChunk chunk, int index, string id, BerryKind kind, Vector3 at, float yaw, float scale, int pickedOn, Mesh look)
         {
             Chunk = chunk; Index = index; Id = id; Kind = kind; PickedOn = pickedOn;
-            transform.SetPositionAndRotation(at, Quaternion.identity);
+            transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
             transform.localScale = Vector3.one * scale;
+            body.enabled = Solidity.Fit(body, look, scale);
         }
         /// <summary>Back to the pool.</summary>
         public void Clear() { Chunk = null; Id = null; Kind = null; PickedOn = -1; }

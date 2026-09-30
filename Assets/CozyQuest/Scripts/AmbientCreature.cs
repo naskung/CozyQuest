@@ -47,8 +47,14 @@ namespace CozyQuest
                 if (to.magnitude <= step)
                 {
                     wait = Random.Range(2.5f, 7f);
-                    Vector2 r = Random.insideUnitCircle * roam;
-                    goal = home + new Vector3(r.x, 0f, r.y);
+                    // Only somewhere it can amble to straight, round what stands in the way.
+                    goal = transform.position;
+                    for (int tries = 0; tries < 4; tries++)
+                    {
+                        Vector2 r = Random.insideUnitCircle * roam;
+                        Vector3 next = home + new Vector3(r.x, 0f, r.y); next.y = transform.position.y;
+                        if (Solidity.Clear(transform.position, next, .22f, .6f) && Solidity.Room(next, .22f, .6f)) { goal = next; break; }
+                    }
                 }
                 else
                 {
@@ -56,8 +62,7 @@ namespace CozyQuest
                     transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(to), 1f - Mathf.Exp(-6f * Time.deltaTime));
                     Travelled += step; moving = true;
                     Vector3 at = transform.position;
-                    if (Physics.Raycast(at + Vector3.up * RaisedGround.Highest, Vector3.down, out RaycastHit hit, RaisedGround.Highest + 1f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
-                        && !hit.collider.GetComponentInParent<VillagePlayer>() && hit.normal.y > .6f) transform.position = new Vector3(at.x, hit.point.y, at.z);
+                    if (Solidity.Floor(at, RaisedGround.Highest, 1f, RaisedGround.Highest, out float y)) transform.position = new Vector3(at.x, y, at.z);
                 }
             }
             if (animator) animator.SetBool(MovingId, moving);

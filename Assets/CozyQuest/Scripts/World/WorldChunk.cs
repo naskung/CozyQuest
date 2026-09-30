@@ -6,7 +6,8 @@ namespace CozyQuest
 {
     /// <summary>One loaded chunk near the wanderer: its ground (and, at the world's edge, the rising wildwood past it),
     /// a grass carpet with the wildflowers in it, one flora mesh for every tree, stump, bush and rock (the rocks in a
-    /// second submesh of their own material), and a pooled collider for each tree and rock. Three renderers, whatever
+    /// second submesh of their own material), and a pooled collider for each tree, rock, bush, berry bush, log and stump,
+    /// each as big as what it draws at body height (<see cref="Solidity"/>). Three renderers, whatever
     /// grows in it; a tree or rock being struck is lifted out into a renderer of its own while it shakes and falls.
     /// Pooled by <see cref="WorldStreamer"/>: loading refills the same meshes rather than making new objects.</summary>
     public sealed class WorldChunk : MonoBehaviour
@@ -30,6 +31,7 @@ namespace CozyQuest
         readonly List<ChunkTree> trees = new List<ChunkTree>();
         readonly List<BreakableRock> rocks = new List<BreakableRock>();
         readonly List<BerryBush> berries = new List<BerryBush>();
+        readonly List<CapsuleCollider> undergrowth = new List<CapsuleCollider>();
 
         // Shared scratch lists; chunks are built one at a time on the main thread.
         static readonly List<Vector3> points = new List<Vector3>();
@@ -74,6 +76,7 @@ namespace CozyQuest
             BuildFloor();
             BuildGrass();
             int today = WorldStreamer.Today;
+            ChunkKit kit = streamer.kit;
             for (int i = 0; i < layout.trees.Count; i++)
             {
                 ChunkLayout.Plant plant = layout.trees[i];
@@ -81,7 +84,8 @@ namespace CozyQuest
                 int felled = streamer.ChangedOn(id);
                 if (felled >= 0 && today >= felled + ChunkTree.RegrowDays) { streamer.Forget(id); felled = -1; }
                 ChunkTree tree = streamer.TakeTree();
-                tree.Plant(this, i, id, plant.at, plant.yaw, plant.scale, streamer.TreeHeight(plant.variant) * plant.scale, felled >= 0);
+                tree.Plant(this, i, id, plant.at, plant.yaw, plant.scale, streamer.TreeHeight(plant.variant) * plant.scale, felled >= 0,
+                    plant.variant < kit.trees.Length ? kit.trees[plant.variant] : null, kit.stump);
                 trees.Add(tree);
             }
             for (int i = 0; i < layout.rocks.Count; i++)
@@ -103,9 +107,16 @@ namespace CozyQuest
                 int picked = streamer.ChangedOn(id);
                 if (picked >= 0 && today >= picked + kind.regrowDays) { streamer.Forget(id); picked = -1; }
                 BerryBush bush = streamer.TakeBerry();
-                bush.Plant(this, i, id, kind, plant.at, plant.scale, picked);
+                bush.Plant(this, i, id, kind, plant.at, plant.yaw, plant.scale, picked,
+                    kit.berryBushes != null && plant.variant < kit.berryBushes.Length ? kit.berryBushes[plant.variant] : null);
                 berries.Add(bush);
             }
+            // Bushes, fallen logs and stumps stand in the way; mushrooms and ferns are walked through like the grass.
+            foreach (ChunkLayout.Plant plant in layout.bushes)
+                if (plant.variant < kit.bushes.Length) Solid(plant, kit.bushes[plant.variant]);
+            if (kit.details != null)
+                foreach (ChunkLayout.Plant plant in layout.details)
+                    if (plant.variant < kit.details.Length && ChunkKit.SolidDetail(plant.variant)) Solid(plant, kit.details[plant.variant]);
             RebuildFlora();
         }
         /// <summary>Hands its trees and rocks back to the pool and hides.</summary>
@@ -114,9 +125,16 @@ namespace CozyQuest
             foreach (ChunkTree tree in trees) streamer.GiveBack(tree);
             foreach (BreakableRock rock in rocks) { rock.Struck -= Lift; streamer.GiveBack(rock); }
             foreach (BerryBush bush in berries) streamer.GiveBack(bush);
-            trees.Clear(); rocks.Clear(); berries.Clear(); lifted.Clear();
+            foreach (CapsuleCollider solid in undergrowth) streamer.GiveBack(solid);
+            trees.Clear(); rocks.Clear(); berries.Clear(); undergrowth.Clear(); lifted.Clear();
             Layout = null;
             gameObject.SetActive(false);
+        }
+
+        void Solid(ChunkLayout.Plant plant, Mesh look)
+        {
+            CapsuleCollider solid = look ? streamer.TakeSolid(plant, look) : null;
+            if (solid) undergrowth.Add(solid);
         }
 
         /// <summary>Whether the streamed ground is drawn at this point: where the streamed chunks lay the ground (not where

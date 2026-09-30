@@ -41,10 +41,46 @@ namespace CozyQuest
         Quaternion crownRestRotation;
         int felledOn = -1;
         public int FelledOn => felledOn;
+        CapsuleCollider body;
+        float thinRadius, thinHeight;
+        Vector3 thinCentre;
         void Awake()
         {
             restScale = transform.localScale; restPosition = transform.position;
             if (crown) { crownRestPosition = crown.position; crownRestRotation = crown.rotation; crownRestScale = crown.localScale; }
+            body = GetComponent<CapsuleCollider>();
+            if (body) { thinRadius = body.radius; thinHeight = body.height; thinCentre = body.center; }
+            Skirts(true);
+        }
+        /// <summary>Standing, the trunk's collider reaches as far round as the crown and its low branches do at body height
+        /// (a fir's skirts; <see cref="Solidity"/>), so nobody walks into its leaves; a stump is only its trunk.</summary>
+        void Skirts(bool standing)
+        {
+            if (!body || body.direction != 1) return;
+            body.radius = thinRadius; body.height = thinHeight; body.center = thinCentre;
+            if (standing) Skirt(body, crown, felledTrunk);
+        }
+        /// <summary>Widens an upright trunk capsule, as thin as the trunk, to as far round as the crown reaches at body
+        /// height. The capsule's object stands where the trunk does, a trunk two units tall round its middle.</summary>
+        public static void Skirt(CapsuleCollider body, Transform crown, GameObject felledTrunk)
+        {
+            if (!body || body.direction != 1 || !crown) return;
+            float thinRadius = body.radius, thinHeight = body.height; Vector3 thinCentre = body.center;
+            Transform trunk = body.transform;
+            Vector3 scale = trunk.lossyScale;
+            float thin = thinRadius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z)), ground = -Mathf.Abs(scale.y);
+            Matrix4x4 frame = Matrix4x4.TRS(trunk.position, trunk.rotation, Vector3.one).inverse;
+            float widest = 0f, radius = 0f, height = 0f; Vector3 centre = Vector3.zero;
+            foreach (MeshFilter part in crown.GetComponentsInChildren<MeshFilter>())
+            {
+                if (!part.sharedMesh || (felledTrunk && part.transform.IsChildOf(felledTrunk.transform))) continue;
+                if (!Solidity.Fit(body, part.sharedMesh, frame * part.transform.localToWorldMatrix, ground, thin) || body.radius <= widest) continue;
+                widest = radius = body.radius; height = body.height; centre = body.center;
+            }
+            if (widest <= 0f) { body.radius = thinRadius; body.height = thinHeight; body.center = thinCentre; return; }
+            // Still as tall as the trunk, for whatever looks for it up there.
+            float bottom = centre.y - height * .5f, top = Mathf.Max(thinCentre.y + thinHeight * .5f, centre.y + height * .5f);
+            body.radius = radius; body.height = top - bottom; body.center = new Vector3(centre.x, (top + bottom) * .5f, centre.z);
         }
         void Update()
         {
@@ -59,6 +95,7 @@ namespace CozyQuest
             Wildlife.Alert(transform.position, 10f, WildlifeStimulus.ToolImpact);
             hits = Mathf.Max(0, hits - PlayerBuffs.Blows); Feedback = 1f;
             if (!IsStump) return Lang.F("tree.chop", hits);
+            Skirts(false);
             Vector3 foot = transform.position - Vector3.up * restScale.y;
             cutter = bag;
             pieces = Random.Range(logs, logs + 2);
@@ -78,6 +115,7 @@ namespace CozyQuest
             if (IsStump) return;
             Vector3 foot = transform.position - Vector3.up * restScale.y;
             hits = 0; fallClock = -1f;
+            Skirts(false);
             transform.localScale = new Vector3(restScale.x, StumpHeight * .5f, restScale.z);
             transform.position = foot + Vector3.up * StumpHeight * .5f;
             if (crown) crown.gameObject.SetActive(false);
@@ -95,6 +133,7 @@ namespace CozyQuest
                 crown.SetPositionAndRotation(crownRestPosition, crownRestRotation); crown.localScale = crownRestScale;
                 var sway = crown.GetComponent<VillageSway>(); if (sway) sway.enabled = true;
             }
+            Skirts(true);
         }
         void Topple(Vector3 foot, Vector3 woodcutter, VillageToolAudio audio)
         {

@@ -174,6 +174,7 @@ namespace CozyQuest
                 Bounds shape = look.mesh.bounds;
                 collider.center = shape.center; collider.size = Vector3.Max(shape.size, new Vector3(.1f, .1f, .1f));
                 collider.isTrigger = look.open;
+                if (look.open && !WalkedOn.Contains(id)) Posts(root, look.mesh);
             }
             else
             {
@@ -331,6 +332,18 @@ namespace CozyQuest
         static Rect Footprint(Vector3 centre, Vector2Int size) => new Rect(centre.x - size.x * .44f, centre.z - size.y * .44f, size.x * .88f, size.y * .88f);
 
         /// <summary>The piece's model on an object: its one mesh, in the craft material (or a see-through ghost).</summary>
+        // Open pieces walked on rather than under or between: nothing of them stands in the way.
+        static readonly HashSet<string> WalkedOn = new HashSet<string>{ "porch_deck", "wooden_path", "stone_path", "footbridge_kit", "cloth_rug", "stone_steps", "water_channel" };
+        /// <summary>An open piece is walked under or between its posts (an arch, a pavilion, a washing line), but what it
+        /// draws at body height, its posts, rails and seats, stands in the way all the same (<see cref="Solidity"/>).</summary>
+        static void Posts(GameObject root, Mesh mesh)
+        {
+            List<Bounds> boxes = Solidity.Boxes(mesh, Matrix4x4.identity, null);
+            if (boxes.Count == 0) return;
+            var solid = new GameObject("Solid");
+            solid.transform.SetParent(root.transform, false);
+            foreach (Bounds b in boxes) { var box = solid.AddComponent<BoxCollider>(); box.center = b.center; box.size = b.size; }
+        }
         internal static bool Dress(GameObject target, string id, Material ghost = null)
         {
             FurnitureCatalog catalog = Active ? Active.catalog : null;

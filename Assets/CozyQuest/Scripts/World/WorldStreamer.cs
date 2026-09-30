@@ -47,10 +47,11 @@ namespace CozyQuest
         readonly Stack<ChunkTree> spareTrees = new Stack<ChunkTree>();
         readonly Stack<BreakableRock> spareRocks = new Stack<BreakableRock>();
         readonly Stack<BerryBush> spareBerries = new Stack<BerryBush>();
+        readonly Stack<CapsuleCollider> spareSolids = new Stack<CapsuleCollider>();
         readonly Dictionary<string, int> changes = new Dictionary<string, int>();
         readonly Dictionary<Mesh, Color[]> leafColours = new Dictionary<Mesh, Color[]>();
         readonly List<Vector2Int> wanted = new List<Vector2Int>(), scratch = new List<Vector2Int>(), released = new List<Vector2Int>();
-        Transform treeRoot, rockRoot, berryRoot, farRoot;
+        Transform treeRoot, rockRoot, berryRoot, farRoot, undergrowthRoot;
         Vector2Int centre;
         bool started, settled;
         int lastDay = int.MinValue;
@@ -85,6 +86,7 @@ namespace CozyQuest
         void Awake()
         {
             treeRoot = Group("Tree colliders"); rockRoot = Group("Rocks"); berryRoot = Group("Berry bushes"); farRoot = Group("Afar");
+            undergrowthRoot = Group("Undergrowth colliders");
             var afar = new GameObject("Afar ring", typeof(MeshFilter), typeof(MeshRenderer));
             afar.transform.SetParent(farRoot, false);
             ringMesh = new Mesh { name = "Afar ring", indexFormat = IndexFormat.UInt32 };
@@ -333,7 +335,12 @@ namespace CozyQuest
             BreakableRock rock = spareRocks.Count > 0 ? spareRocks.Pop() : NewRock();
             rock.transform.SetPositionAndRotation(plant.at, Quaternion.Euler(0f, plant.yaw, 0f));
             rock.transform.localScale = Vector3.one * plant.scale;
-            rock.GetComponentInChildren<MeshFilter>(true).sharedMesh = kit.rocks[Mathf.Clamp(plant.variant, 0, kit.rocks.Length - 1)];
+            Mesh look = kit.rocks[Mathf.Clamp(plant.variant, 0, kit.rocks.Length - 1)];
+            rock.GetComponentInChildren<MeshFilter>(true).sharedMesh = look;
+            // As big as the rock it draws; a low one still stands in the way of the feet.
+            var solid = rock.GetComponent<CapsuleCollider>();
+            if (!Solidity.Fit(solid, look, plant.scale))
+            { Bounds b = look.bounds; solid.direction = 1; solid.radius = Mathf.Max(b.extents.x, b.extents.z); solid.height = b.size.y; solid.center = b.center; }
             rock.GetComponent<ChunkResource>().Id = id;
             rock.gameObject.SetActive(true);
             rock.Respawn();
@@ -348,7 +355,7 @@ namespace CozyQuest
             model.transform.SetParent(go.transform, false);
             model.GetComponent<MeshRenderer>().sharedMaterial = kit.stone;
             model.SetActive(false);
-            var solid = go.AddComponent<SphereCollider>(); solid.center = new Vector3(0f, .35f, 0f); solid.radius = .72f;
+            go.AddComponent<CapsuleCollider>();
             var rock = go.AddComponent<BreakableRock>(); rock.chips = rockChips;
             go.AddComponent<ChunkResource>();
             return rock;
@@ -361,6 +368,18 @@ namespace CozyQuest
             return bush;
         }
         internal void GiveBack(BerryBush bush) { bush.Clear(); bush.gameObject.SetActive(false); spareBerries.Push(bush); }
+        /// <summary>A pooled collider round a bush, log or stump as big as the model it draws; null when nothing of it
+        /// reaches the knee.</summary>
+        internal CapsuleCollider TakeSolid(ChunkLayout.Plant plant, Mesh look)
+        {
+            CapsuleCollider solid = spareSolids.Count > 0 ? spareSolids.Pop() : new GameObject("Undergrowth", typeof(CapsuleCollider)).GetComponent<CapsuleCollider>();
+            solid.transform.SetParent(undergrowthRoot, false);
+            solid.transform.SetPositionAndRotation(plant.at, Quaternion.Euler(0f, plant.yaw, 0f));
+            if (!Solidity.Fit(solid, look, plant.scale)) { GiveBack(solid); return null; }
+            solid.gameObject.SetActive(true);
+            return solid;
+        }
+        internal void GiveBack(CapsuleCollider solid) { solid.gameObject.SetActive(false); spareSolids.Push(solid); }
         internal void GiveBack(BreakableRock rock) { Sync(rock); ShowRock(rock, false); rock.gameObject.SetActive(false); spareRocks.Push(rock); }
         /// <summary>Shows a rock's own model (while it is struck) or leaves it to the flora mesh.</summary>
         internal void ShowRock(BreakableRock rock, bool show)

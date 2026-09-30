@@ -78,9 +78,7 @@ namespace CozyQuest
         void Ground()
         {
             Vector3 at = transform.position;
-            if (Physics.Raycast(at + Vector3.up * RaisedGround.Highest, Vector3.down, out RaycastHit hit, RaisedGround.Highest + 1f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
-                && !hit.collider.GetComponentInParent<VillagePlayer>() && hit.normal.y > .6f)
-                transform.position = new Vector3(at.x, hit.point.y, at.z);
+            if (Solidity.Floor(at, RaisedGround.Highest, 1f, RaisedGround.Highest, out float y)) transform.position = new Vector3(at.x, y, at.z);
         }
     }
 }

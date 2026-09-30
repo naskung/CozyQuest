@@ -662,8 +662,7 @@ namespace CozyQuest
         public float SurfaceAt(Vector3 at)
         {
             float top = Ground;
-            if (Physics.Raycast(new Vector3(at.x, top + .6f, at.z), Vector3.down, out RaycastHit hit, 1.2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
-                && hit.normal.y > .6f && !hit.collider.GetComponentInParent<VillagePlayer>()) top = hit.point.y;
+            if (Solidity.Floor(new Vector3(at.x, top, at.z), .6f, .6f, .6f, out float floor)) top = floor;
             // Raised ground (the highland) stands higher than that ray starts, so it is found from above.
             if (RaisedGround.Any)
             {

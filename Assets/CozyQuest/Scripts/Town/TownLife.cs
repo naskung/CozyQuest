@@ -79,6 +79,18 @@ namespace CozyQuest
             }
             return best;
         }
+        /// <summary>The nearest node reached straight from here without going through anything (the bench or counter
+        /// stood at left behind); the nearest of all when none of the closest few is.</summary>
+        public int NearestClear(Vector3 at)
+        {
+            int nearest = Nearest(at);
+            if (nearest < 0 || Solidity.Clear(at, nodes[nearest])) return nearest;
+            var order = new List<int>(nodes.Length);
+            for (int i = 0; i < nodes.Length; i++) order.Add(i);
+            order.Sort((a, b) => Flat(at, nodes[a]).CompareTo(Flat(at, nodes[b])));
+            for (int i = 1; i < Mathf.Min(8, order.Count); i++) if (Solidity.Clear(at, nodes[order[i]])) return order[i];
+            return nearest;
+        }
         public int Spot(string name)
         {
             for (int i = 0; i < spots.Length; i++) if (spots[i].name == name) return i;
@@ -93,8 +105,9 @@ namespace CozyQuest
             if (spot < 0 || spot >= spots.Length) return 0f;
             TownSpot goal = spots[spot];
             Links();
-            int a = Nearest(start), b = goal.node;
-            if (a < 0 || b < 0 || b >= nodes.Length || Flat(start, goal.at) < 2.5f) { into.Add(goal.at); return Flat(start, goal.at); }
+            int a = NearestClear(start), b = goal.node;
+            if (a < 0 || b < 0 || b >= nodes.Length || Flat(start, goal.at) < 2.5f && Solidity.Clear(start, goal.at, into: true))
+            { into.Add(goal.at); return Flat(start, goal.at); }
             for (int i = 0; i < nodes.Length; i++) { cost[i] = float.MaxValue; from[i] = -1; done[i] = false; }
             cost[a] = 0f;
             while (true)
@@ -112,8 +125,9 @@ namespace CozyQuest
             if (cost[b] == float.MaxValue) { into.Add(goal.at); return Flat(start, goal.at); }
             for (int n = b; n >= 0; n = from[n]) into.Add(nodes[n]);
             into.Reverse();
-            // Not back to a node behind: from where they stand straight on to the second when it is nearer the way.
-            if (into.Count > 1 && Flat(start, into[1]) < Flat(into[0], into[1])) into.RemoveAt(0);
+            // Not back to a node behind: from where they stand straight on to the second when it is nearer the way (and
+            // nothing stands between).
+            if (into.Count > 1 && Flat(start, into[1]) < Flat(into[0], into[1]) && Solidity.Clear(start, into[1])) into.RemoveAt(0);
             into.Add(goal.at);
             float length = Flat(start, into[0]);
             for (int i = 1; i < into.Count; i++) length += Flat(into[i - 1], into[i]);
