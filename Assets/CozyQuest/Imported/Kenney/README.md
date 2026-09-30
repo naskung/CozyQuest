@@ -1,4 +1,4 @@
-# Kenney (CC0): sounds, and the town kit
+# Kenney (CC0): sounds, the town kit and the nature kit
 
 | Source pack | Files | Used for |
 |---|---|---|
@@ -24,3 +24,22 @@ Used as the hammer's build kit and for the town's buildings (`Editor/VillageBuil
 at three times its size and coloured into our own palette per point (the palette texture is read, not drawn with), so the
 game draws them in its own craft material. Import rules: `Editor/KenneyImport.cs`. The kit's GLB/OBJ copies and its
 variation texture were not imported.
+
+## Nature Kit 2.1 (models)
+
+[Nature Kit](https://kenney.nl/assets/nature-kit) 2.1 by Kenney (created 29-04-2020), downloaded 2026-09-29 from
+kenney.nl, imported 2026-09-30: 44 of its models in `NatureKit/Models/*.fbx` (trees `tree_oak`, `tree_default`,
+`tree_detailed`, `tree_fat`, `tree_thin`, `tree_tall`; `stump_roundDetailed`, `stump_old`, `stump_round`, `log`;
+`mushroom_redGroup`, `mushroom_tanGroup`; `plant_bush*`, `plant_flatShort`, `plant_flatTall`; `grass`, `grass_large`,
+`grass_leafs`, `grass_leafsLarge`; the nine `flower_*` models; `rock_largeA`–`F`, `rock_smallA`; five `stone_small*`),
+`NatureKit/License.txt` and `NatureKit/Preview.png`. Licence: Creative Commons Zero (CC0), stated on the kit's page and
+in `NatureKit/License.txt`; credit to Kenney is welcome but not required. The kit's other 285 models and its GLTF, OBJ,
+DAE and STL copies were not imported.
+
+Used for the whole map's nature (`Editor/VillageBuilder.KenneyNature.cs`): the streamed world's trees, stump, bushes,
+rocks, pebbles, wildflowers, tall grass and woodland floor (logs, stumps, mushrooms, ferns), and the village's tree crowns,
+bushes, grass patches, wildflowers and meadow rocks, with the Fantasy Town Kit's firs (`tree`, `tree-high`,
+`tree-crooked`) and round tree (`tree-high-round`) and the town's garden trees and shrubs. Each model's faces are
+recoloured into our palette by what they are made of (its material names — leaves, grass, bark, cut wood, stone, dirt,
+flower colour — which is all its materials are used for; they are never drawn), so the game draws them in its own
+materials. Import rules: `Editor/KenneyImport.cs`.

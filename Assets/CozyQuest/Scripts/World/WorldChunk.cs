@@ -148,10 +148,12 @@ namespace CozyQuest
             groundMesh.RecalculateNormals(); groundMesh.RecalculateBounds();
         }
         static readonly Color Deep = ArtPalette.GrassDeep, Light = ArtPalette.GrassLight, Sun = ArtPalette.GrassSun, Moss = ArtPalette.GrassMoss,
-            Hill = ArtPalette.GrassHill, Clover = ArtPalette.GrassClover, Ochre = ArtPalette.GrassDry;
+            Hill = ArtPalette.GrassHill, Clover = ArtPalette.GrassClover, Ochre = ArtPalette.GrassDry, Earth = ArtPalette.EarthWorn;
         /// <summary>The ground's colour, in linear space: the meadow's greens with broad patches of clover and sun-dried
-        /// grass, mossier under the woods and duller on the hills past the edge. The village meadow is painted from this
-        /// same function (VillageBuilder.MeadowTone), so there is never a seam at its edge.</summary>
+        /// grass, mossier under the woods and duller on the hills past the edge; out past the village, soft patches of bare
+        /// earth and a worn verge along the paths, round the buildings and at the edges of the fields, so they sit in the
+        /// land. The village meadow is painted from this same function (VillageBuilder.MeadowTone) and none of that reaches
+        /// it, so there is never a seam at its edge.</summary>
         public static Color Tone(float x, float z)
         {
             float cloud = Mathf.PerlinNoise(x * .13f + 28f, z * .13f + 39f), small = Mathf.PerlinNoise(x * .69f + 10f, z * .69f + 18f);
@@ -166,6 +168,13 @@ namespace CozyQuest
             color = Color.Lerp(color, Ochre, Mathf.SmoothStep(.55f, .8f, dry) * .35f * varied);
             float woods = ChunkLayout.Wood(x, z) * away;
             color = Color.Lerp(color, Moss, woods * .55f);
+            if (away > 0f)
+            {
+                float bare = Mathf.SmoothStep(.56f, .78f, Mathf.PerlinNoise(x * .05f + 300f, z * .05f + 120f)) * .55f * (1f - woods * .5f)
+                    * (.55f + .45f * Mathf.PerlinNoise(x * .23f + 61f, z * .23f + 17f));
+                float verge = 1f - Mathf.SmoothStep(0f, 1f, EnvironmentRules.FromEdge(new Vector3(x, 0f, z), 2.4f) / 2.4f);
+                color = Color.Lerp(color, Earth, Mathf.Max(bare, verge * .5f) * away);
+            }
             float outside = ChunkLayout.Outside(x, z);
             if (outside > 0f) color = Color.Lerp(color, Hill, Mathf.Clamp01(outside / 50f) * .6f);
             return color.linear;
@@ -280,6 +289,10 @@ namespace CozyQuest
                 if (plant.variant < kit.trees.Length) parts.Add(new CombineInstance { mesh = kit.trees[plant.variant], transform = Placed(plant) });
             foreach (ChunkLayout.Plant plant in Layout.bushes)
                 if (plant.variant < kit.bushes.Length) parts.Add(new CombineInstance { mesh = kit.bushes[plant.variant], transform = Placed(plant) });
+            // The woodland floor: logs, stumps, mushrooms and ferns.
+            if (kit.details != null)
+                foreach (ChunkLayout.Plant plant in Layout.details)
+                    if (plant.variant < kit.details.Length && kit.details[plant.variant]) parts.Add(new CombineInstance { mesh = kit.details[plant.variant], transform = Placed(plant) });
             // Berry bushes laden while ripe, bare once picked or out of season.
             for (int i = 0; i < berries.Count && i < Layout.berries.Count; i++)
             {

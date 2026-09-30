@@ -67,6 +67,7 @@ namespace CozyQuest.Editor
             RebindEnvironmentLights();
             if (player && hud) InstallMap(player, hud);
             BuildGround(field);
+            KeepKenneyNature();
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
             File.WriteAllText("Library/CozyQuestEnvironment.result", "PASS: Environment rebuilt in the Cozy Crafted look.\n");
             Debug.Log("CozyQuest: environment rebuilt in the Cozy Crafted look; characters, animals, tools and inventory untouched.");

@@ -2117,7 +2117,7 @@ namespace CozyQuest.Editor
                 ChunkLayout grown = streamer.LayoutOf(new Vector2Int(x, z));
                 if (grown == null) continue;
                 chunks++;
-                foreach (var list in new[]{ grown.trees, grown.bushes, grown.rocks, grown.berries, grown.flowers, grown.tufts, grown.pebbles })
+                foreach (var list in new[]{ grown.trees, grown.bushes, grown.rocks, grown.berries, grown.flowers, grown.tufts, grown.pebbles, grown.details })
                     foreach (ChunkLayout.Plant plant in list)
                         if (EnvironmentRules.Blocked(plant.at, 0f, out EnvironmentAreaKind on)) { wrong++; if (misplaced.Count < 4) misplaced.Add(on + " at " + plant.at.ToString("F0")); }
                 foreach (ChunkLayout.Plant tuft in grown.tufts) if (EnvironmentRules.FromEdge(tuft.at, 1.4f) <= 1.4f) edged++;
@@ -2134,6 +2134,35 @@ namespace CozyQuest.Editor
                 "Every one of the " + chunks + " chunks of the whole map grows by the rules of its land: nothing on a path, building, field, water or hand-made place ("
                 + wrong + " astray" + (misplaced.Count > 0 ? ": " + string.Join("; ", misplaced) : "") + "), " + edged + " tufts of grass and weeds along their edges, "
                 + townDensity.ToString("F0") + " trees a hectare in the town against " + wildDensity.ToString("F0") + " in the wild");
+            // The map's nature is Kenney's (CC0, recoloured into our palette): every tree, bush, rock, flower, tuft and pebble
+            // of the kit, and a woodland floor of logs, stumps, mushrooms and ferns, thick in the deep woods, thinner at their
+            // edges and sparse in the open (VillageBuilder.KenneyNature.cs).
+            int kitMeshes = 0, kenneyModels = 0, floorCount = 0;
+            var floorFound = new float[3]; var floorRoom = new float[3];
+            Mesh[] kitDetails = kit.details ?? new Mesh[0];
+            foreach (Mesh[] set in new[]{ kit.trees, kit.bushes, kit.rocks, kit.flowers, kit.tufts, kit.pebbles, kitDetails, new[]{ kit.stump } })
+                foreach (Mesh m in set) { kitMeshes++; if (m && m.name.StartsWith("Kenney")) kenneyModels++; }
+            int WoodBand(float wood) => wood > .5f ? 0 : wood > .2f ? 1 : 2;
+            for (int z = WorldGrid.MinZ; z <= WorldGrid.MaxZ; z++) for (int x = WorldGrid.MinX; x <= WorldGrid.MaxX; x++)
+            {
+                ChunkLayout grown = streamer.LayoutOf(new Vector2Int(x, z));
+                if (grown == null) continue;
+                foreach (ChunkLayout.Plant d in grown.details) { floorCount++; floorFound[WoodBand(ChunkLayout.Wood(d.at.x, d.at.z))]++; }
+                for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++)
+                {
+                    var probe = WorldGrid.Corner(new Vector2Int(x, z)) + new Vector3((i + .5f) * size / 16f, 0f, (j + .5f) * size / 16f);
+                    if (!EnvironmentRules.Blocked(probe, 0f) && !EnvironmentRules.InSettlement(probe)) floorRoom[WoodBand(ChunkLayout.Wood(probe.x, probe.z))] += size * size / 256f;
+                }
+            }
+            float FloorPer(int band) => floorRoom[band] > 0f ? floorFound[band] / floorRoom[band] * 1000f : 0f;
+            var villageCrowns = new System.Collections.Generic.List<MeshFilter>();
+            foreach (ChoppableTree tree in Object.FindObjectsByType<ChoppableTree>(FindObjectsSortMode.None))
+                if (tree.crown) foreach (MeshFilter f in tree.crown.GetComponentsInChildren<MeshFilter>(true)) if (f.name != "Felled trunk") villageCrowns.Add(f);
+            int kenneyCrowns = villageCrowns.FindAll(f => f.sharedMesh && f.sharedMesh.name.StartsWith("Kenney")).Count;
+            Check(kenneyModels == kitMeshes && kitDetails.Length >= 6 && floorCount > 0 && FloorPer(0) > FloorPer(1) && FloorPer(1) > FloorPer(2) && FloorPer(2) > 0f && villageCrowns.Count > 0 && kenneyCrowns == villageCrowns.Count,
+                "The map's nature is Kenney's: " + kenneyModels + " of the kit's " + kitMeshes + " models and " + kenneyCrowns + " of the village's " + villageCrowns.Count + " tree crowns; " + floorCount
+                + " logs, stumps, mushrooms and ferns on the woodland floorCount, " + FloorPer(0).ToString("F1") + " per 1000 m² in the deep woods, " + FloorPer(1).ToString("F1") + " at their edges, "
+                + FloorPer(2).ToString("F1") + " in the open");
             ChunkLayout first = ChunkLayout.Grow(new Vector2Int(2, 1), kit.trees.Length, kit.bushes.Length, kit.rocks.Length, kit.flowers.Length, kit.grassTiles.Length);
             ChunkLayout again = ChunkLayout.Grow(new Vector2Int(2, 1), kit.trees.Length, kit.bushes.Length, kit.rocks.Length, kit.flowers.Length, kit.grassTiles.Length);
             ChunkLayout other = ChunkLayout.Grow(new Vector2Int(-3, 2), kit.trees.Length, kit.bushes.Length, kit.rocks.Length, kit.flowers.Length, kit.grassTiles.Length);

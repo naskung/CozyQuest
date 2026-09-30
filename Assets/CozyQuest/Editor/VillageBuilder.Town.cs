@@ -377,7 +377,8 @@ namespace CozyQuest.Editor
                 BlockType b = blocks.Find(id);
                 if (b == null) { Debug.LogWarning("CozyQuest: the town has no block " + id); return; }
                 var c = Cluster(cluster);
-                c.pieces.Add(new TownModels.Piece { mesh = b.mesh, at = at, yaw = facing });
+                // Garden trees and shrubs are drawn as Kenney's, like every tree and bush of the map (VillageBuilder.KenneyNature.cs).
+                c.pieces.Add(new TownModels.Piece { mesh = TownGreenery(id, at) ?? b.mesh, at = at, yaw = facing });
                 if (b.collider && (b.shape == BlockShape.Door || b.shape == BlockShape.Gate))
                     c.pieces.Add(new TownModels.Piece { mesh = b.collider, at = at + Yaw(facing) * new Vector3(-.4f, 0f, 0f), yaw = facing });
                 if (solid == "trunk") c.boxes.Add(new Bounds(at + Vector3.up * .6f, new Vector3(.32f, 1.2f, .32f)));

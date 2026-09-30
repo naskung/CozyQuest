@@ -84,7 +84,7 @@ namespace CozyQuest.Editor
             return streamer ? streamer.kit : null;
         }
         static ChunkLayout Grow(ChunkKit kit, Vector2Int chunk) => ChunkLayout.Grow(chunk, kit.trees.Length, kit.bushes.Length, kit.rocks.Length, kit.flowers.Length,
-            kit.grassTiles.Length, kit.tufts.Length, kit.pebbles.Length, Mathf.Min(kit.berryBushes.Length, Berries.All.Length));
+            kit.grassTiles.Length, kit.tufts.Length, kit.pebbles.Length, Mathf.Min(kit.berryBushes.Length, Berries.All.Length), kit.details != null ? kit.details.Length : 0);
 
         /// <summary>Every chunk of the map previewed (again, when <paramref name="fresh"/>, from nothing).</summary>
         public static void Generate(EnvironmentSystem env, bool fresh)
@@ -136,7 +136,7 @@ namespace CozyQuest.Editor
         {
             unchecked
             {
-                int h = l.trees.Count * 31 + l.bushes.Count * 7 + l.rocks.Count * 3 + l.flowers.Count + l.tufts.Count * 5 + l.berries.Count * 11;
+                int h = l.trees.Count * 31 + l.bushes.Count * 7 + l.rocks.Count * 3 + l.flowers.Count + l.tufts.Count * 5 + l.berries.Count * 11 + l.details.Count * 13;
                 foreach (ChunkLayout.Plant p in l.trees) h = h * 17 + p.cell;
                 return h;
             }
@@ -150,7 +150,7 @@ namespace CozyQuest.Editor
         static string Name(Vector2Int chunk) => "Chunk " + chunk.x + ", " + chunk.y;
 
         // One chunk as the Scene view shows it: its ground where the streamed ground lies, its trees as seen from afar, and
-        // its bushes, berry bushes, rocks, pebbles, flowers and tall grass.
+        // its bushes, berry bushes, woodland floor, rocks, pebbles, flowers and tall grass.
         static void Build(EnvironmentSystem env, Vector2Int chunk)
         {
             ChunkKit kit = Kit(env);
@@ -200,6 +200,7 @@ namespace CozyQuest.Editor
             foreach (ChunkLayout.Plant p in layout.wildwood) if (p.variant < kit.farTrees.Length && kit.farTrees[p.variant]) flora.Add(At(kit.farTrees[p.variant], p));
             foreach (ChunkLayout.Plant p in layout.bushes) if (p.variant < kit.bushes.Length && kit.bushes[p.variant]) flora.Add(At(kit.bushes[p.variant], p));
             foreach (ChunkLayout.Plant p in layout.berries) if (p.variant < kit.berryBushes.Length && kit.berryBushes[p.variant]) flora.Add(At(kit.berryBushes[p.variant], p));
+            if (kit.details != null) foreach (ChunkLayout.Plant p in layout.details) if (p.variant < kit.details.Length && kit.details[p.variant]) flora.Add(At(kit.details[p.variant], p));
             Part("Trees and bushes", kit.flora, flora, true);
             var small = new List<CombineInstance>();
             foreach (ChunkLayout.Plant p in layout.flowers) if (p.variant < kit.flowers.Length && kit.flowers[p.variant]) small.Add(At(kit.flowers[p.variant], p));
@@ -318,19 +319,19 @@ namespace CozyQuest.Editor
             ChunkKit kit = Kit(env);
             var text = new StringBuilder(Report(env));
             text.AppendLine();
-            int trees = 0, bushes = 0, rocks = 0, flowers = 0, tufts = 0, pebbles = 0, berries = 0, grass = 0, astray = 0, empty = 0;
+            int trees = 0, bushes = 0, rocks = 0, flowers = 0, tufts = 0, pebbles = 0, berries = 0, grass = 0, details = 0, astray = 0, empty = 0;
             if (kit)
                 foreach (Vector2Int c in env.Chunks())
                 {
                     ChunkLayout l = Grow(kit, c);
                     trees += l.trees.Count; bushes += l.bushes.Count; rocks += l.rocks.Count; flowers += l.flowers.Count; tufts += l.tufts.Count;
-                    pebbles += l.pebbles.Count; berries += l.berries.Count; grass += l.grass.Count;
+                    pebbles += l.pebbles.Count; berries += l.berries.Count; grass += l.grass.Count; details += l.details.Count;
                     if (l.trees.Count + l.bushes.Count + l.flowers.Count + l.tufts.Count + l.grass.Count == 0) empty++;
-                    foreach (var list in new[]{ l.trees, l.bushes, l.rocks, l.berries, l.flowers, l.tufts, l.pebbles })
+                    foreach (var list in new[]{ l.trees, l.bushes, l.rocks, l.berries, l.flowers, l.tufts, l.pebbles, l.details })
                         foreach (ChunkLayout.Plant p in list) if (EnvironmentRules.Blocked(p.at, 0f)) astray++;
                 }
             text.AppendLine("Grown over the whole map: " + trees + " trees, " + bushes + " bushes, " + rocks + " rocks, " + berries + " berry bushes, " + flowers + " flower patches, "
-                + tufts + " tufts of tall grass and weeds, " + pebbles + " pebbles, " + grass + " grass tiles; " + empty + " chunks with nothing grown; " + astray + " on a path, building, field, water or hand-made place.");
+                + tufts + " tufts of tall grass and weeds, " + pebbles + " pebbles, " + details + " logs, stumps, mushrooms and ferns on the woodland floor, " + grass + " grass tiles; " + empty + " chunks with nothing grown; " + astray + " on a path, building, field, water or hand-made place.");
             string verdict = env.CoversAll(out _) && astray == 0 ? "PASS" : "FAIL";
             File.WriteAllText("Library/CozyQuestEnvironment.txt", verdict + "\n" + text);
             File.WriteAllText("Library/CozyQuestEnvironmentScan.result", verdict + ": environment report in Library/CozyQuestEnvironment.txt\n");

@@ -83,6 +83,8 @@ namespace CozyQuest.Editor
                         if (filter) { filter.sharedMesh = TrunkMesh(kind); sibling.GetComponent<Renderer>().sharedMaterial = bark; }
                     }
             }
+            // With Kenney's Nature Kit in the project, the village's trees (and bushes, grass, flowers and rocks) are its.
+            if (NatureReady()) KenneyVillage();
         }
         // In the unit cylinder the old primitive filled (y -1 to 1, radius .5), roots flaring at the foot and the cut
         // heartwood on top, which is what a stump shows once the tree is felled.

@@ -166,9 +166,105 @@ namespace CozyQuest.Editor
         static void Spawn(GameObject root, string meshPath, Material material, Vector3 at)
         {
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath); if (!mesh) return;
+            Spawn(root, mesh, material, at);
+        }
+        static void Spawn(GameObject root, Mesh mesh, Material material, Vector3 at)
+        {
             var go = new GameObject(mesh.name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(root.transform, false); go.transform.position = at;
             go.GetComponent<MeshFilter>().sharedMesh = mesh; go.GetComponent<MeshRenderer>().sharedMaterial = material;
+        }
+        /// <summary>The environment's own views, for the Kenney nature pass (Library/CozyQuestNatureShots.request): the
+        /// village, deep woods, the edge of a wood, open meadow, the town and its gardens, the pond, the map from high up,
+        /// and the streamed world's kit in a row. Output: Library/CozyQuestShots/nature-*.png.</summary>
+        public static void Nature()
+        {
+            Camera main = Camera.main;
+            var player = Object.FindAnyObjectByType<VillagePlayer>();
+            if (!main || !player) { File.WriteAllText("Library/CozyQuestNatureShots.result", "FAIL: no main camera or player in the open scene.\n"); return; }
+            Directory.CreateDirectory(Folder);
+            var follow = main.GetComponent<VillageCamera>();
+            Vector3 offset = follow ? follow.offset : new Vector3(15.4f, 28.3f, -23.8f), home = player.transform.position;
+            focus = null;
+            foreach (var volume in Object.FindObjectsByType<Volume>())
+                if (!focus && volume.sharedProfile && volume.sharedProfile.TryGet(out DepthOfField found)) focus = found;
+            float focusWas = focus ? focus.focusDistance.value : 0f;
+            var env = Object.FindAnyObjectByType<EnvironmentSystem>();
+            if (env) env.Scan();
+            // Places out in the wild, by how wooded they are: well inside the world, clear of towns and anything kept clear.
+            Vector3 Find(System.Func<float, bool> wanted, float from)
+            {
+                for (float r = from; r < 220f; r += 6f)
+                    for (int k = 0; k < 24; k++)
+                    {
+                        float a = k * Mathf.PI * 2f / 24f;
+                        var at = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
+                        if (!WorldGrid.Inside(at, 40f) || EnvironmentRules.InSettlement(at) || EnvironmentRules.Blocked(at, 6f)) continue;
+                        if (wanted(ChunkLayout.Wood(at.x, at.z))) return at;
+                    }
+                return new Vector3(from, 0f, 0f);
+            }
+            Vector3 woods = Find(w => w > .62f, 60f), edge = Find(w => w > .3f && w < .45f, 60f), meadow = Find(w => w < .05f, 70f);
+            Shot(main, "nature-gameplay", home, offset);
+            Shot(main, "nature-village", new Vector3(-2f, 0, 2f), offset * 1.9f);
+            Shot(main, "nature-woods", woods, offset * .9f);
+            Shot(main, "nature-woods-close", woods, offset * .42f);
+            Shot(main, "nature-edge", edge, offset);
+            Shot(main, "nature-meadow", meadow, offset);
+            Shot(main, "nature-town", new Vector3(0f, 0, -58f), offset * 1.25f);
+            Shot(main, "nature-town-gardens", new Vector3(-14f, 0, -72f), offset * .6f);
+            Shot(main, "nature-pond", new Vector3(12f, 0, -2f), offset * .5f);
+            Shot(main, "nature-high", new Vector3(-20f, 0, -20f), offset * 2.6f);
+            KitRow(main, offset);
+            if (focus) focus.focusDistance.value = focusWas;
+            File.WriteAllText("Library/CozyQuestNatureShots.result", "PASS: nature shots saved to " + Folder + " (woods at " + woods.ToString("F0") + ", edge " + edge.ToString("F0")
+                + ", meadow " + meadow.ToString("F0") + ")\n");
+        }
+        // Every model of the streamed world's kit in rows on a patch of meadow far below the map.
+        static void KitRow(Camera main, Vector3 offset)
+        {
+            var streamer = Object.FindAnyObjectByType<WorldStreamer>();
+            ChunkKit kit = streamer ? streamer.kit : null;
+            if (!kit) return;
+            var root = new GameObject("Kit row") { hideFlags = HideFlags.HideAndDontSave };
+            var at = new Vector3(0f, -400f, 0f);
+            var rows = new (Mesh[] meshes, Material material, float step)[]
+            {
+                (kit.trees, kit.flora, 4.5f), (new[]{ kit.stump }, kit.flora, 2f), (kit.bushes, kit.flora, 2.4f), (kit.details ?? new Mesh[0], kit.flora, 2f), (kit.rocks, kit.stone, 2.2f),
+                (kit.pebbles, kit.stone, 1.2f), (kit.flowers, kit.grass, 1.2f), (kit.tufts, kit.grass, 1.2f),
+            };
+            float z = 0f, width = 0f;
+            foreach (var row in rows)
+            {
+                float x = 0f;
+                foreach (Mesh mesh in row.meshes)
+                {
+                    if (!mesh) continue;
+                    Spawn(root, mesh, row.material, at + new Vector3(x, 0f, z));
+                    x += row.step;
+                }
+                width = Mathf.Max(width, x);
+                z -= row.step >= 4f ? 6f : 2.6f;
+            }
+            // The ground under them.
+            var ground = new Mesh { hideFlags = HideFlags.HideAndDontSave };
+            Color green = ArtPalette.GrassLight.linear;
+            ground.SetVertices(new[]{ at + new Vector3(-8f, -.01f, 8f), at + new Vector3(width + 8f, -.01f, 8f), at + new Vector3(width + 8f, -.01f, z - 8f), at + new Vector3(-8f, -.01f, z - 8f) });
+            ground.SetColors(new[]{ green, green, green, green }); ground.SetTriangles(new[]{ 0, 1, 2, 0, 2, 3 }, 0); ground.RecalculateNormals();
+            Spawn(root, ground, kit.ground, Vector3.zero);
+            // Framed on the models themselves: all of them, then the small ones (everything but the trees) up close.
+            void Framed(string name, System.Func<Renderer, bool> which)
+            {
+                var models = new Bounds(at, Vector3.zero); bool any = false;
+                foreach (Renderer r in root.GetComponentsInChildren<Renderer>())
+                    if (r.GetComponent<MeshFilter>().sharedMesh != ground && which(r)) { if (!any) models = r.bounds; else models.Encapsulate(r.bounds); any = true; }
+                float distance = models.extents.magnitude / Mathf.Tan(main.fieldOfView * .5f * Mathf.Deg2Rad) * .8f;
+                Shot(main, name, models.center, offset.normalized * distance);
+            }
+            Framed("nature-kit", r => true);
+            Framed("nature-kit-small", r => r.transform.position.z < at.z - 1f);
+            Object.DestroyImmediate(ground);
+            Object.DestroyImmediate(root);
         }
         static DepthOfField focus;
         // Every shot is focused on its own subject, so close-ups are as sharp as the game view.

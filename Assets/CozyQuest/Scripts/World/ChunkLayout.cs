@@ -30,6 +30,9 @@ namespace CozyQuest
         public readonly List<Plant> pebbles = new List<Plant>();
         /// <summary>Wild berry bushes (their kind is the variant, as in <see cref="Berries.All"/>), picked with {Use}.</summary>
         public readonly List<Plant> berries = new List<Plant>();
+        /// <summary>The woodland floor: fallen logs, old stumps, mushrooms and ferns (their kind is the variant, as in
+        /// <see cref="ChunkKit.details"/>). Drawn with the trees; nothing to collide with.</summary>
+        public readonly List<Plant> details = new List<Plant>();
         /// <summary>Grass tiles: the tile's south-west corner (x, z), its variant (z) and quarter turns (w).</summary>
         public readonly List<Vector4> grass = new List<Vector4>();
         /// <summary>The ground this chunk draws: the chunk itself, and past the world's edge the rising wildwood.</summary>
@@ -79,7 +82,7 @@ namespace CozyQuest
         /// meadow in the wild; in a village or town few trees and more flowers; nothing on its paths, buildings, fields,
         /// water or hand-made places, but grass, weeds, flowers and pebbles gathered along their edges.</summary>
         public static ChunkLayout Grow(Vector2Int chunk, int treeKinds, int bushKinds, int rockKinds, int flowerKinds, int grassKinds,
-            int tuftKinds = 0, int pebbleKinds = 0, int berryKinds = 0)
+            int tuftKinds = 0, int pebbleKinds = 0, int berryKinds = 0, int detailKinds = 0)
         {
             var layout = new ChunkLayout(chunk);
             Vector3 corner = WorldGrid.Corner(chunk);
@@ -214,10 +217,44 @@ namespace CozyQuest
                     layout.berries.Add(new Plant { cell = ix + iz * n, at = at, yaw = e * 360f, scale = 1.05f + .3f * f, variant = kind });
                 }
             }
+
+            // The woodland floor, from a seed of its own so nothing grown before it moves: thick in the deep woods (logs,
+            // stumps, mushrooms), thinner at their edges, now and then a low stump or a fern out in the open, and none in
+            // villages and towns or on anything they keep clear. Clear of trees, rocks and bushes.
+            if (detailKinds > 0)
+            {
+                var floor = new System.Random(WorldGrid.Seed(chunk) ^ 0x3D17A9);
+                const float cell = DetailCell;
+                int n = Mathf.RoundToInt(size / cell);
+                for (int iz = 0; iz < n; iz++) for (int ix = 0; ix < n; ix++)
+                {
+                    float a = Next(floor), b = Next(floor), c = Next(floor), e = Next(floor), f = Next(floor), g = Next(floor);
+                    var at = new Vector3(corner.x + (ix + .15f + .7f * a) * cell, 0f, corner.z + (iz + .15f + .7f * b) * cell);
+                    float wood = Wood(at.x, at.z);
+                    if (c > DetailChance(wood) || !Room(ref at, 1.2f, .9f) || EnvironmentRules.InSettlement(at) || Crowded(layout, at, 1.2f) || Near(layout.berries, at, 1.3f)) continue;
+                    int kind = detailKinds < 3 || wood > .5f ? (int)(g * detailKinds) : wood > .2f ? 1 + (int)(g * (detailKinds - 1)) : detailKinds - 2 + (int)(g * 2f);
+                    layout.details.Add(new Plant { cell = ix + iz * n, at = at, yaw = e * 360f, scale = .8f + .4f * f, variant = Mathf.Clamp(kind, 0, detailKinds - 1) });
+                }
+            }
             return layout;
         }
         /// <summary>The grid berry bushes are grown on, in metres.</summary>
         public const float BerryCell = 8f;
+        /// <summary>The grid the woodland floor is grown on, in metres.</summary>
+        public const float DetailCell = 4f;
+        /// <summary>How likely a cell of the woodland floor holds something, by how wooded the land is: dense in the deep
+        /// woods, medium at their edges, sparse in the open.</summary>
+        public static float DetailChance(float wood) => wood > .5f ? .42f : wood > .2f ? .18f : .035f;
+        static bool Near(List<Plant> list, Vector3 at, float gap)
+        {
+            float gap2 = gap * gap;
+            foreach (Plant plant in list)
+            {
+                float dx = plant.at.x - at.x, dz = plant.at.z - at.z;
+                if (dx * dx + dz * dz < gap2) return true;
+            }
+            return false;
+        }
         // Whether a tree, a rock or a bush already grows this close.
         static bool Crowded(ChunkLayout layout, Vector3 at, float gap)
         {

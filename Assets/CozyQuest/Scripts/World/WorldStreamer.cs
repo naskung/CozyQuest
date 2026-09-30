@@ -204,7 +204,7 @@ namespace CozyQuest
         {
             if (!layouts.TryGetValue(chunk, out ChunkLayout layout))
                 layouts[chunk] = layout = ChunkLayout.Grow(chunk, kit.trees.Length, kit.bushes.Length, kit.rocks.Length, kit.flowers.Length, kit.grassTiles.Length,
-                    kit.tufts.Length, kit.pebbles.Length, Mathf.Min(kit.berryBushes.Length, Berries.All.Length));
+                    kit.tufts.Length, kit.pebbles.Length, Mathf.Min(kit.berryBushes.Length, Berries.All.Length), kit.details != null ? kit.details.Length : 0);
             return layout;
         }
         void LoadNear(Vector2Int chunk)
