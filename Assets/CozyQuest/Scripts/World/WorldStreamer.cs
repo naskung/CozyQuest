@@ -22,14 +22,19 @@ namespace CozyQuest
         public MeadowFarming field;
         [Tooltip("The leaves thrown up by a falling tree: the village's.")] public ParticleSystem leafBurst;
         [Tooltip("The chips thrown up by a rock: the village's.")] public ParticleSystem rockChips;
-        [Tooltip("What the village already has past its meadow, which chunk (0, 0) grows nothing on.")] public Bounds[] keepOut = Array.Empty<Bounds>();
-        [Tooltip("The town's paved square and streets (VillageBuilder.Town): no wild grass pokes up through them.")] public Bounds[] paved = Array.Empty<Bounds>();
         [Tooltip("Seconds a chunk the wanderer has left stays loaded, in case they step back.")] public float unloadDelay = 3f;
-        /// <summary>Chunks each way loaded whole, and drawn from afar.</summary>
-        public const int NearReach = 1, FarReach = 2;
-        /// <summary>Bumped whenever <see cref="ChunkLayout"/> grows chunks differently, so an old save's changes (which
-        /// name trees and rocks by their place in the old layout) are let go rather than put on the wrong things.</summary>
-        public const int LayoutVersion = 1;
+        [Tooltip("Chunks each way round the wanderer loaded whole, with colliders: trees to fell, rocks to break, ground to farm "
+            + "and build on. The rest of the map is grown just the same; this only says how much of it is solid at once.")]
+        [Range(1, 3)] public int nearReach = 1;
+        [Tooltip("Draw every chunk of the whole map from afar (ground and trees, one renderer): the world never ends at the "
+            + "edge of what is loaded. Off: only farReach chunks round the wanderer.")] public bool drawWholeMap = true;
+        [Tooltip("Chunks each way drawn from afar when not drawing the whole map.")] [Range(1, 8)] public int farReach = 2;
+        public int NearReach => Mathf.Max(1, nearReach);
+        public int FarReach => drawWholeMap ? Mathf.Max(WorldGrid.CountX, WorldGrid.CountZ) : Mathf.Max(NearReach + 1, farReach);
+        /// <summary>Bumped whenever <see cref="ChunkLayout"/> grows chunks differently (and it changes with the chunk size),
+        /// so an old save's changes (which name trees and rocks by their place in the old layout) are let go rather than put
+        /// on the wrong things. 2: grown by the environment's rules over the whole map (2026-09-30).</summary>
+        public static int LayoutVersion => 2 * 10000 + Mathf.RoundToInt(WorldGrid.ChunkSize);
         public static WorldStreamer Active { get; private set; }
         public static int Today => VillageClock.Active ? VillageClock.Active.DayNumber : 0;
 
@@ -80,7 +85,6 @@ namespace CozyQuest
         void Awake()
         {
             treeRoot = Group("Tree colliders"); rockRoot = Group("Rocks"); berryRoot = Group("Berry bushes"); farRoot = Group("Afar");
-            MakeEdge();
             var afar = new GameObject("Afar ring", typeof(MeshFilter), typeof(MeshRenderer));
             afar.transform.SetParent(farRoot, false);
             ringMesh = new Mesh { name = "Afar ring", indexFormat = IndexFormat.UInt32 };
@@ -97,9 +101,26 @@ namespace CozyQuest
             if (!player) player = FindAnyObjectByType<VillagePlayer>();
             if (!started && player) Prepare(player.transform.position);
         }
+        int gridSeen = -1, rulesSeen = -1;
+        // When the map or its rules change (a new scan), what was grown from the old ones is let go and grown again.
+        void Refit()
+        {
+            if (gridSeen == WorldGrid.Version && rulesSeen == EnvironmentRules.Version) return;
+            bool first = gridSeen < 0;
+            gridSeen = WorldGrid.Version; rulesSeen = EnvironmentRules.Version;
+            MakeEdge();
+            if (first) return;
+            layouts.Clear();
+            scratch.Clear(); scratch.AddRange(near.Keys);
+            foreach (Vector2Int chunk in scratch) ReleaseNear(chunk);
+            scratch.Clear(); scratch.AddRange(far.Keys);
+            foreach (Vector2Int chunk in scratch) ReleaseFar(chunk);
+            settled = false;
+        }
         void Update()
         {
             if (!kit || !player) return;
+            Refit();
             // Nothing to do while the wanderer stays in a chunk with everything round it in place.
             Vector2Int at = WorldGrid.ChunkOf(player.transform.position);
             if (!settled || at != centre) Stream(at, false);
@@ -116,13 +137,14 @@ namespace CozyQuest
         public void Prepare(Vector3 position)
         {
             if (!kit) return;
+            Refit();
             started = true;
             Stream(WorldGrid.ChunkOf(position), true);
         }
 
         void Stream(Vector2Int at, bool now)
         {
-            if (!WorldGrid.Exists(at)) at = new Vector2Int(Mathf.Clamp(at.x, WorldGrid.Min, WorldGrid.Max), Mathf.Clamp(at.y, WorldGrid.Min, WorldGrid.Max));
+            if (!WorldGrid.Exists(at)) at = new Vector2Int(Mathf.Clamp(at.x, WorldGrid.MinX, WorldGrid.MaxX), Mathf.Clamp(at.y, WorldGrid.MinZ, WorldGrid.MaxZ));
             centre = at;
             wanted.Clear();
             for (int dz = -NearReach; dz <= NearReach; dz++) for (int dx = -NearReach; dx <= NearReach; dx++)
@@ -152,8 +174,8 @@ namespace CozyQuest
             scratch.Clear(); scratch.AddRange(far.Keys);
             foreach (Vector2Int chunk in scratch)
                 if (near.ContainsKey(chunk) || WorldGrid.Distance(chunk, at) > FarReach) ReleaseFar(chunk);
-            int farBudget = now ? 32 : 2;
-            for (int dz = -FarReach; dz <= FarReach; dz++) for (int dx = -FarReach; dx <= FarReach; dx++)
+            int farBudget = now ? 32 : 2, reach = FarReach;
+            for (int dz = -reach; dz <= reach; dz++) for (int dx = -reach; dx <= reach; dx++)
             {
                 var chunk = new Vector2Int(at.x + dx, at.y + dz);
                 if (!WorldGrid.Exists(chunk) || near.ContainsKey(chunk) || far.ContainsKey(chunk)) continue;
@@ -167,7 +189,8 @@ namespace CozyQuest
         // Whether every chunk round this one is loaded or drawn from afar as it should be.
         bool Complete(Vector2Int at)
         {
-            for (int dz = -FarReach; dz <= FarReach; dz++) for (int dx = -FarReach; dx <= FarReach; dx++)
+            int reach = FarReach;
+            for (int dz = -reach; dz <= reach; dz++) for (int dx = -reach; dx <= reach; dx++)
             {
                 var chunk = new Vector2Int(at.x + dx, at.y + dz);
                 if (!WorldGrid.Exists(chunk)) continue;
@@ -180,7 +203,7 @@ namespace CozyQuest
         public ChunkLayout LayoutOf(Vector2Int chunk)
         {
             if (!layouts.TryGetValue(chunk, out ChunkLayout layout))
-                layouts[chunk] = layout = ChunkLayout.Grow(chunk, kit.trees.Length, kit.bushes.Length, kit.rocks.Length, kit.flowers.Length, kit.grassTiles.Length, keepOut,
+                layouts[chunk] = layout = ChunkLayout.Grow(chunk, kit.trees.Length, kit.bushes.Length, kit.rocks.Length, kit.flowers.Length, kit.grassTiles.Length,
                     kit.tufts.Length, kit.pebbles.Length, Mathf.Min(kit.berryBushes.Length, Berries.All.Length));
             return layout;
         }
@@ -234,7 +257,6 @@ namespace CozyQuest
             ChunkLayout layout = LayoutOf(chunk);
             Vector3 origin = WorldGrid.Centre(chunk);
             Rect area = layout.area;
-            bool village = chunk == WorldGrid.Village;
             const float step = 4f;
             int nx = Mathf.RoundToInt(area.width / step), nz = Mathf.RoundToInt(area.height / step);
             var points = new List<Vector3>((nx + 1) * (nz + 1)); var tints = new List<Color>(points.Capacity); var corners = new List<int>(nx * nz * 6);
@@ -246,7 +268,7 @@ namespace CozyQuest
             }
             for (int j = 0; j < nz; j++) for (int i = 0; i < nx; i++)
             {
-                if (village && Mathf.Abs(area.xMin + (i + .5f) * step) < ChunkLayout.VillageHalf && Mathf.Abs(area.yMin + (j + .5f) * step) < ChunkLayout.VillageHalf) continue;
+                if (!WorldChunk.DrawsGround(area.xMin + (i + .5f) * step, area.yMin + (j + .5f) * step)) continue;
                 int a = j * (nx + 1) + i;
                 corners.Add(a); corners.Add(a + nx + 1); corners.Add(a + nx + 2);
                 corners.Add(a); corners.Add(a + nx + 2); corners.Add(a + 1);
@@ -400,25 +422,12 @@ namespace CozyQuest
             return kit.trees[Mathf.Clamp(variant, 0, kit.trees.Length - 1)];
         }
         public float TreeHeight(int variant) => variant >= 0 && variant < kit.treeHeights.Length ? kit.treeHeights[variant] : 4.5f;
-        public bool KeptOut(Vector3 at, float margin)
-        {
-            foreach (Bounds b in keepOut)
-                if (at.x > b.min.x - margin && at.x < b.max.x + margin && at.z > b.min.z - margin && at.z < b.max.z + margin) return true;
-            return false;
-        }
-        /// <summary>The paved areas that reach into <paramref name="area"/>, into <paramref name="into"/> (cleared first).</summary>
-        public void PavedIn(Bounds area, List<Bounds> into)
-        {
-            into.Clear();
-            foreach (Bounds b in paved)
-                if (b.max.x > area.min.x && b.min.x < area.max.x && b.max.z > area.min.z && b.min.z < area.max.z) into.Add(b);
-        }
         /// <summary>Whether this point is loaded ground inside the world (or the village meadow), at least
         /// <paramref name="margin"/> metres from the world's edge: where creatures may go and blocks may stand.</summary>
         public bool Roams(Vector3 at, float margin = 0f)
         {
             if (!WorldGrid.Inside(at, margin)) return false;
-            if (Mathf.Abs(at.x) < ChunkLayout.VillageHalf && Mathf.Abs(at.z) < ChunkLayout.VillageHalf) return true;
+            if (EnvironmentRules.OnOwnGround(at.x, at.z)) return true;
             return near.ContainsKey(WorldGrid.ChunkOf(at));
         }
         /// <summary>The berry bushes of the loaded chunks, for the checks.</summary>
@@ -453,15 +462,19 @@ namespace CozyQuest
             }
         }
         // The edge of the world: a wall the wanderer cannot pass, hidden in the wildwood.
+        // Walls round the map's edge, where the grid ends; laid again whenever the map is.
+        Transform edge;
         void MakeEdge()
         {
-            Transform edge = Group("World edge");
-            float low = WorldGrid.Low, high = WorldGrid.High, middle = (low + high) * .5f, span = high - low + 2f;
+            if (edge) Destroy(edge.gameObject);
+            edge = Group("World edge");
+            float lowX = WorldGrid.LowX, highX = WorldGrid.HighX, lowZ = WorldGrid.LowZ, highZ = WorldGrid.HighZ;
+            float midX = (lowX + highX) * .5f, midZ = (lowZ + highZ) * .5f, spanX = highX - lowX + 2f, spanZ = highZ - lowZ + 2f;
             void Wall(Vector3 at, Vector3 size) { var wall = new GameObject("Edge wall").AddComponent<BoxCollider>(); wall.transform.SetParent(edge, false); wall.transform.position = at; wall.size = size; }
-            Wall(new Vector3(low - .25f, 3f, middle), new Vector3(.5f, 6f, span));
-            Wall(new Vector3(high + .25f, 3f, middle), new Vector3(.5f, 6f, span));
-            Wall(new Vector3(middle, 3f, low - .25f), new Vector3(span, 6f, .5f));
-            Wall(new Vector3(middle, 3f, high + .25f), new Vector3(span, 6f, .5f));
+            Wall(new Vector3(lowX - .25f, 3f, midZ), new Vector3(.5f, 6f, spanZ));
+            Wall(new Vector3(highX + .25f, 3f, midZ), new Vector3(.5f, 6f, spanZ));
+            Wall(new Vector3(midX, 3f, lowZ - .25f), new Vector3(spanX, 6f, .5f));
+            Wall(new Vector3(midX, 3f, highZ + .25f), new Vector3(spanX, 6f, .5f));
         }
     }
 }

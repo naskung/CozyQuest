@@ -39,7 +39,9 @@
   the night watch), who talk in a bubble. Then **the town kit**: Kenney's Fantasy Town Kit (CC0), recoloured to our
   palette, is the hammer's build kit (117 designs, three-metre pieces) and the town's buildings, which bend a little by
   hand, light their windows of an evening, smoke from their chimneys and stand in gardens.
-  Latest full Unity play-mode run: **629 checks, RESULT: PASS** (2026-09-29, after the town kit).
+  Then **the whole-map environment**: the map found in the scene (terrains, marked ground, the streamed area) and covered
+  by chunks of an Inspector-set size, every chunk grown by the rules of its land, with Inspector tools and gizmos.
+  Latest full Unity play-mode run: **630 checks, RESULT: PASS** (2026-09-30, after the whole-map environment).
   Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
@@ -51,6 +53,62 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## The whole-map environment: the map found in the scene, covered by chunks, grown by rules — 2026-09-30
+
+Manas (Thai; a full brief): the environment scatters only part of the map. Cover the **whole map**, found **from the
+scene** (terrains, ground meshes, tile/grid systems), never with fixed bounds, a radius from the player or the origin,
+or constant areas; if the map grows to 1000 × 1000 it must be covered without touching code. Rules by land (forest,
+village, farm, path, building, water), chunks of a size set in the Inspector covering the bounds with nothing left out,
+Refresh World Bounds that adds new ground without undoing the old, Inspector buttons (Scan Whole Map, Generate Whole Map,
+Refresh World Bounds, Regenerate Selected Chunk, Regenerate Whole Map, Clear Generated Environment), debug gizmos. Report
+the causes first, then fix, then show the bounds, chunks, chunk size and area covered, and confirm from the scene that no
+ground lies outside.
+
+Handoff: **`Documentation/WORLD_STREAMING.md` → "The whole-map environment"**; `AGENTS.md` → "The world past the village".
+
+- **Causes found**: the map was hard-coded in `WorldGrid` (8 × 8 chunks of 64 m round the origin, consts); nothing read
+  the scene's ground (there is no Unity Terrain; the ground past the village is laid by the chunks at run time); only the
+  3 × 3 chunks round the wanderer were grown, the 5 × 5 ring drawn and the rest nothing, and nothing at all in the
+  editor; the village meadow was a fixed 24 m square (`ChunkLayout.VillageHalf`) and the town a fixed rectangle
+  (`ChunkLayout.Towns`) left out wholesale; the town's grass and flowers (`TownWildEdges`) were scattered only inside
+  that rectangle; the woods thinned by distance from the origin; the chunk size could not be set.
+- [x] **`EnvironmentSystem`** (`Scripts/World/`, on the `Streamed world`): scans the scene — every Unity terrain, every
+      ground mesh marked `EnvironmentGround`, the streamed area set in its Inspector — for the world bounds, and covers
+      them with chunks of `chunkSize` (Inspector, a multiple of 8) via `WorldGrid.Configure`; the world's edges are the
+      scanned bounds. Scans as it wakes (editor) and at the start of play, so new ground is found on its own.
+- [x] **Rules by land** (`EnvironmentArea` marks, `EnvironmentRules`, `ChunkLayout.Grow`): settlement (few trees, more
+      flowers), hand-made (left as it is), path, building, farm, water, clear (nothing on them; tall grass, weeds,
+      flowers and pebbles gathered along path edges, wall feet and field margins); wild woods and meadow open out round
+      any settlement and close in at the world's edge; everything at the height of the ground under it (streamed ground,
+      terrain height, or a raycast onto marked ground). The streamed ground, floor and grass tiles leave holes where the
+      scene brings its own ground; grass blades are cut on every path, building, field and water area.
+- [x] **Marked by the builders**: the village meadow (ground of its own, hand-made), what the village has past its
+      meadow (hand-made), the town (a settlement over its plan's extent; streets, square and garden paths; each
+      building, field, prop cluster, the fountain). `TownWildEdges`, `ChunkLayout.Towns`/`InTown`/`VillageHalf`,
+      `WorldStreamer.keepOut`/`paved` are gone.
+- [x] **In play**: the whole map drawn from afar (`WorldStreamer.drawWholeMap`; `farReach` when off); `nearReach` chunks
+      loaded whole with colliders; the edge walls rebuilt from the scanned edges; layouts regrown whenever the map or its
+      rules change. `LayoutVersion` is 2 (plus the chunk size): older saves' felled trees are let go.
+- [x] **Editor**: the six buttons and a report in the Inspector (`Editor/EnvironmentSystemEditor.cs`); Generate Whole
+      Map previews every chunk in the Scene view (never saved, gone in play); Refresh World Bounds previews only the chunks
+      the map grew by and the old ones whose growth changed; gizmos for the world bounds, chunks, ground found and areas by
+      kind. `Library/CozyQuestEnvironmentInstall.request`, `…Scan.request`, `…Grow.request`.
+- [x] **Found in the scene now**: world bounds x −288…224, z −288…224 (**512 × 512 m**, the world as it was), **8 × 8 = 64
+      chunks of 64 m**, covering **262,144 m²** = the whole map; 2 pieces of ground (the streamed ground, the village
+      meadow), **both inside**; areas: 183 path, 144 clear, 31 hand-made, 28 building, 2 farm, 1 water, 1 settlement.
+      Grown over the whole map: 1,725 trees, 1,019 bushes, 243 rocks, 878 berry bushes, 14,788 flower patches, 15,047
+      tufts, 1,612 pebbles, 4,060 grass tiles; no chunk empty; **nothing on a path, building, field, water or hand-made
+      place**. In the town: 2 trees a hectare against 69 in the wild.
+- [x] **Growing the map** (`GrowTest`, `Library/CozyQuestEnvironmentGrow.request`, **PASS**; nothing kept): the
+      streamed ground widened to 1000 × 1000 m → 17 × 17 = 289 chunks, all ground covered, Refresh rebuilt 253 (the new
+      and the old edge chunks whose woods changed); put back → 8 × 8 again (28 rebuilt); a Unity terrain added past the
+      east edge (x 264…464, z −100…100, 2 m up) → bounds 752 × 512 m, 12 × 8 = 96 chunks, all covered, 40 rebuilt,
+      **5,130 trees, bushes, flowers and tufts grown on it, every one at its height**; taken away → 64 chunks (8 rebuilt).
+- [x] **Checks**: the map found and covered with none left out; every chunk of the whole map grown by its rules (none
+      astray, grass along edges, few trees in town); the whole map drawn from afar; in the town nothing on its streets,
+      buildings, fields or props and grass and flowers along them. Full Unity play-mode run: **630 checks, RESULT: PASS**
+      (622 renderers of 900, 263 shadow casters of 550).
 
 ## The town kit: Kenney's Fantasy Town Kit for the build kit and the town, and a town made by hand — 2026-09-29
 
@@ -111,7 +169,8 @@ Handoff: **`AGENTS.md` → "The town"** (how it is laid out, adding a house or a
       **paved square with a fountain**, on past the town hall to the farm; west and east roads; a farm track to **two
       fields**; a **park** with a looping path, benches, trees and play spots. Streets are flagstone paths like the
       village's (`PathPiece` takes how thickly stones are laid). The wild keeps out (`ChunkLayout.Towns`, `InTown`) and
-      the grass tiles' blades keep off the paving (`WorldStreamer.paved`, cut in `WorldChunk.BuildGrass`).
+      the grass tiles' blades keep off the paving (`WorldStreamer.paved`, cut in `WorldChunk.BuildGrass`) — both replaced
+      2026-09-30 by the town's areas for the whole-map environment (see that entry).
 - [x] **25 buildings of the hammer's build kit blocks** (superseded 2026-09-29: now of the town kit, see the entry above) (`HousePieces`, 11 styles): 20 houses in six styles (cottage,
       brick, stone, log, timber, plank), **the Willow Inn**, **the bakery**, **the store**, **the town hall** with its
       tower, **the smithy** with an open bay, and **the barn**. The scene keeps only which block goes where; `TownModels`

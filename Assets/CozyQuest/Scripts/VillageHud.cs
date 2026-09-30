@@ -81,17 +81,18 @@ namespace CozyQuest
             if (location) Lang.Show(location, nearby);
         }
 
-        // In the town, the name of its nearest place on the map (the square, the inn, the park...); null outside it.
+        // In a town (a settlement area of the environment), the name of its nearest place on the map (the square, the inn,
+        // the park...); null outside one.
         string InTown(Vector3 at)
         {
-            if (!ChunkLayout.InTown(at, 0f)) return null;
+            if (!EnvironmentRules.InSettlement(at) || EnvironmentRules.OnOwnGround(at.x, at.z)) return null;
             if (!map) map = GetComponent<WorldMap>();
             if (!map) return null;
             string key = null; float best = float.MaxValue;
             for (int i = 0; i < map.places.Length && i < map.placeKeys.Length; i++)
             {
                 Transform place = map.places[i];
-                if (!place || !ChunkLayout.InTown(place.position, 0f)) continue;
+                if (!place || !EnvironmentRules.InSettlement(place.position)) continue;
                 float d = (place.position - at).sqrMagnitude;
                 if (d < best) { best = d; key = map.placeKeys[i]; }
             }

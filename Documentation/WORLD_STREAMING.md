@@ -5,15 +5,18 @@ settle.** Handoff for any AI agent or developer. Added 2026-09-25 by Claude Code
 
 ## What it is
 
-Willowmere village no longer sits in a walled 48 m meadow. It is the middle of a **512 × 512 m world** of
-**8 × 8 chunks, each 64 × 64 m**. The player walks over chunk borders without a seam. Only the chunks near the player
-exist:
+Willowmere village no longer sits in a walled 48 m meadow. It is part of a world of chunks. **Since 2026-09-30 the
+world's size is not written in code**: the `EnvironmentSystem` (on the `Streamed world` object) scans the scene for the
+map's ground — every Unity terrain, every ground mesh marked `EnvironmentGround`, and the streamed ground's area set in
+its Inspector — takes the bounds of all of it, and covers them with chunks of the size set in its Inspector (64 m now).
+Today that is the first world: the streamed ground from −288 to 224 each way (512 × 512 m), the village meadow inside
+it, **8 × 8 chunks of 64 m**. See "The whole-map environment" below. The player walks over chunk borders without a seam.
+Only the chunks near the player exist whole:
 
 - **Near: 3 × 3 chunks** round the chunk the player stands in, loaded whole. They have ground, grass, wildflowers,
   trees, bushes, rocks and colliders. They can be farmed, felled, mined, built on and settled.
-- **Far: the ring out to 5 × 5**, drawn cheaply: ground every 4 m and low-poly trees. The whole ring is **one
-  renderer**. It exists so the land never visibly ends at the edge of what is loaded. It has no colliders and no
-  gameplay.
+- **Far: every other chunk of the whole map** (`WorldStreamer.drawWholeMap`, on; off: the ring out to `farReach`),
+  drawn cheaply: ground every 4 m and low-poly trees. All of it is **one renderer**. It has no colliders and no gameplay.
 - Everything else is not in memory. A chunk the player leaves stays loaded for `unloadDelay` (3 s) in case they step
   back. Then it goes back to a pool.
 
@@ -24,24 +27,29 @@ invisible wall stands at the edge.
 
 All of these are in `WorldGrid` (`Scripts/World/WorldGrid.cs`).
 
-- The village is **chunk (0, 0)**, centred on the world origin. Chunk `(x, z)` covers world x from `x·64 − 32` to
-  `x·64 + 32` (the same for z).
-- Chunk coordinates run from **−4 to 3** each way (`WorldGrid.Min`, `Max`). The world spans x and z from −288 to 224
-  (`WorldGrid.Low`, `High`). With an even count, the village cannot be the exact middle; it is one chunk off to the
-  north-east.
+- The grid's lines are fixed so ids never move: chunk `(x, z)` covers world x from `x·size − size/2` to
+  `x·size + size/2` (the same for z); the village's chunk is (0, 0). The map need not be there: the chunks that exist are
+  whatever cover the scanned bounds (`WorldGrid.MinX`…`MaxX`, `MinZ`…`MaxZ`, set by `WorldGrid.Configure`), and the
+  world's edges are the scanned bounds themselves (`WorldGrid.LowX`, `HighX`, `LowZ`, `HighZ`, `Area`; the chunks may reach
+  past them, where the wildwood rises). Today: chunks −4…3 each way, the world −288…224.
 - `WorldGrid.ChunkOf(position)`, `Centre(chunk)`, `Corner(chunk)`, `Exists(chunk)`, `Inside(position, margin)`,
   `Distance(a, b)` (in chunks).
 - **Chunk id**: `chunk_{x}_{z}`, for example `chunk_2_-1`.
 - **Resource id**: `chunk_{x}_{z}/{kind}_{cell}`, for example `chunk_2_1/tree_40` or `chunk_1_1/rock_5`. The cell is
   the resource's cell in the chunk's tree grid. It does not depend on what the other cells grew, so ids stay stable.
-- **Growing the world later**: change `Min` / `Max` (or add zones outside them). Existing chunk ids, resource ids and
-  saves do not change, because an id comes from coordinates alone.
+- **Growing the world**: widen `EnvironmentSystem.streamedArea` in the Inspector, add a Unity terrain, or mark a ground
+  mesh `EnvironmentGround`, then press **Refresh World Bounds** (play finds it on its own: the system scans as it starts).
+  No code changes. Existing chunk ids, resource ids and saves do not change, because an id comes from coordinates alone.
+  Changing the chunk size does regrow everything (`LayoutVersion` includes it).
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `Scripts/World/WorldGrid.cs` | Chunk maths, ids, seeds. |
+| `Scripts/World/WorldGrid.cs` | Chunk maths, ids, seeds; the grid's range, chunk size and edges as the scan set them. |
+| `Scripts/World/EnvironmentSystem.cs` | Scans the scene for the map (terrains, `EnvironmentGround` meshes, the streamed area), covers it with chunks, loads the areas for the rules, draws the debug gizmos. Its Inspector (`Editor/EnvironmentSystemEditor.cs`): Scan Whole Map, Generate Whole Map, Refresh World Bounds, Regenerate Selected Chunk, Regenerate Whole Map, Clear Generated Environment, and a report. |
+| `Scripts/World/EnvironmentArea.cs`, `EnvironmentGround.cs` | Marks: a kind of area (settlement, hand-made, path, building, farm, water, clear) as boxes or its colliders' bounds; ground the scene brings itself. |
+| `Scripts/World/EnvironmentRules.cs` | What the scan found, for the growing: areas in a lookup grid, distances to edges and settlements, the ground's height (streamed, terrain, or a raycast onto marked ground). |
 | `Scripts/World/ChunkLayout.cs` | What grows in a chunk, from its seed alone. It covers trees (with ids), bushes, rocks, flowers, tall grass tufts, pebbles, grass tiles, and the "wildwood" past the world's edge. It also holds `Wood(x, z)` (how wooded the land is) and `Height(x, z)` (flat inside, hills outside). |
 | `Scripts/World/WorldChunk.cs` | One loaded near chunk (pooled). It makes the ground mesh and floor colliders, the grass carpet (grass tiles, flowers, tufts), and the flora mesh (trees, stumps, bushes, wildwood, plus rocks and pebbles in a second submesh). It takes pooled tree and rock colliders. `Tone(x, z)` is the ground colour, identical to the village meadow's at its edge. |
 | `Scripts/World/WorldStreamer.cs` | Chooses what is loaded, builds at most one near chunk a frame, and draws the far ring. It owns the pools, the **store of player changes**, the world-edge walls, and the see-through focus for the foliage shader. `Prepare(position)` loads a place at once, before a teleport. |
@@ -51,9 +59,51 @@ All of these are in `WorldGrid` (`Scripts/World/WorldGrid.cs`).
 | `Scripts/World/GroundTile.cs` | Marks a chunk's floor collider as farmable ground. |
 | `Scripts/World/ChunkKit.cs` | The baked meshes and materials chunks are made from. |
 | `Shaders/WildFoliage.shader` | The storybook lit look plus a dithered see-through gap between camera and player, in the colour and both depth passes. It is used by the wild trees only. |
-| `Editor/VillageBuilder.World.cs` | `InstallWorld`: bakes the kit (`World/Chunk kit.asset`, meshes in `Meshes/Wild *`). It removes the old meadow walls and the painted "Outer meadow / woodland", installs the `Streamed world` node with the streamer, and works out `keepOut` (village things past the meadow's edge that chunk (0, 0) leaves alone). |
+| `Editor/VillageBuilder.World.cs` | `InstallWorld`: bakes the kit (`World/Chunk kit.asset`, meshes in `Meshes/Wild *`). It removes the old meadow walls and the painted "Outer meadow / woodland", installs the `Streamed world` node with the streamer and `InstallEnvironment`: the `EnvironmentSystem`, the village meadow marked ground of its own and hand-made, and what the village has past its meadow marked hand-made ("Environment areas"). `CozyQuest → Install whole-map environment` (`Library/CozyQuestEnvironmentInstall.request`) does that and the town's areas on the scene as it is. |
 
 `InstallWorld` is the last install step on every rebuild path: `Build`, the wanderer rebuild, and the golden-hour pass.
+
+## The whole-map environment (2026-09-30)
+
+Manas asked for the environment to cover the whole map, found from the scene, never from fixed bounds, a radius round
+the player or a constant area, in chunks whose size is set in the Inspector, with rules for each kind of land, a
+Refresh World Bounds that takes in new ground without undoing the old, editor buttons and debug gizmos.
+
+**What it replaced** (the causes of "only part of the map"): the map was hard-coded in `WorldGrid` (8 × 8 chunks of
+64 m round the origin, consts); nothing read the scene's ground; only 3 × 3 chunks round the wanderer were grown, the 5 × 5
+ring drawn, the rest nothing (and nothing at all in the editor); the village meadow was a fixed 24 m square
+(`ChunkLayout.VillageHalf`) and the town a fixed rectangle (`ChunkLayout.Towns`) left out wholesale; the town's own grass
+and flowers (`TownWildEdges`) were scattered only inside that rectangle; the woods thinned by distance from the origin;
+the chunk size could not be set.
+
+**How it works now.**
+
+- **The map**: `EnvironmentSystem.Scan` (on waking, in the editor and at the start of play, and from the buttons) takes
+  the union of every terrain (`TerrainData.size` at its position), every `EnvironmentGround`'s bounds, and the streamed
+  area; that is `worldBounds` and the world's edges. `WorldGrid.Covering` finds every chunk touching it (none left out),
+  at `chunkSize` (a multiple of 8).
+- **The areas** (`EnvironmentArea`), with their rules in `ChunkLayout.Grow`: *Settlement* (the town) — trees rare and
+  well clear of its paths and houses, more flowers, no rocks or berry bushes; *Handmade* (the village meadow, the lanes
+  out of it, the mine's hill, the hedges, the highland) — left as it is; *Path* (streets, the square, garden paths) —
+  nothing in it, tall grass, weeds, flowers and more pebbles along its edges; *Building* — nothing on it, grass and
+  flowers round its foot; *Farm* (fields) — its soil clear, its margins grown; *Water* — nothing; *Clear* (props). Wild
+  land is woods or open meadow by `Wood(x, z)`, which opens out round every settlement or hand-made place and closes into
+  forest at the world's edge. Everything stands at the height of the ground under it.
+- **The streamed ground** (flat ground, floor colliders, grass tiles) is laid only inside `streamedArea` and never where
+  the scene brings its own (`EnvironmentGround.ownsGround`, the village meadow); grass blades are cut on every path,
+  building, field and water area.
+- **In the editor**: Generate Whole Map previews every chunk (ground, trees as seen from afar, bushes, berry bushes,
+  rocks, pebbles, flowers, tall grass) under "Environment preview (editor only)"; never saved, gone in play (the streamed
+  world grows the same chunks), rebuilt after play or on opening the scene. Refresh World Bounds scans again, previews the
+  chunks the map grew by and only the old chunks whose growth changed (their fingerprint), and drops chunks no longer on
+  the map. Gizmos (`gizmos`): the world bounds white, each chunk (previewed green), the ground found cyan, areas by kind.
+- **In play**: every chunk of the map is drawn from afar; the `nearReach` chunks round the wanderer are loaded whole with
+  colliders (trees to fell, rocks to break, ground to farm). That is how much is solid at once, not how much is grown.
+- **Seeing it from outside Unity**: `Library/CozyQuestEnvironmentScan.request` scans, previews and writes the report
+  (bounds, chunks, area covered, each piece of ground inside or not, the areas, what grew and whether anything grew where
+  it may not) to `Library/CozyQuestEnvironment.txt`; `Library/CozyQuestEnvironmentGrow.request` proves the map may grow
+  (widens the streamed ground to 1000 × 1000 m, adds a terrain past the edge, takes both away; nothing kept) to
+  `Library/CozyQuestEnvironmentGrow.txt`.
 
 ## How it plugs into the other systems
 
@@ -107,15 +157,15 @@ check writes a real version-2 file and loads it.
 
 ## Rules for changing it
 
-- **Changing how chunks grow** (`ChunkLayout.Grow`, the kit's tree count, the tree grid): bump
-  `WorldStreamer.LayoutVersion`. Old world changes are then dropped instead of landing on the wrong trees. You can
+- **Changing how chunks grow** (`ChunkLayout.Grow`, the kit's tree count, the tree grid): bump the base of
+  `WorldStreamer.LayoutVersion` (2 since the whole-map rules; the chunk size is part of it). Old world changes are then dropped instead of landing on the wrong trees. You can
   append new loops **after** the tree loop (flowers, tufts and pebbles were added that way) without moving any tree
   or rock.
 - **Adding a resource that changes state** (a berry bush, an ore vein): give it an id with
   `WorldGrid.ResourceId(chunk, "kind", cell)`, record its day in the streamer's store (`Record` / `Forget`), and read
   it back in `WorldChunk.Load`. Never save chunk contents themselves.
 - **Renderer budget** (< 900 renderers, < 550 shadow casters): a near chunk is **3 renderers** (ground, grass,
-  flora) and the far ring is **1**. Trees and rocks are colliders drawn inside the flora mesh. Only a tree or rock
+  flora) and the far view of the whole map is **1**. Trees and rocks are colliders drawn inside the flora mesh. Only a tree or rock
   being struck gets a renderer of its own, for a few seconds. Keep it that way: do not give chunk things a renderer
   each. Measured 2026-09-25: 787 renderers in the village (was 762), 827 with every crop ripe, 388 casters.
 - **One build a frame**: `Stream` builds at most one near chunk a frame while walking (about a few milliseconds each).
@@ -144,10 +194,13 @@ check writes a real version-2 file and loads it.
 - Chunk bushes, flowers and tufts cannot be dug up. Bushes block the square they stand on; flowers and tufts go with
   the grass when it is cut or built over.
 - Birds perch, and squirrels climb, only on the village's own trees.
-- The map shows the 3 × 3 chunks round the player (192 m), not the whole 512 m world. It has no record of places
+- The map (M) shows the 3 × 3 chunks round the player (192 m), not the whole world. It has no record of places
   already explored.
+- A map made of pieces that do not touch (a terrain away from the streamed ground) has bounds that take in the gaps:
+  nothing grows where there is no ground, but the edge walls stand round the whole bounds, so fill the gaps with ground or
+  keep pieces touching.
 - The village's own orchard trees do not thin out between the camera and the player; only the wild trees do.
-- The village (chunk (0, 0)'s authored scene) is always present. It is culled by the camera, not unloaded.
+- The village (its authored scene) is always present. It is culled by the camera, not unloaded.
 - Plots, blocks and things left on the ground are ordinary scene objects wherever they are. They are not unloaded
   with their chunk. That is fine at today's scale; a very large far-off homestead would count against the renderer
   budget everywhere.

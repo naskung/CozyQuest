@@ -38,17 +38,33 @@ namespace CozyQuest.Editor
             Check(buildings && standing >= 25, "The town's " + standing + " buildings stand, each put together from the build kit as it loads, solid (" + points + " points in all)");
             Check(GameObject.Find("Town square") && GameObject.Find("Town fountain") && GameObject.Find("Willowmere Village/Willowmere town/Dressing"),
                 "Its streets, its paved square with the fountain, and its props are there");
-            // Nothing wild grows in the town, in any chunk it spans.
-            int wild = 0, grown = 0;
-            if (WorldStreamer.Active)
-                foreach (var chunk in new[]{ new Vector2Int(0, -1), new Vector2Int(-1, -1), new Vector2Int(1, -1), new Vector2Int(0, 0) })
+            // The whole-map environment keeps off the town's streets, buildings, fields and props, grows few trees in it, and
+            // gathers grass, weeds and flowers along its walls and paths (by the areas the town marks: EnvironmentRules).
+            int astray = 0, trees = 0, alongEdges = 0, grown = 0;
+            var townArea = GameObject.Find("Willowmere Village/Willowmere town")?.GetComponent<EnvironmentArea>();
+            if (WorldStreamer.Active && townArea && townArea.kind == EnvironmentAreaKind.Settlement && townArea.boxes.Length > 0)
+            {
+                Bounds extent = townArea.boxes[0];
+                Rect rect = Rect.MinMaxRect(extent.min.x, extent.min.z, extent.max.x, extent.max.z);
+                WorldGrid.Covering(rect, out Vector2Int from, out Vector2Int to, WorldGrid.ChunkSize);
+                for (int z = from.y; z <= to.y; z++) for (int x = from.x; x <= to.x; x++)
                 {
-                    ChunkLayout layout = WorldStreamer.Active.LayoutOf(chunk);
+                    ChunkLayout layout = WorldStreamer.Active.LayoutOf(new Vector2Int(x, z));
                     if (layout == null) continue;
-                    foreach (var list in new[]{ layout.trees, layout.bushes, layout.rocks, layout.berries })
-                        foreach (ChunkLayout.Plant plant in list) { grown++; if (ChunkLayout.InTown(plant.at, 0f)) wild++; }
+                    foreach (var list in new[]{ layout.trees, layout.bushes, layout.rocks, layout.berries, layout.flowers, layout.tufts, layout.pebbles })
+                        foreach (ChunkLayout.Plant plant in list)
+                        {
+                            if (!rect.Contains(new Vector2(plant.at.x, plant.at.z))) continue;
+                            grown++;
+                            if (EnvironmentRules.Blocked(plant.at, 0f)) astray++;
+                            if (list == layout.trees) trees++;
+                            if ((list == layout.tufts || list == layout.flowers) && EnvironmentRules.FromEdge(plant.at, 1.6f) <= 1.6f) alongEdges++;
+                        }
                 }
-            Check(WorldStreamer.Active && grown > 0 && wild == 0, "No wild tree, bush, rock or berry bush grows in the town (" + grown + " grown round it)");
+            }
+            Check(townArea && grown > 0 && astray == 0 && alongEdges > 150 && trees < 30,
+                "In the town the environment grows " + grown + " plants: none on a street, building, field or prop, " + trees + " trees only, and " + alongEdges
+                + " tufts and flowers along its walls, paths and field margins");
             // Made by hand: the houses bent a little, windows to light, smoke from the chimneys, gardens and green edges.
             int bent = 0, glazed = 0; float most = 0f;
             if (buildings)
@@ -67,10 +83,9 @@ namespace CozyQuest.Editor
                 bent + " buildings bent a little as if by hand (up to " + (most * 100f).ToString("0") + " cm at the roof), " + glazed + " with windows that light up of an evening, "
                 + smoke.Length + " chimneys smoking, more at breakfast than at night");
             Transform gardens = GameObject.Find("Willowmere Village/Willowmere town/Dressing/Gardens")?.transform;
-            Transform edges = GameObject.Find("Willowmere Village/Willowmere town/Wild edges")?.transform;
             var gardenModels = gardens ? gardens.GetComponent<TownModels>() : null;
-            Check(gardenModels && gardenModels.pieces.Length >= 100 && edges && edges.childCount >= 3 && TownFootpaths(life) >= 15,
-                "Gardens round the houses (" + (gardenModels ? gardenModels.pieces.Length : 0) + " fences, beds, shrubs and more), tall grass and flowers along the walls and lawns, and a path from each door that the townsfolk walk");
+            Check(gardenModels && gardenModels.pieces.Length >= 100 && TownFootpaths(life) >= 15,
+                "Gardens round the houses (" + (gardenModels ? gardenModels.pieces.Length : 0) + " fences, beds, shrubs and more), and a path from each door that the townsfolk walk");
 
             List<Townsfolk> folk = Townsfolk.All;
             Townsfolk Who(string id) => folk.Find(f => f.id == id);

@@ -2093,26 +2093,63 @@ namespace CozyQuest.Editor
                 && kit.flora && kit.flora.shader.name == "CozyQuest/Wild foliage" && kit.ground && kit.grass && kit.stone,
                 "The streamed world is installed, with its storybook chunk kit (" + (kit ? kit.trees.Length : 0) + " trees, " + (kit ? kit.flowers.Length : 0) + " wildflowers, " + (kit ? kit.grassTiles.Length : 0) + " grass tiles)");
             if (!streamer || !kit) yield break;
-            Check(WorldGrid.Count == 8 && Mathf.Approximately(WorldGrid.High - WorldGrid.Low, 512f) && WorldGrid.ChunkOf(Vector3.zero) == WorldGrid.Village
-                && WorldGrid.ChunkOf(new Vector3(31.9f, 0f, -31.9f)) == Vector2Int.zero && WorldGrid.ChunkOf(new Vector3(32.1f, 0f, 0f)) == new Vector2Int(1, 0)
-                && WorldGrid.ChunkOf(new Vector3(-32.1f, 0f, 0f)) == new Vector2Int(-1, 0) && WorldGrid.Centre(new Vector2Int(2, 1)) == new Vector3(128f, 0f, 64f)
-                && WorldGrid.Exists(new Vector2Int(-4, 3)) && !WorldGrid.Exists(new Vector2Int(4, 0)) && !WorldGrid.Exists(new Vector2Int(0, -5))
+            // The map as the environment found it in the scene, and the chunks covering all of it.
+            EnvironmentSystem env = EnvironmentSystem.Active;
+            string outside = "";
+            bool covers = env && env.CoversAll(out outside);
+            float size = WorldGrid.ChunkSize;
+            Check(env && covers && env.sources.Count > 0 && WorldGrid.CountX == env.chunkMax.x - env.chunkMin.x + 1 && WorldGrid.CountZ == env.chunkMax.y - env.chunkMin.y + 1
+                && WorldGrid.CountX * size >= env.worldBounds.width && WorldGrid.CountZ * size >= env.worldBounds.height
+                && WorldGrid.LowX <= env.worldBounds.xMin && WorldGrid.HighX >= env.worldBounds.xMax && WorldGrid.LowZ <= env.worldBounds.yMin && WorldGrid.HighZ >= env.worldBounds.yMax
+                && WorldGrid.ChunkOf(Vector3.zero) == WorldGrid.Village && WorldGrid.ChunkOf(new Vector3(size * .5f - .1f, 0f, -(size * .5f - .1f))) == Vector2Int.zero
+                && WorldGrid.ChunkOf(new Vector3(size * .5f + .1f, 0f, 0f)) == new Vector2Int(1, 0) && WorldGrid.Centre(new Vector2Int(2, 1)) == new Vector3(2f * size, 0f, size)
+                && WorldGrid.Exists(new Vector2Int(WorldGrid.MinX, WorldGrid.MaxZ)) && !WorldGrid.Exists(new Vector2Int(WorldGrid.MaxX + 1, 0)) && !WorldGrid.Exists(new Vector2Int(0, WorldGrid.MinZ - 1))
                 && WorldGrid.Id(new Vector2Int(2, -1)) == "chunk_2_-1" && WorldGrid.ResourceId(new Vector2Int(2, 1), "tree", 40) == "chunk_2_1/tree_40",
-                "8 x 8 chunks of 64 m make a 512 m world with the village as chunk (0, 0); every chunk and every tree in it has a fixed id");
-            ChunkLayout first = ChunkLayout.Grow(new Vector2Int(2, 1), kit.trees.Length, kit.bushes.Length, kit.rocks.Length, kit.flowers.Length, kit.grassTiles.Length, null);
-            ChunkLayout again = ChunkLayout.Grow(new Vector2Int(2, 1), kit.trees.Length, kit.bushes.Length, kit.rocks.Length, kit.flowers.Length, kit.grassTiles.Length, null);
-            ChunkLayout other = ChunkLayout.Grow(new Vector2Int(-3, 2), kit.trees.Length, kit.bushes.Length, kit.rocks.Length, kit.flowers.Length, kit.grassTiles.Length, null);
+                "The map is found in the scene (" + (env ? env.sources.Count + " pieces of ground, " + env.worldBounds.width.ToString("F0") + " x " + env.worldBounds.height.ToString("F0") + " m" : "no environment system")
+                + ") and covered, with none left out, by " + WorldGrid.CountX + " x " + WorldGrid.CountZ + " chunks of " + size + " m; every chunk and every tree in it has a fixed id"
+                + (covers ? "" : " (outside the chunks: " + outside + ")"));
+            // Every chunk of the whole map grows, by the rules of its land: nothing on paths, buildings, fields, water or
+            // hand-made places; grass and flowers gathered along their edges; few trees in villages and towns.
+            int chunks = 0, wrong = 0, edged = 0, townTrees = 0, wildTrees = 0; float townArea = 0f, wildArea = 0f;
+            var misplaced = new System.Collections.Generic.List<string>();
+            for (int z = WorldGrid.MinZ; z <= WorldGrid.MaxZ; z++) for (int x = WorldGrid.MinX; x <= WorldGrid.MaxX; x++)
+            {
+                ChunkLayout grown = streamer.LayoutOf(new Vector2Int(x, z));
+                if (grown == null) continue;
+                chunks++;
+                foreach (var list in new[]{ grown.trees, grown.bushes, grown.rocks, grown.berries, grown.flowers, grown.tufts, grown.pebbles })
+                    foreach (ChunkLayout.Plant plant in list)
+                        if (EnvironmentRules.Blocked(plant.at, 0f, out EnvironmentAreaKind on)) { wrong++; if (misplaced.Count < 4) misplaced.Add(on + " at " + plant.at.ToString("F0")); }
+                foreach (ChunkLayout.Plant tuft in grown.tufts) if (EnvironmentRules.FromEdge(tuft.at, 1.4f) <= 1.4f) edged++;
+                foreach (ChunkLayout.Plant tree in grown.trees) if (EnvironmentRules.InSettlement(tree.at)) townTrees++; else wildTrees++;
+                for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++)
+                {
+                    var probe = WorldGrid.Corner(new Vector2Int(x, z)) + new Vector3((i + .5f) * size / 16f, 0f, (j + .5f) * size / 16f);
+                    if (EnvironmentRules.Blocked(probe, 0f)) continue;
+                    if (EnvironmentRules.InSettlement(probe)) townArea += size * size / 256f; else wildArea += size * size / 256f;
+                }
+            }
+            float townDensity = townArea > 0f ? townTrees / townArea * 10000f : 0f, wildDensity = wildArea > 0f ? wildTrees / wildArea * 10000f : 0f;
+            Check(chunks == WorldGrid.CountX * WorldGrid.CountZ && wrong == 0 && edged > 100 && townArea > 0f && townDensity < wildDensity * .3f,
+                "Every one of the " + chunks + " chunks of the whole map grows by the rules of its land: nothing on a path, building, field, water or hand-made place ("
+                + wrong + " astray" + (misplaced.Count > 0 ? ": " + string.Join("; ", misplaced) : "") + "), " + edged + " tufts of grass and weeds along their edges, "
+                + townDensity.ToString("F0") + " trees a hectare in the town against " + wildDensity.ToString("F0") + " in the wild");
+            ChunkLayout first = ChunkLayout.Grow(new Vector2Int(2, 1), kit.trees.Length, kit.bushes.Length, kit.rocks.Length, kit.flowers.Length, kit.grassTiles.Length);
+            ChunkLayout again = ChunkLayout.Grow(new Vector2Int(2, 1), kit.trees.Length, kit.bushes.Length, kit.rocks.Length, kit.flowers.Length, kit.grassTiles.Length);
+            ChunkLayout other = ChunkLayout.Grow(new Vector2Int(-3, 2), kit.trees.Length, kit.bushes.Length, kit.rocks.Length, kit.flowers.Length, kit.grassTiles.Length);
             Check(first.trees.Count == again.trees.Count && first.trees.Count > 0 && first.trees[0].at == again.trees[0].at && first.flowers.Count == again.flowers.Count
                 && (other.trees.Count != first.trees.Count || other.trees[0].at != first.trees[0].at),
                 "A chunk grows the same from its seed on every visit, and differently from the next (" + first.trees.Count + " trees, " + first.rocks.Count + " rocks, " + first.flowers.Count + " wildflower patches)");
 
             // Round the village.
             player.TeleportTo(new Vector3(2f, .06f, -3f)); yield return null;
-            for (int n = 0; n < 30 && streamer.FarCount < 16; n++) yield return null;
+            int farWanted = streamer.drawWholeMap ? WorldGrid.CountX * WorldGrid.CountZ - 9 : 16;
+            for (int n = 0; n < 200 && streamer.FarCount < farWanted; n++) yield return null;
             Check(streamer.NearCount == 9 && streamer.IsLoaded(Vector2Int.zero) && streamer.IsLoaded(new Vector2Int(1, 1)) && streamer.IsLoaded(new Vector2Int(-1, -1)) && !streamer.IsLoaded(new Vector2Int(2, 0)),
                 "The 3 x 3 chunks round the village are loaded whole");
-            Check(streamer.FarCount == 16 && streamer.IsDrawnFar(new Vector2Int(2, 2)) && streamer.IsDrawnFar(new Vector2Int(-2, 0)) && !streamer.IsDrawnFar(new Vector2Int(1, 0)),
-                "The ring past them, out to 5 x 5, is drawn from afar, never where a chunk is loaded");
+            Check(streamer.FarCount == farWanted && streamer.IsDrawnFar(new Vector2Int(2, 2)) && streamer.IsDrawnFar(new Vector2Int(-2, 0)) && !streamer.IsDrawnFar(new Vector2Int(1, 0))
+                && (!streamer.drawWholeMap || streamer.IsDrawnFar(new Vector2Int(WorldGrid.MinX, WorldGrid.MinZ)) && streamer.IsDrawnFar(new Vector2Int(WorldGrid.MaxX, WorldGrid.MaxZ))),
+                "Every other chunk " + (streamer.drawWholeMap ? "of the whole map (" + farWanted + ")" : "out to 5 x 5") + " is drawn from afar, never where a chunk is loaded");
 
             // Over a border, on foot.
             Transform view = Camera.main.transform;
@@ -2264,7 +2301,7 @@ namespace CozyQuest.Editor
                 if (world.Blocked(cell, flag, null) == null) { homeCell = cell; room = true; }
             }
             Check(room && world.Place(homeCell, flag, 0) && world.SetHome(homeCell), "A homestead flag is built and claimed out in chunk " + WorldGrid.ChunkOf(world.Base(homeCell)) + ", far from the village");
-            Check(world.Blocked(new Vector3Int(Mathf.CeilToInt(WorldGrid.High) + 2, 0, 0), flag, null) == Lang.T("build.off_meadow"), "Nothing can be built past the edge of the world");
+            Check(world.Blocked(new Vector3Int(Mathf.CeilToInt(WorldGrid.HighX) + 2, 0, 0), flag, null) == Lang.T("build.off_meadow"), "Nothing can be built past the edge of the world");
 
             // Away, then back: the chunk goes, and comes back as it was left.
             player.TeleportTo(new Vector3(2f, .06f, -3f)); yield return null;
@@ -2299,17 +2336,17 @@ namespace CozyQuest.Editor
             clock.Set(day, season, year, time);
 
             // The edge of the world.
-            player.TeleportTo(new Vector3(WorldGrid.High - 8f, .06f, 0f)); yield return null;
+            player.TeleportTo(new Vector3(WorldGrid.HighX - 8f, .06f, 0f)); yield return null;
             Vector3 edge = Vector3.zero; bool open = false;
             for (float z = -90f; z <= 90f && !open; z += 2f)
             {
-                var at = new Vector3(WorldGrid.High - .8f, .06f, z);
+                var at = new Vector3(WorldGrid.HighX - .8f, .06f, z);
                 if (!Physics.CheckCapsule(at + Vector3.up * .5f, at + Vector3.up * 1.4f, .45f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) { edge = at; open = true; }
             }
             Check(open, "There is a spot by the world's edge to stand on");
             player.TeleportTo(edge); Physics.SyncTransforms(); yield return null;
             player.GetComponent<CharacterController>().Move(Vector3.right * 4f);
-            Check(player.transform.position.x < WorldGrid.High, "The edge of the world stops the wanderer (" + player.transform.position.x.ToString("F1") + " of " + WorldGrid.High + ")");
+            Check(player.transform.position.x < WorldGrid.HighX, "The edge of the world stops the wanderer (" + player.transform.position.x.ToString("F1") + " of " + WorldGrid.HighX + ")");
 
             // Back to the village's own flag, for the checks that follow.
             if (hadHome) world.SetHome(villageHome);

@@ -29,7 +29,7 @@ namespace CozyQuest
         [Tooltip("Left out of the map, like the sunbeams.")] public Renderer[] hideFromMap = new Renderer[0];
         /// <summary>Half the width of the ground the map covers (the chunks loaded round the wanderer), and of what the
         /// minimap shows, in metres.</summary>
-        public const float Half = WorldGrid.ChunkSize * 1.5f, MiniHalf = 13f;
+        public const float Half = 96f, MiniHalf = 13f;
         /// <summary>Renderers left out of the map, like the chunks' grass carpets: too fine to see from so high.</summary>
         public static readonly HashSet<Renderer> Unmapped = new HashSet<Renderer>();
         /// <summary>The middle of the ground the map shows now: the middle of the wanderer's chunk when it was drawn.</summary>

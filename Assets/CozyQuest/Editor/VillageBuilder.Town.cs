@@ -194,7 +194,7 @@ namespace CozyQuest.Editor
             List<Bounds> paved = TownPaved();
             TownGardens(props, town, paved);
             props.Finish();
-            int wild = TownWildEdges(town, paved, AssetDatabase.LoadAssetAtPath<ChunkKit>(WorldFolder + "/Chunk kit.asset"));
+            TownAreas(town, houses, paved);
             var world = parent.GetComponentInChildren<BuildWorld>(true);
             if (world)
             {
@@ -213,7 +213,7 @@ namespace CozyQuest.Editor
             TownKeepClear();
             EditorUtility.SetDirty(life);
             return buildings + " buildings (" + vertices + " points), " + chimneys + " smoking chimneys, " + props.Count + " props in " + props.Clusters + " clusters, "
-                + wild + " tufts and flowers, " + lights.Count + " lamps, "
+                + lights.Count + " lamps, "
                 + life.nodes.Length + " path nodes, " + life.spots.Length + " places, " + folk + " townsfolk";
         }
 
@@ -651,11 +651,49 @@ namespace CozyQuest.Editor
             areas.AddRange(town);
             world.keepClear = areas.ToArray();
             EditorUtility.SetDirty(world);
-            // The same square and streets keep the streamed world's grass from poking up through them.
-            var streamer = parent.GetComponentInChildren<WorldStreamer>(true);
-            if (!streamer) return;
-            streamer.paved = town.ToArray();
-            EditorUtility.SetDirty(streamer);
+        }
+
+        // ---- The town for the whole-map environment (EnvironmentSystem, EnvironmentRules): the town a settlement (few
+        // trees, more flowers); its square, streets and garden paths paths (nothing on them, grass and pebbles along them);
+        // its buildings buildings and its fields fields (grass and flowers round their feet and margins); its props kept
+        // clear. The environment decorates the town by these; nothing here scatters anything itself.
+        static void TownAreas(Transform town, Transform houses, List<Bounds> paved)
+        {
+            EnvironmentArea Mark(GameObject go, EnvironmentAreaKind kind, string label, Bounds[] boxes = null)
+            {
+                var area = go.GetComponent<EnvironmentArea>() ?? go.AddComponent<EnvironmentArea>();
+                area.kind = kind; area.label = label; area.boxes = boxes ?? new Bounds[0];
+                return area;
+            }
+            Rect extent = TownExtent();
+            Mark(town.gameObject, EnvironmentAreaKind.Settlement, "town", new[]{ new Bounds(new Vector3(extent.center.x, 0f, extent.center.y), new Vector3(extent.width, 1f, extent.height)) });
+            var ways = new List<Bounds>(paved);
+            foreach (Vector2[] line in TownDoorPaths)
+            {
+                List<Vector2> path = Smooth(line, .5f);
+                for (int i = 0; i + 1 < path.Count; i++)
+                {
+                    var box = new Bounds(new Vector3(path[i].x, .5f, path[i].y), Vector3.zero);
+                    box.Encapsulate(new Vector3(path[i + 1].x, .5f, path[i + 1].y));
+                    box.Expand(new Vector3(.8f, 1f, .8f));
+                    ways.Add(box);
+                }
+            }
+            Transform streets = town.Find("Streets");
+            if (streets) Mark(streets.gameObject, EnvironmentAreaKind.Path, "streets, square and garden paths", ways.ToArray());
+            foreach (Transform building in houses) Mark(building.gameObject, EnvironmentAreaKind.Building, building.name);
+            for (int f = 0; f < TownFields.Length; f++)
+            {
+                Transform field = town.Find("Field " + (f + 1));
+                Rect r = TownFields[f];
+                if (field) Mark(field.gameObject, EnvironmentAreaKind.Farm, "field " + (f + 1), new[]{ new Bounds(new Vector3(r.center.x, .5f, r.center.y), new Vector3(r.width, 1f, r.height)) });
+            }
+            Transform dressing = town.Find("Dressing");
+            if (dressing) foreach (Transform cluster in dressing) Mark(cluster.gameObject, EnvironmentAreaKind.Clear, cluster.name);
+            Transform fountain = town.Find("Town fountain");
+            if (fountain) Mark(fountain.gameObject, EnvironmentAreaKind.Water, "fountain");
+            var env = Object.FindAnyObjectByType<EnvironmentSystem>();
+            if (env) { env.Scan(); EditorUtility.SetDirty(env); }
         }
     }
 }

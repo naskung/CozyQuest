@@ -1,5 +1,8 @@
 using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine.SceneManagement;
 using UnityEngine;
 using static CozyQuest.Editor.Sculpt;
 
@@ -33,19 +36,75 @@ namespace CozyQuest.Editor
             BreakableRock villageRock = null;
             foreach (BreakableRock rock in parent.GetComponentsInChildren<BreakableRock>(true)) if (rock.chips) { villageRock = rock; break; }
             streamer.rockChips = villageRock ? villageRock.chips : null;
-            streamer.keepOut = VillageKeepOut(node);
             EditorUtility.SetDirty(streamer);
+            InstallEnvironment(node);
+        }
+
+        /// <summary>Puts the whole-map environment into the scene as it stands (Library/CozyQuestEnvironmentInstall.request):
+        /// the system on the streamed world, the village's marks, the town rebuilt with its areas; then scans, previews the
+        /// whole map and reports (Library/CozyQuestEnvironment.txt).</summary>
+        [MenuItem("CozyQuest/Install whole-map environment")]
+        public static void InstallEnvironmentMenu()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            Scene scene = SceneManager.GetActiveScene();
+            if (scene.path != "Assets/Scenes/SampleScene.unity") scene = EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");
+            parent = GameObject.Find("Willowmere Village")?.transform;
+            if (!parent) { Debug.LogError("CozyQuest: no village to give an environment; build it first."); return; }
+            LoadPalette();
+            if (!palette.ContainsKey(CraftMat)) CraftMaterials();
+            Transform node = parent.Find("Streamed world");
+            if (node) InstallEnvironment(node);
+            BuildTown();
+            RebindEnvironmentLights();
+            EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
+            EnvironmentPreview.ScanAndReport();
+            File.WriteAllText("Library/CozyQuestEnvironmentInstall.result", File.ReadAllText("Library/CozyQuestEnvironment.txt"));
+        }
+
+        // The environment over the whole map (EnvironmentSystem, on the streamed world): the village meadow marked as
+        // ground of its own and laid out by hand, and whatever the village has past its meadow (the lanes out of it, the
+        // mine's hill, the hedges, the highland) marked hand-made too, so the wild keeps off it. The town marks its own
+        // areas (VillageBuilder.Town). Everything else is found by the system's scan.
+        static void InstallEnvironment(Transform node)
+        {
+            var env = node.GetComponent<EnvironmentSystem>();
+            // New, or still on the first draft's centred area: the streamed ground is the world as it has always been (the
+            // eight chunks of 64 m from −288 to 224 each way). Widen it in the Inspector to widen the world.
+            if (!env || env.streamedArea == Rect.MinMaxRect(-256f, -256f, 256f, 256f))
+            {
+                if (!env) env = node.gameObject.AddComponent<EnvironmentSystem>();
+                env.streamedArea = Rect.MinMaxRect(-288f, -288f, 224f, 224f);
+            }
+            var field = Object.FindAnyObjectByType<MeadowFarming>();
+            if (field && field.meadow)
+            {
+                GameObject meadow = field.meadow.gameObject;
+                var ground = meadow.GetComponent<EnvironmentGround>() ?? meadow.AddComponent<EnvironmentGround>();
+                ground.ownsGround = true; ground.extent = field.meadow.bounds;
+                var area = meadow.GetComponent<EnvironmentArea>() ?? meadow.AddComponent<EnvironmentArea>();
+                area.kind = EnvironmentAreaKind.Handmade; area.label = "village meadow"; area.boxes = new[]{ field.meadow.bounds };
+                EditorUtility.SetDirty(ground); EditorUtility.SetDirty(area);
+            }
+            Transform holder = parent.Find("Environment areas") ?? Group("Environment areas");
+            var around = holder.GetComponent<EnvironmentArea>() ?? holder.gameObject.AddComponent<EnvironmentArea>();
+            around.kind = EnvironmentAreaKind.Handmade; around.label = "village surroundings"; around.boxes = VillageKeepOut(node);
+            EditorUtility.SetDirty(around);
+            env.Scan();
+            EditorUtility.SetDirty(env);
         }
 
         // Whatever the village already has past its meadow (the lanes leaving it, the mine's hill, the hedges): chunk
         // (0, 0) grows nothing there.
+        // The town is not the village's: it marks its own areas.
+        static bool InTownGroup(Transform t) { Transform town = parent.Find(TownGroup); return town && t.IsChildOf(town); }
         static Bounds[] VillageKeepOut(Transform streamer)
         {
             var areas = new List<Bounds>();
             var names = new List<string>();
             foreach (MeshRenderer renderer in parent.GetComponentsInChildren<MeshRenderer>(true))
             {
-                if (renderer.transform.IsChildOf(streamer) || renderer.GetComponentInParent<VillagePlayer>() || renderer.GetComponentInParent<Canvas>()) continue;
+                if (renderer.transform.IsChildOf(streamer) || renderer.GetComponentInParent<VillagePlayer>() || renderer.GetComponentInParent<Canvas>() || InTownGroup(renderer.transform)) continue;
                 Bounds b = renderer.bounds;
                 bool past = b.max.x > 23.8f || b.min.x < -23.8f || b.max.z > 23.8f || b.min.z < -23.8f;
                 // The meadow floor, the soil under it and the sunbeams span the whole village and are not in the way.
@@ -55,7 +114,7 @@ namespace CozyQuest.Editor
             }
             foreach (Collider solid in parent.GetComponentsInChildren<Collider>(true))
             {
-                if (solid.transform.IsChildOf(streamer) || solid.GetComponentInParent<VillagePlayer>() || solid.isTrigger) continue;
+                if (solid.transform.IsChildOf(streamer) || solid.GetComponentInParent<VillagePlayer>() || solid.isTrigger || InTownGroup(solid.transform)) continue;
                 Bounds b = solid.bounds;
                 bool past = b.max.x > 23.8f || b.min.x < -23.8f || b.max.z > 23.8f || b.min.z < -23.8f;
                 if (!past || b.size.x > 40f || b.size.z > 40f || b.max.y < -.2f) continue;

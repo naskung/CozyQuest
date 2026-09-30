@@ -250,9 +250,10 @@ Chosen: grow Willowmere south, keeping the starter village as it is.
 the main street leaves the village's south lane at z −19 and runs to a **paved square** (x −11…11, z −60…−44) with a
 **fountain** in its middle (0, −52), then on south past the town hall to the farm; a west and an east road leave the
 square's sides; a farm track runs east to two **fields**; a path loops through the **park** in the south-west. The town
-rect `ChunkLayout.Towns` (x −46…46, z −98…−23) keeps the streamed wild out (trees, bushes, rocks, flowers, tall grass,
-pebbles, berry bushes), and `WorldStreamer.paved` (the square and the streets) keeps the grass tiles' blades from poking
-through the paving.
+town marks its areas for the whole-map environment (`TownAreas`, 2026-09-30): itself a settlement (its extent worked out
+from its lots, streets and fields, `TownExtent`), its square, streets and garden paths paths, its buildings, fields and
+props; the environment keeps wild trees rare in it, nothing on its paths, buildings and fields, grass blades off its
+paving, and grows grass and flowers along their edges.
 
 **Buildings: 25 of the town kit** (Kenney's Fantasy Town Kit, see "The town kit" above; since 2026-09-29), each a
 `KitHouse` of squares three metres across: most houses two by two, the narrow ones on the main street one square wide
@@ -276,8 +277,10 @@ the chimneys, thicker at mealtimes and in winter, the bakery's before dawn, the 
 `Shaders/SmokePuff.shader`). Round each house a garden (`VillageBuilder.TownGardens.cs`): the kit's fence or hedge along
 the front with a gap for the path, beds under the windows or a bench, pots by the door, shrubs or a rain barrel at the
 corners, a woodpile, a washing line, a tree and a beehive, planter or coop out back, and stepping stones from the door to
-the street that the townsfolk walk. Tall grass and wildflowers grow along the foot of every wall and in drifts over the
-lawns (`TownWildEdges`, the streamed world's own tufts), and along the outside of walls the hammer builds. The rows are
+the street that the townsfolk walk. Tall grass, weeds, wildflowers and pebbles gather along the town's walls, paths and
+field margins and in drifts over its lawns, grown by the whole-map environment by the areas the town marks (since
+2026-09-30; before, `TownWildEdges` scattered them only inside a fixed rectangle), and along the outside of walls the
+hammer builds. The rows are
 turned a degree or three and set back a little each.
 
 **Dressing** (`TownDressing`, `TownProps`): market stalls, benches, a picnic table, the kit's street lanterns with warm

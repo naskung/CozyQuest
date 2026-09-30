@@ -63,6 +63,9 @@ namespace CozyQuest.Editor
             else if (Requested("Library/CozyQuestPlay.request")) PlayForBridge();
             else if (Requested("Library/CozyQuestTown.request")) BuildTownMenu();
             else if (Requested("Library/CozyQuestKitPreview.request")) KitLineup();
+            else if (Requested("Library/CozyQuestEnvironmentScan.request")) EnvironmentPreview.ScanAndReport();
+            else if (Requested("Library/CozyQuestEnvironmentInstall.request")) InstallEnvironmentMenu();
+            else if (Requested("Library/CozyQuestEnvironmentGrow.request")) EnvironmentPreview.GrowTest();
             else if (Requested("Library/CozyQuestFurniture.request")) { RebuildFurnitureMenu(); File.WriteAllText("Library/CozyQuestFurniture.result", "PASS: Furniture catalogue rebuilt.\n"); }
         }
         // Plays the village for the game bridge (Tools/cozyquest_mcp.py, start_game); Library/CozyQuestStop.request stops it.

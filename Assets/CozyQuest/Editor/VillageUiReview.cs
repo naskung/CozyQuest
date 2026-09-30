@@ -351,7 +351,7 @@ namespace CozyQuest.Editor
                 if (wood < least) { least = wood; meadow = new Vector3(x, 0f, z); }
             }
             (string name, Vector3 at)[] shots = { ("world-edge-of-village", new Vector3(21f, .06f, -8f)), ("world-meadow", meadow + Vector3.up * .06f),
-                ("world-woods", woods + Vector3.up * .06f), ("world-edge", new Vector3(WorldGrid.High - 7f, .06f, 20f)) };
+                ("world-woods", woods + Vector3.up * .06f), ("world-edge", new Vector3(WorldGrid.HighX - 7f, .06f, 20f)) };
             foreach (var (name, at) in shots)
             {
                 player.TeleportTo(at); view.Snap();

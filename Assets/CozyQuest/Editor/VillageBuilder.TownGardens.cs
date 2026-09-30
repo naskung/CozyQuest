@@ -61,8 +61,24 @@ namespace CozyQuest.Editor
         /// path graph: the townsfolk come and go through the gap in the fence.</summary>
         static readonly List<Vector2[]> TownDoorPaths = new List<Vector2[]>();
 
+        /// <summary>How far the town reaches: its lots, streets, square and fields, and a little round them. The town's
+        /// settlement area for the environment, worked out from its plan, so moving or adding a lot moves it too.</summary>
+        static Rect TownExtent()
+        {
+            bool any = false; var all = new Bounds();
+            void Take(Bounds b) { if (!any) { all = b; any = true; } else all.Encapsulate(b); }
+            foreach (Bounds b in TownPaved()) Take(b);
+            foreach (TownLot lot in TownLots)
+                foreach (float x in new[]{ -1f, 1f }) foreach (float z in new[]{ -1f, 1f })
+                    Take(new Bounds(OnLot(lot, new Vector3(x * lot.w * .5f, 0f, z * lot.d * .5f)), Vector3.zero));
+            foreach (Rect r in TownFields) Take(new Bounds(new Vector3(r.center.x, 0f, r.center.y), new Vector3(r.width, 0f, r.height)));
+            const float round = 5f;
+            return Rect.MinMaxRect(all.min.x - round, all.min.z - round, all.max.x + round, all.max.z + round);
+        }
+
         static void TownGardens(TownProps p, Transform town, List<Bounds> paved)
         {
+            Rect extent = TownExtent();
             TownDoorPaths.Clear();
             var paths = Crafted(6120, false);
             var pathRng = new System.Random(6120);
@@ -76,7 +92,7 @@ namespace CozyQuest.Editor
                 float outward = lot.yaw + 180f, inward = lot.yaw;
                 Vector3 L(float x, float z) => OnLot(lot, new Vector3(x, 0f, z));
                 bool Free(Vector3 at, float margin) => !OnPaving(paved, at, margin) && !OnBuilding(at, margin, lot.id) && !InField(at, margin)
-                    && ChunkLayout.InTown(at, -1f);
+                    && extent.Contains(new Vector2(at.x, at.z));
 
                 // The front garden's depth: as far out as the street allows.
                 float depth = 0f;
@@ -165,79 +181,6 @@ namespace CozyQuest.Editor
                 }
             }
             NoShadow(MeshObject("Town door paths", SaveMesh("Town door paths", paths.Build("Town door paths")), Vector3.zero, Vector3.one, CraftMat, town.Find("Streets") ?? town));
-        }
-
-        // Tall grass and wildflowers at the foot of every building and in drifts over the town's lawns, from the streamed
-        // world's own tufts and flowers, in four meshes (one a quarter of the town) that take the season.
-        static int TownWildEdges(Transform town, List<Bounds> paved, ChunkKit kit)
-        {
-            if (!kit || kit.tufts.Length == 0 || kit.flowers.Length == 0 || !kit.grass) return 0;
-            var rng = new System.Random(7340);
-            var quarters = new List<CombineInstance>[4];
-            for (int i = 0; i < 4; i++) quarters[i] = new List<CombineInstance>();
-            int count = 0;
-            void Plant(Vector3 at, float scale, bool flower)
-            {
-                Mesh mesh = flower ? kit.flowers[rng.Next(kit.flowers.Length)] : kit.tufts[rng.Next(kit.tufts.Length)];
-                if (!mesh) return;
-                int q = (at.x < 0f ? 0 : 1) + (at.z < -60f ? 2 : 0);
-                quarters[q].Add(new CombineInstance { mesh = mesh, transform = Matrix4x4.TRS(at, Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f), Vector3.one * scale) });
-                count++;
-            }
-            bool Open(Vector3 at, float margin) => !OnPaving(paved, at, margin) && !InField(at, margin) && ChunkLayout.InTown(at, -.5f);
-            // Along the walls, clear of the door.
-            foreach (TownLot lot in TownLots)
-            {
-                float half = lot.w * .5f, deep = lot.d * .5f, dx = DoorX(lot);
-                bool open = lot.style == "smithy";
-                for (int side = 0; side < 4; side++)
-                {
-                    float length = side % 2 == 0 ? lot.w : lot.d;
-                    for (float t = .2f; t < length - .2f; t += .38f + (float)rng.NextDouble() * .3f)
-                    {
-                        float off = .12f + (float)rng.NextDouble() * .3f;
-                        Vector3 local = side switch
-                        {
-                            0 => new Vector3(-half + t, 0f, -deep - off),
-                            1 => new Vector3(half + off, 0f, -deep + t),
-                            2 => new Vector3(half - t, 0f, deep + off),
-                            _ => new Vector3(-half - off, 0f, deep - t),
-                        };
-                        if (side == 0 && (open || Mathf.Abs(local.x - dx) < 1.1f)) continue;
-                        Vector3 at = OnLot(lot, local);
-                        if (!Open(at, .1f) || OnBuilding(at, .02f)) continue;
-                        Plant(at, .7f + (float)rng.NextDouble() * .5f, rng.NextDouble() < .22);
-                    }
-                }
-            }
-            // Drifts over the lawns.
-            Rect r = ChunkLayout.Towns[0];
-            for (float x = r.xMin; x < r.xMax; x += 1.5f)
-                for (float z = r.yMin; z < r.yMax; z += 1.5f)
-                {
-                    float drift = Mathf.PerlinNoise(x * .11f + 3.1f, z * .11f + 7.7f), bloom = Mathf.PerlinNoise(x * .19f + 11.3f, z * .19f + 2.9f);
-                    if (drift < .5f) continue;
-                    int many = drift > .68f ? 3 : drift > .58f ? 2 : 1;
-                    for (int k = 0; k < many; k++)
-                    {
-                        var at = new Vector3(x + (float)rng.NextDouble() * 1.5f, 0f, z + (float)rng.NextDouble() * 1.5f);
-                        if (!Open(at, .45f) || OnBuilding(at, .5f)) continue;
-                        Plant(at, .75f + (float)rng.NextDouble() * .55f, bloom > .6f && rng.NextDouble() < .45);
-                    }
-                }
-            Transform group = FreshArt(town, "Wild edges");
-            for (int q = 0; q < 4; q++)
-            {
-                if (quarters[q].Count == 0) continue;
-                var mesh = new Mesh { indexFormat = IndexFormat.UInt32 };
-                mesh.CombineMeshes(quarters[q].ToArray(), true, true);
-                mesh = SaveMesh("Town wild edges " + (q + 1), mesh);
-                var go = new GameObject("Wild edges " + (q + 1), typeof(MeshFilter), typeof(MeshRenderer));
-                go.transform.SetParent(group, false);
-                go.GetComponent<MeshFilter>().sharedMesh = mesh;
-                var look = go.GetComponent<MeshRenderer>(); look.sharedMaterial = kit.grass; look.shadowCastingMode = ShadowCastingMode.Off;
-            }
-            return count;
         }
     }
 }

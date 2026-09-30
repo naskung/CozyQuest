@@ -36,7 +36,6 @@ namespace CozyQuest
         static readonly List<Color> tints = new List<Color>();
         static readonly List<int> corners = new List<int>(), kept = new List<int>();
         static readonly List<CombineInstance> parts = new List<CombineInstance>();
-        static readonly List<Bounds> paving = new List<Bounds>();
 
         internal void Setup(WorldStreamer owner)
         {
@@ -120,11 +119,14 @@ namespace CozyQuest
             gameObject.SetActive(false);
         }
 
-        // ---- The ground: flat where the world is farmed and built on, with a hole where the village meadow lies.
+        /// <summary>Whether the streamed ground is drawn at this point: where the streamed chunks lay the ground (not where
+        /// the scene brings its own, the village meadow, a terrain), and on the rising land past the world's edge.</summary>
+        public static bool DrawsGround(float x, float z) => ChunkLayout.Outside(x, z) > 0f || EnvironmentRules.StreamedAt(x, z);
+
+        // ---- The ground: flat where the world is farmed and built on, with holes where the scene has ground of its own.
         void BuildGround()
         {
             Rect area = Layout.area;
-            bool village = Coord == WorldGrid.Village;
             const float step = 1f;
             int nx = Mathf.RoundToInt(area.width / step), nz = Mathf.RoundToInt(area.height / step);
             points.Clear(); tints.Clear(); corners.Clear();
@@ -136,7 +138,7 @@ namespace CozyQuest
             }
             for (int j = 0; j < nz; j++) for (int i = 0; i < nx; i++)
             {
-                if (village && Mathf.Abs(area.xMin + (i + .5f) * step) < ChunkLayout.VillageHalf && Mathf.Abs(area.yMin + (j + .5f) * step) < ChunkLayout.VillageHalf) continue;
+                if (!DrawsGround(area.xMin + (i + .5f) * step, area.yMin + (j + .5f) * step)) continue;
                 int a = j * (nx + 1) + i;
                 corners.Add(a); corners.Add(a + nx + 1); corners.Add(a + nx + 2);
                 corners.Add(a); corners.Add(a + nx + 2); corners.Add(a + 1);
@@ -168,21 +170,23 @@ namespace CozyQuest
             if (outside > 0f) color = Color.Lerp(color, Hill, Mathf.Clamp01(outside / 50f) * .6f);
             return color.linear;
         }
-        // The solid ground: one box a metre deep under the chunk, or four round the village meadow.
+        // The solid ground: a box a metre deep under the chunk where the streamed ground lies, cut round wherever the scene
+        // brings ground of its own (the village meadow…).
         void BuildFloor()
         {
-            Vector3 corner = WorldGrid.Corner(Coord);
-            float size = WorldGrid.ChunkSize, half = ChunkLayout.VillageHalf;
             var boxes = new List<Rect>();
-            if (Coord == WorldGrid.Village)
+            Rect chunk = WorldGrid.Bounds(Coord);
+            if (EnvironmentRules.HasStreamed && chunk.Overlaps(EnvironmentRules.Streamed))
             {
-                float low = corner.x, high = corner.x + size;
-                boxes.Add(Rect.MinMaxRect(low, -size * .5f, high, -half));
-                boxes.Add(Rect.MinMaxRect(low, half, high, size * .5f));
-                boxes.Add(Rect.MinMaxRect(low, -half, -half, half));
-                boxes.Add(Rect.MinMaxRect(half, -half, high, half));
+                Rect s = EnvironmentRules.Streamed;
+                boxes.Add(Rect.MinMaxRect(Mathf.Max(chunk.xMin, s.xMin), Mathf.Max(chunk.yMin, s.yMin), Mathf.Min(chunk.xMax, s.xMax), Mathf.Min(chunk.yMax, s.yMax)));
+                foreach (Rect hole in EnvironmentRules.OwnGround)
+                {
+                    var cut = new List<Rect>();
+                    foreach (Rect r in boxes) Subtract(r, hole, cut);
+                    boxes = cut;
+                }
             }
-            else boxes.Add(new Rect(corner.x, corner.z, size, size));
             while (floors.Count < boxes.Count) floors.Add(floor.gameObject.AddComponent<BoxCollider>());
             for (int i = 0; i < floors.Count; i++)
             {
@@ -192,6 +196,17 @@ namespace CozyQuest
                 floors[i].center = new Vector3(r.center.x, -.5f, r.center.y) - transform.position;
                 floors[i].size = new Vector3(r.width, 1f, r.height);
             }
+        }
+
+        // What is left of a rectangle with another taken out of it: up to four rectangles round the hole.
+        static void Subtract(Rect r, Rect hole, List<Rect> into)
+        {
+            if (!r.Overlaps(hole)) { into.Add(r); return; }
+            Rect h = Rect.MinMaxRect(Mathf.Max(r.xMin, hole.xMin), Mathf.Max(r.yMin, hole.yMin), Mathf.Min(r.xMax, hole.xMax), Mathf.Min(r.yMax, hole.yMax));
+            if (h.yMin > r.yMin) into.Add(Rect.MinMaxRect(r.xMin, r.yMin, r.xMax, h.yMin));
+            if (h.yMax < r.yMax) into.Add(Rect.MinMaxRect(r.xMin, h.yMax, r.xMax, r.yMax));
+            if (h.xMin > r.xMin) into.Add(Rect.MinMaxRect(r.xMin, h.yMin, h.xMin, h.yMax));
+            if (h.xMax < r.xMax) into.Add(Rect.MinMaxRect(h.xMax, h.yMin, r.xMax, h.yMax));
         }
 
         // ---- The grass carpet: tiles of blades and the wildflowers, minus whatever has been cut or built on.
@@ -216,12 +231,11 @@ namespace CozyQuest
             grassMesh.Clear();
             if (parts.Count > 0) grassMesh.CombineMeshes(parts.ToArray(), true, true);
             parts.Clear();
-            // Grass the sickle cut or a block covered stays gone, and none grows where the village already has things
-            // or through the town's paving.
-            bool village = Coord == WorldGrid.Village;
+            // Grass the sickle cut or a block covered stays gone, and none grows through paths, buildings, fields, water,
+            // hand-made places or ground the scene brings itself.
             MeadowFarming field = streamer.field;
-            streamer.PavedIn(Bounds(), paving);
-            if (village || paving.Count > 0 || (field && field.AnyCut(Bounds())))
+            bool shaped = EnvironmentRules.AnyIn(WorldGrid.Bounds(Coord));
+            if (shaped || (field && field.AnyCut(Bounds())))
             {
                 grassMesh.GetVertices(points);
                 grassMesh.GetTriangles(corners, 0);
@@ -233,19 +247,13 @@ namespace CozyQuest
                     for (int k = 0; k < 3 && !gone; k++)
                     {
                         Vector3 p = points[corners[i + k]] + origin;
-                        gone = (field && field.IsCut(p)) || (village && streamer.KeptOut(p, .2f)) || (k == 0 && Paved(p));
+                        gone = (field && field.IsCut(p)) || (k == 0 && shaped && (EnvironmentRules.Blocked(p, .15f) || EnvironmentRules.OnOwnGround(p.x, p.z)));
                     }
                     if (!gone) { kept.Add(corners[i]); kept.Add(corners[i + 1]); kept.Add(corners[i + 2]); }
                 }
                 grassMesh.SetTriangles(kept, 0);
             }
             grassMesh.RecalculateBounds();
-        }
-        bool Paved(Vector3 at)
-        {
-            foreach (Bounds b in paving)
-                if (at.x > b.min.x && at.x < b.max.x && at.z > b.min.z && at.z < b.max.z) return true;
-            return false;
         }
         Matrix4x4 Placed(ChunkLayout.Plant plant) =>
             Matrix4x4.TRS(plant.at - transform.position, Quaternion.Euler(0f, plant.yaw, 0f), Vector3.one * plant.scale);

@@ -38,35 +38,24 @@ namespace CozyQuest
         /// <summary>Metres of wildwood drawn past the world's edge.</summary>
         public const float Skirt = 44f;
         public const float TreeCell = 5.2f, FlowerCell = 2f, GrassTile = 8f;
-        /// <summary>The village meadow's half width: chunk (0, 0) grows nothing inside it.</summary>
-        public const float VillageHalf = 24f;
-        /// <summary>Where Willowmere's town stands, south of the meadow (2026-09-28): nothing wild grows there, whatever the
-        /// chunk; its lanes, gardens and trees are its own. Only ever grown: a tree's id is its layout cell, so leaving
-        /// cells empty moves nothing elsewhere.</summary>
-        public static readonly Rect[] Towns = { Rect.MinMaxRect(-46f, -98f, 46f, -23f) };
-        public static bool InTown(Vector3 at, float margin)
-        {
-            foreach (Rect r in Towns)
-                if (at.x > r.xMin - margin && at.x < r.xMax + margin && at.z > r.yMin - margin && at.z < r.yMax + margin) return true;
-            return false;
-        }
 
         ChunkLayout(Vector2Int chunk) { this.chunk = chunk; }
 
-        /// <summary>How wooded the land is here, 0 open meadow to 1 deep wood: drifts of woodland, opening out into
-        /// meadow round the village, and closing into forest at the edge of the world.</summary>
+        /// <summary>How wooded the land is here, 0 open meadow to 1 deep wood: drifts of woodland, opening out into meadow
+        /// round every village, town and hand-made place (<see cref="EnvironmentRules.FromSettlement"/>), and closing into
+        /// forest at the edge of the world.</summary>
         public static float Wood(float x, float z)
         {
             float n = Mathf.PerlinNoise(x * .012f + 31.7f, z * .012f + 17.3f) * .7f + Mathf.PerlinNoise(x * .041f + 5.1f, z * .041f + 9.4f) * .3f;
             float wood = Mathf.Clamp01((n - .47f) * 3.2f);
-            float fromVillage = Mathf.Max(Mathf.Abs(x), Mathf.Abs(z));
-            wood *= Mathf.Lerp(.2f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(30f, 72f, fromVillage)));
-            float edge = Mathf.Min(Mathf.Min(x - WorldGrid.Low, WorldGrid.High - x), Mathf.Min(z - WorldGrid.Low, WorldGrid.High - z));
+            float fromHome = EnvironmentRules.FromSettlement(x, z, 48f);
+            wood *= Mathf.Lerp(.2f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(6f, 48f, fromHome)));
+            float edge = Mathf.Min(Mathf.Min(x - WorldGrid.LowX, WorldGrid.HighX - x), Mathf.Min(z - WorldGrid.LowZ, WorldGrid.HighZ - z));
             return Mathf.Max(wood, 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(3f, 20f, edge)));
         }
         /// <summary>How far past the world's edge a point is, in metres (0 inside).</summary>
         public static float Outside(float x, float z) =>
-            Mathf.Max(Mathf.Max(WorldGrid.Low - x, x - WorldGrid.High), Mathf.Max(Mathf.Max(WorldGrid.Low - z, z - WorldGrid.High), 0f));
+            Mathf.Max(Mathf.Max(WorldGrid.LowX - x, x - WorldGrid.HighX), Mathf.Max(Mathf.Max(WorldGrid.LowZ - z, z - WorldGrid.HighZ), 0f));
         /// <summary>The ground's height: flat in the world, where everything is farmed and built on, rising into
         /// wooded hills past its edge.</summary>
         public static float Height(float x, float z)
@@ -75,31 +64,30 @@ namespace CozyQuest
             if (outside <= 0f) return 0f;
             return Mathf.SmoothStep(0f, 1f, outside / 36f) * (2f + 7f * Mathf.PerlinNoise(x * .03f + 7f, z * .03f + 3f));
         }
-        static bool InVillage(Vector3 at, float margin) => Mathf.Abs(at.x) < VillageHalf + margin && Mathf.Abs(at.z) < VillageHalf + margin;
-        static bool KeptOut(IList<Bounds> keepOut, Vector3 at, float margin)
-        {
-            if (keepOut == null) return false;
-            for (int i = 0; i < keepOut.Count; i++)
-            {
-                Bounds b = keepOut[i];
-                if (at.x > b.min.x - margin && at.x < b.max.x + margin && at.z > b.min.z - margin && at.z < b.max.z + margin) return true;
-            }
-            return false;
-        }
         static float Next(System.Random rng) => (float)rng.NextDouble();
+        // Where something may stand: inside the world, on ground, and clear of whatever is there (within the margin). Sets
+        // its height to the ground's.
+        static bool Room(ref Vector3 at, float edgeMargin, float margin)
+        {
+            if (!WorldGrid.Inside(at, edgeMargin) || EnvironmentRules.Blocked(at, margin)) return false;
+            if (!EnvironmentRules.Surface(at.x, at.z, out float y)) return false;
+            at.y = y;
+            return true;
+        }
 
-        /// <summary>Grows a chunk's layout. <paramref name="keepOut"/> is what the village already has past its meadow.</summary>
-        public static ChunkLayout Grow(Vector2Int chunk, int treeKinds, int bushKinds, int rockKinds, int flowerKinds, int grassKinds, IList<Bounds> keepOut,
+        /// <summary>Grows a chunk's layout by the rules of the land it lies on (<see cref="EnvironmentRules"/>): woods and
+        /// meadow in the wild; in a village or town few trees and more flowers; nothing on its paths, buildings, fields,
+        /// water or hand-made places, but grass, weeds, flowers and pebbles gathered along their edges.</summary>
+        public static ChunkLayout Grow(Vector2Int chunk, int treeKinds, int bushKinds, int rockKinds, int flowerKinds, int grassKinds,
             int tuftKinds = 0, int pebbleKinds = 0, int berryKinds = 0)
         {
             var layout = new ChunkLayout(chunk);
             Vector3 corner = WorldGrid.Corner(chunk);
             float size = WorldGrid.ChunkSize;
             // Past the edge of the world, an edge chunk also draws the wildwood beyond it.
-            float west = chunk.x == WorldGrid.Min ? Skirt : 0f, east = chunk.x == WorldGrid.Max ? Skirt : 0f;
-            float south = chunk.y == WorldGrid.Min ? Skirt : 0f, north = chunk.y == WorldGrid.Max ? Skirt : 0f;
+            float west = chunk.x == WorldGrid.MinX ? Skirt : 0f, east = chunk.x == WorldGrid.MaxX ? Skirt : 0f;
+            float south = chunk.y == WorldGrid.MinZ ? Skirt : 0f, north = chunk.y == WorldGrid.MaxZ ? Skirt : 0f;
             layout.area = new Rect(corner.x - west, corner.z - south, size + west + east, size + south + north);
-            bool village = chunk == WorldGrid.Village;
             var rng = new System.Random(WorldGrid.Seed(chunk));
 
             // Trees, a few rocks and the bushes at the woods' feet, on a jittered grid. Every cell draws the same
@@ -119,34 +107,38 @@ namespace CozyQuest
                     if (c < .85f) { plant.at.y = Height(at.x, at.z) - .1f; plant.scale *= 1.1f; layout.wildwood.Add(plant); }
                     continue;
                 }
-                // Clear of the wall at the world's edge, and of the village and what it already has past its meadow.
-                if (!WorldGrid.Inside(at, .8f) || (village && (InVillage(at, 2.5f) || KeptOut(keepOut, at, 2.5f))) || InTown(at, 2.5f)) continue;
+                // Clear of the wall at the world's edge, and of paths, buildings, fields, water and hand-made places.
+                if (!Room(ref plant.at, .8f, 2.5f)) continue;
+                bool town = EnvironmentRules.InSettlement(plant.at);
                 float wood = Wood(at.x, at.z);
-                if (c < wood * .82f || c > .985f)
+                // In a village or town, only now and then a tree, well clear of its paths and houses.
+                bool tree = town ? c < wood * .1f && EnvironmentRules.FromEdge(plant.at, 3.5f) > 3.5f : c < wood * .82f || c > .985f;
+                if (tree)
                 {
                     layout.trees.Add(plant);
                     if (g < .12f + wood * .3f)
                     {
                         float turn = h * Mathf.PI * 2f;
-                        var bush = new Plant { cell = cell, at = at + new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn)) * 1.9f, yaw = h * 720f, scale = .8f + .5f * g,
+                        var bush = new Plant { cell = cell, at = plant.at + new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn)) * 1.9f, yaw = h * 720f, scale = .8f + .5f * g,
                             variant = Mathf.Min((int)(f * bushKinds), bushKinds - 1) };
-                        if (WorldGrid.Inside(bush.at, 1f) && !(village && (InVillage(bush.at, 1.5f) || KeptOut(keepOut, bush.at, 1.5f))) && !InTown(bush.at, 1.5f)) layout.bushes.Add(bush);
+                        if (Room(ref bush.at, 1f, 1.5f)) layout.bushes.Add(bush);
                     }
                 }
-                else if (c > .955f && wood < .6f && rockKinds > 0)
+                else if (!town && c > .955f && wood < .6f && rockKinds > 0)
                 {
                     plant.variant = Mathf.Min((int)(d * rockKinds), rockKinds - 1); plant.scale = .8f + .45f * f;
                     layout.rocks.Add(plant);
                 }
-                else if (g < .09f && wood < .45f)
+                else if (g < (town ? .05f : .09f) && wood < .45f && (!town || EnvironmentRules.FromEdge(plant.at, 1.5f) > 1.2f))
                 {
-                    // Now and then a lone bush out in the open.
+                    // Now and then a lone bush out in the open (in a town, clear of the paths).
                     plant.variant = Mathf.Min((int)(d * bushKinds), bushKinds - 1); plant.scale = .75f + .4f * h;
                     layout.bushes.Add(plant);
                 }
             }
 
-            // Wildflowers in drifts, out in the open.
+            // Wildflowers in drifts, out in the open; more of them in villages and towns, and gathered along the edges of
+            // paths, round the feet of buildings and at the margins of fields.
             if (flowerKinds > 0)
             {
                 int n = Mathf.RoundToInt(size / FlowerCell);
@@ -155,7 +147,9 @@ namespace CozyQuest
                     float a = Next(rng), b = Next(rng), c = Next(rng), e = Next(rng), f = Next(rng);
                     var at = new Vector3(corner.x + (ix + a) * FlowerCell, 0f, corner.z + (iz + b) * FlowerCell);
                     float drift = Mathf.PerlinNoise(at.x * .06f + 50f, at.z * .06f + 80f);
-                    if (drift < .52f || c > .7f || !WorldGrid.Inside(at, 1f) || (village && (InVillage(at, .6f) || KeptOut(keepOut, at, .6f))) || InTown(at, .6f)) continue;
+                    if (drift < .4f || c > .85f || !Room(ref at, 1f, .35f)) continue;
+                    bool edge = EnvironmentRules.FromEdge(at, 1.6f) <= 1.6f, town = EnvironmentRules.InSettlement(at);
+                    if (drift < (edge ? .4f : town ? .46f : .52f) || c > (edge ? .85f : .7f)) continue;
                     if (Wood(at.x, at.z) > .55f) continue;
                     // A drift is mostly one colour, with a stray or two of the next.
                     float hue = Mathf.PerlinNoise(at.x * .021f + 11f, at.z * .021f + 3f) * flowerKinds * 1.6f + (f < .15f ? 1f : 0f);
@@ -163,8 +157,8 @@ namespace CozyQuest
                 }
             }
 
-            // Tall grass in drifts of its own, thickest at the woods' edges, and a scatter of pebbles. (After the
-            // flowers and trees, so adding these moved nothing already grown.)
+            // Tall grass and weeds in drifts of their own, thickest at the woods' edges and gathered along paths, walls and
+            // field margins, and a scatter of pebbles, more of them along the paths.
             if (tuftKinds > 0 || pebbleKinds > 0)
             {
                 const float cell = 1.6f;
@@ -173,17 +167,20 @@ namespace CozyQuest
                 {
                     float a = Next(rng), b = Next(rng), c = Next(rng), e = Next(rng), f = Next(rng);
                     var at = new Vector3(corner.x + (ix + a) * cell, 0f, corner.z + (iz + b) * cell);
-                    if (!WorldGrid.Inside(at, 1f) || (village && (InVillage(at, .6f) || KeptOut(keepOut, at, .6f))) || InTown(at, .6f)) continue;
-                    float wood = Wood(at.x, at.z);
-                    float drift = Mathf.PerlinNoise(at.x * .045f + 140f, at.z * .045f + 20f) + (wood > .2f && wood < .7f ? .12f : 0f);
+                    if (!Room(ref at, 1f, .3f)) continue;
+                    float wood = Wood(at.x, at.z), fromEdge = EnvironmentRules.FromEdge(at, 1.4f);
+                    bool edge = fromEdge <= 1.4f;
+                    float drift = Mathf.PerlinNoise(at.x * .045f + 140f, at.z * .045f + 20f) + (wood > .2f && wood < .7f ? .12f : 0f) + (edge ? .22f : 0f)
+                        + (EnvironmentRules.InSettlement(at) ? .05f : 0f);
                     if (tuftKinds > 0 && drift > .6f && c < .5f)
                         layout.tufts.Add(new Plant { cell = ix + iz * n, at = at, yaw = e * 360f, scale = .8f + .5f * f, variant = Mathf.Min((int)(f * tuftKinds), tuftKinds - 1) });
-                    else if (pebbleKinds > 0 && c > .985f)
+                    else if (pebbleKinds > 0 && c > (edge ? .93f : .985f))
                         layout.pebbles.Add(new Plant { cell = ix + iz * n, at = at, yaw = e * 360f, scale = .7f + .6f * f, variant = Mathf.Min((int)(f * pebbleKinds), pebbleKinds - 1) });
                 }
             }
 
-            // Grass in eight-metre tiles, each one of the variants at a quarter turn.
+            // Grass in eight-metre tiles, each one of the variants at a quarter turn, wherever the streamed chunks lay the
+            // ground (not where the scene brings its own; a tile's blades on paths, buildings and fields are cut when drawn).
             if (grassKinds > 0)
             {
                 int n = Mathf.RoundToInt(size / GrassTile);
@@ -191,14 +188,14 @@ namespace CozyQuest
                 {
                     int variant = rng.Next(grassKinds), turn = rng.Next(4);
                     float x = corner.x + ix * GrassTile, z = corner.z + iz * GrassTile;
-                    // The village meadow has its own grass.
-                    if (village && x >= -VillageHalf && x + GrassTile <= VillageHalf && z >= -VillageHalf && z + GrassTile <= VillageHalf) continue;
+                    var tile = new Rect(x, z, GrassTile, GrassTile);
+                    if (!EnvironmentRules.HasStreamed || !EnvironmentRules.Streamed.Overlaps(tile) || EnvironmentRules.AllOwnGround(tile)) continue;
                     layout.grass.Add(new Vector4(x, z, variant, turn));
                 }
             }
 
             // Wild berry bushes, from a seed of their own so nothing grown before them moves: thickest at the woods' edges
-            // and round the village, each stretch of land mostly one kind with a stray or two of another.
+            // and round villages and towns (never in them), each stretch of land mostly one kind with a stray or two of another.
             if (berryKinds > 0)
             {
                 var picks = new System.Random(WorldGrid.Seed(chunk) ^ 0x6B3E15);
@@ -208,9 +205,9 @@ namespace CozyQuest
                 {
                     float a = Next(picks), b = Next(picks), c = Next(picks), e = Next(picks), f = Next(picks);
                     var at = new Vector3(corner.x + (ix + .15f + .7f * a) * cell, 0f, corner.z + (iz + .15f + .7f * b) * cell);
-                    if (!WorldGrid.Inside(at, 1.5f) || (village && (InVillage(at, 1.4f) || KeptOut(keepOut, at, 1.4f))) || InTown(at, 2f)) continue;
+                    if (!Room(ref at, 1.5f, 1.4f) || EnvironmentRules.InSettlement(at)) continue;
                     float wood = Wood(at.x, at.z);
-                    float chance = .16f + (wood > .12f && wood < .72f ? .2f : 0f) + (village ? .3f : 0f);
+                    float chance = .16f + (wood > .12f && wood < .72f ? .2f : 0f) + (EnvironmentRules.FromSettlement(at.x, at.z, 30f) < 30f ? .3f : 0f);
                     if (c > chance || Crowded(layout, at, 1.8f)) continue;
                     int stretch = Mathf.FloorToInt(at.x / 40f) * 7919 + Mathf.FloorToInt(at.z / 40f) * 104729 + chunk.x * 31 + chunk.y * 17;
                     int kind = f < .72f ? Mathf.Abs(stretch) % berryKinds : Mathf.Min((int)(e * berryKinds), berryKinds - 1);
