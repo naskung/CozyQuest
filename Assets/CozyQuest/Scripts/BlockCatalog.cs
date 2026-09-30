@@ -27,6 +27,19 @@ namespace CozyQuest
         [Tooltip("For a block drawn from boxes: each box, in the cell's space.")] public Bounds[] boxes = Array.Empty<Bounds>();
         [Tooltip("It faces a way, so turning it shows.")] public bool faces;
         [Tooltip("Where its lamp or fire glows after dark, in the cell's space; nowhere when zero.")] public Vector3 glow;
+        [Tooltip("Metres it spans across and deep: 3 for the town kit's pieces (Kenney's Fantasy Town Kit), which stand on a "
+            + "three-metre lattice, their origin the middle cell of the nine.")] public int span = 1;
+        [Tooltip("The cells it fills, from its origin cell, unturned: a town kit wall only the strip along its edge, a floor only "
+            + "its middle, so a floor, walls and more share one three-metre square. Empty: its column, height cells tall.")]
+        public Vector3Int[] fills = Array.Empty<Vector3Int>();
+        [Tooltip("A town kit door's hinge, in the block's space: its leaf (the collider mesh) swings about it.")] public Vector3 hinge;
+        [Tooltip("Kept so older saves still load, but no longer in the palette (the first 1 m kit, retired 2026-09-29).")] public bool retired;
+        /// <summary>The cells it fills from its origin, turned by quarter turns.</summary>
+        public IEnumerable<Vector3Int> Cells(int turn)
+        {
+            if (fills.Length == 0) { for (int up = 0; up < height; up++) yield return new Vector3Int(0, up, 0); yield break; }
+            foreach (Vector3Int at in fills) yield return BlockCatalog.Turned(at, turn);
+        }
         /// <summary>Slopes, steps, doors, windows and fences face a way; the rest look the same all round.</summary>
         public bool Turns => faces || shape == BlockShape.Wedge || shape == BlockShape.Ridge || shape == BlockShape.Stairs || shape == BlockShape.Door
             || shape == BlockShape.Fence || shape == BlockShape.Gate || id == "window" || id == "log_wall" || id == "plank_wall";
@@ -70,6 +83,7 @@ namespace CozyQuest
             for (int i = 0; i < byCategory.Length; i++) byCategory[i] = new List<string>();
             foreach (BlockType b in blocks)
             {
+                if (b.retired) continue;
                 string design = string.IsNullOrEmpty(b.design) ? b.id : b.design;
                 if (!byDesign.TryGetValue(design, out List<BlockType> list)) { byDesign[design] = list = new List<BlockType>(); byCategory[(int)b.category].Add(design); }
                 list.Add(b);
@@ -98,6 +112,13 @@ namespace CozyQuest
             return Variants(block.design).Count > 1 ? Lang.F("build.named", design, Lang.T("material." + block.material)) : design;
         }
         public Blueprint Plan(string id) { foreach (Blueprint b in blueprints) if (b.id == id) return b; return null; }
+        /// <summary>Whether a plan is laid on the town kit's three-metre lattice.</summary>
+        public bool OnLattice(Blueprint plan)
+        {
+            if (plan == null) return false;
+            foreach (BlueprintCell cell in plan.cells) { BlockType b = Find(cell.block); if (b != null && b.span > 1) return true; }
+            return false;
+        }
         /// <summary>What a whole plan costs, item by item.</summary>
         public Dictionary<string, int> Cost(Blueprint plan)
         {

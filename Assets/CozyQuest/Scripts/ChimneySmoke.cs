@@ -44,6 +44,17 @@ namespace CozyQuest
 
         /// <summary>Where a build kit chimney's mouth is, in its block's space, or null for a block with no mouth (a
         /// chimney's shaft, anything else).</summary>
+        public static Vector3? TopOf(BlockType block)
+        {
+            if (block == null) return null;
+            // The town kit's chimneys smoke from the top of their stack.
+            if (block.span > 1 && (block.design == "town_chimney" || block.design == "town_chimney_top") && block.mesh)
+            {
+                Bounds b = block.mesh.bounds;
+                return new Vector3(b.center.x, b.max.y - .05f, b.center.z);
+            }
+            return TopOf(block.design);
+        }
         public static Vector3? TopOf(string design) => design == "chimney" ? new Vector3(0f, 1.13f, 0f) : design == "chimney_roof" ? new Vector3(.15f, 1.61f, -.12f) : (Vector3?)null;
 
         /// <summary>A chimney's smoke at <paramref name="top"/> (the pot's mouth, in the world).</summary>

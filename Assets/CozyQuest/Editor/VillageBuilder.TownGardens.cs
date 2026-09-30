@@ -57,19 +57,6 @@ namespace CozyQuest.Editor
             return false;
         }
 
-        // Ivy up a side wall: two houses in five of stone, brick or plaster, on one side, one or two columns clear of the
-        // side's window, up the ground floor.
-        static string IvyOf(string wall) => wall.StartsWith("cut_stone") ? "cut_stone_ivy_wall" : wall.StartsWith("stone") ? "stone_ivy_wall"
-            : wall.StartsWith("brick") ? "brick_ivy_wall" : wall.StartsWith("plaster") ? "plaster_ivy_wall" : null;
-        static bool IvyAt(TownLot lot, int x, int y, int z, out int turn)
-        {
-            uint h = LotHash(lot.id);
-            turn = x == 0 ? 3 : 1;
-            if (h % 5 >= 2 || y > 1 || z == 0 || z == lot.d - 1 || z == lot.d / 2) return false;
-            if (x != ((h >> 3) % 2 == 0 ? 0 : lot.w - 1)) return false;
-            return z == 1 ? (h >> 6) % 3 != 0 : (h >> 6) % 3 != 1;
-        }
-
         /// <summary>Each garden's path, from the place at its door out to the street (laid by TownGardens), for the town's
         /// path graph: the townsfolk come and go through the gap in the fence.</summary>
         static readonly List<Vector2[]> TownDoorPaths = new List<Vector2[]>();
@@ -85,7 +72,7 @@ namespace CozyQuest.Editor
                 uint h = LotHash(lot.id);
                 var rng = new System.Random((int)(h & 0x7fffffff));
                 bool Chance(double odds) => rng.NextDouble() < odds;
-                float half = lot.w * .5f, front = -lot.d * .5f, back = lot.d * .5f, dx = lot.w / 2 - (lot.w - 1) * .5f;
+                float half = lot.w * .5f, front = -lot.d * .5f, back = lot.d * .5f, dx = DoorX(lot);
                 float outward = lot.yaw + 180f, inward = lot.yaw;
                 Vector3 L(float x, float z) => OnLot(lot, new Vector3(x, 0f, z));
                 bool Free(Vector3 at, float margin) => !OnPaving(paved, at, margin) && !OnBuilding(at, margin, lot.id) && !InField(at, margin)
@@ -99,20 +86,22 @@ namespace CozyQuest.Editor
                     for (float x = -half - .5f; x <= half + .5f && clear; x += .5f) clear = Free(L(x, front - d), .3f);
                     if (clear) { depth = d; break; }
                 }
-                // Its fence or hedge, with a gap at the path, and short runs back to the house's front corners.
-                string fence = lot.style switch { "brick" => "low_hedge", "stone" => "wattle_fence", "log" => "log_fence", "plank" => "fence", _ => "picket_fence" };
+                // Its fence or hedge (the town kit's, three metres a length), with a gap at the path, and a length back to
+                // the house's front corners at each side.
+                string fence = lot.style == "brick" || lot.style == "stone" || lot.style == "cottage" ? "town_hedge" : "town_fence";
+                // A kit fence stands along the -x edge of its square: turned 3 it runs along the front, 0 back to the house.
+                void Length(float x, float z, bool across) => p.Block("Gardens", fence, L(x, z) + Yaw(lot.yaw) * (across ? new Vector3(0f, 0f, 1.35f) : new Vector3(1.35f, 0f, 0f)),
+                    lot.yaw + (across ? 270f : 0f));
                 if (depth > 0f)
                 {
-                    for (int i = -1; i <= lot.w; i++)
-                    {
-                        float x = -half + .5f + i;
-                        if (Mathf.Abs(x - dx) < .9f) continue;
-                        p.Block("Gardens", fence, L(x, front - depth), inward);
-                    }
+                    for (int i = -1; i <= 1; i += 2) Length(dx + i * 3f, front - depth, true);
+                    if (half > 3.1f) Length(dx - 6f, front - depth, true);
                     if (depth >= 1.6f)
                         foreach (float side in new[]{ -1f, 1f })
-                            for (float z = front - depth + 1f; z < front - .2f; z += 1f)
-                                if (Free(L(side * (half + 1f), z), .1f)) p.Block("Gardens", fence, L(side * (half + 1f), z), inward + 90f);
+                        {
+                            float x = side < 0f ? dx - (half > 3.1f ? 7.5f : 4.5f) : dx + 4.5f;
+                            if (Free(L(x, front - depth * .5f), .1f)) Length(x, front - depth + 1.5f, false);
+                        }
                 }
                 // Either side of the door: a bed under the window, a bench against the wall, or pots by the step.
                 bool bedLeft = false, bedRight = false;
@@ -199,7 +188,7 @@ namespace CozyQuest.Editor
             // Along the walls, clear of the door.
             foreach (TownLot lot in TownLots)
             {
-                float half = lot.w * .5f, deep = lot.d * .5f, dx = lot.w / 2 - (lot.w - 1) * .5f;
+                float half = lot.w * .5f, deep = lot.d * .5f, dx = DoorX(lot);
                 bool open = lot.style == "smithy";
                 for (int side = 0; side < 4; side++)
                 {
@@ -214,7 +203,7 @@ namespace CozyQuest.Editor
                             2 => new Vector3(half - t, 0f, deep + off),
                             _ => new Vector3(-half - off, 0f, deep - t),
                         };
-                        if (side == 0 && (open || Mathf.Abs(local.x - dx) < .8f)) continue;
+                        if (side == 0 && (open || Mathf.Abs(local.x - dx) < 1.1f)) continue;
                         Vector3 at = OnLot(lot, local);
                         if (!Open(at, .1f) || OnBuilding(at, .02f)) continue;
                         Plant(at, .7f + (float)rng.NextDouble() * .5f, rng.NextDouble() < .22);

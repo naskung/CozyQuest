@@ -864,7 +864,14 @@ namespace CozyQuest.Editor
             LoadPalette();
             BlockCatalog blocks = BuildBlockCatalog();
             var world = parent.GetComponentInChildren<BuildWorld>(true);
-            if (world) { world.catalog = blocks; EditorUtility.SetDirty(world); }
+            if (world)
+            {
+                world.catalog = blocks;
+                world.smoke = ShaderMaterial("Smoke puff", "CozyQuest/Smoke puff"); world.windowLight = ShaderMaterial("Window glow", "CozyQuest/Window glow");
+                var wildKit = AssetDatabase.LoadAssetAtPath<ChunkKit>(WorldFolder + "/Chunk kit.asset");
+                if (wildKit) { world.edgeGrass = wildKit.grass; world.edgeTufts = wildKit.tufts; world.edgeFlowers = wildKit.flowers; }
+                EditorUtility.SetDirty(world);
+            }
             var player = Object.FindAnyObjectByType<VillagePlayer>();
             var hud = Object.FindAnyObjectByType<VillageHud>();
             var build = player ? player.GetComponent<BuildTool>() : null;

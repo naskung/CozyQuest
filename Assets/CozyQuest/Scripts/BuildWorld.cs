@@ -24,13 +24,17 @@ namespace CozyQuest
         public MeadowFarming field;
         [Tooltip("The lanes, the buildings, the props and the pond: areas in world space that are not built on.")] public Bounds[] keepClear = Array.Empty<Bounds>();
         [Tooltip("Bushes that give way to a block built over them, and come back when it is taken down.")] public Transform[] undergrowth = Array.Empty<Transform>();
-        public const int MaxLevel = 7, Chunk = 8;
+        public const int MaxLevel = 15, Chunk = 8;
+        /// <summary>The town kit's pieces stand on a lattice of this many metres.</summary>
+        public const int Lattice = 3;
         /// <summary>How high a floor stands.</summary>
         public const float SlabTop = .15f;
         public float ground = 0f;
         public static BuildWorld Active { get; private set; }
         struct Placed { public string block; public int turn; public Vector3Int origin; }
         readonly Dictionary<Vector3Int, Placed> cells = new Dictionary<Vector3Int, Placed>();
+        // Every block by its origin: a town kit wall fills only its edge, not the cell it stands from.
+        readonly Dictionary<Vector3Int, Placed> origins = new Dictionary<Vector3Int, Placed>();
         readonly Dictionary<Vector3Int, GameObject> solids = new Dictionary<Vector3Int, GameObject>();
         readonly Dictionary<Vector3Int, MeshRenderer> patches = new Dictionary<Vector3Int, MeshRenderer>();
         readonly Dictionary<Vector3Int, MeshRenderer> litPatches = new Dictionary<Vector3Int, MeshRenderer>();
@@ -42,7 +46,7 @@ namespace CozyQuest
         VillagePlayer player;
         public event Action Changed;
         /// <summary>How many blocks stand, counting a door once.</summary>
-        public int Count { get { int n = 0; foreach (var pair in cells) if (pair.Key == pair.Value.origin) n++; return n; } }
+        public int Count => origins.Count;
         public bool Inside { get; private set; }
         bool hasHome;
         Vector3Int homeCell;
@@ -57,10 +61,12 @@ namespace CozyQuest
         public Vector3 Base(Vector3Int cell) => new Vector3(cell.x + .5f, ground + cell.y, cell.z + .5f);
         public Vector3 Centre(Vector3Int cell) => Base(cell) + Vector3.up * .5f;
         public bool Has(Vector3Int cell) => cells.ContainsKey(cell);
+        /// <summary>Whether a block stands from this cell (its origin), whether or not it fills it.</summary>
+        public bool Stands(Vector3Int cell) => origins.ContainsKey(cell);
         public BlockType At(Vector3Int cell, out Vector3Int origin, out int turn)
         {
             origin = cell; turn = 0;
-            if (!cells.TryGetValue(cell, out Placed placed)) return null;
+            if (!cells.TryGetValue(cell, out Placed placed) && !origins.TryGetValue(cell, out placed)) return null;
             origin = placed.origin; turn = placed.turn;
             return catalog ? catalog.Find(placed.block) : null;
         }
@@ -73,27 +79,40 @@ namespace CozyQuest
         }
 
         /// <summary>Why this block cannot go here, or null when it can. A plan checks its cells with support already given.</summary>
-        public string Blocked(Vector3Int cell, BlockType block, VillagePlayer by, bool needsSupport = true)
+        public string Blocked(Vector3Int cell, BlockType block, VillagePlayer by, bool needsSupport = true, int turn = 0)
         {
             if (block == null) return Lang.T("build.nothing");
-            for (int up = 0; up < block.height; up++)
+            if (block.span > 1 && cell != Snap(cell)) return Lang.T("build.taken");
+            foreach (Vector3Int off in block.Cells(turn & 3))
             {
-                var at = cell + Vector3Int.up * up;
+                var at = cell + off;
                 if (at.y < 0 || at.y > MaxLevel) return Lang.T("build.too_high");
                 if (cells.ContainsKey(at)) return Lang.T("build.taken");
                 string reason = Ground(at, by);
                 if (reason != null) return reason;
             }
-            if (needsSupport && cell.y > 0 && !Supported(cell)) return Lang.T("build.unsupported");
+            if (needsSupport && cell.y > 0 && !Supported(cell, block, turn & 3)) return Lang.T("build.unsupported");
             return null;
         }
-        bool Supported(Vector3Int cell)
+        // Something under it, or beside it, holds it up. A town kit piece is held up by what stands under or beside any
+        // cell of its footprint, or anywhere in the square beneath it.
+        bool Supported(Vector3Int cell, BlockType block, int turn)
         {
-            if (cells.ContainsKey(cell + Vector3Int.down)) return true;
-            foreach (var side in new[]{ Vector3Int.left, Vector3Int.right, new Vector3Int(0, 0, 1), new Vector3Int(0, 0, -1) })
-                if (cells.ContainsKey(cell + side)) return true;
+            var own = new HashSet<Vector3Int>();
+            foreach (Vector3Int off in block.Cells(turn)) own.Add(cell + off);
+            foreach (Vector3Int at in own)
+            {
+                foreach (var side in new[]{ Vector3Int.down, Vector3Int.left, Vector3Int.right, new Vector3Int(0, 0, 1), new Vector3Int(0, 0, -1) })
+                    if (!own.Contains(at + side) && cells.ContainsKey(at + side)) return true;
+            }
+            if (block.span > 1)
+                for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) if (cells.ContainsKey(cell + new Vector3Int(x, -1, z))) return true;
             return false;
         }
+        /// <summary>The town kit's lattice square a cell falls in: its middle cell, at the foot of its storey.</summary>
+        public static Vector3Int Snap(Vector3Int cell) =>
+            new Vector3Int(FloorTo(cell.x) + 1, FloorTo(cell.y), FloorTo(cell.z) + 1);
+        static int FloorTo(int v) => Mathf.FloorToInt(v / (float)Lattice) * Lattice;
         // The ground and whatever stands in the cell: paths, buildings, plots, the pond, trees, the wanderer.
         string Ground(Vector3Int cell, VillagePlayer by)
         {
@@ -131,22 +150,43 @@ namespace CozyQuest
             return WorldStreamer.Active && WorldStreamer.Active.Roams(centre, 1f);
         }
 
+        /// <summary>The cell a block is known by: its own for a one-metre block; for a town kit piece the first cell it
+        /// fills (a wall's edge, a floor's middle, a roof's column), so one square holds a floor, walls on its edges and a
+        /// roof at once. <paramref name="cell"/> may be any cell of the square.</summary>
+        public static Vector3Int KeyOf(Vector3Int cell, BlockType block, int turn)
+        {
+            if (block == null || block.span <= 1) return cell;
+            Vector3Int home = Snap(cell);
+            foreach (Vector3Int off in block.Cells(turn & 3)) return home + off;
+            return home;
+        }
+        /// <summary>The cell a block stands from: a town kit piece its square's middle.</summary>
+        static Vector3Int HomeOf(Vector3Int key, BlockType block) => block != null && block.span > 1 ? Snap(key) : key;
+
         public bool Place(Vector3Int cell, BlockType block, int turn)
         {
             if (block == null) return false;
-            for (int up = 0; up < block.height; up++) cells[cell + Vector3Int.up * up] = new Placed { block = block.id, turn = turn & 3, origin = cell };
-            MakeSolid(cell, block, turn & 3);
-            if (cell.y == 0) ClearGround(cell);
-            Dirty(cell);
+            Vector3Int home = HomeOf(cell, block), key = KeyOf(cell, block, turn);
+            var placed = new Placed { block = block.id, turn = turn & 3, origin = key };
+            origins[key] = placed;
+            foreach (Vector3Int off in block.Cells(turn & 3))
+            {
+                cells[home + off] = placed;
+                if (home.y + off.y == 0) ClearGround(home + off);
+            }
+            MakeSolid(key, home, block, turn & 3);
+            Dirty(key);
             Changed?.Invoke();
             return true;
         }
         /// <summary>Takes a block down (the whole door when either half is chosen). Returns what it was.</summary>
         public BlockType Remove(Vector3Int cell)
         {
-            BlockType block = At(cell, out Vector3Int origin, out _);
+            BlockType block = At(cell, out Vector3Int origin, out int turn);
             if (block == null) return null;
-            for (int up = 0; up < block.height; up++) cells.Remove(origin + Vector3Int.up * up);
+            Vector3Int home = HomeOf(origin, block);
+            foreach (Vector3Int off in block.Cells(turn)) cells.Remove(home + off);
+            origins.Remove(origin);
             if (hasHome && origin == homeCell) { hasHome = false; Changed?.Invoke(); }
             if (solids.TryGetValue(origin, out GameObject solid)) { if (solid) Destroy(solid); solids.Remove(origin); }
             // A bush that gave way comes back once nothing stands on it.
@@ -199,11 +239,11 @@ namespace CozyQuest
 
         // Each block's collider: a box for walls and floors, its own boxes for the lighter pieces, its own convex shape for
         // slopes and steps, the frame and a swinging leaf for a door or a gate; and a light for a lamp or a fire.
-        void MakeSolid(Vector3Int cell, BlockType block, int turn)
+        void MakeSolid(Vector3Int cell, Vector3Int home, BlockType block, int turn)
         {
             var go = new GameObject("Built " + block.id);
             go.transform.SetParent(root, false);
-            go.transform.SetPositionAndRotation(Base(cell), Quaternion.Euler(0, 90f * turn, 0));
+            go.transform.SetPositionAndRotation(Base(home), Quaternion.Euler(0, 90f * turn, 0));
             go.AddComponent<BuiltBlock>().cell = cell;
             void Box(Vector3 centre, Vector3 size) { var box = go.AddComponent<BoxCollider>(); box.center = centre; box.size = size; }
             // The leaf hangs on a hinge at the left of the opening, and {Use} swings it.
@@ -217,7 +257,8 @@ namespace CozyQuest
                 var near = go.AddComponent<SphereCollider>(); near.isTrigger = true; near.radius = 1.2f; near.center = new Vector3(0, reach, 0);
                 var door = go.AddComponent<HingedDoor>(); door.leaf = hinge.transform; door.openAngle = -100f;
             }
-            switch (block.shape)
+            if (block.span > 1) KitSolid(go, block);
+            else switch (block.shape)
             {
                 case BlockShape.Cube: Box(new Vector3(0, .5f, 0), Vector3.one); break;
                 case BlockShape.Slab: Box(new Vector3(0, SlabTop * .5f, 0), new Vector3(1f, SlabTop, 1f)); break;
@@ -253,7 +294,7 @@ namespace CozyQuest
                 lanterns.Add(light);
             }
             // A chimney with a mouth smokes, as a home's does.
-            Vector3? mouth = ChimneySmoke.TopOf(block.design);
+            Vector3? mouth = ChimneySmoke.TopOf(block);
             if (smoke && mouth.HasValue)
                 ChimneySmoke.Make(go.transform, go.transform.TransformPoint(mouth.Value), smoke, ChimneySmoke.Fire.Home, Mathf.Repeat(cell.x * .37f + cell.z * .61f, 1f));
             solids[cell] = go;
@@ -263,6 +304,24 @@ namespace CozyQuest
                 marker.world = this;
                 marker.cell = cell;
             }
+        }
+
+        // A town kit piece is as solid as its model (a doorway stays open, a thin wall is thin), steps as a ramp; a door's
+        // leaf swings on its hinge with {Use}.
+        void KitSolid(GameObject go, BlockType block)
+        {
+            var solid = go.AddComponent<MeshCollider>();
+            solid.sharedMesh = block.mesh;
+            solid.convex = block.shape == BlockShape.Stairs;
+            if (block.shape != BlockShape.Door || !block.collider) return;
+            var hinge = new GameObject("Door hinge"); hinge.transform.SetParent(go.transform, false); hinge.transform.localPosition = block.hinge;
+            var leaf = new GameObject("Door leaf", typeof(MeshFilter), typeof(MeshRenderer)); leaf.transform.SetParent(hinge.transform, false);
+            leaf.transform.localPosition = -block.hinge;
+            leaf.GetComponent<MeshFilter>().sharedMesh = block.collider; leaf.GetComponent<MeshRenderer>().sharedMaterial = material;
+            Bounds b = block.collider.bounds;
+            var leafBox = leaf.AddComponent<BoxCollider>(); leafBox.center = b.center; leafBox.size = b.size;
+            var near = go.AddComponent<SphereCollider>(); near.isTrigger = true; near.radius = 2f; near.center = new Vector3(b.center.x, 1.2f, b.center.z);
+            var door = go.AddComponent<HingedDoor>(); door.leaf = hinge.transform; door.openAngle = -100f;
         }
 
         void LateUpdate()
@@ -280,12 +339,12 @@ namespace CozyQuest
         void Rebuild(Vector3Int patch)
         {
             var parts = new List<CombineInstance>();
-            foreach (var pair in cells)
+            foreach (var pair in origins)
             {
-                if (pair.Key != pair.Value.origin || PatchOf(pair.Key) != patch) continue;
+                if (PatchOf(pair.Key) != patch) continue;
                 BlockType block = catalog ? catalog.Find(pair.Value.block) : null;
                 if (block == null || !block.mesh) continue;
-                parts.Add(new CombineInstance { mesh = block.mesh, transform = Matrix4x4.TRS(Base(pair.Key), Quaternion.Euler(0, 90f * pair.Value.turn, 0), Vector3.one) });
+                parts.Add(new CombineInstance { mesh = block.mesh, transform = Matrix4x4.TRS(Base(HomeOf(pair.Key, block)), Quaternion.Euler(0, 90f * pair.Value.turn, 0), Vector3.one) });
             }
             patches.TryGetValue(patch, out MeshRenderer renderer);
             if (parts.Count == 0)
@@ -328,22 +387,32 @@ namespace CozyQuest
         {
             if (!edgeGrass || edgeTufts.Length == 0) return;
             var parts = new List<CombineInstance>();
-            foreach (var pair in cells)
+            foreach (var pair in origins)
             {
-                Vector3Int cell = pair.Key;
-                if (cell.y != 0 || pair.Key != pair.Value.origin || PatchOf(cell) != patch) continue;
+                if (PatchOf(pair.Key) != patch) continue;
                 BlockType block = catalog ? catalog.Find(pair.Value.block) : null;
+                Vector3Int cell = HomeOf(pair.Key, block);
+                if (cell.y != 0) continue;
                 if (block == null || block.shape == BlockShape.Door || block.shape == BlockShape.Gate
                     || block.category != BuildCategory.Walls && block.category != BuildCategory.Openings) continue;
                 var rng = new System.Random(cell.x * 73856093 ^ cell.z * 19349663);
+                bool kit = block.span > 1;
                 foreach (Vector3Int side in new[]{ Vector3Int.forward, Vector3Int.back, Vector3Int.left, Vector3Int.right })
                 {
-                    Vector3Int next = cell + side;
+                    // A town kit wall stands along an edge of its square: grow outside the edges it fills.
+                    if (kit)
+                    {
+                        bool edge = false;
+                        foreach (Vector3Int off in block.Cells(pair.Value.turn)) edge |= off.y == 0 && off.x == side.x && off.z == side.z;
+                        if (!edge) continue;
+                    }
+                    Vector3Int next = cell + side * (kit ? 2 : 1);
                     if (cells.ContainsKey(next) || Roofed(next)) continue;
                     Vector3 across = new Vector3(side.z, 0f, side.x);
-                    for (int i = 0; i < 2; i++)
+                    for (int i = 0; i < (kit ? 6 : 2); i++)
                     {
-                        Vector3 at = Base(cell) + (Vector3)side * (.56f + (float)rng.NextDouble() * .18f) + across * ((float)rng.NextDouble() - .5f) * .9f;
+                        Vector3 at = kit ? Base(cell) + (Vector3)side * (1.6f + (float)rng.NextDouble() * .2f) + across * ((float)rng.NextDouble() - .5f) * 2.8f
+                            : Base(cell) + (Vector3)side * (.56f + (float)rng.NextDouble() * .18f) + across * ((float)rng.NextDouble() - .5f) * .9f;
                         if (field && field.PlotAt(at)) continue;
                         bool flower = edgeFlowers.Length > 0 && rng.NextDouble() < .25;
                         Mesh mesh = flower ? edgeFlowers[rng.Next(edgeFlowers.Length)] : edgeTufts[rng.Next(edgeTufts.Length)];
@@ -402,7 +471,7 @@ namespace CozyQuest
         public List<SavedBlock> Saved()
         {
             var list = new List<SavedBlock>();
-            foreach (var pair in cells) if (pair.Key == pair.Value.origin) list.Add(new SavedBlock { at = pair.Key, block = pair.Value.block, turn = pair.Value.turn });
+            foreach (var pair in origins) list.Add(new SavedBlock { at = pair.Key, block = pair.Value.block, turn = pair.Value.turn });
             return list;
         }
         public void Restore(List<SavedBlock> saved)

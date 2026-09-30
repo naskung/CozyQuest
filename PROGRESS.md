@@ -34,10 +34,12 @@
   feed, red refusals, an interface size), a game bridge for AI play (MCP), and **a build kit of 165 designs**: the
   village's own buildings in their parts (plinth walls, cottage windows, canopied doors, bargeboarded roof ends, chimneys
   through the roof, an open timber bay…) and a landscape tab (turf, rock, hedges, flowers, trees, water, bridges).
-  Then **Willowmere town** south of the village: 25 buildings of build kit blocks round a paved square with a fountain,
+  Then **Willowmere town** south of the village: 25 buildings round a paved square with a fountain,
   streets, a park and a farm, and **25 townsfolk living their days by the clock** (work, walks, evenings in the square,
-  the night watch), who talk in a bubble.
-  Latest full Unity play-mode run: **626 checks, RESULT: PASS** (2026-09-28, after the town).
+  the night watch), who talk in a bubble. Then **the town kit**: Kenney's Fantasy Town Kit (CC0), recoloured to our
+  palette, is the hammer's build kit (117 designs, three-metre pieces) and the town's buildings, which bend a little by
+  hand, light their windows of an evening, smoke from their chimneys and stand in gardens.
+  Latest full Unity play-mode run: **629 checks, RESULT: PASS** (2026-09-29, after the town kit).
   Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
 
@@ -49,6 +51,52 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## The town kit: Kenney's Fantasy Town Kit for the build kit and the town, and a town made by hand — 2026-09-29
+
+Manas (Thai), 2026-09-28: the build kit's structures and the town look stiff and lifeless, not pretty. A first pass made
+them "handmade" (below). Then, 2026-09-29: Kenney has free modular walls, doors, roofs and trees for letting players build
+houses — why not use them and replace the build with them? Chosen (asked): **replace the build kit and the town's
+buildings with Kenney's Fantasy Town Kit 2.0 (CC0)**, **recoloured to the village's palette**. The art-direction rule of
+2026-09-27 (all environment models our own) changes for the buildings; the rest stays Cozy Crafted.
+
+Handoff: **`Documentation/ART_DIRECTION.md` → "The town kit"** (scale, colour, glass, the lattice and slots, how roofs
+close, how to add a design) and **"Willowmere town"**; **`AGENTS.md` → "Building, fishing and crafting"** and "The town".
+
+- [x] **Imported** `Imported/Kenney/FantasyTownKit/` (167 FBX models, the palette texture, licence, credits in
+      `Imported/Kenney/README.md`; import rules `Editor/KenneyImport.cs`). The Nature Kit was looked at and left: an older,
+      faceted style that would clash.
+- [x] **Converted** (`Editor/VillageBuilder.KenneyKit.cs`): three times Kenney's size (a storey 3 m, a door about 2.2 m),
+      each point coloured from its palette swatch into ours and stored in linear space (plaster, oak, slate, clay tile,
+      leaf green; the lantern's post iron), a pane of glass set in every window's hole, door leaves that swing.
+- [x] **The hammer builds the town kit**: 117 designs in the 9 tabs (walls and openings in plaster or boards, roofs in
+      slate or tile, floors and paving, frame, stairs, fences and hedges, chimneys, lanterns, stalls, carts, trees, rocks,
+      fountains, the windmill and the watermill), 166 blocks, names in all seven languages (every character checked
+      against the cut fonts; 檐 reworded). Pieces stand on a three-metre lattice and claim only the cells they need, so a
+      square holds a floor, walls on its edges and a roof (`BlockType.span`, `fills`; `BuildWorld.Snap`, `KeyOf`,
+      `Stands`). 8 plans of whole houses (`KitHouse`: hipped over two deep, gabled over one, pointed over a tower, dormers
+      and chimneys). The first kit's 479 blocks stay `retired` so older saves load.
+- [x] **The town rebuilt of the kit**: 25 buildings (most houses two squares by two, narrow townhouses with a gable to the
+      street, inn, bakery, store, hall and barn three by two, eight of two storeys, a tower at the hall), the kit's
+      lanterns, trees and fountain, fences and hedges round the gardens. All 25 come to about 54,000 points (2.7 million
+      before).
+- [x] **Made by hand and lived in** (2026-09-28, kept): built things bend a little (`Handmade.Bend`), glass lights up warm
+      of an evening window by window (`Handmade.WindowLight`, `Shaders/WindowGlow.shader`), chimneys smoke by the hour and
+      season (`ChimneySmoke`, `Shaders/SmokePuff.shader`), gardens round the houses with paths the townsfolk walk, tall
+      grass and flowers along walls and over the lawns (also along walls the hammer builds), lots turned and set back.
+- [x] **Fixed on the way**: pieces sharing a square overwrote each other in `BuildWorld` (now known by their first filled
+      cell); Kenney's palette gave washed-out colours until stored in linear space; the glass test assumed sRGB.
+- [x] **Checks**: the town (17: bent buildings, windows that light, smoking chimneys, gardens and paths, and the earlier
+      ones) and the build kit moved onto the town kit (a board wall along an edge for 4 wood, solid, refused in mid-air,
+      taken down; plaster for clay; the palette, its paging and tabs; every one of the 645 blocks standing and coming
+      down; a built kit chimney smokes and a built kit window lights; the plans; a hut built from its plan).
+      Town check: **17 checks, RESULT: PASS**. Full Unity play-mode run: **629 checks, RESULT: PASS** (626 renderers of
+      900, 263 shadow casters of 550).
+      Two flaky checks steadied on the way: the shovel's picks the square the shovel itself aims at (at the meadow's edge a
+      bush was in reach of one point and not the other) and one not dug yet today; townsfolk's talk triggers no longer
+      count as in the way of tilling or digging (`MeadowFarming.CanTill`).
+      Review images: `Documentation/ArtReview/Town-kit-*.png` and the `Town-*.png` sheets (retaken).
+- Untouched: the wanderer, villagers, townsfolk, animals, tools, the inventory, the starter village's own buildings.
 
 ## Willowmere town: a big village south of the old one, with 25 townsfolk living their days — 2026-09-28
 
@@ -64,7 +112,7 @@ Handoff: **`AGENTS.md` → "The town"** (how it is laid out, adding a house or a
       fields**; a **park** with a looping path, benches, trees and play spots. Streets are flagstone paths like the
       village's (`PathPiece` takes how thickly stones are laid). The wild keeps out (`ChunkLayout.Towns`, `InTown`) and
       the grass tiles' blades keep off the paving (`WorldStreamer.paved`, cut in `WorldChunk.BuildGrass`).
-- [x] **25 buildings of the hammer's build kit blocks** (`HousePieces`, 11 styles): 20 houses in six styles (cottage,
+- [x] **25 buildings of the hammer's build kit blocks** (superseded 2026-09-29: now of the town kit, see the entry above) (`HousePieces`, 11 styles): 20 houses in six styles (cottage,
       brick, stone, log, timber, plank), **the Willow Inn**, **the bakery**, **the store**, **the town hall** with its
       tower, **the smithy** with an open bay, and **the barn**. The scene keeps only which block goes where; `TownModels`
       puts each building together into one mesh and renderer when it loads, leaving out faces inside closed buildings.
@@ -97,7 +145,7 @@ Handoff: **`AGENTS.md` → "The town"** (how it is laid out, adding a house or a
       Town check: **14 town checks, RESULT: PASS**. Full Unity play-mode run: **626 checks, RESULT: PASS** (621 renderers of
       900, 263 shadow casters of 550; 507 and 215 before the town).
       Review images: `Documentation/ArtReview/Town-*.png`.
-- Known: the town's buildings come to about 2.7 million points (the blocks are detailed; draw calls, not triangles, are
+- Known (resolved 2026-09-29, the town kit's buildings come to about 54,000): the town's buildings came to about 2.7 million points (the blocks are detailed; draw calls, not triangles, are
   this project's budget, and the whole town adds 25 building renderers). The town's houses are not entered.
 - Untouched: the wanderer, the three village villagers, the tools, the starter village.
 

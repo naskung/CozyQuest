@@ -95,7 +95,8 @@ All made in code by `VillageBuilder`, rebuilt by **`CozyQuest → Rebuild enviro
 - **Storage and craft stations** (all 200 furnishings, through the shared furniture helpers): chamfered boxes, at most
   eight sides round, graded parts, crease shading, in the village's own woods, stones and metals (`FP` now reads
   `ArtPalette`; an earlier pass today had sampled KayKit's atlas colours, now removed).
-- **The hammer's build kit**: 165 designs in nine tabs, each in its materials (see "The hammer's build kit" below),
+- **The hammer's first build kit** (retired 2026-09-29 for Kenney's Fantasy Town Kit, see "The town kit"; kept so older
+  saves load): 165 designs in nine tabs, each in its materials (see "The hammer's first build kit" below),
   every piece original: raised boards, bricks and stones with soft bevelled edges, round logs with ringed ends, rows of
   thatch, clay tile, shingle, slate and striped canvas, timber frames and arches; since 2026-09-28 also every part the
   village's own buildings and grounds are made of, so a player can build their like.
@@ -132,7 +133,44 @@ creatures, the wildlife, the tools, their icons, the hotbar, the inventory or th
 fills the can, the seed stall and the order board, the breakable rocks, where the hammer may build, the build palette, the
 lamps the night brightens, the map's places, the footstep surfaces, and which lamps and trees the wildlife uses.
 
-## The hammer's build kit (2026-09-27, the house in parts and the landscape 2026-09-28)
+## The town kit: Kenney's Fantasy Town Kit (2026-09-29)
+
+Manas (Thai), after the handmade pass: Kenney has free modular walls, doors, roofs and trees made for letting players put
+houses together — why not use them and replace the build with them? Chosen (asked): **replace the build kit and the town's
+buildings**, **recoloured to the village's palette**. This changes the 2026-09-27 rule that the environment is all our own
+models: the buildings, and what the hammer builds, are now Kenney's (CC0); the rest of the environment is still Cozy
+Crafted.
+
+How it is made (`Editor/VillageBuilder.KenneyKit.cs`, import rules `Editor/KenneyImport.cs`):
+
+- **Scale.** Kenney's unit is a storey. Every model is taken three times as big: a storey is 3 m and a door about 2.2 m,
+  the project's own scale (doors 2.1 m, walls 3 m). The street lantern is drawn at .72 of that.
+- **Colour.** Each point takes the colour of the palette swatch its UV falls in (`KitSwatches`), our colour for it, as light
+  or dark as it sits in Kenney's gradient, **stored in linear space** like every colour `Sculpt` makes (the craft shader
+  reads them so; stored as sRGB they came out washed-out). Walls: warm lime plaster (E9DDC2); boards: OakDark; posts and
+  frames: between Oak and Pine; low roofs: slate (6E7C86); steep roofs: clay tile (C0583A); hedges and leaves: GrassDeep;
+  paving: StonePale; water: Teal. The low roofs' UVs lie exactly on the line between two swatches, so every UV is nudged a
+  fifth of a pixel into the swatch below. The lantern's post is iron (`KitModelSwatches`). Blocks are drawn in the craft
+  material with everything else; the palette texture is only read.
+- **Glass.** Kenney's windows are open holes; `KitGlaze` finds the hole in each window's wall face and sets a pane of our
+  glass colour in the middle of the wall, so windows read as glass by day and light up of an evening.
+- **Placing.** A piece stands on a three-metre lattice (`BuildWorld.Lattice`, `Snap`), from its square's middle cell, and
+  claims only the cells it needs (`BlockType.fills`): a wall, door or window the middle strip of the edge it stands on
+  (after the FBX import a wall stands on its square's -x edge, turned: -x 0, +z 1, +x 2, -z 3), a floor the middle cell, a
+  roof the column above it, the rest the cells their model fills. So one square holds a floor, walls on its edges and a
+  roof. Each piece is known by the first cell it fills (`BuildWorld.KeyOf`), which is where its collider, save entry and
+  removal are found. Pieces are as solid as their mesh (a doorway stays open); stairs are ramps; a door's leaf swings.
+- **Roofs close** the way the kit's pieces allow (`KitHouse`): over two squares deep, hipped — a corner at each end, slopes
+  between, a dormer for one slope; over one deep, gabled pieces in a row, their ridges running along it; a single square,
+  a point. The kit's "sloped wall" rises only half a storey and is not a gable end.
+- **The palette:** 117 designs in the nine tabs (walls and openings in plaster or boards, roofs in slate or tile), 8 plans
+  (cottage, gabled cabin, house with a dormer, two-storey timber house, boarded house, tower, hut, great hall). The first
+  kit's 479 blocks stay in the catalogue, marked `retired`, so older saves load; they are not in the palette.
+- **Checking a change:** `Library/CozyQuestKitPreview.request` photographs every converted model to
+  `Library/CozyQuestKit-{n}.png` with what each claims in `Library/CozyQuestKit.txt`, and test houses to
+  `Library/CozyQuestKit-houses-front.png` / `-back.png`.
+
+## The hammer's first build kit (2026-09-27; retired 2026-09-29, kept for older saves)
 
 Code: `Editor/VillageBuilder.BuildKit.cs` (materials, costs, laying pieces), `Editor/VillageBuilder.BuildDesigns.cs` (the
 first 54 designs), `Editor/VillageBuilder.BuildDesignsHouse.cs` (the list of the newer ones; floors, walls, windows and
@@ -216,22 +254,34 @@ rect `ChunkLayout.Towns` (x −46…46, z −98…−23) keeps the streamed wild
 pebbles, berry bushes), and `WorldStreamer.paved` (the square and the streets) keeps the grass tiles' blades from poking
 through the paving.
 
-**Buildings: 25, every one made of the hammer's build kit blocks**, as a plan would lay them (`HousePieces`): a plinth
-course, walls, windows either side of the door, a second storey where there is one, roof rows with bargeboarded ends,
-the ridge, an attic window in the gable and a chimney. Eleven styles (`StyleOf`), each a set of block ids: cottage
-(plaster, shuttered windows, tiled canopy door, clay tiles), brick (arched windows, slate), stone (thatch), log
-(shingles), timber (close-framed plaster, leaded windows), plank (thatch); and the named ones — **the Willow Inn** (two
-storeys, framed upper floor, bunting and a hanging sign), **the bakery** (brick, a shop window, a counter out front),
-**the store** (plank shop window), **the town hall** (two storeys of cut stone, mullioned and chapel windows, a round tower
-with a slate turret), **the smithy** (board-and-batten on stone with an open timber bay, anvil and forge), **the barn**.
-A new house is one `Lot(...)` line; a new style is one `StyleOf` case naming existing blocks.
+**Buildings: 25 of the town kit** (Kenney's Fantasy Town Kit, see "The town kit" above; since 2026-09-29), each a
+`KitHouse` of squares three metres across: most houses two by two, the narrow ones on the main street one square wide
+with a gable to the street, the Willow Inn, the bakery, the store, the town hall and the barn three by two, the inn, the
+hall and six houses of two storeys (the upper storey in boards over plaster). A lot's style (`SpecOf`) says what it is
+made of: plaster or boards, low slate or steep tile, a dormer, a chimney; the smithy's front is open doorways, the barn's
+door a wide arch. The town hall has a three-storey kit tower at its corner. A new house is one `Lot(...)` line (its size
+in squares).
 
-The scene keeps only which block goes where: `TownModels` combines each building into one mesh and one renderer in the
-craft material when it loads (in the editor too; the mesh is never saved), and leaves out the faces inside a closed
-building (`hollow`). Buildings are solid boxes (the town's houses are not entered; that stays for the player's own).
+The scene keeps only which piece goes where: `TownModels` combines each building into one mesh and one renderer in the
+craft material when it loads (in the editor too; the mesh is never saved) and leaves out the faces inside a closed
+building (`hollow`), keeping the glass. All 25 come to about 54,000 points (the first kit's came to 2.7 million).
+Buildings are solid boxes (the town's houses are not entered; that stays for the player's own).
 
-**Dressing** (`TownDressing`, `TownProps`): market stalls, benches, a picnic table, beds and planters by doors, lamp
-posts with warm lights, the notice board, a well, the inn's sign and woodpile, the bakery's and store's counters, the
+**Made by hand, and lived in** (2026-09-28; Manas: the buildings and the town looked stiff and lifeless): every building,
+and whatever the hammer builds, is bent a little as it is put together (`Handmade.Bend`: walls lean and wander by a few
+centimetres, roofs sag and ripple by up to a few tens; nothing moves at the ground, and blocks side by side bend alike);
+its glass lights up warm of an evening, each window at an hour of its own, a few early in the morning and past midnight
+(`Handmade.WindowLight`, `Shaders/WindowGlow.shader`, `_CozyHour` and `_CozyNight` set by the clock); smoke rises from
+the chimneys, thicker at mealtimes and in winter, the bakery's before dawn, the forge's by day (`ChimneySmoke`,
+`Shaders/SmokePuff.shader`). Round each house a garden (`VillageBuilder.TownGardens.cs`): the kit's fence or hedge along
+the front with a gap for the path, beds under the windows or a bench, pots by the door, shrubs or a rain barrel at the
+corners, a woodpile, a washing line, a tree and a beehive, planter or coop out back, and stepping stones from the door to
+the street that the townsfolk walk. Tall grass and wildflowers grow along the foot of every wall and in drifts over the
+lawns (`TownWildEdges`, the streamed world's own tufts), and along the outside of walls the hammer builds. The rows are
+turned a degree or three and set back a little each.
+
+**Dressing** (`TownDressing`, `TownProps`): market stalls, benches, a picnic table, the kit's street lanterns with warm
+lights and its trees, the kit's carved fountain in the square, the notice board, a well, the inn's sign and woodpile, the bakery's and store's counters, the
 smithy's anvil and forge, farm props, an orchard and park trees, all from the furniture catalogue and the build kit,
 merged into clusters so the town adds few renderers.
 
@@ -257,6 +307,7 @@ Quaternius, or a purchased licence such as a Synty POLYGON pack). Imported so fa
 | Mitr (Thai), Noto Sans SC / JP / KR and Noto Sans Arabic, cut to Bold and subset; a symbol face (★) cut from Noto Sans JP | google/fonts | SIL OFL 1.1 | `Assets/CozyQuest/Imported/Fonts/` |
 | KayKit Character Pack: Adventurers 1.0: 5 characters on one rig, 75 animations, accessories (2026-09-27) | Kay Lousberg, official GitHub / itch.io | CC0 | `Assets/CozyQuest/Imported/KayKit/` |
 | Animal Pack Vol.2 (cat, dog, eagle, wolf) and Animated Monster Pack (slime, skeleton, bat) (2026-09-27) | Quaternius, on OpenGameArt | CC0 | `Assets/CozyQuest/Imported/Quaternius/` |
+| Fantasy Town Kit 2.0: 167 modular pieces (walls in plaster and boards, doors, windows, roofs low and steep, stairs, floors, paving, fences, hedges, chimneys, lanterns, stalls, carts, trees, rocks, fountains, windmill, watermill) — the hammer's build kit and the town's buildings (2026-09-29) | Kenney, kenney.nl | CC0 | `Assets/CozyQuest/Imported/Kenney/FantasyTownKit/` |
 
 The world, props, tools and crops are still generated by `VillageBuilder`. Since 2026-09-27 the wanderer is shown as
 the KayKit hooded Rogue, three villagers are recoloured KayKit Rogues, and a few Quaternius animals and a slime live in

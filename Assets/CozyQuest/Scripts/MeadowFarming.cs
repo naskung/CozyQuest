@@ -60,6 +60,8 @@ namespace CozyQuest
             foreach (var hit in Physics.OverlapBox(footprint.center, footprint.extents, Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
             {
                 if (IsGround(hit) || hit.transform.IsChildOf(player.transform)) continue;
+                // Townsfolk walk on by: the reach they can be talked from is no obstacle.
+                if (hit.isTrigger && hit.GetComponentInParent<Townsfolk>()) continue;
                 var plot = hit.GetComponentInParent<FarmPlot>();
                 // A meadow plot may touch this one edge to edge; only overlapping it is refused.
                 if (plot && System.Array.IndexOf(plots, plot) >= 0 && !Overlaps(plot.transform.position, at)) continue;

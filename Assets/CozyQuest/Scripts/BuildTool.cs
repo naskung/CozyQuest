@@ -191,7 +191,7 @@ namespace CozyQuest
             if (forced.HasValue)
             {
                 Target = forced.Value; Aimed = true;
-                if (World.Has(forced.Value)) Removable = forced.Value;
+                if (World.Has(forced.Value) || World.Stands(forced.Value)) Removable = forced.Value;
             }
             else if (IgnorePointer || !PointerAim(feet))
             {
@@ -207,6 +207,8 @@ namespace CozyQuest
                 if (Target.y > 0) Removable = Target + Vector3Int.down;
             }
             if (!Aimed) return;
+            // The town kit's pieces, and plans made of them, go on its three-metre lattice.
+            if (Plans ? Catalog.OnLattice(Plan) : Block != null && Block.span > 1) Target = BuildWorld.Snap(Target);
             Vector3 centre = World.Centre(Target);
             if (Vector3.ProjectOnPlane(centre - feet, Vector3.up).magnitude > Reach) { Reason = Lang.T("cut.far"); return; }
             if (Plans)
@@ -215,11 +217,11 @@ namespace CozyQuest
                 if (plan == null) { Reason = Lang.T("build.nothing"); return; }
                 foreach (BlueprintCell cell in plan.cells)
                 {
-                    string reason = World.Blocked(Target + BlockCatalog.Turned(cell.at, Turning), Catalog.Find(cell.block), player, false);
+                    string reason = World.Blocked(Target + BlockCatalog.Turned(cell.at, Turning), Catalog.Find(cell.block), player, false, cell.turn + Turning);
                     if (reason != null) { Reason = reason; return; }
                 }
             }
-            else Reason = World.Blocked(Target, Block, player);
+            else Reason = World.Blocked(Target, Block, player, true, Turning);
             if (Reason == null && !Affordable(Cost(), out string missing)) Reason = missing;
         }
         bool PointerAim(Vector3 feet)

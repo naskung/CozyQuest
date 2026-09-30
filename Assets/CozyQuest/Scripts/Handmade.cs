@@ -52,8 +52,9 @@ namespace CozyQuest
             mesh.RecalculateBounds();
         }
 
-        /// <summary>Glass as the build kit colours it (pale blue, gloss .9).</summary>
-        public static bool IsGlass(Color32 c) => c.a >= 219 && c.a <= 240 && c.r > 120 && c.b > c.r + 18 && c.g > c.r;
+        /// <summary>Glass as the build kits colour it: pale blue (A8D0DC, kept in linear space like every vertex colour, so
+        /// about 100, 160, 184), gloss .9.</summary>
+        public static bool IsGlass(Color32 c) => c.a >= 219 && c.a <= 240 && c.r > 70 && c.b > c.r + 40 && c.g > c.r + 30;
 
         /// <summary>Fills <paramref name="into"/> with the glass of <paramref name="source"/>, a hair in front of it. Each
         /// window's red and green hold two numbers of its own (from where it is), which the shader turns into the hours its

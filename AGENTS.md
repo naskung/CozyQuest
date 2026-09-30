@@ -44,7 +44,7 @@ this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/`, builders in
 | What furniture does: stores, stations (recipes, fuel, jobs), lamps, planters, animals, beds, seats, water, effects on things round it, one-off actions; {Use} uses a piece, holding {Use} picks it up; the window it opens | `FurnitureUses` (one line per piece), `FurnitureInstance` (state and behaviour, ticked in village minutes), `FurnitureWindow`, `Homestead` (one-off actions, sleep, sit, mail, quest board, digging), `FurnitureText` (what each says it does), `FurnitureAudio` (station loops) | saved per piece (`FurnitureState`) and for the homestead (`HomesteadState`) | `VillageBuilder.FurnitureWindow.cs` |
 | Goods: 69 things the homestead makes or gathers (planks, bricks, cloth, glass, iron, eggs, honey, bread, soups, jams, teas…); 66 station recipes; selling prices | `Goods` (bag keys `goods.<id>`, prices, what stores keep), `Workshop` (recipes), `Items` | `Textures/Icons/Goods/` | `VillageBuilder.Goods.cs` (models and pictures) |
 | Buffs: well fed (faster), rested (harvests a star better), fresh (creatures let you closer), lucky (fish), sharp tools | `PlayerBuffs` (on the wanderer; HUD card under the clock) | saved in `SaveData.buffs` | `InstallFurniture` adds it |
-| Building with the hammer: 165 designs in 9 tabs (479 blocks, 16 materials), 8 plans, the homestead flag | `BuildTool`, `BuildWorld`, `BuildPanel`, `BlockCatalog`, `MeshBundle`, `SettlementMarker` | `Building/Block catalogue.asset` (the list and plans), `Building/Block models - {Tab}.asset` (the models) | `VillageBuilder.Building.cs`, `.BuildKit.cs`, `.BuildDesigns.cs`, `.BuildDesignsHouse.cs`, `.BuildDesignsRoofs.cs`, `.BuildLandscape.cs` |
+| Building with the hammer: the town kit (Kenney's Fantasy Town Kit, CC0): 117 designs in 9 tabs (166 blocks, three-metre pieces on a three-metre lattice, several to a square), 8 plans, the homestead flag; the first kit's 479 one-metre blocks kept `retired` so older saves load. What is built is bent a little by hand, its windows light up of an evening, its chimneys smoke, grass grows along its walls | `BuildTool`, `BuildWorld` (`Lattice`, `Snap`, `KeyOf`, `Stands`), `BuildPanel`, `BlockCatalog` (`BlockType.span`, `fills`, `hinge`, `retired`), `MeshBundle`, `SettlementMarker`, `Handmade`, `ChimneySmoke` | `Building/Block catalogue.asset` (the list and plans), `Building/Block models - Town kit.asset` (the kit's models), `Building/Block models - {Tab}.asset` (the first kit's), `Imported/Kenney/FantasyTownKit/` | `VillageBuilder.KenneyKit.cs` (conversion, designs, `KitHouse`, plans), `KenneyImport.cs`, `VillageBuilder.Building.cs` (`BuildBlockCatalog`); the first kit: `.BuildKit.cs`, `.BuildDesigns*.cs`, `.BuildLandscape.cs` |
 | Fishing: the pond, rod, 8 baits, 25 fish, the reeling bar | `FishingRod`, `ReelGame`, `ReelPanel`, `FishingWater`, `FishCatalog` | `Fishing/Fish catalogue.asset` | `VillageBuilder.Fishing.cs` |
 | Wildlife: 100 kinds (25 fish, 30 birds, 35 insects, 10 small animals), alerts and instincts | `Wildlife`, `CreatureCatalog` | `Wildlife/Creature catalogue.asset` | `VillageBuilder.Wildlife.cs` (species), `.Creatures.cs` (models); see `Documentation/WILDLIFE_BEHAVIOUR.md` |
 | Economy and homesteads (M3): coins, market orders, paid stall | `PlayerWallet`, `MarketOrders`, `SeedWindow` | | `VillageBuilder.cs`, `.Building.cs` (`InstallEconomyParts`) |
@@ -56,7 +56,7 @@ this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/`, builders in
 | Art: the shared palette and the starter homestead (paths, brook and spring, footbridge, workshop, yard, four kinds of tree, props in the furniture kit's hand) | `ArtPalette` (every colour), `WorldChunk.Tone` (the ground's colour, meadow and chunks alike); `Shaders/BrookWater.shader` | `Materials/Brook water.mat`, `Meshes/` (path pieces, brook, bridge, workshop, crowns, trunks…) | `VillageBuilder.Homestead.cs` (the plan, paths, clearing, pipeline), `.Brook.cs`, `.Workshop.cs`, `.Props.cs` — see `Documentation/ART_DIRECTION.md` "Starter homestead" |
 | Imported CC0 characters: the wanderer shown as a KayKit adventurer (the hand-built rig still runs unseen underneath; the wardrobe dresses it through `WardrobeItem.puppetParts` / `puppetCells`), three villagers from one model, a few Quaternius animals and a slime | `AnimatedWanderer` (drives the puppet's Animator, holds tools in its hand, reaches its arms to the holsters and to things picked up, gestures at what is used), `VillageNpc` (villagers, with a carry layer for the arm that holds something), `AmbientCreature`; the tools, furnishings, goods and small things are drawn in the KayKit look (the pack's own axe; every tool handle is the axe's, heads built with `Editor/KitMesh.cs` in `VillageBuilder.KitTools.cs`; furnishings and goods through the shared furniture helpers with `Sculpt.Chamfer`, `Sculpt.Grade` and `Sculpt.crease`; `CozyQuest → Tools: render the lineup` for a side-by-side); `Shaders/StorybookTextured.shader` | `Imported/KayKit/`, `Imported/Quaternius/` (licences beside them), `Characters/` (controllers, materials, recoloured atlases) | `VillageBuilder.Characters.cs` (`InstallCharacters`), `CharacterImport.cs` (import rules) — see `Documentation/FREE_CHARACTER_ASSETS.md` |
 | The highland: a 3 m plateau in the north (the mine's cliff, the spring's fall) and a 1.5 m bench in the west, stone steps up both | `RaisedGround` (marks its colliders; `Wildlife.SurfaceAt` finds it from above) | `Meshes/North rise *`, `West bench *`, `Highland steps *` | `VillageBuilder.Highland.cs` (`Rises`, `HighlandSteps`; built by `BuildHomestead`) — see `Documentation/ART_DIRECTION.md` "Highland" |
-| Willowmere town, south of the village: 25 buildings of build kit blocks round a paved square with a fountain, streets, a park and a farm, and 25 townsfolk living their days by the clock (asleep at night but the watch, at work, walking the paths, out in the square of an evening; {Use} talks to them in a bubble); the town's places on the map and the HUD | `Town/TownLife` (places, path graph, `Route`, market day), `Town/Townsfolk` (the day's plan, walking, poses, talking), `Town/TownModels` (a building put together from its blocks when it loads), `Town/TownBubble`; `ChunkLayout.Towns`/`InTown` (the wild keeps out), `WorldStreamer.paved` (no grass through the paving) | `Characters/Townsfolk.controller`, `Characters/Materials/Townsfolk *.mat`; names and lines `npc.*`, `job.*`, `town.*` in the language files | `VillageBuilder.Town.cs` (plan, buildings, square, fountain, fields, props, places, paths), `.Townsfolk.cs` (the people and their days, the bubble, map pins); `CozyQuest → Build the town` |
+| Willowmere town, south of the village: 25 buildings of the town kit round a paved square with a fountain, streets, a park and a farm, and 25 townsfolk living their days by the clock (asleep at night but the watch, at work, walking the paths, out in the square of an evening; {Use} talks to them in a bubble); the town's places on the map and the HUD | `Town/TownLife` (places, path graph, `Route`, market day), `Town/Townsfolk` (the day's plan, walking, poses, talking), `Town/TownModels` (a building put together from its blocks when it loads), `Town/TownBubble`; `ChunkLayout.Towns`/`InTown` (the wild keeps out), `WorldStreamer.paved` (no grass through the paving) | `Characters/Townsfolk.controller`, `Characters/Materials/Townsfolk *.mat`; names and lines `npc.*`, `job.*`, `town.*` in the language files | `VillageBuilder.Town.cs` (plan, buildings, square, fountain, fields, props, places, paths), `.Townsfolk.cs` (the people and their days, the bubble, map pins); `CozyQuest → Build the town` |
 | Playing the running game from outside (for AI assistants): the game bridge and the CozyQuest MCP server | `Bridge/GameBridge` (127.0.0.1:47777, one JSON line each way; starts itself in the editor and development builds), `Bridge/BridgeCommands` (state, inventory, nearby, walk_to, use_tool, interact, eat, sleep, screenshot, debug helpers), `Bridge/BridgeJson`; `VillagePlayer.Autopilot`, `PlayerInteractor.Current` | `Tools/cozyquest_mcp.py` (stdio MCP, standard-library Python), `.mcp.json` | `GameBridgeMenu` (on/off), `Library/CozyQuestPlay.request` |
 | Checks and reviews | | `Library/CozyQuestValidation.txt`, `Library/CozyQuestUi/`, `Library/CozyQuestPoses/`, `Library/CozyQuestMap.png` | `VillagePlayCheck.cs`, `VillageUiReview.cs`, `VillagePoseReview.cs`, `VillageMap.cs` |
 
@@ -92,8 +92,9 @@ it. Anything that looks for the ground with a short ray from just above y 0 will
 Willowmere town (x −46…46, z −98…−23) is built into `SampleScene` by `BuildTown()` at the end of `Build`, or alone by
 `CozyQuest → Build the town` (`Library/CozyQuestTown.request`), which replaces the `Willowmere town` group and nothing
 else. The plan (streets, square, fountain, fields, lots) is the top of `VillageBuilder.Town.cs`; its rect is repeated in
-`ChunkLayout.Towns` (change both; the wild keeps out of it). Buildings keep only which block goes where and are combined
-when they load (`TownModels`); a building is one `Lot(id, style, x, z, yaw, width, depth, storeys)`.
+`ChunkLayout.Towns` (change both; the wild keeps out of it). Buildings keep only which piece goes where and are combined
+when they load (`TownModels`); a building is one `Lot(id, style, x, z, yaw, squares wide, squares deep, storeys)` of the
+town kit, its look from `SpecOf(lot)` and put together by `KitHouse` (the same generator as the hammer's plans).
 
 A townsperson is one `Folk` in `TownFolk()` (`VillageBuilder.Townsfolk.cs`): an id and a job (add `npc.{id}` and
 `job.{job}` to all seven language files, and `town.say.job.{job}` for what they say at work), a home lot, colours for the
@@ -214,7 +215,9 @@ bushes (laden and bare), a log and a lump of stone to `Library/CozyQuestBerries.
 `CozyQuestSurvivalCheck.request` plays only the vitals, eating, drinking, fainting, berry bush and game bridge checks
 (about a minute), `CozyQuestPlay.request` just plays the village (for the MCP server's `start_game`), `CozyQuestUiSurvival.request` plays and photographs a tree breaking into logs, a rock into stone, a berry bush before
 and after picking, the wanderer's card in five moods (and in Thai) and the bag with berries to `Library/CozyQuestUi/survival-*.png`, and
-`CozyQuestTown.request` rebuilds only the town (buildings, dressing, places, paths, townsfolk, map pins) and saves the
+`CozyQuestKitPreview.request` photographs every model of the town kit as the builder converts it to
+`Library/CozyQuestKit-{n}.png`, with what each claims in `Library/CozyQuestKit.txt`, and test houses to
+`Library/CozyQuestKit-houses-front.png` and `-back.png`, `CozyQuestTown.request` rebuilds only the town (buildings, dressing, places, paths, townsfolk, map pins) and saves the
 scene, `CozyQuestTownCheck.request` plays only the town's checks (about half a minute), `CozyQuestUiTown.request` plays and
 photographs the town (the square morning, evening and night, the smithy, the main street, the park, the farm, a talk
 bubble, and three views from above) to `Library/CozyQuestUi/town-*.png`, and
@@ -287,18 +290,22 @@ has one `Picture` and a `Badge` for the crop a seed pouch grows.
 ## Building, fishing and crafting
 
 - **Blocks and plans** live in `Assets/CozyQuest/Building/Block catalogue.asset` (the blocks' list, the plans and the
-  shared colliders) and `Building/Block models - {Tab}.asset` (the models, a file a tab, so none grows too big for git),
-  built by `VillageBuilder.Building.cs` (`CozyQuest → Rebuild build kit and palette`, `Library/CozyQuestBlocks.request`).
-  A block is a `Design` in `KitDesigns()` (the first 54 in `.BuildDesigns.cs`, the house's parts in
-  `.BuildDesignsHouse.cs`/`.BuildDesignsRoofs.cs`, the landscape in `.BuildLandscape.cs`) made in each of its materials
-  (`.BuildKit.cs`): modelled in its one-metre cell with the origin at the middle of the floor, facing +z. How to add one:
-  `Documentation/ART_DIRECTION.md` → "The hammer's build kit". Slopes walk on a convex collider; a door's leaf is modelled
-  in its hinge's space and kept in the block's `collider`. A plan is made by `House(...)`, `Gabled(...)` or `Pen(...)` in
-  `Blueprints()`, centred on the aimed cell. Ids never change: saves keep blocks by id.
+  shared colliders), `Building/Block models - Town kit.asset` (the town kit's models) and `Building/Block models - {Tab}.asset`
+  (the first kit's), built by `VillageBuilder.Building.cs` (`CozyQuest → Rebuild build kit and palette`,
+  `Library/CozyQuestBlocks.request`). Since 2026-09-29 the palette is **the town kit**, Kenney's Fantasy Town Kit
+  (`VillageBuilder.KenneyKit.cs`; ART_DIRECTION.md → "The town kit"): a design is one `KD(...)`/`Pair(...)`/`Roofs(...)`
+  line in `TownKitDesigns()` naming the Kenney model for each material, its tab, its slot (edge, floor, roof, solid) and
+  its cost; its name is `design.town_*` in the seven language files. Its pieces are three metres, on a lattice
+  (`BuildWorld.Snap`), and fill only some cells of their square (`BlockType.fills`), so a square holds a floor, walls on its
+  edges and a roof; each is known by the first cell it fills (`BuildWorld.KeyOf`: aim, remove and save by that). A plan is a
+  `KitPlan(id, KitHouseSpec)` in `KitPlans()`. The first kit's designs (`KitDesigns()` in `.BuildKit.cs` and
+  `.BuildDesigns*.cs`) are still built but `retired`: not in the palette, loaded from older saves. Ids never change: saves
+  keep blocks by id.
 - `BuildWorld` (on "Built things") keeps every placed block, one collider object per block and one merged mesh per 8 × 8
-  patch and level; it hides what is above head height when the wanderer stands under a roof, clears the grass and tucks
-  bushes away under a block. It will not build on the lanes, buildings, props or pond (`keepClear`), on tilled plots,
-  or in mid-air. Saved in `SaveGame` (`blocks`). `BuildTool` (on the wanderer) aims, shows the ghost and pays;
+  patch and level (bent a little by hand, its glass lit of an evening, grass along the foot of its walls); it hides what is
+  above head height when the wanderer stands under a roof, clears the grass and tucks bushes away under a block. It will
+  not build on the lanes, buildings, props or pond (`keepClear`), on tilled plots, or in mid-air. Saved in `SaveGame`
+  (`blocks`). `BuildTool` (on the wanderer) aims (snapping town kit pieces to the lattice), shows the ghost and pays;
   `BuildPanel` is the palette on the left of the HUD.
 - **Fish and baits** live in `Assets/CozyQuest/Fishing/Fish catalogue.asset`, built by `VillageBuilder.Fishing.cs`
   (`FishSpecs`, `BaitSpecs`). A fish belongs to a family; a bait draws families; the time of day and the season decide

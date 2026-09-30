@@ -1,4 +1,4 @@
-# Kenney audio (CC0)
+# Kenney (CC0): sounds, and the town kit
 
 | Source pack | Files | Used for |
 |---|---|---|
@@ -12,3 +12,15 @@
 Licence: Creative Commons Zero (CC0), for every pack — see the `License - *.txt` files beside this one (RPG Audio,
 Impact Sounds, UI Audio). Credit to Kenney (www.kenney.nl) is welcome but not required.
 Every other sound in the game is a CC0 recording from Freesound: see `../Freesound/README.md`.
+
+## Fantasy Town Kit 2.0 (models)
+
+[Fantasy Town Kit](https://kenney.nl/assets/fantasy-town-kit) 2.0 by Kenney (created 03-08-2025), downloaded
+2026-09-29 from kenney.nl: `FantasyTownKit/Models/*.fbx` (167 models), `FantasyTownKit/Textures/colormap.png` (the palette
+texture the models' UVs point into), `License.txt`, `Preview.png` and `Sample.png`. Licence: Creative Commons Zero (CC0),
+see `FantasyTownKit/License.txt`; credit to Kenney is welcome but not required.
+
+Used as the hammer's build kit and for the town's buildings (`Editor/VillageBuilder.KenneyKit.cs`): each model is taken
+at three times its size and coloured into our own palette per point (the palette texture is read, not drawn with), so the
+game draws them in its own craft material. Import rules: `Editor/KenneyImport.cs`. The kit's GLB/OBJ copies and its
+variation texture were not imported.

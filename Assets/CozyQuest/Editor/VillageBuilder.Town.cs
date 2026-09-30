@@ -39,56 +39,51 @@ namespace CozyQuest.Editor
         const float FountainRadius = 1.7f;
         static readonly Rect[] TownFields = { Rect.MinMaxRect(5f, -95f, 19f, -89f), Rect.MinMaxRect(23f, -95f, 37f, -88.5f) };
 
-        /// <summary>What a house is made of, as the build kit's block ids.</summary>
-        sealed class HouseStyle
-        {
-            public string plinth, wall, upper, window, upperWindow, door, shop, roofStuff, roof, ridge, attic, chimney, front;
-        }
-        static HouseStyle StyleOf(string name) => name switch
-        {
-            "cottage" => new HouseStyle { plinth = "plaster_plinth_wall", wall = "plaster_wall", window = "plaster_shuttered_window", door = "plaster_canopy_door", roofStuff = "clay_tile", roof = "tile_roof", ridge = "clay_tile_ridge", attic = "plaster_round_window", chimney = "clay_tile_chimney_roof" },
-            "brick" => new HouseStyle { plinth = "brick_plinth_wall", wall = "brick_wall", window = "brick_arched_window", door = "brick_cottage_door", roofStuff = "slate", roof = "slate_roof", ridge = "slate_ridge", attic = "brick_round_window", chimney = "slate_chimney_roof" },
-            "stone" => new HouseStyle { plinth = "stone_wall", wall = "stone_wall", window = "stone_window", door = "stone_door", roofStuff = "thatch", roof = "thatch_roof", ridge = "roof_ridge", chimney = "thatch_chimney_roof" },
-            "log" => new HouseStyle { plinth = "log_plinth_wall", wall = "log_wall", window = "log_shuttered_window", door = "log_door", roofStuff = "shingle", roof = "shingle_roof", ridge = "shingle_ridge", chimney = "shingle_chimney_roof" },
-            "timber" => new HouseStyle { plinth = "plaster_plinth_wall", wall = "plaster_framed_wall", window = "plaster_lattice_window", door = "plaster_glazed_door", roofStuff = "shingle", roof = "shingle_roof", ridge = "shingle_ridge", attic = "plaster_round_window" },
-            "plank" => new HouseStyle { plinth = "plank_plinth_wall", wall = "plank_wall", window = "plank_cottage_window", door = "plank_cottage_door", roofStuff = "thatch", roof = "thatch_roof", ridge = "roof_ridge", chimney = "thatch_chimney_roof" },
-            // The inn: two storeys of plaster in close timbering, cottage windows below and leaded ones above, a door under
-            // a tiled canopy, clay tiles and a chimney.
-            "inn" => new HouseStyle { plinth = "plaster_plinth_wall", wall = "plaster_wall", upper = "plaster_framed_wall", window = "plaster_cottage_window", upperWindow = "plaster_lattice_window",
-                door = "plaster_canopy_door", roofStuff = "clay_tile", roof = "tile_roof", ridge = "clay_tile_ridge", attic = "plaster_round_window", chimney = "clay_tile_chimney_roof" },
-            "bakery" => new HouseStyle { plinth = "brick_plinth_wall", wall = "brick_wall", window = "brick_shuttered_window", door = "brick_glazed_door", shop = "brick_shop_window",
-                roofStuff = "clay_tile", roof = "tile_roof", ridge = "clay_tile_ridge", attic = "brick_round_window", chimney = "clay_tile_chimney_roof" },
-            "store" => new HouseStyle { plinth = "plank_plinth_wall", wall = "plank_wall", window = "plank_shuttered_window", door = "plank_glazed_door", shop = "plank_shop_window",
-                roofStuff = "shingle", roof = "shingle_roof", ridge = "shingle_ridge" },
-            // The town hall: two storeys of dressed stone, mullioned windows below and chapel windows above, a fanlit
-            // door, slate, and a round tower at a front corner.
-            "hall" => new HouseStyle { plinth = "cut_stone_wall", wall = "cut_stone_wall", upper = "cut_stone_wall", window = "cut_stone_cross_window", upperWindow = "cut_stone_chapel_window",
-                door = "cut_stone_transom_door", roofStuff = "slate", roof = "slate_roof", ridge = "slate_ridge", attic = "cut_stone_round_window" },
-            "smithy" => new HouseStyle { plinth = "stone_wall", wall = "batten_wall", window = "plank_high_window", front = "plank_frame_bay", roofStuff = "slate", roof = "slate_roof", ridge = "slate_ridge", chimney = "slate_chimney_roof" },
-            "barn" => new HouseStyle { plinth = "stone_wall", wall = "batten_wall", window = "plank_high_window", door = "plank_barn_door", roofStuff = "thatch", roof = "thatch_roof", ridge = "roof_ridge" },
-            _ => null,
-        };
-
-        struct TownLot { public string id, style; public Vector2 at; public float yaw; public int w, d, storeys; }
-        static TownLot Lot(string id, string style, float x, float z, float yaw, int w, int d, int storeys = 1) =>
-            new TownLot { id = id, style = style, at = new Vector2(x, z), yaw = yaw, w = w, d = d, storeys = storeys };
+        // A lot: w squares of the town kit along its front, d deep (each three metres), and how many storeys; w and d kept
+        // in metres for the gardens and the paths.
+        struct TownLot { public string id, style; public Vector2 at; public float yaw; public int w, d, squaresW, squaresD, storeys; }
+        static TownLot Lot(string id, string style, float x, float z, float yaw, int squaresW, int squaresD, int storeys = 1) =>
+            new TownLot { id = id, style = style, at = new Vector2(x, z), yaw = yaw, squaresW = squaresW, squaresD = squaresD, w = squaresW * 3, d = squaresD * 3, storeys = storeys };
+        /// <summary>Where a lot's door is across its front, in its own space: the middle square's (the right one of two).</summary>
+        static float DoorX(TownLot lot) => (lot.squaresW / 2 - (lot.squaresW - 1) * .5f) * 3f;
         // Each faces its street: yaw 0 its door to the south, 90 to the west, 180 to the north, -90 to the east. Turned a
         // degree or three and set back a little each, and some of two storeys, so no row is ruled straight.
         static readonly TownLot[] TownLots =
         {
-            Lot("house_n1", "cottage", -7.6f, -27.3f, -92f, 6, 5), Lot("house_n2", "brick", 7.4f, -27.8f, 91.5f, 6, 5, 2),
-            Lot("house_n3", "timber", -7.8f, -34.2f, -88f, 4, 5, 2), Lot("house_n4", "plank", 7.3f, -33.9f, 93f, 4, 5),
-            Lot("inn", "inn", -8f, -40.5f, 0f, 9, 6, 2), Lot("bakery", "bakery", 8f, -40.5f, -1.5f, 7, 6),
-            Lot("town_hall", "hall", -8f, -64f, 180f, 9, 7, 2), Lot("store", "store", 8f, -63.5f, 181f, 7, 6),
-            Lot("smithy", "smithy", -19f, -46.5f, 2f, 6, 5),
-            Lot("house_w1", "log", -28f, -46.3f, 3f, 6, 5), Lot("house_w2", "stone", -37.2f, -46.8f, -2.5f, 5, 5),
-            Lot("house_w3", "cottage", -19.1f, -57.7f, 178f, 6, 5, 2), Lot("house_w4", "brick", -28.2f, -57.4f, 182f, 6, 5), Lot("house_w5", "timber", -37f, -57.8f, 177f, 5, 5, 2),
-            Lot("house_e1", "plank", 19.2f, -46.4f, -2f, 6, 5), Lot("house_e2", "cottage", 28f, -46.8f, 2.5f, 6, 5, 2), Lot("house_e3", "log", 37.1f, -46.4f, -3f, 5, 5),
-            Lot("house_e4", "stone", 19f, -57.6f, 181.5f, 6, 5), Lot("house_e5", "timber", 28.2f, -57.3f, 178f, 6, 5, 2), Lot("house_e6", "brick", 37f, -57.7f, 183f, 5, 5),
-            Lot("house_s1", "brick", -7.6f, -72f, -88f, 6, 5), Lot("house_s2", "cottage", 7.5f, -71.2f, 92f, 6, 5),
-            Lot("house_s3", "plank", -7.4f, -82.2f, -91.5f, 5, 5), Lot("house_s4", "stone", 7.6f, -78f, 88f, 5, 5),
-            Lot("barn", "barn", 18f, -80.5f, -2f, 7, 5),
+            Lot("house_n1", "cottage", -7.6f, -27.3f, -92f, 2, 2), Lot("house_n2", "brick", 7.4f, -27.8f, 91.5f, 2, 2, 2),
+            Lot("house_n3", "timber", -7.8f, -34.4f, -88f, 1, 2, 2), Lot("house_n4", "plank", 7.3f, -34.1f, 93f, 1, 2),
+            Lot("inn", "inn", -8f, -40.5f, 0f, 3, 2, 2), Lot("bakery", "bakery", 8f, -40.5f, -1.5f, 3, 2),
+            Lot("town_hall", "hall", -8f, -64f, 180f, 3, 2, 2), Lot("store", "store", 8f, -63.5f, 181f, 3, 2),
+            Lot("smithy", "smithy", -19f, -46.5f, 2f, 2, 2),
+            Lot("house_w1", "log", -28f, -46.3f, 3f, 2, 2), Lot("house_w2", "stone", -37.2f, -46.8f, -2.5f, 2, 2),
+            Lot("house_w3", "cottage", -19.1f, -57.7f, 178f, 2, 2, 2), Lot("house_w4", "brick", -28.2f, -57.4f, 182f, 2, 2), Lot("house_w5", "timber", -37f, -57.8f, 177f, 2, 2, 2),
+            Lot("house_e1", "plank", 19.2f, -46.4f, -2f, 2, 2), Lot("house_e2", "cottage", 28f, -46.8f, 2.5f, 2, 2, 2), Lot("house_e3", "log", 37.1f, -46.4f, -3f, 2, 2),
+            Lot("house_e4", "stone", 19f, -57.6f, 181.5f, 2, 2), Lot("house_e5", "timber", 28.2f, -57.3f, 178f, 2, 2, 2), Lot("house_e6", "brick", 37f, -57.7f, 183f, 2, 2),
+            Lot("house_s1", "brick", -7.6f, -72f, -88f, 2, 2), Lot("house_s2", "cottage", 7.5f, -70.8f, 92f, 2, 2),
+            Lot("house_s3", "plank", -7.4f, -82.2f, -91.5f, 2, 2), Lot("house_s4", "stone", 7.6f, -78.4f, 88f, 2, 2),
+            Lot("barn", "barn", 18f, -80.5f, -2f, 3, 2),
         };
+        // How each style is built of the town kit.
+        static KitHouseSpec SpecOf(TownLot lot)
+        {
+            var h = new KitHouseSpec { w = lot.squaresW, d = lot.squaresD, storeys = lot.storeys, seed = (int)(LotHash(lot.id) & 0x7fffffff) };
+            switch (lot.style)
+            {
+                case "cottage": h.steep = true; break;
+                case "brick": h.upper = "wood"; break;
+                case "stone": break;
+                case "log": h.lower = "wood"; h.steep = true; break;
+                case "timber": h.upper = "wood"; h.steep = true; break;
+                case "plank": h.lower = "wood"; break;
+                case "inn": h.upper = "wood"; h.steep = true; h.dormer = true; break;
+                case "bakery": h.dormer = true; break;
+                case "store": h.lower = "wood"; h.dormer = true; break;
+                case "hall": h.steep = true; h.dormer = true; h.shutters = false; break;
+                case "smithy": h.lower = "wood"; h.front = "-doorway-square-wide"; break;
+                case "barn": h.lower = "wood"; h.steep = true; h.chimney = false; h.front = "-doorway-square-wide-curved"; break;
+            }
+            return h;
+        }
         static Quaternion Yaw(float yaw) => Quaternion.Euler(0f, yaw, 0f);
         static Vector3 OnLot(TownLot lot, Vector3 local) => new Vector3(lot.at.x, 0f, lot.at.y) + Yaw(lot.yaw) * local;
 
@@ -144,7 +139,7 @@ namespace CozyQuest.Editor
                 }
             }
             NoShadow(MeshObject("Town square", SaveMesh("Town square paving", SquarePaving()), Vector3.zero, Vector3.one, CraftMat, ground));
-            var fountain = MeshObject("Town fountain", SaveMesh("Town fountain", Fountain()), new Vector3(FountainAt.x, 0f, FountainAt.y), Vector3.one, CraftMat, town);
+            var fountain = MeshObject("Town fountain", blocks.Find("town_fountain_carved")?.mesh ?? SaveMesh("Town fountain", Fountain()), new Vector3(FountainAt.x, 0f, FountainAt.y), Vector3.one, CraftMat, town);
             var basin = fountain.AddComponent<CapsuleCollider>(); basin.radius = FountainRadius; basin.height = 1.6f; basin.center = new Vector3(0f, .8f, 0f);
             for (int f = 0; f < TownFields.Length; f++)
                 NoShadow(MeshObject("Field " + (f + 1), SaveMesh("Town field " + (f + 1), Field(TownFields[f], 4410 + f)), Vector3.zero, Vector3.one, CraftMat, town));
@@ -157,20 +152,21 @@ namespace CozyQuest.Editor
             int chimneys = 0;
             foreach (TownLot lot in TownLots)
             {
-                HouseStyle style = StyleOf(lot.style);
                 var pieces = new List<TownModels.Piece>();
-                Vector3 door = HousePieces(blocks, lot, style, pieces, out Vector3? flue);
+                Vector3 door = KitLotPieces(blocks, lot, pieces, out Vector3? flue);
+                bool open = SpecOf(lot).front != null && lot.style == "smithy";
                 var go = new GameObject(lot.id, typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(houses, false);
                 go.transform.SetPositionAndRotation(new Vector3(lot.at.x, 0f, lot.at.y), Yaw(lot.yaw));
                 go.GetComponent<MeshRenderer>().sharedMaterial = palette[CraftMat];
                 var models = go.AddComponent<TownModels>(); models.pieces = pieces.ToArray(); models.bend = true; models.windowLight = glow;
-                int height = lot.storeys * 2;
-                // A closed building's inside is never seen: the inner faces of its walls are left out as it is put together.
-                if (style.front == null) models.hollow = new Bounds(new Vector3(0f, height * .5f, 0f), new Vector3(lot.w - 1.8f, height - .1f, lot.d - 1.8f));
+                int height = lot.storeys * 3;
+                // A closed building's inside is never seen: the inner faces of its walls are left out as it is put together
+                // (the glass, in the middle of the walls, stays).
+                if (!open) models.hollow = new Bounds(new Vector3(0f, height * .5f, 0f), new Vector3(lot.w - .5f, height - .1f, lot.d - .5f));
                 models.Build();
                 vertices += models.Vertices; buildings++;
-                if (style.front != null)
+                if (open)
                 {
                     // An open front: the back and side walls stand, the front is posts.
                     var back = go.AddComponent<BoxCollider>(); back.center = new Vector3(0f, height * .5f, lot.d * .5f - .5f); back.size = new Vector3(lot.w, height, 1f);
@@ -178,7 +174,7 @@ namespace CozyQuest.Editor
                     { var wall = go.AddComponent<BoxCollider>(); wall.center = new Vector3(side * (lot.w * .5f - .5f), height * .5f, 0f); wall.size = new Vector3(1f, height, lot.d); }
                 }
                 else { var box = go.AddComponent<BoxCollider>(); box.center = new Vector3(0f, height * .5f, 0f); box.size = new Vector3(lot.w - .1f, height, lot.d - .1f); }
-                if (lot.style == "hall") TownHallTower(blocks, lot, houses);
+                if (lot.style == "hall") TownHallTower(blocks, lot, houses, glow);
                 if (flue.HasValue)
                 {
                     Vector3 mouth = OnLot(lot, flue.Value);
@@ -221,77 +217,44 @@ namespace CozyQuest.Editor
                 + life.nodes.Length + " path nodes, " + life.spots.Length + " places, " + folk + " townsfolk";
         }
 
-        // ---- A building's pieces: the build kit's blocks, cell by cell, as a plan would lay them (see Gabled in
-        // VillageBuilder.Building.cs), centred on the lot. Returns the middle of its door's threshold, in the lot's space.
-        static Vector3 HousePieces(BlockCatalog blocks, TownLot lot, HouseStyle st, List<TownModels.Piece> pieces, out Vector3? chimney)
+        // ---- A building of the town kit: its pieces in its own space (centred on the lot), its door's middle at the foot
+        // of its front, and where its chimney's mouth is.
+        static Vector3 KitLotPieces(BlockCatalog blocks, TownLot lot, List<TownModels.Piece> pieces, out Vector3? chimney)
         {
             chimney = null;
-            int w = lot.w, d = lot.d, wallHeight = lot.storeys * 2, doorX = w / 2;
-            Vector3 doorAt = new Vector3(doorX - (w - 1) * .5f, 0f, -(d * .5f));
-            void Add(string id, int x, int y, int z, int turn)
+            foreach (KitPart part in KitHouse(SpecOf(lot)))
             {
-                BlockType b = blocks.Find(id);
-                if (b == null) { Debug.LogWarning("CozyQuest: the town has no block " + id); return; }
-                var at = new Vector3(x - (w - 1) * .5f, y, z - (d - 1) * .5f);
-                pieces.Add(new TownModels.Piece { mesh = b.mesh, at = at, yaw = turn * 90f });
-                // A door's or a gate's leaf, shut in its frame.
-                if ((b.shape == BlockShape.Door || b.shape == BlockShape.Gate) && b.collider)
-                    pieces.Add(new TownModels.Piece { mesh = b.collider, at = at + Yaw(turn * 90f) * new Vector3(-.4f, 0f, 0f), yaw = turn * 90f });
+                BlockType b = blocks.Find(KitBlockOf(part.model) ?? "");
+                if (b == null) { Debug.LogWarning("CozyQuest: the town has no kit block for " + part.model); continue; }
+                var at = new Vector3((part.square.x - (lot.squaresW - 1) * .5f) * 3f, part.square.y * 3f, (part.square.z - (lot.squaresD - 1) * .5f) * 3f);
+                pieces.Add(new TownModels.Piece { mesh = b.mesh, at = at, yaw = part.turn * 90f });
+                // A door's leaf, shut.
+                if (b.shape == BlockShape.Door && b.collider) pieces.Add(new TownModels.Piece { mesh = b.collider, at = at, yaw = part.turn * 90f });
+                Vector3? mouth = ChimneySmoke.TopOf(b);
+                if (mouth.HasValue) chimney = at + Yaw(part.turn * 90f) * mouth.Value;
             }
-            for (int y = 0; y < wallHeight; y++)
-                for (int x = 0; x < w; x++)
-                    for (int z = 0; z < d; z++)
-                    {
-                        bool west = x == 0, east = x == w - 1, south = z == 0, north = z == d - 1, corner = (west || east) && (south || north);
-                        if (!west && !east && !south && !north) continue;
-                        if (south && !corner && st.front != null) { if (y == 0) Add(st.front, x, 0, z, 0); if (y < 2) continue; }
-                        else if (south && x == doorX && st.door != null && y < 2) { if (y == 0) Add(st.door, x, 0, z, 2); continue; }
-                        bool upperRow = y >= 2, windowRow = y % 2 == 1;
-                        bool glazed = windowRow && !corner && ((south || north) && (x == 1 || x == w - 2 || (w >= 7 && (x == 3 || x == w - 4) && !(south && x == doorX))) || (west || east) && z == d / 2);
-                        bool shopFront = y == 0 && south && !corner && st.shop != null && Mathf.Abs(x - doorX) == 1;
-                        int turn = glazed || shopFront ? (south ? 2 : north ? 0 : west ? 3 : 1) : (west || east) && !corner ? 1 : 0;
-                        string id = shopFront ? st.shop : glazed ? (upperRow && st.upperWindow != null ? st.upperWindow : st.window)
-                            : y == 0 ? st.plinth : upperRow && st.upper != null ? st.upper : st.wall;
-                        // Ivy up a stretch of side wall on some.
-                        if (!glazed && !shopFront && !corner && (west || east) && IvyOf(id) != null && IvyAt(lot, x, y, z, out int ivyTurn)) { id = IvyOf(id); turn = ivyTurn; }
-                        Add(id, x, y, z, turn);
-                    }
-            // The roof over every cell, bargeboards at the open ends, the gable walls stepping up under it.
-            string endLeft = st.roofStuff + "_roof_end_left", endRight = st.roofStuff + "_roof_end_right";
-            for (int k = 0; k < d / 2; k++)
-            {
-                int y = wallHeight + k;
-                foreach (int x in new[]{ 0, w - 1 })
-                    for (int z = k + 1; z < d - 1 - k; z++)
-                    {
-                        bool high = st.attic != null && k == d / 2 - 1 && z == d / 2;
-                        Add(high ? st.attic : st.upper ?? st.wall, x, y, z, high ? (x == 0 ? 3 : 1) : 1);
-                    }
-                for (int x = 0; x < w; x++)
-                {
-                    Add(x == 0 ? endRight : x == w - 1 ? endLeft : st.roof, x, y, k, 2);
-                    bool flue = st.chimney != null && k == d / 2 - 1 && x == w - 2;
-                    Add(x == 0 ? endLeft : x == w - 1 ? endRight : flue ? st.chimney : st.roof, x, y, d - 1 - k, 0);
-                    if (flue) chimney = new Vector3(x - (w - 1) * .5f, y, d - 1 - k - (d - 1) * .5f) + ChimneySmoke.TopOf("chimney_roof").Value;
-                }
-            }
-            if (d % 2 == 1) for (int x = 0; x < w; x++) Add(st.ridge, x, wallHeight + d / 2, d / 2, 0);
-            return doorAt;
+            return new Vector3(DoorX(lot), 0f, -lot.d * .5f);
         }
-        // The town hall's round tower at its front corner: dressed stone up past the eaves, a slate turret roof on it.
-        static void TownHallTower(BlockCatalog blocks, TownLot lot, Transform under)
+        // The town hall's tower at its front corner: a kit tower of three storeys under a steep point.
+        static void TownHallTower(BlockCatalog blocks, TownLot lot, Transform under, Material glow)
         {
             var go = new GameObject("Town hall tower", typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(under, false);
-            Vector3 foot = OnLot(lot, new Vector3(lot.w * .5f + .55f, 0f, -lot.d * .5f + .55f));
+            Vector3 foot = OnLot(lot, new Vector3(lot.w * .5f + 1.5f, 0f, -lot.d * .5f + 1.5f));
             go.transform.SetPositionAndRotation(foot, Yaw(lot.yaw));
             go.GetComponent<MeshRenderer>().sharedMaterial = palette[CraftMat];
             var pieces = new List<TownModels.Piece>();
-            int rise = lot.storeys * 2 + 2;
-            for (int y = 0; y < rise; y++) pieces.Add(new TownModels.Piece { mesh = blocks.Find("cut_stone_tower_wall").mesh, at = new Vector3(0f, y, 0f) });
-            pieces.Add(new TownModels.Piece { mesh = blocks.Find("slate_turret_roof").mesh, at = new Vector3(0f, rise, 0f) });
-            var models = go.AddComponent<TownModels>(); models.pieces = pieces.ToArray(); models.bend = true; models.Build();
-            var box = go.AddComponent<CapsuleCollider>(); box.radius = .45f; box.height = rise; box.center = new Vector3(0f, rise * .5f, 0f);
+            foreach (KitPart part in KitHouse(new KitHouseSpec { w = 1, d = 1, storeys = 3, steep = true, chimney = false, shutters = false, seed = 5101 }))
+            {
+                BlockType b = blocks.Find(KitBlockOf(part.model) ?? "");
+                if (b == null) continue;
+                pieces.Add(new TownModels.Piece { mesh = b.mesh, at = new Vector3(0f, part.square.y * 3f, 0f), yaw = part.turn * 90f });
+                if (b.shape == BlockShape.Door && b.collider) pieces.Add(new TownModels.Piece { mesh = b.collider, at = new Vector3(0f, part.square.y * 3f, 0f), yaw = part.turn * 90f });
+            }
+            var models = go.AddComponent<TownModels>(); models.pieces = pieces.ToArray(); models.bend = true; models.windowLight = glow;
+            models.hollow = new Bounds(new Vector3(0f, 4.5f, 0f), new Vector3(2.5f, 8.9f, 2.5f));
+            models.Build();
+            var box = go.AddComponent<BoxCollider>(); box.center = new Vector3(0f, 4.5f, 0f); box.size = new Vector3(2.9f, 9f, 2.9f);
         }
 
         // ---- The square: pale paving in running courses, a kerb of darker stones round it.
@@ -499,12 +462,12 @@ namespace CozyQuest.Editor
             spots.Add("notice board", P(-4.2f, -58.7f), 180f);
             p.Block("Square", "stone_well", P(-14.6f, -48.7f), 180f);
             spots.Add("well", P(-14.6f, -50f), 0f);
-            foreach (var (x, z) in new[]{ (-10.2f, -44.8f), (10.2f, -44.8f), (-10.2f, -59.2f), (10.2f, -59.2f) }) p.Block("Square", "iron_lamp_post", P(x, z), x < 0 ? 90f : 270f, "trunk");
-            foreach (var (x, z, id) in new[]{ (-12.8f, -44.2f, "young_tree"), (12.8f, -44.2f, "birch_tree"), (12.9f, -59.9f, "young_tree") }) p.Block("Square", id, P(x, z), 0f, "trunk");
+            foreach (var (x, z) in new[]{ (-10.2f, -44.8f), (10.2f, -44.8f), (-10.2f, -59.2f), (10.2f, -59.2f) }) p.Block("Square", "town_lantern", P(x, z), x < 0 ? 90f : 270f, "trunk");
+            foreach (var (x, z, id) in new[]{ (-12.8f, -44.2f, "town_tree_crooked"), (12.8f, -44.2f, "town_tree_tall_round"), (12.9f, -59.9f, "town_tree_crooked") }) p.Block("Square", id, P(x, z), 0f, "trunk");
 
             // The inn: a sign, bunting along its front, its woodpile and chopping block at the side.
-            p.Block("Inn", "iron_hanging_sign", OnLot(LotOf("inn"), new Vector3(-1.4f, 1.1f, -3.5f)), LotOf("inn").yaw + 180f, "none");
-            for (int i = 0; i < 7; i++) p.Block("Inn", "bunting", OnLot(LotOf("inn"), new Vector3(-3f + i, 1.35f, -3.45f)), 0f, "none");
+            p.Block("Inn", "iron_hanging_sign", OnLot(LotOf("inn"), new Vector3(-1.6f, 2.1f, -3.55f)), LotOf("inn").yaw + 180f, "none");
+            for (int i = 0; i < 9; i++) p.Block("Inn", "bunting", OnLot(LotOf("inn"), new Vector3(-4f + i, 2.75f, -3.5f)), 0f, "none");
             p.Furnishing("Inn", "woodpile", P(-2.6f, -38.4f), 90f);
             p.Block("Inn", "chopping_block", P(-2.4f, -40.6f), 0f);
             spots.Add("inn woodpile", P(-1.9f, -41.3f), -35f);
@@ -527,12 +490,12 @@ namespace CozyQuest.Editor
             // Lamps along the streets, and trees and flowers between the houses.
             foreach (var (x, z, facing) in new[]{ (1.9f, -27f, 270f), (-1.9f, -36.5f, 90f), (-15.2f, -50.2f, 180f), (-32.5f, -53.8f, 0f), (15.2f, -53.8f, 0f), (32.5f, -50.2f, 180f),
                 (1.9f, -68.5f, 270f), (-1.9f, -80f, 90f), (12f, -84.4f, 180f), (-19.8f, -75.9f, 0f) })
-                p.Block("Street lamps", "iron_lamp_post", P(x, z), facing, "trunk");
-            foreach (var (x, z, id) in new[]{ (-12.5f, -30f, "young_tree"), (12.5f, -31f, "fir_tree"), (-13f, -37f, "birch_tree"), (13f, -36.5f, "young_tree"),
-                (-23.5f, -43.5f, "young_tree"), (-32.5f, -43.8f, "birch_tree"), (23.5f, -43.4f, "fir_tree"), (32.5f, -43.6f, "young_tree"),
-                (-23.5f, -61.5f, "birch_tree"), (-32.5f, -61.2f, "young_tree"), (23.5f, -61.6f, "young_tree"), (32.5f, -61.4f, "birch_tree"),
-                (-41.5f, -44f, "fir_tree"), (41.5f, -44.5f, "fir_tree"), (-41.2f, -61f, "young_tree"), (41.6f, -61.5f, "birch_tree"),
-                (12.8f, -74f, "young_tree"), (-12.2f, -86f, "fir_tree") })
+                p.Block("Street lamps", "town_lantern", P(x, z), facing, "trunk");
+            foreach (var (x, z, id) in new[]{ (-12.5f, -30f, "town_tree_crooked"), (12.5f, -31f, "town_tree_tall"), (-13f, -37f, "town_tree_tall_round"), (13f, -36.5f, "town_tree_crooked"),
+                (-23.5f, -43.5f, "town_tree_crooked"), (-32.5f, -43.8f, "town_tree_tall_round"), (23.5f, -43.4f, "town_tree_tall"), (32.5f, -43.6f, "town_tree_crooked"),
+                (-23.5f, -61.5f, "town_tree_tall_round"), (-32.5f, -61.2f, "town_tree_crooked"), (23.5f, -61.6f, "town_tree_crooked"), (32.5f, -61.4f, "town_tree_tall_round"),
+                (-41.5f, -44f, "town_tree_tall"), (41.5f, -44.5f, "town_tree_tall"), (-41.2f, -61f, "town_tree_crooked"), (41.6f, -61.5f, "town_tree_tall_round"),
+                (12.8f, -74f, "town_tree_crooked"), (-12.2f, -86f, "town_tree_tall") })
                 p.Block("Trees", id, P(x, z), (x * 37f + z * 11f) % 360f, "trunk");
             // The park: a pavilion, benches along the path, flower beds, trees, a birdbath.
             p.Furnishing("Park", "garden_pavilion", P(-22f, -70.8f), 180f);
@@ -551,24 +514,24 @@ namespace CozyQuest.Editor
                 spots.Add("bed " + name, P(x, z + 1.1f), 180f);
             }
             spots.Add("park play", P(-21.5f, -78.8f), 0f, 3.2f);
-            foreach (var (x, z, id) in new[]{ (-14f, -69f, "young_tree"), (-18.5f, -68.5f, "birch_tree"), (-28.5f, -69.5f, "young_tree"), (-30.5f, -74f, "fir_tree"),
-                (-31f, -85f, "young_tree"), (-24f, -86.5f, "birch_tree"), (-13.5f, -86f, "young_tree") })
+            foreach (var (x, z, id) in new[]{ (-14f, -69f, "town_tree_crooked"), (-18.5f, -68.5f, "town_tree_tall_round"), (-28.5f, -69.5f, "town_tree_crooked"), (-30.5f, -74f, "town_tree_tall"),
+                (-31f, -85f, "town_tree_crooked"), (-24f, -86.5f, "town_tree_tall_round"), (-13.5f, -86f, "town_tree_crooked") })
                 p.Block("Park", id, P(x, z), (x * 17f) % 360f, "trunk");
 
             // The farm: the barn's hay and cart, a trough, the scarecrow in a field, the woodpile the carpenter works.
-            foreach (var (x, z, facing) in new[]{ (22.8f, -79.6f, 90f), (22.8f, -81.1f, 90f), (23.2f, -80.35f, 0f) }) p.Block("Farm", "hay_bale", P(x, z, facing == 0f ? .5f : 0f), facing);
+            foreach (var (x, z, facing) in new[]{ (24f, -79.6f, 90f), (24f, -81.1f, 90f), (24.4f, -80.35f, 0f) }) p.Block("Farm", "hay_bale", P(x, z, facing == 0f ? .5f : 0f), facing);
             p.Furnishing("Farm", "wheelbarrow", P(13.2f, -83.8f), 200f);
-            p.Furnishing("Farm", "feed_trough", P(13.2f, -79f), 90f);
-            spots.Add("trough", P(12.2f, -79f), 90f);
+            p.Furnishing("Farm", "feed_trough", P(12.1f, -79f), 90f);
+            spots.Add("trough", P(11.1f, -79f), 90f);
             p.Furnishing("Farm", "scarecrow", P(12f, -92.2f), 0f);
-            p.Furnishing("Farm", "woodpile", P(26f, -79.2f), 180f);
-            p.Block("Farm", "chopping_block", P(26f, -81.2f), 0f);
-            spots.Add("barn woodpile", P(26.6f, -81.9f), -40f);
+            p.Furnishing("Farm", "woodpile", P(26.6f, -79.2f), 180f);
+            p.Block("Farm", "chopping_block", P(26.6f, -81.2f), 0f);
+            spots.Add("barn woodpile", P(27.2f, -81.9f), -40f);
             spots.Add("field 1 a", P(9f, -91f), 90f); spots.Add("field 1 b", P(13f, -93.2f), 90f); spots.Add("field 1 c", P(16.4f, -91f), 270f);
             spots.Add("field 2 a", P(28f, -91f), 90f); spots.Add("field 2 b", P(33f, -93f), 270f);
             p.Furnishing("Farm", "long_bench", P(22.5f, -88f), 0f);
             spots.Add("farm bench a", P(22.05f, -88f), 0f); spots.Add("farm bench b", P(22.95f, -88f), 0f);
-            foreach (var (x, z, id) in new[]{ (28f, -68f, "young_tree"), (32f, -68f, "young_tree"), (36f, -68f, "young_tree"), (28f, -72.5f, "young_tree"), (32f, -72.5f, "young_tree"), (36f, -72.5f, "young_tree") })
+            foreach (var (x, z, id) in new[]{ (28f, -68f, "town_tree_crooked"), (32f, -68f, "town_tree_crooked"), (36f, -68f, "town_tree_crooked"), (28f, -72.5f, "town_tree_crooked"), (32f, -72.5f, "town_tree_crooked"), (36f, -72.5f, "town_tree_crooked") })
                 p.Block("Orchard", id, P(x, z), (x * 29f) % 360f, "trunk");
             spots.Add("orchard", P(30f, -70.2f), 90f);
 

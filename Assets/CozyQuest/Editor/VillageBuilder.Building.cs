@@ -165,8 +165,12 @@ namespace CozyQuest.Editor
                 if (!bundle) { bundle = ScriptableObject.CreateInstance<MeshBundle>(); AssetDatabase.CreateAsset(bundle, path); }
                 bundles[tab] = bundle;
             }
+            // The town kit's models (Kenney's Fantasy Town Kit, VillageBuilder.KenneyKit.cs) in a file of their own.
+            string kitPath = BuildFolder + "/Block models - Town kit.asset";
+            var kitBundle = AssetDatabase.LoadAssetAtPath<MeshBundle>(kitPath);
+            if (!kitBundle) { kitBundle = ScriptableObject.CreateInstance<MeshBundle>(); AssetDatabase.CreateAsset(kitBundle, kitPath); }
             var kept = new Dictionary<string, Mesh>();
-            var files = new List<Object> { catalog };
+            var files = new List<Object> { catalog, kitBundle };
             foreach (MeshBundle bundle in bundles.Values) files.Add(bundle);
             foreach (Object file in files)
                 foreach (Object sub in AssetDatabase.LoadAllAssetRepresentationsAtPath(AssetDatabase.GetAssetPath(file)))
@@ -228,10 +232,14 @@ namespace CozyQuest.Editor
                     // Doors, windows and gates are seen more from the front, so the deep frame does not hide them.
                     shots.Add((picture, BlockIconFolder + "/" + id + ".png", d.front ? Quaternion.AngleAxis(-10f, Vector3.right) * Quaternion.AngleAxis(196f, Vector3.up) : look));
                 }
+            // The first kit's blocks stay, so older saves load, but only the town kit is in the palette (2026-09-29).
+            foreach (BlockType old in blocks) old.retired = true;
+            blocks.AddRange(TownKitBlocks((name, mesh, home) => Keep(name, mesh, home), kitBundle, shots, BlockIconFolder));
             foreach (var pair in kept) if (!used.Contains(pair.Key)) Object.DestroyImmediate(pair.Value, true);
             foreach (MeshBundle bundle in bundles.Values) EditorUtility.SetDirty(bundle);
+            EditorUtility.SetDirty(kitBundle);
             catalog.blocks = blocks.ToArray();
-            catalog.blueprints = Blueprints();
+            catalog.blueprints = KitPlans();
             // Each plan's picture: the whole building, as the ghost shows it.
             foreach (Blueprint plan in catalog.blueprints)
             {

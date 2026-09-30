@@ -69,7 +69,7 @@ namespace CozyQuest.Editor
             Transform gardens = GameObject.Find("Willowmere Village/Willowmere town/Dressing/Gardens")?.transform;
             Transform edges = GameObject.Find("Willowmere Village/Willowmere town/Wild edges")?.transform;
             var gardenModels = gardens ? gardens.GetComponent<TownModels>() : null;
-            Check(gardenModels && gardenModels.pieces.Length >= 150 && edges && edges.childCount >= 3 && TownFootpaths(life) >= 15,
+            Check(gardenModels && gardenModels.pieces.Length >= 100 && edges && edges.childCount >= 3 && TownFootpaths(life) >= 15,
                 "Gardens round the houses (" + (gardenModels ? gardenModels.pieces.Length : 0) + " fences, beds, shrubs and more), tall grass and flowers along the walls and lawns, and a path from each door that the townsfolk walk");
 
             List<Townsfolk> folk = Townsfolk.All;

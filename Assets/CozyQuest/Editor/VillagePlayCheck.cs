@@ -1390,15 +1390,25 @@ namespace CozyQuest.Editor
             Vector3 dig = Vector3.zero; bool open = false;
             for (float x = -12f; x <= 14f && !open; x += 2.5f) for (float z = -16f; z <= -6f && !open; z += 2.5f)
             {
-                Teleport(new Vector3(x, .06f, z)); player.model.rotation = Quaternion.identity; yield return null;
-                dig = new Vector3(x, 0f, z) + Vector3.forward * 1.35f;
-                open = belt.field.CanTill(player, dig, out _, MeadowFarming.Reach, false);
+                Teleport(new Vector3(x, .06f, z)); player.model.rotation = Quaternion.identity; yield return null; yield return null;
+                // Where the shovel itself will dig, not a point near it: at the meadow's edge a bush can be in reach of one
+                // and not the other.
+                dig = belt.TargetPoint;
+                // A square not dug yet today (the squares dug are saved, so an earlier run may have dug one).
+                var square = new Vector2Int(Mathf.RoundToInt(dig.x / MeadowFarming.TileSize), Mathf.RoundToInt(dig.z / MeadowFarming.TileSize));
+                bool fresh = !(belt.Dug.TryGetValue(square, out int dugOn) && dugOn == VillageClock.Active.DayNumber);
+                open = fresh && belt.field.CanTill(player, dig, out _, MeadowFarming.Reach, false);
             }
             Check(open, "There is open meadow to dig");
             var wallet = player.GetComponent<PlayerWallet>();
             int worms = bag.Count(Items.Bait("worm")), stones = bag.Count(Items.Stone), coins = wallet ? wallet.Coins : 0;
             Vector3 stood = player.transform.position; Quaternion faced = player.model.rotation;
-            Check(belt.UseSelected(), "The shovel digs open meadow");
+            bool dugOpen = belt.UseSelected();
+            string blockers = "";
+            if (!dugOpen)
+                foreach (Collider hit in Physics.OverlapBox(belt.TargetPoint + Vector3.up * .4f, new Vector3(.6f, .4f, .6f), Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
+                    if (!hit.transform.IsChildOf(player.transform)) blockers += hit.name + (hit.isTrigger ? " (trigger)" : "") + "; ";
+            Check(dugOpen, "The shovel digs open meadow (\"" + belt.Message + "\"" + (blockers.Length > 0 ? ", there: " + blockers : "") + " at " + belt.TargetPoint.ToString("F1") + ", checked " + dig.ToString("F1") + ")");
             yield return new WaitForSeconds(.8f);
             bool turnedUp = bag.Count(Items.Bait("worm")) > worms || bag.Count(Items.Stone) > stones || (wallet && wallet.Coins > coins) || belt.Message == Lang.T("dig.nothing")
                 || bag.Count(Goods.Item("clay")) > 0 || bag.Count(Goods.Item("sand")) > 0;
@@ -1720,17 +1730,17 @@ namespace CozyQuest.Editor
             Check(!rock.Broken && rock.GetComponent<Collider>().enabled, "A broken rock has pushed up again " + rock.regrowDays + " days later");
             belt.Select(ToolKind.Hammer); yield return new WaitForSeconds(.7f);
 
-            // A block: built where the hammer aims, paid for, solid, and taken down again for its cost.
-            int WallIndex() => Array.FindIndex(world.catalog.blocks, b => b.id == "plank_wall");
+            // A block: built where the hammer aims, on the town kit's three-metre lattice along the edge it faces, paid for,
+            // solid, and taken down again for its cost.
+            int WallIndex() => Array.FindIndex(world.catalog.blocks, b => b.id == "town_wall_plank");
             BlockType wall = world.catalog.blocks[WallIndex()];
-            Blueprint pen = world.catalog.Plan("fenced_pen");
             Vector3Int? Free(Blueprint plan, BlockType single)
             {
-                for (int x = -12; x <= 18; x++) for (int z = -16; z <= 14; z++)
+                for (int x = -12; x <= 18; x += 3) for (int z = -16; z <= 14; z += 3)
                 {
-                    var origin = new Vector3Int(x, 0, z); bool ok = true;
-                    if (plan != null) { foreach (BlueprintCell c in plan.cells) if (world.Blocked(origin + c.at, world.catalog.Find(c.block), null, false) != null) { ok = false; break; } }
-                    else ok = world.Blocked(origin, single, null) == null && world.Blocked(origin + new Vector3Int(0, 0, -2), single, null) == null && world.Blocked(origin + new Vector3Int(0, 0, -3), single, null) == null;
+                    var origin = BuildWorld.Snap(new Vector3Int(x, 0, z)); bool ok = true;
+                    if (plan != null) { foreach (BlueprintCell c in plan.cells) if (world.Blocked(origin + c.at, world.catalog.Find(c.block), null, false, c.turn) != null) { ok = false; break; } }
+                    else ok = world.Blocked(origin, single, null, true, 3) == null && world.Blocked(origin + new Vector3Int(0, 0, -3), single, null, true, 3) == null;
                     if (ok) return origin;
                 }
                 return null;
@@ -1740,59 +1750,66 @@ namespace CozyQuest.Editor
             if (!spot.HasValue) yield break;
             Vector3Int cell = spot.Value;
             build.Select(false, WallIndex());
-            Teleport(world.Base(cell) + new Vector3(0, .06f, -2.5f)); player.model.rotation = Quaternion.identity; yield return null;
+            while (build.Turning != 3) build.Turn();
+            Teleport(world.Base(cell) + new Vector3(0, .06f, -4.2f)); player.model.rotation = Quaternion.identity; yield return null;
             bag.Add(Items.Wood, 10); wood = bag.Count(Items.Wood);
             build.AimAt(cell); yield return new WaitForSeconds(.7f);
             build.AimAt(cell);
-            Check(belt.UseSelected() && world.Has(cell) && bag.Count(Items.Wood) == wood - 2, "The hammer builds a plank wall where it aims, for 2 wood (\"" + belt.Message + "\")");
+            Vector3Int wallKey = BuildWorld.KeyOf(cell, wall, 3);
+            Check(belt.UseSelected() && world.Stands(wallKey) && wallKey == cell + new Vector3Int(0, 0, -1) && world.Has(wallKey) && !world.Has(cell) && bag.Count(Items.Wood) == wood - 4,
+                "The hammer builds a board wall of the town kit (three metres long, a storey high) along the edge of its square it faces, for 4 wood (\"" + belt.Message + "\")");
             yield return null;
             var controller = player.GetComponent<CharacterController>();
-            controller.Move(Vector3.forward * 3f);
-            Check(player.transform.position.z < cell.z - .15f, "A built wall is solid: the wanderer walks into it and stops (" + player.transform.position.z.ToString("F2") + " before " + cell.z + ")");
-            Teleport(world.Base(cell) + new Vector3(0, .06f, -2.5f)); yield return null;
-            build.AimAt(cell + Vector3Int.up * 3); yield return new WaitForSeconds(.7f);
-            build.AimAt(cell + Vector3Int.up * 3);
-            Check(!belt.UseSelected() && !world.Has(cell + Vector3Int.up * 3) && belt.Message == Lang.T("build.unsupported"), "A block in mid-air is refused (\"" + belt.Message + "\")");
-            build.AimAt(cell); yield return new WaitForSeconds(.2f);
-            build.AimAt(cell);
-            Check(build.Remove() && !world.Has(cell) && bag.Count(Items.Wood) == wood, "Taking the wall down gives its 2 wood back");
+            controller.Move(Vector3.forward * 5f);
+            Check(player.transform.position.z < cell.z - 1f, "A built wall is solid: the wanderer walks into it and stops (" + player.transform.position.z.ToString("F2") + " before " + (cell.z - .85f).ToString("F2") + ")");
+            Teleport(world.Base(cell) + new Vector3(0, .06f, -4.2f)); yield return null;
+            build.AimAt(cell + Vector3Int.up * 6); yield return new WaitForSeconds(.7f);
+            build.AimAt(cell + Vector3Int.up * 6);
+            Check(!belt.UseSelected() && !world.Stands(BuildWorld.KeyOf(cell + Vector3Int.up * 6, wall, 3)) && belt.Message == Lang.T("build.unsupported"), "A piece in mid-air is refused (\"" + belt.Message + "\")");
+            build.AimAt(wallKey); yield return new WaitForSeconds(.2f);
+            build.AimAt(wallKey);
+            Check(build.Remove() && !world.Stands(wallKey) && !world.Has(wallKey) && bag.Count(Items.Wood) == wood, "Taking the wall down gives its 4 wood back");
 
-            // The kit: some hundred and sixty designs in nine tabs, each in the materials it comes in; every block with a
-            // clean model, a picture, a cost and a name.
+            // The kit: Kenney's Fantasy Town Kit, over a hundred designs in nine tabs, each in the materials it comes in; every
+            // block (the first kit's too, kept for older saves) with a clean model, a picture, a cost and a name.
             BlockCatalog kit = world.catalog;
             int designCount = 0, tabCount = 0;
             foreach (BuildCategory tab in (BuildCategory[])Enum.GetValues(typeof(BuildCategory))) { int n = kit.Designs(tab).Count; designCount += n; if (n > 0) tabCount++; }
             bool Clean(Mesh mesh) => mesh && mesh.vertexCount > 0 && Array.TrueForAll(mesh.normals, n => n.sqrMagnitude > .25f);
             var incomplete = new System.Collections.Generic.List<string>();
+            int kitBlocks = 0;
             foreach (BlockType b in kit.blocks)
             {
                 string named = kit.Name(b);
+                if (!b.retired) kitBlocks++;
                 bool leafOk = b.shape != BlockShape.Door && b.shape != BlockShape.Gate || !b.collider || Clean(b.collider);
-                if (!Clean(b.mesh) || !leafOk || !b.icon || b.costItems.Length == 0 || named.Contains("design.") || named.Contains("material.")) incomplete.Add(b.id);
+                bool kitOk = b.retired || b.span == BuildWorld.Lattice && b.fills.Length > 0 && b.design.StartsWith("town_");
+                if (!Clean(b.mesh) || !leafOk || !kitOk || !b.icon || b.costItems.Length == 0 || named.Contains("design.") || named.Contains("material.")) incomplete.Add(b.id);
             }
-            Check(designCount >= 160 && tabCount == 9 && kit.blocks.Length >= 400 && incomplete.Count == 0,
-                "The hammer builds " + designCount + " designs in " + tabCount + " tabs, " + kit.blocks.Length + " blocks in their materials, each with a clean model, a picture, a cost and a name"
+            Check(designCount >= 110 && tabCount == 9 && kitBlocks >= 150 && kit.blocks.Length >= 600 && incomplete.Count == 0,
+                "The hammer builds " + designCount + " designs of the town kit in " + tabCount + " tabs (" + kitBlocks + " blocks, each three metres on the lattice), with the first kit's "
+                + (kit.blocks.Length - kitBlocks) + " kept for older saves; each with a clean model, a picture, a cost and a name"
                 + (incomplete.Count > 0 ? " (not: " + string.Join(", ", incomplete.GetRange(0, Math.Min(8, incomplete.Count))) + ")" : ""));
             // Choosing: a tab, a design in it, then what it is made of; the next design keeps the material when it comes in it.
-            build.SelectCategory(BuildCategory.Walls); build.SelectDesign("wall"); build.SelectMaterial("brick");
-            BlockType brickWall = build.Block;
-            int bricksEach = brickWall != null && BlockCatalog.Cost(brickWall).TryGetValue(Goods.Item("brick"), out int b2) ? b2 : 0;
-            build.SelectDesign("arched_window");
-            Check(brickWall != null && brickWall.id == "brick_wall" && bricksEach == 2 && build.Block.id == "brick_arched_window",
-                "The palette picks a design, then its material: a brick wall costs 2 bricks, and the arched window picked next is brick too (" + build.Name() + ")");
+            build.SelectCategory(BuildCategory.Walls); build.SelectDesign("town_wall"); build.SelectMaterial("plaster");
+            BlockType plasterWall = build.Block;
+            int clayEach = plasterWall != null && BlockCatalog.Cost(plasterWall).TryGetValue(Goods.Item("clay"), out int c2) ? c2 : 0;
+            build.SelectDesign("town_window");
+            Check(plasterWall != null && plasterWall.id == "town_wall_plaster" && clayEach == 4 && build.Block.id == "town_window_plaster",
+                "The palette picks a design, then its material: a plaster wall costs 4 clay, and the window picked next is plaster too (" + build.Name() + ")");
             build.SelectCategory(BuildCategory.Roofs);
-            bool roofsFirst = build.Block.category == BuildCategory.Roofs && build.Block.design == "roof";
+            bool roofsFirst = build.Block.category == BuildCategory.Roofs && build.Block.design == "town_roof";
             build.SelectCategory(BuildCategory.Walls);
-            bool wallsKept = build.Block.id == "brick_wall";
+            bool wallsKept = build.Block.id == "town_wall_plaster";
             build.SelectCategory(BuildCategory.Openings);
-            Check(roofsFirst && wallsKept && build.Block.id == "brick_arched_window", "Each tab opens on its first design, and going back to a tab finds what was chosen there");
+            Check(roofsFirst && wallsKept && build.Block.id == "town_window_plaster", "Each tab opens on its first design, and going back to a tab finds what was chosen there");
             build.SelectCategory(BuildCategory.Walls);
             yield return null; yield return null;
             var palette = Object.FindAnyObjectByType<BuildPanel>();
             int Shown(RectTransform[] rects) => Array.FindAll(rects, r => r && r.gameObject.activeSelf).Length;
             int wallDesigns = kit.Designs(BuildCategory.Walls).Count, wallCards = palette ? Math.Min(palette.cards.Length, wallDesigns) : 0;
-            Check(palette && palette.Showing && Shown(palette.tabs) == 10 && Shown(palette.cards) == wallCards && Shown(palette.swatches) == kit.Variants("wall").Count,
-                "The palette shows its 10 tabs, the first " + wallCards + " of the " + wallDesigns + " wall designs and the " + kit.Variants("wall").Count + " materials a wall comes in"
+            Check(palette && palette.Showing && Shown(palette.tabs) == 10 && Shown(palette.cards) == wallCards && Shown(palette.swatches) == kit.Variants("town_wall").Count,
+                "The palette shows its 10 tabs, the first " + wallCards + " of the " + wallDesigns + " wall designs and the " + kit.Variants("town_wall").Count + " materials a wall comes in"
                 + (palette ? " (showing " + palette.Showing + ": " + Shown(palette.tabs) + " tabs, " + Shown(palette.cards) + " cards, " + Shown(palette.swatches) + " swatches; in hand " + player.InHand + ", window open " + VillageWindows.AnyOpen + ")" : " (no palette)"));
             // A tab with more designs than cards turns its pages with the arrows by its heading.
             bool arrows = palette && palette.nextPage && palette.previousPage && palette.nextPage.gameObject.activeSelf && palette.previousPage.gameObject.activeSelf;
@@ -1803,31 +1820,34 @@ namespace CozyQuest.Editor
                 "The walls tab's " + wallDesigns + " designs are paged: choosing the last opens its page (" + (palette ? palette.pageLabel.text : "") + ")");
             build.SelectCategory(BuildCategory.Landscape);
             yield return null;
-            Check(build.Block != null && build.Block.category == BuildCategory.Landscape && kit.Designs(BuildCategory.Landscape).Count >= 25,
-                "The landscape tab has " + kit.Designs(BuildCategory.Landscape).Count + " designs: turf, rock, hedges, flowers, trees, water, bridges (" + build.Name() + ")");
-            build.SelectCategory(BuildCategory.Walls); build.SelectDesign("wall"); build.SelectMaterial("brick");
+            Check(build.Block != null && build.Block.category == BuildCategory.Landscape && kit.Designs(BuildCategory.Landscape).Count >= 20,
+                "The landscape tab has " + kit.Designs(BuildCategory.Landscape).Count + " designs: trees, rocks, fountains and pools, the windmill and the watermill (" + build.Name() + ")");
+            build.SelectCategory(BuildCategory.Walls); build.SelectDesign("town_wall"); build.SelectMaterial("plaster");
+            while (build.Turning != 3) build.Turn();
             yield return null;
-            // A brick wall is paid for in the workshop's bricks, and gives them back.
-            bag.Add(Goods.Item("brick"), 2); int bricks = bag.Count(Goods.Item("brick"));
+            // A plaster wall is paid for in the workshop's clay, and gives it back.
+            bag.Add(Goods.Item("clay"), 4); int clay = bag.Count(Goods.Item("clay"));
             build.AimAt(cell); yield return new WaitForSeconds(.7f);
             build.AimAt(cell);
-            Check(belt.UseSelected() && world.Has(cell) && world.At(cell, out _, out _)?.id == "brick_wall" && bag.Count(Goods.Item("brick")) == bricks - 2, "A brick wall is built from 2 of the workshop's bricks (\"" + belt.Message + "\")");
-            build.AimAt(cell);
-            Check(build.Remove() && !world.Has(cell) && bag.Count(Goods.Item("brick")) == bricks, "Taking it down gives the bricks back");
+            Check(belt.UseSelected() && world.At(wallKey, out _, out _)?.id == "town_wall_plaster" && bag.Count(Goods.Item("clay")) == clay - 4, "A plaster wall is built from 4 of the workshop's clay (\"" + belt.Message + "\")");
+            build.AimAt(wallKey);
+            Check(build.Remove() && !world.Stands(wallKey) && bag.Count(Goods.Item("clay")) == clay, "Taking it down gives the clay back");
             yield return null;
-            // Every block stands in its cell, solid, and comes down again.
+            // Every block stands in its cell (a town kit piece in its three-metre square), solid, and comes down again.
             var unsolid = new System.Collections.Generic.List<string>();
             foreach (BlockType b in kit.blocks)
             {
                 world.Place(cell, b, 0);
                 Physics.SyncTransforms();
+                Vector3Int key = BuildWorld.KeyOf(cell, b, 0);
                 bool solid = false;
-                foreach (Collider hit in Physics.OverlapBox(world.Base(cell) + Vector3.up * b.height * .5f, new Vector3(.49f, b.height * .5f - .01f, .49f), Quaternion.identity, Physics.AllLayers, QueryTriggerInteraction.Ignore))
+                Vector3 half = b.span > 1 ? new Vector3(1.49f, b.height * .5f - .01f, 1.49f) : new Vector3(.49f, b.height * .5f - .01f, .49f);
+                foreach (Collider hit in Physics.OverlapBox(world.Base(cell) + Vector3.up * b.height * .5f, half, Quaternion.identity, Physics.AllLayers, QueryTriggerInteraction.Ignore))
                     if (hit.GetComponentInParent<BuiltBlock>()) { solid = true; break; }
-                if (!world.Has(cell) || !solid || world.Remove(cell) != b || world.Has(cell)) unsolid.Add(b.id);
+                if (!world.Stands(key) || !solid || world.Remove(key) != b || world.Stands(key)) unsolid.Add(b.id);
                 yield return null;
             }
-            Check(unsolid.Count == 0, "Every one of the " + kit.blocks.Length + " blocks stands in its cell, solid, and comes down again"
+            Check(unsolid.Count == 0, "Every one of the " + kit.blocks.Length + " blocks stands in its place, solid, and comes down again"
                 + (unsolid.Count > 0 ? " (not: " + string.Join(", ", unsolid.GetRange(0, Math.Min(8, unsolid.Count))) + ")" : ""));
             // A built well, and built water, can be drunk from (a frame between them, for the one taken down to go).
             var drinkable = new System.Collections.Generic.List<string>();
@@ -1844,48 +1864,54 @@ namespace CozyQuest.Editor
             Check(drinkable.Contains("stone_well") && drinkable.Contains("pond_water") && !drinkable.Contains("stone_wall"),
                 "A built well and built pond water can be drunk from; a wall cannot (drinkable: " + string.Join(", ", drinkable) + ")");
             // Made by hand: a built chimney smokes, and a built window's glass is ready to light up of an evening.
-            BlockType chimneyTop = kit.Find("stone_chimney"), glazedBlock = Array.Find(kit.blocks, b => b.design == "window");
+            BlockType chimneyTop = kit.Find("town_chimney"), glazedBlock = kit.Find("town_window_plaster");
             bool smokes = false, lights = false;
             if (chimneyTop != null && world.Place(cell, chimneyTop, 0))
             {
                 yield return null;
                 smokes = world.GetComponentsInChildren<ChimneySmoke>().Length > 0;
-                world.Remove(cell); yield return null;
+                world.Remove(BuildWorld.KeyOf(cell, chimneyTop, 0)); yield return null;
             }
             if (glazedBlock != null && world.Place(cell, glazedBlock, 0))
             {
                 yield return null; yield return null;
                 foreach (MeshFilter lit in world.GetComponentsInChildren<MeshFilter>())
                     if (lit.name == "Lit windows" && lit.sharedMesh && lit.sharedMesh.vertexCount > 0) lights = true;
-                world.Remove(cell); yield return null;
+                world.Remove(BuildWorld.KeyOf(cell, glazedBlock, 0)); yield return null;
             }
             Check(smokes && lights && world.smoke && world.windowLight, "A built chimney smokes, and a built window's glass lights up of an evening");
-            // The village's own buildings as plans made of the new parts.
-            var cottagePlan = kit.Plan("village_cottage"); var workshopPlan = kit.Plan("open_workshop");
-            bool Has(Blueprint plan, string block) => plan != null && Array.Exists(plan.cells, c => c.block == block);
-            bool Whole(Blueprint plan) => plan != null && Array.TrueForAll(plan.cells, c => kit.Find(c.block) != null);
-            Check(Whole(cottagePlan) && Has(cottagePlan, "plaster_plinth_wall") && Has(cottagePlan, "plaster_cottage_window") && Has(cottagePlan, "plaster_canopy_door")
-                && Has(cottagePlan, "clay_tile_roof_end_left") && Has(cottagePlan, "clay_tile_roof_end_right") && Has(cottagePlan, "plaster_round_window") && Has(cottagePlan, "clay_tile_chimney_roof")
-                && Whole(workshopPlan) && Has(workshopPlan, "plank_frame_bay") && Has(workshopPlan, "batten_wall") && Has(workshopPlan, "shingle_roof_end_left"),
-                "The village cottage (" + (cottagePlan != null ? cottagePlan.cells.Length : 0) + " pieces) and the open workshop (" + (workshopPlan != null ? workshopPlan.cells.Length : 0)
-                + " pieces) are plans of the village's own parts: plinth walls, shuttered windows, a canopied door, bargeboarded roof ends, a chimney, an open timber front");
+            // The plans: whole houses of the town kit, every piece on its lattice.
+            var cottagePlan = kit.Plan("town_cottage"); var hallPlan = kit.Plan("town_hall"); var timberPlan = kit.Plan("town_timber_house");
+            bool Has(Blueprint plan, string design) => plan != null && Array.Exists(plan.cells, c => kit.Find(c.block)?.design.StartsWith(design) == true);
+            bool Whole(Blueprint plan) => plan != null && Array.TrueForAll(plan.cells, c => kit.Find(c.block) != null && !kit.Find(c.block).retired);
+            Check(kit.blueprints.Length >= 8 && Array.TrueForAll(kit.blueprints, p => Whole(p) && kit.OnLattice(p))
+                && Has(cottagePlan, "town_door") && Has(cottagePlan, "town_window") && Has(cottagePlan, "town_roof_hip") && Has(cottagePlan, "town_chimney")
+                && Has(hallPlan, "town_roof_dormer") && hallPlan.size.y >= 9 && Has(timberPlan, "town_wall") && timberPlan.cells.Length > 20,
+                "The hammer's " + kit.blueprints.Length + " plans are houses of the town kit: the cottage (" + (cottagePlan != null ? cottagePlan.cells.Length : 0) + " pieces: walls, a door, windows, a hipped roof, a chimney), "
+                + "the two-storey timber house (" + (timberPlan != null ? timberPlan.cells.Length : 0) + "), the great hall with dormers (" + (hallPlan != null ? hallPlan.cells.Length : 0) + ")");
             build.Select(false, WallIndex());
 
-            // A plan: the fenced pen, every piece at once, for what all its pieces cost.
-            spot = Free(pen, null);
-            Check(spot.HasValue && pen.cells.Length > 10, "There is room for the fenced pen (" + pen.cells.Length + " pieces)");
+            // A plan: the hut, every piece at once, for what all its pieces cost.
+            Blueprint hutPlan = kit.Plan("town_hut");
+            spot = hutPlan != null ? Free(hutPlan, null) : null;
+            Check(spot.HasValue && hutPlan.cells.Length >= 5, "There is room for the hut (" + (hutPlan != null ? hutPlan.cells.Length : 0) + " pieces)");
             if (!spot.HasValue) yield break;
-            int pieces = world.Count, cost = world.catalog.Cost(pen)[Items.Wood];
-            bag.Add(Items.Wood, cost); wood = bag.Count(Items.Wood);
-            build.Select(true, Array.FindIndex(world.catalog.blueprints, b => b.id == "fenced_pen"));
-            Teleport(world.Base(spot.Value) + new Vector3(0, .06f, -pen.size.z * .5f - 2f)); player.model.rotation = Quaternion.identity; yield return null;
+            int pieces = world.Count;
+            var planCost = kit.Cost(hutPlan);
+            var had = new System.Collections.Generic.Dictionary<string, int>();
+            foreach (var pair in planCost) { bag.Add(pair.Key, pair.Value); had[pair.Key] = bag.Count(pair.Key); }
+            build.Select(true, Array.FindIndex(kit.blueprints, b => b.id == "town_hut"));
+            Teleport(world.Base(spot.Value) + new Vector3(0, .06f, -4.5f)); player.model.rotation = Quaternion.identity; yield return null;
             build.AimAt(spot.Value); yield return new WaitForSeconds(.7f);
             build.AimAt(spot.Value);
-            Check(belt.UseSelected() && world.Count == pieces + pen.cells.Length && bag.Count(Items.Wood) == wood - cost,
-                "A plan builds the whole fenced pen at once: " + pen.cells.Length + " pieces for " + cost + " wood (\"" + belt.Message + "\")");
-            var hut = world.catalog.Plan("garden_hut"); var hutCost = world.catalog.Cost(hut);
-            Check(hut.cells.Length > 40 && hutCost.ContainsKey(Items.Wood) && hutCost.ContainsKey(Items.Fibre) && Array.Exists(hut.cells, c => c.block == "door") && Array.Exists(hut.cells, c => c.block == "thatch_roof"),
-                "The garden hut plan has walls, a door, windows and a thatched roof: " + hut.cells.Length + " pieces, " + hutCost[Items.Wood] + " wood and " + hutCost[Items.Fibre] + " fibre");
+            bool built = belt.UseSelected();
+            bool paid = true; foreach (var pair in planCost) paid &= bag.Count(pair.Key) == had[pair.Key] - pair.Value;
+            Check(built && world.Count == pieces + hutPlan.cells.Length && paid,
+                "A plan builds the whole hut at once: " + hutPlan.cells.Length + " pieces for " + string.Join(", ", new System.Collections.Generic.List<string>(System.Linq.Enumerable.Select(planCost, c => c.Value + " " + Items.Name(c.Key, null)))) + " (\"" + belt.Message + "\")");
+            // Taken down again, piece by piece, so nothing that wanders the meadow later is shut inside it.
+            foreach (BlueprintCell c in hutPlan.cells)
+                world.Remove(BuildWorld.KeyOf(spot.Value + BlockCatalog.Turned(c.at, build.Turning), kit.Find(c.block), c.turn + build.Turning));
+            Check(world.Count == pieces, "The hut comes down again, piece by piece");
             build.IgnorePointer = false;
 
             // Fish: twenty-five, each with its model and picture, a difficulty of 1 to 5, and baits that draw their own families.

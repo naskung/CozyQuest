@@ -316,8 +316,8 @@ namespace CozyQuest.Editor
             Shoot(new Vector3(0f, 1.5f, -44f), new Vector3(-7f, 6f, -11f), Folder + "/town-inn-and-bakery.png");
             Shoot(new Vector3(-19f, 1f, -47f), new Vector3(-6f, 5f, -9f), Folder + "/town-smithy-closeup.png");
             // Gardens: a log house's and a cottage's, from the road.
-            Shoot(new Vector3(-28f, 1f, -48.6f), new Vector3(-5f, 4.2f, -8.5f), Folder + "/town-garden-log-house.png");
-            Shoot(new Vector3(28f, 1.2f, -49f), new Vector3(5f, 4.5f, -8.5f), Folder + "/town-garden-cottage.png");
+            Shoot(new Vector3(-28f, 1.2f, -50.5f), new Vector3(-3.5f, 9f, -8.5f), Folder + "/town-garden-log-house.png");
+            Shoot(new Vector3(28f, 1.5f, -50.8f), new Vector3(5f, 12f, -7f), Folder + "/town-garden-cottage.png");
             player.model.gameObject.SetActive(true);
             player.ReturnHome();
         }
@@ -514,12 +514,12 @@ namespace CozyQuest.Editor
             {
                 build.IgnorePointer = true;
                 belt.Select(ToolKind.Hammer); yield return new WaitForSeconds(.7f);
-                Blueprint cabin = world.catalog.Plan("log_cabin");
-                int planIndex = System.Array.FindIndex(world.catalog.blueprints, b => b.id == "log_cabin");
+                Blueprint cabin = world.catalog.Plan("town_cottage");
+                int planIndex = System.Array.FindIndex(world.catalog.blueprints, b => b.id == "town_cottage");
                 Vector3Int origin = new Vector3Int(-9, 0, 12); bool found = false;
                 // Open meadow south-east of the green first.
                 var tries = new System.Collections.Generic.List<Vector3Int>();
-                for (int x = -12; x <= 18; x++) for (int z = -16; z <= 14; z++) tries.Add(new Vector3Int(x, 0, z));
+                for (int x = -12; x <= 18; x += 3) for (int z = -16; z <= 14; z += 3) tries.Add(BuildWorld.Snap(new Vector3Int(x, 0, z)));
                 tries.Sort((a, b) => (new Vector2(a.x - 9, a.z + 12)).sqrMagnitude.CompareTo((new Vector2(b.x - 9, b.z + 12)).sqrMagnitude));
                 // Where plans already stand for the review: the next keeps well away, so none stands in another's picture.
                 var taken = new System.Collections.Generic.List<Vector3Int>();
@@ -546,7 +546,7 @@ namespace CozyQuest.Editor
                 {
                     foreach (Vector3Int at in tries)
                     {
-                        bool ok = !taken.Exists(t => (t - at).sqrMagnitude < 16 * 16) && (view == Vector3.zero || InView(world.Centre(at), view));
+                        bool ok = !taken.Exists(t => (t - at).sqrMagnitude < 24 * 24) && (view == Vector3.zero || InView(world.Centre(at), view));
                         foreach (BlueprintCell c in plan.cells) if (world.Blocked(at + c.at, world.catalog.Find(c.block), null, false) != null) { ok = false; break; }
                         // Room in front to stand and look.
                         for (int step = 1; ok && step <= 3; step++) ok = world.Blocked(at + new Vector3Int(0, 0, -plan.size.z / 2 - step), world.catalog.blocks[0], null) == null;
@@ -575,12 +575,12 @@ namespace CozyQuest.Editor
                     player.TeleportTo(world.Base(origin) + new Vector3(0, .06f, -5.5f)); player.model.rotation = Quaternion.identity; view.Snap();
                     build.Select(true, planIndex); build.AimAt(origin); yield return new WaitForSeconds(.4f);
                     yield return Capture("build-plan-ghost");
-                    build.Select(false, System.Array.FindIndex(world.catalog.blocks, b => b.id == "window")); build.Turn(); build.Turn(); build.AimAt(origin + new Vector3Int(0, 0, -2));
+                    build.Select(false, System.Array.FindIndex(world.catalog.blocks, b => b.id == "town_window_plaster")); build.Turn(); build.Turn(); build.Turn(); build.AimAt(origin + new Vector3Int(0, 0, -6));
                     yield return new WaitForSeconds(.3f); yield return Capture("build-block-ghost");
                     // The palette: the walls tab in brick, and the roofs tab in slate.
-                    build.SelectCategory(BuildCategory.Walls); build.SelectDesign("wall"); build.SelectMaterial("brick");
+                    build.SelectCategory(BuildCategory.Walls); build.SelectDesign("town_wall"); build.SelectMaterial("plaster");
                     yield return new WaitForSeconds(.3f); yield return Capture("build-palette-walls");
-                    build.SelectCategory(BuildCategory.Roofs); build.SelectMaterial("slate");
+                    build.SelectCategory(BuildCategory.Roofs); build.SelectMaterial("clay_tile");
                     yield return new WaitForSeconds(.3f); yield return Capture("build-palette-roofs");
                     // A tab of more designs than cards, on its second page, and the landscape tab.
                     var walls = world.catalog.Designs(BuildCategory.Walls);
@@ -594,8 +594,8 @@ namespace CozyQuest.Editor
                     yield return Capture("build-cabin");
                     canvas.enabled = true;
                     player.model.gameObject.SetActive(false);
-                    Shoot(world.Centre(origin) + Vector3.up * .8f, new Vector3(-4.5f, 3.2f, -7.5f), Folder + "/build-cabin-closeup.png");
-                    Shoot(world.Centre(origin) + Vector3.up * .8f, new Vector3(6.5f, 3.8f, 5.5f), Folder + "/build-cabin-back.png");
+                    Shoot(world.Centre(origin) + Vector3.up * .8f, new Vector3(-9f, 7f, -14f), Folder + "/build-cabin-closeup.png");
+                    Shoot(world.Centre(origin) + Vector3.up * .8f, new Vector3(12f, 7f, 11f), Folder + "/build-cabin-back.png");
                     player.model.gameObject.SetActive(true);
                     player.TeleportTo(world.Base(origin) + new Vector3(0, BuildWorld.SlabTop + .06f, 0)); view.Snap(); yield return new WaitForSeconds(.5f);
                     yield return Capture("build-cabin-inside");
@@ -606,45 +606,34 @@ namespace CozyQuest.Editor
                     var wild = new Vector3(52f, 0f, 6f);
                     player.TeleportTo(wild + new Vector3(0f, .06f, 0f)); view.Snap(); yield return new WaitForSeconds(1f);
                     tries.Clear();
-                    for (int x = -30; x <= 30; x++) for (int z = -30; z <= 30; z++) tries.Add(new Vector3Int(Mathf.RoundToInt(wild.x) + x, 0, Mathf.RoundToInt(wild.z) + z));
+                    for (int x = -30; x <= 30; x += 3) for (int z = -30; z <= 30; z += 3) tries.Add(BuildWorld.Snap(new Vector3Int(Mathf.RoundToInt(wild.x) + x, 0, Mathf.RoundToInt(wild.z) + z)));
                     tries.Sort((a, b) => (new Vector2(a.x - wild.x, a.z - wild.z)).sqrMagnitude.CompareTo((new Vector2(b.x - wild.x, b.z - wild.z)).sqrMagnitude));
                     var missed = new System.Collections.Generic.List<string>();
-                    foreach (string id in new[]{ "stone_house", "garden_hut", "fenced_pen", "timber_cottage", "brick_house", "village_cottage", "open_workshop" })
+                    foreach (string id in new[]{ "town_cabin", "town_house", "town_timber_house", "town_boarded_house", "town_tower", "town_hut", "town_hall" })
                     {
                         Blueprint plan = world.catalog.Plan(id);
-                        if (!Spot(plan, out Vector3Int at, new Vector3(-4.5f, 3.2f, -7.5f))) { missed.Add(id); continue; }
+                        if (!Spot(plan, out Vector3Int at, new Vector3(-9f, 7f, -14f))) { missed.Add(id); continue; }
                         taken.Add(at);
                         foreach (BlueprintCell c in plan.cells) world.Place(at + c.at, world.catalog.Find(c.block), c.turn);
                         yield return new WaitForSeconds(.2f);
                         player.model.gameObject.SetActive(false);
-                        Shoot(world.Centre(at) + Vector3.up * .8f, new Vector3(-4.5f, 3.2f, -7.5f), Folder + "/build-" + id + ".png");
+                        Shoot(world.Centre(at) + Vector3.up * .8f, new Vector3(-9f, 7f, -14f), Folder + "/build-" + id + ".png");
                         player.model.gameObject.SetActive(true);
                     }
                     // A little garden from the landscape tab: a lane, flowers, water with lilies and brook stones, a bank,
                     // turf rising to a hedge, and young trees.
-                    string[,] ground =
-                    {
-                        { "stone_lane", "stone_lane", "stone_lane", "stone_lane", "stone_lane", "stone_lane" },
-                        { "flower_bed", "wildflowers", "lily_pond", "pond_water", "brook_stones", "boulder" },
-                        { "grass_slope", "grass_block", "pond_bank", "pond_bank", "reeds", "young_tree" },
-                        { "grass_block", "grass_block", "hedge", "hedge", "fir_tree", "topiary" },
-                    };
                     var gardenCells = new System.Collections.Generic.List<BlueprintCell>();
-                    for (int z = 0; z < 4; z++)
-                        for (int x = 0; x < 6; x++)
-                        {
-                            string id = ground[z, x];
-                            gardenCells.Add(new BlueprintCell { at = new Vector3Int(x - 3, 0, z - 2), block = id, turn = id == "pond_bank" || id == "grass_slope" ? 2 : 0 });
-                        }
-                    gardenCells.Add(new BlueprintCell { at = new Vector3Int(-2, 1, 1), block = "birch_tree" });
-                    gardenCells.Add(new BlueprintCell { at = new Vector3Int(-3, 1, 1), block = "ferns" });
-                    var garden = new Blueprint { id = "review_garden", size = new Vector3Int(6, 3, 4), cells = gardenCells.ToArray() };
-                    if (System.Array.TrueForAll(garden.cells, c => world.catalog.Find(c.block) != null) && Spot(garden, out Vector3Int plot, new Vector3(-3.5f, 5.2f, -8.5f)))
+                    void Lay(string id, int x, int z, int turn = 0) => gardenCells.Add(new BlueprintCell { at = new Vector3Int(x * 3, 0, z * 3), block = id, turn = turn });
+                    for (int x = -1; x <= 1; x++) for (int z = -1; z <= 0; z++) Lay("town_paving", x, z);
+                    Lay("town_fountain_carved", 0, 0); Lay("town_lantern", -1, -1); Lay("town_stall_red", 1, -1, 2); Lay("town_tree_crooked", -1, 0);
+                    Lay("town_hedge", -1, 1, 1); Lay("town_hedge", 0, 1, 1); Lay("town_hedge", 1, 1, 1); Lay("town_tree_tall", 1, 1);
+                    var garden = new Blueprint { id = "review_garden", size = new Vector3Int(9, 3, 9), cells = gardenCells.ToArray() };
+                    if (System.Array.TrueForAll(garden.cells, c => world.catalog.Find(c.block) != null) && (Spot(garden, out Vector3Int plot, new Vector3(-8f, 10f, -15f)) || Spot(garden, out plot)))
                     {
                         foreach (BlueprintCell c in garden.cells) world.Place(plot + c.at, world.catalog.Find(c.block), c.turn);
                         yield return new WaitForSeconds(.2f);
                         player.model.gameObject.SetActive(false);
-                        Shoot(world.Centre(plot) + Vector3.up * .3f, new Vector3(-3.5f, 5.2f, -8.5f), Folder + "/build-landscape-garden.png");
+                        Shoot(world.Centre(plot) + Vector3.up * .3f, new Vector3(-8f, 10f, -15f), Folder + "/build-landscape-garden.png");
                         player.model.gameObject.SetActive(true);
                     }
                     else missed.Add("review_garden");
