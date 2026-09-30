@@ -40,23 +40,37 @@ namespace CozyQuest.Editor
             /// <summary>Grass on it is moss (a rock's top), and its bark is a birch's.</summary>
             public bool mossy, birch;
             public int seed = 1;
+            /// <summary>Above zero, the leaves are drawn as soft round clumps of about this much of the crown's width, set over
+            /// the Kenney crown's own faces (its silhouette kept), instead of its flat facets.</summary>
+            public float puff;
+            /// <summary>Above zero, faces meeting at up to this many degrees are shaded as one soft surface (firs, rocks).</summary>
+            public float soft;
+            /// <summary>How far its top leans in the wind, in metres (baked into the model's uv.x, rising as height ^ swayPower).</summary>
+            public float sway, swayPower = 1.6f;
+            /// <summary>For a tree: no clump hangs lower than this, in metres above its foot (the model stands on y 0), so what
+            /// stops the wanderer and the townsfolk under it (the trunk's reach round its crown at body height,
+            /// ChoppableTree.Skirt) is no wider than the old crown's. Zero for bushes, which sit on the ground.</summary>
+            public float clearUnder;
+            public NatureLook Flat() { var copy = (NatureLook)MemberwiseClone(); copy.puff = 0f; return copy; }
         }
         // The six crowns of the palette, the third (spring green) a little deeper, so it stays green in the evening sun.
         static Color[] CrownTones(int crown) => crown == 2 ? new[]{ Hex("4F7A2E"), Hex("86A83E"), Hex("B2C55A") } : ArtPalette.Crowns[crown];
-        static NatureLook Broadleaf(int crown, int seed) => new NatureLook { leaf = CrownTones(crown), grass = CrownTones(crown), pale = ArtPalette.BarkLight, seed = seed };
+        // Broadleaves, birches and willows are clumped (NatureLook.puff), firs and rocks soft-shaded, and everything that grows
+        // leans a little in the wind (the isometric village look, 2026-09-30).
+        static NatureLook Broadleaf(int crown, int seed) => new NatureLook { leaf = CrownTones(crown), grass = CrownTones(crown), pale = ArtPalette.BarkLight, seed = seed, puff = .21f, sway = .1f, clearUnder = 2.25f };
         static NatureLook Fir(bool dark, int seed) => new NatureLook
         {
             leaf = dark ? new[]{ Hex("1F4632"), Hex("2F6040"), Hex("52804F") } : new[]{ ArtPalette.NeedleDeep, Hex("3B6C45"), Hex("6E9A58") },
-            bark = Mix(ArtPalette.Bark, ArtPalette.ClayAged, .3f), seed = seed,
+            bark = Mix(ArtPalette.Bark, ArtPalette.ClayAged, .3f), seed = seed, soft = 58f, sway = .08f,
         };
-        static NatureLook Birch(int seed) => new NatureLook { leaf = new[]{ Hex("4E7A34"), Hex("7FA848"), Hex("A8C860") }, birch = true, seed = seed };
-        static NatureLook Willow(int seed) => new NatureLook { leaf = new[]{ Hex("35592E"), ArtPalette.WillowDeep, ArtPalette.WillowLight }, bark = Mix(ArtPalette.Bark, ArtPalette.StoneDark, .35f), seed = seed };
-        static NatureLook Rocky(int seed) => new NatureLook { mossy = true, seed = seed };
+        static NatureLook Birch(int seed) => new NatureLook { leaf = new[]{ Hex("4E7A34"), Hex("7FA848"), Hex("A8C860") }, birch = true, seed = seed, puff = .19f, sway = .11f, clearUnder = 2.25f };
+        static NatureLook Willow(int seed) => new NatureLook { leaf = new[]{ Hex("35592E"), ArtPalette.WillowDeep, ArtPalette.WillowLight }, bark = Mix(ArtPalette.Bark, ArtPalette.StoneDark, .35f), seed = seed, puff = .22f, sway = .1f, clearUnder = 2.25f };
+        static NatureLook Rocky(int seed) => new NatureLook { mossy = true, seed = seed, soft = 40f };
         static NatureLook Grassy(int tone, int seed) => new NatureLook
         {
             grass = tone == 2 ? new[]{ Hex("7C7A40"), Hex("A0A054"), Hex("BDB872") } : tone == 1 ? new[]{ Hex("4E8236"), Hex("74A444"), Hex("9CC05C") }
                 : new[]{ ArtPalette.GrassMoss, Hex("5E9444"), Hex("86B458") },
-            seed = seed,
+            seed = seed, sway = .07f, swayPower = 1.3f,
         };
 
         /// <summary>Whether the Nature Kit is in the project (the pass needs it; without it everything stays as it is).</summary>
@@ -166,6 +180,9 @@ namespace CozyQuest.Editor
                 float a = Range(rng, 0f, 6.28f);
                 facets.AddRange(Moved(Crown(across * .5f), Matrix4x4.TRS(new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * across * .4f, Quaternion.Euler(0f, Range(rng, 0f, 360f), 0f), Vector3.one)));
             }
+            if (look.puff <= 0f) look.puff = .3f;
+            if (look.sway <= 0f) look.sway = .045f;
+            look.clearUnder = 0f;
             return NatureMesh(name, Moved(facets, Matrix4x4.Translate(Vector3.down * across * .06f)), look);
         }
 
@@ -204,8 +221,10 @@ namespace CozyQuest.Editor
             float nudge = 1f + ((float)rng.NextDouble() - .5f) * .1f;
             return new Color(Mathf.Clamp01(c.r * nudge), Mathf.Clamp01(c.g * nudge), Mathf.Clamp01(c.b * nudge), gloss);
         }
-        /// <summary>Faces as a mesh of flat facets, each coloured by <see cref="Paint"/> (stored in linear space, as every
-        /// vertex colour of ours is), and saved as a mesh asset.</summary>
+        /// <summary>Faces as a mesh, each coloured by <see cref="Paint"/> (stored in linear space, as every vertex colour of ours
+        /// is), and saved as a mesh asset: flat facets, or softly shaded ones (<see cref="NatureLook.soft"/>), with the leaves
+        /// drawn as round clumps when the look asks (<see cref="NatureLook.puff"/>). uv.x says how far each point leans in the
+        /// wind (<see cref="NatureLook.sway"/>; the Wild foliage and Storybook lit shaders read it).</summary>
         static Mesh NatureMesh(string name, List<Facet> facets, NatureLook look)
         {
             var low = new Dictionary<Matter, float>(); var high = new Dictionary<Matter, float>();
@@ -218,7 +237,28 @@ namespace CozyQuest.Editor
             var rng = new System.Random(look.seed);
             var points = new List<Vector3>(facets.Count * 3); var normals = new List<Vector3>(facets.Count * 3);
             var colours = new List<Color>(facets.Count * 3); var tris = new List<int>(facets.Count * 3);
-            foreach (Facet f in facets)
+            List<Facet> leaves = look.puff > 0f ? facets.FindAll(f => f.stuff == Matter.Leaf) : null;
+            bool puffed = leaves != null && leaves.Count > 0;
+            var kept = puffed ? facets.FindAll(f => f.stuff != Matter.Leaf) : facets;
+            // Soft shading: each corner takes the faces round its point that turn from its own by no more than look.soft.
+            Dictionary<Vector3Int, List<Vector3>> round = null;
+            Vector3Int Key(Vector3 p) => new Vector3Int(Mathf.RoundToInt(p.x * 5000f), Mathf.RoundToInt(p.y * 5000f), Mathf.RoundToInt(p.z * 5000f));
+            if (look.soft > 0f)
+            {
+                round = new Dictionary<Vector3Int, List<Vector3>>();
+                foreach (Facet f in kept)
+                {
+                    Vector3 face = Vector3.Cross(f.b - f.a, f.c - f.a);
+                    if (face.sqrMagnitude < 1e-12f) continue;
+                    foreach (Vector3 p in new[]{ f.a, f.b, f.c })
+                    {
+                        if (!round.TryGetValue(Key(p), out List<Vector3> list)) round[Key(p)] = list = new List<Vector3>();
+                        list.Add(face);
+                    }
+                }
+            }
+            float softCos = Mathf.Cos(look.soft * Mathf.Deg2Rad);
+            foreach (Facet f in kept)
             {
                 Vector3 n = Vector3.Cross(f.b - f.a, f.c - f.a);
                 if (n.sqrMagnitude < 1e-12f) continue;
@@ -226,12 +266,118 @@ namespace CozyQuest.Editor
                 float y = (f.a.y + f.b.y + f.c.y) / 3f;
                 Color colour = Paint(look, f.stuff, Mathf.InverseLerp(low[f.stuff], high[f.stuff], y), n, rng);
                 Color linear = colour.linear; linear.a = colour.a;
-                foreach (Vector3 p in new[]{ f.a, f.b, f.c }) { tris.Add(points.Count); points.Add(p); normals.Add(n); colours.Add(linear); }
+                foreach (Vector3 p in new[]{ f.a, f.b, f.c })
+                {
+                    Vector3 normal = n;
+                    if (round != null && round.TryGetValue(Key(p), out List<Vector3> faces))
+                    {
+                        Vector3 sum = Vector3.zero;
+                        foreach (Vector3 face in faces) if (Vector3.Dot(face.normalized, n) >= softCos) sum += face;
+                        if (sum.sqrMagnitude > 1e-12f) normal = sum.normalized;
+                    }
+                    tris.Add(points.Count); points.Add(p); normals.Add(normal); colours.Add(linear);
+                }
             }
+            if (puffed) Clumps(leaves, look, rng, points, normals, colours, tris);
+            // How far each point leans: nothing at the model's foot, most at its top.
+            var sway = new List<Vector2>(points.Count);
+            float bottom = float.MaxValue, top = float.MinValue;
+            foreach (Vector3 p in points) { bottom = Mathf.Min(bottom, p.y); top = Mathf.Max(top, p.y); }
+            foreach (Vector3 p in points)
+                sway.Add(new Vector2(look.sway > 0f ? look.sway * Mathf.Pow(Mathf.Clamp01(Mathf.InverseLerp(bottom, top, p.y)), look.swayPower) : 0f, 0f));
             var mesh = new Mesh { name = name, indexFormat = points.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             mesh.SetVertices(points); mesh.SetNormals(normals); mesh.SetColors(colours); mesh.SetTriangles(tris, 0);
+            if (look.sway > 0f) mesh.SetUVs(0, sway);
             mesh.RecalculateBounds();
             return SaveMesh(name, mesh);
+        }
+
+        /// <summary>A crown of soft round clumps over the Kenney crown's own faces: a dark heart, then clumps spread evenly over
+        /// its surface (picked by area, never closer than most of a clump), each sunk a little into it, so the silhouette is the
+        /// Kenney tree's but bumpy and soft, like a painted tree. Shaded light at the top and on the sun's side, darker below and
+        /// deep inside, each clump a shade of its own and every point nudged, so the crown reads as many leaves.</summary>
+        static void Clumps(List<Facet> leaves, NatureLook look, System.Random rng, List<Vector3> points, List<Vector3> normals, List<Color> colours, List<int> tris)
+        {
+            Bounds crown = FacetBounds(leaves);
+            Vector3 mid = crown.center;
+            float r = Mathf.Max(crown.size.x, Mathf.Max(crown.size.z, crown.size.y * .8f)) * look.puff;
+            var areas = new float[leaves.Count]; float total = 0f;
+            for (int i = 0; i < leaves.Count; i++) areas[i] = total += Vector3.Cross(leaves[i].b - leaves[i].a, leaves[i].c - leaves[i].a).magnitude * .5f;
+            var anchors = new List<Vector3>();
+            for (int tries = 0; tries < 1200 && anchors.Count < 30 && total > 0f; tries++)
+            {
+                int k = Array.BinarySearch(areas, (float)rng.NextDouble() * total);
+                if (k < 0) k = ~k;
+                Facet f = leaves[Mathf.Clamp(k, 0, leaves.Count - 1)];
+                float u = (float)rng.NextDouble(), v = (float)rng.NextDouble();
+                if (u + v > 1f) { u = 1f - u; v = 1f - v; }
+                Vector3 p = f.a + (f.b - f.a) * u + (f.c - f.a) * v;
+                bool crowded = false;
+                foreach (Vector3 a in anchors) if ((a - p).sqrMagnitude < r * r * .64f) { crowded = true; break; }
+                if (!crowded) anchors.Add(p);
+            }
+            Vector3 toSun = -(GoldenSun * Vector3.forward);
+            Vector3 reach = Vector3.Max(crown.extents, Vector3.one * .05f);
+            Color Shade(Vector3 at, Vector3 normal, float nudge)
+            {
+                float height = Mathf.InverseLerp(crown.min.y, crown.max.y, at.y);
+                Vector3 d = at - mid; float outer = new Vector3(d.x / reach.x, d.y / reach.y, d.z / reach.z).magnitude;
+                float t = Mathf.Clamp01(.08f + height * .42f + Mathf.Max(0f, Vector3.Dot(normal, toSun)) * .3f + Mathf.Max(0f, normal.y) * .14f + (outer - .75f) * .4f);
+                Color c = Ramp(look.leaf, t);
+                if (normal.y < -.35f) c = Color.Lerp(c, look.leaf[0], .4f);
+                float speckle = nudge * (1f + ((float)rng.NextDouble() - .5f) * .07f);
+                Color linear = new Color(Mathf.Clamp01(c.r * speckle), Mathf.Clamp01(c.g * speckle), Mathf.Clamp01(c.b * speckle)).linear;
+                linear.a = .04f;
+                return linear;
+            }
+            void Blob(Vector3 centre, Vector3 radius, int segments, int rings, float nudge)
+            {
+                int top = points.Count;
+                void Add(Vector3 unit, float bump)
+                {
+                    Vector3 at = centre + Vector3.Scale(unit, radius) * bump;
+                    Vector3 normal = new Vector3(unit.x / radius.x, unit.y / radius.y, unit.z / radius.z).normalized;
+                    points.Add(at); normals.Add(normal); colours.Add(Shade(at, normal, nudge));
+                }
+                Add(Vector3.up, 1f);
+                int first = points.Count;
+                for (int ring = 1; ring < rings; ring++)
+                {
+                    float polar = Mathf.PI * ring / rings;
+                    for (int i = 0; i < segments; i++)
+                    {
+                        float around = Mathf.PI * 2f * (i + (ring % 2) * .5f) / segments;
+                        Add(new Vector3(Mathf.Sin(polar) * Mathf.Cos(around), Mathf.Cos(polar), Mathf.Sin(polar) * Mathf.Sin(around)), 1f + .09f * ((float)rng.NextDouble() * 2f - 1f));
+                    }
+                }
+                int bottom = points.Count;
+                Add(Vector3.down, 1f);
+                for (int i = 0; i < segments; i++) { tris.Add(top); tris.Add(first + (i + 1) % segments); tris.Add(first + i); }
+                for (int ring = 0; ring < rings - 2; ring++)
+                    for (int i = 0; i < segments; i++)
+                    {
+                        int n = (i + 1) % segments;
+                        int a = first + ring * segments + i, b = first + ring * segments + n, c = first + (ring + 1) * segments + n, d = first + (ring + 1) * segments + i;
+                        tris.Add(a); tris.Add(b); tris.Add(c); tris.Add(a); tris.Add(c); tris.Add(d);
+                    }
+                int last = first + (rings - 2) * segments;
+                for (int i = 0; i < segments; i++) { tris.Add(bottom); tris.Add(last + i); tris.Add(last + (i + 1) % segments); }
+            }
+            Vector3 heart = crown.extents * .6f;
+            if (look.clearUnder > 0f) heart.y = Mathf.Min(heart.y, Mathf.Max(.05f, (mid.y - look.clearUnder) / 1.1f));
+            Blob(mid, heart, 10, 6, .82f);
+            foreach (Vector3 p in anchors)
+            {
+                Vector3 outward = p - mid; outward.y *= .6f;
+                outward = outward.sqrMagnitude > 1e-6f ? outward.normalized : Vector3.up;
+                float k = Range(rng, .82f, 1.18f);
+                var radius = new Vector3(r * k, r * k * .86f, r * k);
+                Vector3 centre = p - outward * r * .42f;
+                // Nothing hangs lower than the old leaves did (nor, on a tree, into the height a body walks at), so what stops
+                // the wanderer and the townsfolk under a tree is no wider than it was.
+                centre.y = Mathf.Max(centre.y, Mathf.Max(crown.min.y, look.clearUnder) + radius.y * 1.12f);
+                Blob(centre, radius, 9, 6, Range(rng, .93f, 1.07f));
+            }
         }
 
         // ---- Composites: a patch of wildflowers, a cluster of pebbles, a drift of grass clumps.
@@ -252,7 +398,7 @@ namespace CozyQuest.Editor
                 float a = Range(rng, 0f, 6.28f);
                 facets.AddRange(Moved(Sized("grass_leafs", small), Matrix4x4.TRS(new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * reach * .6f, Quaternion.Euler(0f, Range(rng, 0f, 360f), 0f), Vector3.one)));
             }
-            return NatureMesh(name, facets, new NatureLook { bloom = petal, grass = new[]{ ArtPalette.Stem, ArtPalette.StemLeaf, Hex("86B458") }, seed = seed });
+            return NatureMesh(name, facets, new NatureLook { bloom = petal, grass = new[]{ ArtPalette.Stem, ArtPalette.StemLeaf, Hex("86B458") }, seed = seed, sway = .045f, swayPower = 1.2f });
         }
         /// <summary>Two or three stones lying together.</summary>
         static Mesh Pebbles(string name, (string model, float across)[] stones, int seed)
@@ -296,8 +442,10 @@ namespace CozyQuest.Editor
             for (int i = 0; i < n; i++)
             {
                 var (model, height, crown) = WildKenneyTrees[i];
-                // The same model near and far: a Kenney tree is a few dozen faces already.
-                kit.trees[i] = kit.farTrees[i] = NatureMesh("Kenney wild tree " + i, Model(model, height), TreeLook(crown, 300 + i));
+                // Near: the clumped crown; far (seen only from afar): the Kenney tree's own few dozen flat faces.
+                NatureLook look = TreeLook(crown, 300 + i);
+                kit.trees[i] = NatureMesh("Kenney wild tree " + i, Model(model, height), look);
+                kit.farTrees[i] = look.puff > 0f ? NatureMesh("Kenney wild tree far " + i, Model(model, height), look.Flat()) : kit.trees[i];
                 kit.treeHeights[i] = kit.trees[i].bounds.max.y;
             }
             kit.stump = NatureMesh("Kenney wild stump", Model("stump_roundDetailed", 0f, .74f), new NatureLook { seed = 311 });
@@ -335,7 +483,7 @@ namespace CozyQuest.Editor
                 NatureMesh("Kenney woodland red mushrooms", Model("mushroom_redGroup", .38f), new NatureLook { bloom = Hex("D9503A"), seed = 372 }),
                 NatureMesh("Kenney woodland pale mushrooms", Model("mushroom_tanGroup", .4f), new NatureLook { bloom = Hex("D8A86C"), seed = 373 }),
                 NatureMesh("Kenney woodland low stump", Model("stump_round", 0f, .62f), new NatureLook { seed = 374 }),
-                NatureMesh("Kenney woodland fern", Model("plant_bushSmall", .5f), new NatureLook { grass = new[]{ ArtPalette.GrassMoss, Hex("5E9444"), Hex("A0C45C") }, leaf = new[]{ ArtPalette.GrassMoss, Hex("5E9444"), Hex("A0C45C") }, seed = 375 }),
+                NatureMesh("Kenney woodland fern", Model("plant_bushSmall", .5f), new NatureLook { grass = new[]{ ArtPalette.GrassMoss, Hex("5E9444"), Hex("A0C45C") }, leaf = new[]{ ArtPalette.GrassMoss, Hex("5E9444"), Hex("A0C45C") }, seed = 375, sway = .03f }),
             };
             EditorUtility.SetDirty(kit);
             int faces = 0;
@@ -406,6 +554,8 @@ namespace CozyQuest.Editor
                 Add(ia, a, b, Matter.Bark, Vector3.up); Add(ia, b, ib, Matter.Bark, Vector3.up);
             }
             NatureLook look = kind == TreeKind.Birch ? Birch(430) : kind == TreeKind.Pine ? Fir(false, 431) : kind == TreeKind.Willow ? Willow(432) : new NatureLook { seed = 433 };
+            // The trunk stands still: the whole tree bends with its crown (VillageSway).
+            look.sway = 0f; look.soft = 0f;
             return NatureMesh("Kenney trunk " + kind, facets, look);
         });
         static readonly (string model, bool pair)[] VillageBushShapes = { ("tree_fat", false), ("tree_default", true), ("tree_oak", false), ("tree_fat", true) };

@@ -179,8 +179,9 @@ namespace CozyQuest
             float fromVillage = Mathf.Max(Mathf.Abs(x), Mathf.Abs(z));
             float away = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(24f, 36f, fromVillage));
             // Broad patches of deeper clover and warm, sun-dried grass, so open land is never one flat green: softer in the
-            // village, where paths and gardens already break it up, and at full strength out in the wild.
-            float varied = Mathf.Lerp(.7f, 1f, away);
+            // village, where paths and gardens already break it up, and only a little stronger out in the wild, so the land
+            // past the village reads as the same meadow from the high camera (no seam at its edge).
+            float varied = Mathf.Lerp(.7f, .8f, away);
             float patch = Mathf.PerlinNoise(x * .031f + 71f, z * .031f + 13f), dry = Mathf.PerlinNoise(x * .022f + 5f, z * .022f + 90f);
             color = Color.Lerp(color, Clover, Mathf.SmoothStep(.45f, .75f, patch) * .45f * varied);
             color = Color.Lerp(color, Ochre, Mathf.SmoothStep(.55f, .8f, dry) * .35f * varied);
@@ -188,7 +189,7 @@ namespace CozyQuest
             color = Color.Lerp(color, Moss, woods * .55f);
             if (away > 0f)
             {
-                float bare = Mathf.SmoothStep(.56f, .78f, Mathf.PerlinNoise(x * .05f + 300f, z * .05f + 120f)) * .55f * (1f - woods * .5f)
+                float bare = Mathf.SmoothStep(.6f, .8f, Mathf.PerlinNoise(x * .05f + 300f, z * .05f + 120f)) * .32f * (1f - woods * .5f)
                     * (.55f + .45f * Mathf.PerlinNoise(x * .23f + 61f, z * .23f + 17f));
                 float verge = 1f - Mathf.SmoothStep(0f, 1f, EnvironmentRules.FromEdge(new Vector3(x, 0f, z), 2.4f) / 2.4f);
                 color = Color.Lerp(color, Earth, Mathf.Max(bare, verge * .5f) * away);

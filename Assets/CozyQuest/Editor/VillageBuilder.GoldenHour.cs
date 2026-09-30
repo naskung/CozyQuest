@@ -14,8 +14,14 @@ namespace CozyQuest.Editor
     public static partial class VillageBuilder
     {
         const string GoldenGroup = "Golden hour";
-        public static readonly Vector3 DioramaOffset = new Vector3(15.4f, 28.3f, -23.8f);
+        // The high isometric view (2026-09-30): orthographic, 52° down from the south-east, 45 m back (which only keeps the
+        // near plane clear of the roofs); the same bearing as the old perspective diorama, so the keys walk the same way.
+        public static readonly Vector3 DioramaOffset = Quaternion.Euler(52f, -32.9f, 0f) * Vector3.back * 45f;
         public const float DioramaFov = 27f;
+        /// <summary>Half the view's height where play starts, in metres (VillageCamera.zoom).</summary>
+        public const float IsoZoom = 13f;
+        /// <summary>The shafts of sun: a faint hint only, since from high above they lie across the land like a smear.</summary>
+        const float SunbeamIntensity = .1f;
         static readonly Quaternion GoldenSun = Quaternion.Euler(46f, 76f, 0f);
 
         // In place: gameplay, colliders, the cottage, plots and the inventory are kept; the art around them is rebuilt.
@@ -303,7 +309,7 @@ namespace CozyQuest.Editor
             var mesh = new Mesh { name = "Sunbeams" };
             mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetUVs(0, uv); mesh.SetUVs(1, width); mesh.SetColors(c); mesh.SetTriangles(t, 0);
             mesh.RecalculateBounds(); var bounds = mesh.bounds; bounds.Expand(8f); mesh.bounds = bounds;
-            palette["Sunbeam"] = ShaderMaterial("Sunbeam", "CozyQuest/Sunbeam"); palette["Sunbeam"].SetFloat("_Intensity", .8f);
+            palette["Sunbeam"] = ShaderMaterial("Sunbeam", "CozyQuest/Sunbeam"); palette["Sunbeam"].SetFloat("_Intensity", SunbeamIntensity);
             var beams = MeshObject("Sunbeams", SaveMesh("Sunbeams", mesh), Vector3.zero, Vector3.one, "Sunbeam", root);
             var renderer = beams.GetComponent<MeshRenderer>(); renderer.shadowCastingMode = ShadowCastingMode.Off; renderer.receiveShadows = false;
         }

@@ -30,6 +30,9 @@ Material:
     - _Rim: 0.03
     - _Seasonal: 0
     - _SeeThrough: 1
+    - _Wind: 1
+    - _WindFlutter: 0
+    - _WindSway: 0
     - _Wrap: 0.3
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}

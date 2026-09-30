@@ -130,8 +130,9 @@ namespace CozyQuest
         }
         void LateUpdate()
         {
-            // Where the wanderer is, for the flora shader: it thins out anything between them and the camera.
-            if (player) { Vector3 p = player.transform.position; Shader.SetGlobalVector(FocusId, new Vector4(p.x, p.y + 1f, p.z, 1.7f)); }
+            // Where the wanderer is, for the flora and craft shaders: they thin out anything between them and the camera.
+            // Two metres round the view line: wide enough to see the wanderer through a roof as well as through a crown.
+            if (player) { Vector3 p = player.transform.position; Shader.SetGlobalVector(FocusId, new Vector4(p.x, p.y + 1f, p.z, 2.1f)); }
         }
         static readonly int FocusId = Shader.PropertyToID("_CozyFocus");
 

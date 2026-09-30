@@ -158,7 +158,7 @@ namespace CozyQuest.Editor
             kit.rocks = new Mesh[3];
             for (int i = 0; i < kit.rocks.Length; i++) kit.rocks[i] = SaveMesh("Wild rock " + i, WildRock(i));
             kit.grassTiles = new Mesh[4];
-            for (int i = 0; i < kit.grassTiles.Length; i++) kit.grassTiles[i] = SaveMesh("Wild grass " + i, GrassTile(i));
+            for (int i = 0; i < kit.grassTiles.Length; i++) { kit.grassTiles[i] = SaveMesh("Wild grass " + i, GrassTile(i)); Leaning(kit.grassTiles[i], .06f, 1.5f); }
             // The ten wild berry bushes, laden and bare (VillageBuilder.Survival.cs).
             BuildBerryKit(kit);
             // With Kenney's Nature Kit in the project, the trees, bushes, rocks, flowers, grass and woodland floor are its.
@@ -170,11 +170,11 @@ namespace CozyQuest.Editor
             // a soft texture over the ground, not as dark marks on it.
             kit.grass = ShaderMaterial("Wild grass", "CozyQuest/Storybook lit");
             kit.grass.SetColor("_BaseColor", Color.white); kit.grass.SetFloat("_Gloss", 0f); kit.grass.SetFloat("_Wrap", .5f);
-            kit.grass.SetFloat("_Rim", .08f); kit.grass.SetFloat("_Glow", .15f); kit.grass.SetFloat("_Seasonal", 1f);
+            kit.grass.SetFloat("_Rim", .08f); kit.grass.SetFloat("_Glow", .15f); kit.grass.SetFloat("_Seasonal", 1f); kit.grass.SetFloat("_Wind", 1f);
             kit.flora = ShaderMaterial("Wild foliage", "CozyQuest/Wild foliage");
             // Lit like the orchard crowns in the village.
             kit.flora.SetColor("_BaseColor", Color.white); kit.flora.SetFloat("_Gloss", 0f); kit.flora.SetFloat("_Wrap", .5f);
-            kit.flora.SetFloat("_Rim", .22f); kit.flora.SetFloat("_Glow", .4f); kit.flora.SetFloat("_Seasonal", .5f); kit.flora.SetFloat("_SeeThrough", 1f);
+            kit.flora.SetFloat("_Rim", .22f); kit.flora.SetFloat("_Glow", .4f); kit.flora.SetFloat("_Seasonal", .5f); kit.flora.SetFloat("_SeeThrough", 1f); kit.flora.SetFloat("_Wind", 1f);
             kit.stone = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/" + CraftMat + ".mat");
             EditorUtility.SetDirty(kit.grass); EditorUtility.SetDirty(kit.flora); EditorUtility.SetDirty(kit);
             return kit;

@@ -220,6 +220,34 @@ namespace CozyQuest.Editor
             File.WriteAllText("Library/CozyQuestNatureShots.result", "PASS: nature shots saved to " + Folder + " (woods at " + woods.ToString("F0") + ", edge " + edge.ToString("F0")
                 + ", meadow " + meadow.ToString("F0") + ")\n");
         }
+        /// <summary>The high isometric view as the game shows it (Library/CozyQuestIsoShots.request, and the end of the
+        /// isometric look pass): the wanderer's home at play's zoom, close and wide, the village, the brook, the town, the
+        /// edge of the village and the wild, and the view with the hammer in hand, to Library/CozyQuestShots/iso-*.png.</summary>
+        public static void Isometric()
+        {
+            Camera main = Camera.main;
+            var player = Object.FindAnyObjectByType<VillagePlayer>();
+            if (!main || !player) { File.WriteAllText("Library/CozyQuestIsoShots.result", "FAIL: no main camera or player in the open scene.\n"); return; }
+            Directory.CreateDirectory(Folder);
+            var follow = main.GetComponent<VillageCamera>();
+            Vector3 view = follow ? follow.offset : VillageBuilder.DioramaOffset, home = player.transform.position;
+            // An offset that frames this half-height (Shot frames an orthographic view as a perspective one this far back would).
+            Vector3 Size(float half) => view.normalized * (half / Mathf.Tan(VillageBuilder.DioramaFov * .5f * Mathf.Deg2Rad));
+            focus = null;
+            var env = Object.FindAnyObjectByType<EnvironmentSystem>();
+            if (env) env.Scan();
+            Shot(main, "iso-home", home, Size(VillageBuilder.IsoZoom));
+            Shot(main, "iso-close", home + Vector3.up * .8f, Size(6.5f));
+            Shot(main, "iso-wide", new Vector3(0f, 0f, 2f), Size(24f));
+            Shot(main, "iso-building", home, Size(34f));
+            Shot(main, "iso-village", new Vector3(2f, 0f, 6f), Size(16f));
+            Shot(main, "iso-brook", new Vector3(12f, 0f, 8f), Size(12f));
+            Shot(main, "iso-town", new Vector3(0f, 0f, -58f), Size(16f));
+            Shot(main, "iso-town-wide", new Vector3(0f, 0f, -52f), Size(26f));
+            Shot(main, "iso-edge", new Vector3(-30f, 0f, -20f), Size(16f));
+            Shot(main, "iso-wild", new Vector3(70f, 0f, 40f), Size(16f));
+            File.WriteAllText("Library/CozyQuestIsoShots.result", "PASS: isometric shots saved to " + Folder + "/iso-*.png\n");
+        }
         // Every model of the streamed world's kit in rows on a patch of meadow far below the map.
         static void KitRow(Camera main, Vector3 offset)
         {
@@ -270,15 +298,23 @@ namespace CozyQuest.Editor
         // Every shot is focused on its own subject, so close-ups are as sharp as the game view.
         static void Shot(Camera template, string name, Vector3 subject, Vector3 offset, float fov = 0f)
         {
-            if (focus) focus.focusDistance.value = offset.magnitude;
+            if (focus && !template.orthographic) focus.focusDistance.value = offset.magnitude;
             var go = new GameObject("Art review camera") { hideFlags = HideFlags.HideAndDontSave };
             var camera = go.AddComponent<Camera>();
             camera.CopyFrom(template);
             if (fov > 0f) camera.fieldOfView = fov;
-            camera.nearClipPlane = Mathf.Min(template.nearClipPlane, offset.magnitude * .2f);
+            Vector3 back = offset;
+            if (camera.orthographic)
+            {
+                // What a perspective view this far back would frame at the subject; stood well back, as the game camera is.
+                camera.orthographicSize = Mathf.Max(.4f, offset.magnitude * Mathf.Tan((fov > 0f ? fov : VillageBuilder.DioramaFov) * .5f * Mathf.Deg2Rad));
+                back = offset.normalized * VillageBuilder.DioramaOffset.magnitude;
+                camera.nearClipPlane = 1f; camera.farClipPlane = back.magnitude + 120f;
+            }
+            else camera.nearClipPlane = Mathf.Min(template.nearClipPlane, offset.magnitude * .2f);
             var data = go.AddComponent<UniversalAdditionalCameraData>();
             data.renderPostProcessing = true; data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
-            go.transform.SetPositionAndRotation(subject + offset, Quaternion.LookRotation(-offset));
+            go.transform.SetPositionAndRotation(subject + back, Quaternion.LookRotation(-offset));
             var target = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32) { antiAliasing = 1 };
             var request = new RenderPipeline.StandardRequest { destination = target };
             if (RenderPipeline.SupportsRenderRequest(camera, request)) RenderPipeline.SubmitRenderRequest(camera, request);

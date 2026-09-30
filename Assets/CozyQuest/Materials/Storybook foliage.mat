@@ -30,7 +30,11 @@ Material:
     - _Glow: 0.35
     - _Rim: 0.2
     - _Seasonal: 0
+    - _SeeThrough: 0
     - _SrcBlend: 1
+    - _Wind: 1
+    - _WindFlutter: 0
+    - _WindSway: 0
     - _Wrap: 0.45
     - _ZWrite: 1
     m_Colors:

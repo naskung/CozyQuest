@@ -142,6 +142,89 @@ namespace CozyQuest.Editor
             return whole;
         }
 
+        // ---- Roof tiles (the isometric village look, 2026-09-30): the kit's roofs are smooth sheets, so each sloped roof
+        // plane of a roof piece is laid with courses of real tiles, as the village's own roofs are: rows staggered like
+        // brickwork, each tile lifted at its foot over the row below, a little askew, in several clay tones (or slates), with
+        // the sheet under them darkened so the gaps between them read as grooves from the high camera.
+        static readonly Color[] ClayTiles = { ArtPalette.RoofRed, ArtPalette.Clay, ArtPalette.ClaySun, ArtPalette.ClayRose, ArtPalette.RoofRed, ArtPalette.ClayAged, Hex("C9603E") };
+        static readonly Color[] SlateTiles = { Hex("6E7C86"), Hex("5F6C77"), Hex("7C8A93"), Hex("687480"), ArtPalette.Slate };
+        static Mesh KitRoofTiles(Mesh made, List<Vector2Int> swatches, bool slate, string id)
+        {
+            var roofSwatch = slate ? new Vector2Int(3, 3) : new Vector2Int(1, 3);
+            Vector3[] v = made.vertices; int[] t = made.triangles;
+            var colours = new List<Color32>(); made.GetColors(colours);
+            if (swatches == null || swatches.Count != v.Length) return made;
+            // The sloped roof faces, gathered by the plane they lie in.
+            var planes = new Dictionary<(Vector3Int, int), List<int>>();
+            var under = new HashSet<int>();
+            for (int i = 0; i + 2 < t.Length; i += 3)
+            {
+                if (swatches[t[i]] != roofSwatch || swatches[t[i + 1]] != roofSwatch || swatches[t[i + 2]] != roofSwatch) continue;
+                Vector3 n = Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]);
+                if (n.sqrMagnitude < 1e-8f) continue;
+                n.Normalize();
+                if (n.y < .2f || n.y > .985f) continue;
+                var key = (new Vector3Int(Mathf.RoundToInt(n.x * 40f), Mathf.RoundToInt(n.y * 40f), Mathf.RoundToInt(n.z * 40f)), Mathf.RoundToInt(Vector3.Dot(n, v[t[i]]) * 12f));
+                if (!planes.TryGetValue(key, out List<int> list)) planes[key] = list = new List<int>();
+                list.Add(i);
+                under.Add(t[i]); under.Add(t[i + 1]); under.Add(t[i + 2]);
+            }
+            if (planes.Count == 0) return made;
+            var rng = new System.Random(id.GetHashCode() & 0x7fffffff);
+            var tiles = new Sculpt { vary = .05f, varySeed = id.Length * 131 + 7 };
+            Color[] tones = slate ? SlateTiles : ClayTiles;
+            const float Wide = .5f, Row = .42f, Long = .52f, Thick = .065f;
+            foreach (List<int> faces in planes.Values)
+            {
+                Vector3 n = Vector3.Cross(v[t[faces[0] + 1]] - v[t[faces[0]]], v[t[faces[0] + 2]] - v[t[faces[0]]]).normalized;
+                Vector3 down = Vector3.ProjectOnPlane(Vector3.down, n).normalized, along = Vector3.Cross(n, down).normalized;
+                float depth = Vector3.Dot(n, v[t[faces[0]]]);
+                Vector2 Flat(Vector3 p) => new Vector2(Vector3.Dot(p, along), Vector3.Dot(p, down));
+                var flat = new List<(Vector2 a, Vector2 b, Vector2 c)>();
+                Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = -min;
+                foreach (int i in faces)
+                {
+                    var tri = (Flat(v[t[i]]), Flat(v[t[i + 1]]), Flat(v[t[i + 2]]));
+                    flat.Add(tri);
+                    foreach (Vector2 p in new[]{ tri.Item1, tri.Item2, tri.Item3 }) { min = Vector2.Min(min, p); max = Vector2.Max(max, p); }
+                }
+                bool Inside(Vector2 p)
+                {
+                    foreach (var (a, b, c) in flat)
+                    {
+                        float d1 = (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y), d2 = (p.x - c.x) * (b.y - c.y) - (b.x - c.x) * (p.y - c.y), d3 = (p.x - a.x) * (c.y - a.y) - (c.x - a.x) * (p.y - a.y);
+                        bool neg = d1 < -1e-5f || d2 < -1e-5f || d3 < -1e-5f, pos = d1 > 1e-5f || d2 > 1e-5f || d3 > 1e-5f;
+                        if (!(neg && pos)) return true;
+                    }
+                    return false;
+                }
+                Quaternion lie = Quaternion.LookRotation(down, n);
+                int row = 0;
+                // From the ridge down: each course laps over the one below it, the lowest hangs a little over the eave.
+                for (float y = min.y + Row * .5f; y < max.y + Row * .3f; y += Row, row++)
+                    for (float x = min.x + (row % 2 == 0 ? Wide * .5f : Wide); x < max.x; x += Wide)
+                    {
+                        var at = new Vector2(x, y);
+                        if (!Inside(at) || !Inside(at - new Vector2(0f, Row * .45f)) || !Inside(at + new Vector2(Wide * .3f, 0f)) || !Inside(at - new Vector2(Wide * .3f, 0f))) continue;
+                        Vector3 centre = along * x + down * y + n * (depth + Thick * .5f + .012f);
+                        Quaternion turn = lie * Quaternion.Euler(-7f + Range(rng, -1.5f, 1.5f), Range(rng, -1.6f, 1.6f), Range(rng, -1.2f, 1.2f));
+                        Color tone = tones[rng.Next(tones.Length)];
+                        if (!slate && rng.NextDouble() < .05) tone = Color.Lerp(tone, ArtPalette.StoneMoss, .3f);
+                        tiles.Block(centre, new Vector3(Wide * .96f, Thick, Long), turn, tone.Gloss(slate ? .12f : .08f));
+                    }
+            }
+            if (tiles.VertexCount == 0) return made;
+            // The sheet under the tiles darkened, so the gaps read as shadowed grooves.
+            foreach (int i in under) { Color32 c = colours[i]; colours[i] = new Color32((byte)(c.r * .62f), (byte)(c.g * .6f), (byte)(c.b * .6f), c.a); }
+            made.SetColors(colours);
+            Mesh laid = tiles.Build(id + " tiles");
+            var both = new Mesh { name = made.name, indexFormat = IndexFormat.UInt32 };
+            both.CombineMeshes(new[]{ new CombineInstance { mesh = made, transform = Matrix4x4.identity }, new CombineInstance { mesh = laid, transform = Matrix4x4.identity } }, true, false);
+            both.RecalculateBounds();
+            Object.DestroyImmediate(laid);
+            return both;
+        }
+
         // A window's hole given a pane of glass, in the middle of the wall: the wall's faces hide it but for the hole,
         // and it lights up of an evening (Handmade.WindowLight knows glass by its colour).
         static Mesh KitGlaze(Mesh mesh, List<Vector2Int> swatches)
@@ -363,6 +446,8 @@ namespace CozyQuest.Editor
                     if (!made) continue;
                     if (model.Contains("window")) made = KitGlaze(made, swatches);
                     Vector3Int[] fills = KitFills(made, d.slot, out int height);
+                    // Measured before the tiles go on, so a tile over the eave never claims the next square.
+                    if (d.slot == KitSlot.Roof) made = KitRoofTiles(made, swatches, stuff == "slate", id);
                     Mesh mesh = keep(id + " block", made, home);
                     var cost = new List<(string item, int count)>();
                     void Add(string item, int n) { int at = cost.FindIndex(c => c.item == item); if (at >= 0) cost[at] = (item, cost[at].count + n); else cost.Add((item, n)); }

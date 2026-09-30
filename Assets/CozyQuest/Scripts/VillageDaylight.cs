@@ -79,7 +79,7 @@ namespace CozyQuest
                 if (up)
                 {
                     sun.transform.rotation = Quaternion.Euler(Mathf.Max(altitude, 4f), 76f + (hour - 15f) * 13f, 0f);
-                    Color low = new Color32(0xFF, 0xA3, 0x65, 0xFF), golden = new Color32(0xFF, 0xE0, 0xB2, 0xFF), noon = new Color32(0xFF, 0xF1, 0xDD, 0xFF);
+                    Color low = new Color32(0xFF, 0x9E, 0x5E, 0xFF), golden = new Color32(0xFF, 0xD9, 0xA4, 0xFF), noon = new Color32(0xFF, 0xEE, 0xD6, 0xFF);
                     float warm = Mathf.InverseLerp(4f, 30f, altitude);
                     sun.color = altitude < 46f ? Color.Lerp(low, golden, warm) : Color.Lerp(golden, noon, Mathf.InverseLerp(46f, 62f, altitude));
                     sun.intensity = Mathf.Lerp(.05f, 2.05f, strength);

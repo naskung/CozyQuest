@@ -1,5 +1,7 @@
 // Vertex-coloured, softly wrapped light for hand-modelled props, crops and tools. A whole prop is one mesh
-// and one draw call: colour lives in the vertices, and vertex alpha says how glossy that part is.
+// and one draw call: colour lives in the vertices, and vertex alpha says how glossy that part is. A material can also
+// thin out between the camera and the wanderer (roofs, walls and props over them, as the trees do) and lean in the wind
+// (grass and flowers whose models carry how far: CozyQuest/CozyWorld.hlsl). Both are off unless the material turns them on.
 Shader "CozyQuest/Storybook lit"
 {
     Properties
@@ -10,6 +12,8 @@ Shader "CozyQuest/Storybook lit"
         _Rim("Sky rim", Range(0,1)) = .16
         _Glow("Sunlit leaf glow", Range(0,1)) = 0
         _Seasonal("Takes the season's colour", Range(0,1)) = 0
+        _SeeThrough("Thins out between the camera and the wanderer", Range(0,1)) = 0
+        _Wind("Leans in the wind (how far is baked into the model)", Range(0,2)) = 0
         // Opaque unless a building's cutaway fades it (BuildingCutaway sets these and the tint's alpha).
         [HideInInspector] _SrcBlend("Source blend", Float) = 1
         [HideInInspector] _DstBlend("Destination blend", Float) = 0
@@ -18,6 +22,25 @@ Shader "CozyQuest/Storybook lit"
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
+        HLSLINCLUDE
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "CozyNormals.hlsl"
+            #include "CozyWorld.hlsl"
+            CBUFFER_START(UnityPerMaterial)
+                half4 _BaseColor;
+                half _Gloss, _Wrap, _Rim, _Glow, _Seasonal, _SeeThrough, _Wind;
+            CBUFFER_END
+            struct DepthAttributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
+            struct DepthVaryings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; };
+            DepthVaryings DepthVert(DepthAttributes input)
+            {
+                DepthVaryings output;
+                output.positionWS = CozySway(TransformObjectToWorld(input.positionOS.xyz), input.uv.x, _Wind);
+                output.positionCS = TransformWorldToHClip(output.positionWS);
+                output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                return output;
+            }
+        ENDHLSL
         Pass
         {
             Name "ForwardLit"
@@ -33,28 +56,22 @@ Shader "CozyQuest/Storybook lit"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            #include "CozyNormals.hlsl"
-            CBUFFER_START(UnityPerMaterial)
-                half4 _BaseColor;
-                half _Gloss, _Wrap, _Rim, _Glow, _Seasonal;
-            CBUFFER_END
             // The season's colour, set by VillageDaylight: the grass and leaves blend towards their own brightness in that
             // colour (rgb), by a. Pale blue-grey in winter, ochre in autumn. Unset, it is zero and changes nothing.
             half4 _CozySeason;
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; half4 color : COLOR; half fog : TEXCOORD2; };
             Varyings Vert(Attributes input)
             {
                 Varyings output;
-                VertexPositionInputs p = GetVertexPositionInputs(input.positionOS.xyz);
-                output.positionCS = p.positionCS; output.positionWS = p.positionWS;
+                output.positionWS = CozySway(TransformObjectToWorld(input.positionOS.xyz), input.uv.x, _Wind);
+                output.positionCS = TransformWorldToHClip(output.positionWS);
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 half3 tinted = input.color.rgb * _BaseColor.rgb;
                 half brightness = dot(tinted, half3(.3, .59, .11));
                 output.color = half4(lerp(tinted, brightness * _CozySeason.rgb, _CozySeason.a * _Seasonal), input.color.a);
-                output.fog = ComputeFogFactor(p.positionCS.z);
+                output.fog = ComputeFogFactor(output.positionCS.z);
                 return output;
             }
             half Wrapped(half3 normal, half3 direction) { return saturate((dot(normal, direction) + _Wrap) / (1 + _Wrap)); }
@@ -62,6 +79,7 @@ Shader "CozyQuest/Storybook lit"
             {
                 half3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 half3 normal = CozyNormal(input.normalWS, input.positionWS, view, front);
+                CozySeeThrough(input.positionWS, input.positionCS, _SeeThrough);
                 half3 albedo = input.color.rgb;
                 half gloss = input.color.a * _Gloss;
                 float2 screen = GetNormalizedScreenSpaceUV(input.positionCS);
@@ -89,8 +107,48 @@ Shader "CozyQuest/Storybook lit"
             }
             ENDHLSL
         }
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        // Cast whole (never thinned), leaning with what leans.
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On ZTest LEqual ColorMask 0
+            HLSLPROGRAM
+            #pragma vertex ShadowVert
+            #pragma fragment ShadowFrag
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            float3 _LightDirection, _LightPosition;
+            float4 ShadowVert(DepthAttributes input) : SV_POSITION
+            {
+                float3 positionWS = CozySway(TransformObjectToWorld(input.positionOS.xyz), input.uv.x, _Wind);
+                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+                #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
+                    float3 toLight = normalize(_LightPosition - positionWS);
+                #else
+                    float3 toLight = _LightDirection;
+                #endif
+                return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS, toLight)));
+            }
+            half4 ShadowFrag() : SV_Target { return 0; }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ZWrite On
+            ColorMask R
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            half DepthFrag(DepthVaryings input) : SV_Target
+            {
+                CozySeeThrough(input.positionWS, input.positionCS, _SeeThrough);
+                return input.positionCS.z;
+            }
+            ENDHLSL
+        }
         // Normals for ambient occlusion, written the same safe way as the lit pass (URP Lit's own pass would normalise a
         // normal of no length to NaN, which the occlusion blurs round and bloom spreads into a blaze).
         Pass
@@ -99,34 +157,19 @@ Shader "CozyQuest/Storybook lit"
             Tags { "LightMode"="DepthNormals" }
             ZWrite On
             HLSLPROGRAM
-            #pragma vertex NormalsVert
+            #pragma vertex DepthVert
             #pragma fragment NormalsFrag
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             #pragma multi_compile_fragment _ _WRITE_RENDERING_LAYERS
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RealtimeLights.hlsl"
-            #include "CozyNormals.hlsl"
-            CBUFFER_START(UnityPerMaterial)
-                half4 _BaseColor;
-                half _Gloss, _Wrap, _Rim, _Glow, _Seasonal;
-            CBUFFER_END
-            struct NormalsAttributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
-            struct NormalsVaryings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; };
-            NormalsVaryings NormalsVert(NormalsAttributes input)
-            {
-                NormalsVaryings output;
-                output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
-                output.positionCS = TransformWorldToHClip(output.positionWS);
-                output.normalWS = TransformObjectToWorldNormal(input.normalOS);
-                return output;
-            }
-            void NormalsFrag(NormalsVaryings input, out half4 outNormalWS : SV_Target0
+            void NormalsFrag(DepthVaryings input, out half4 outNormalWS : SV_Target0
             #ifdef _WRITE_RENDERING_LAYERS
                 , out uint outRenderingLayers : SV_Target1
             #endif
             )
             {
                 float3 normalWS = CozyNormal(input.normalWS, input.positionWS, GetWorldSpaceNormalizeViewDir(input.positionWS), true);
+                CozySeeThrough(input.positionWS, input.positionCS, _SeeThrough);
                 #if defined(_GBUFFER_NORMALS_OCT)
                     float2 octNormalWS = PackNormalOctQuadEncode(normalWS);
                     float2 remappedOctNormalWS = saturate(octNormalWS * 0.5 + 0.5);

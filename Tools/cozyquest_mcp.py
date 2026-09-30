@@ -99,6 +99,9 @@ TOOLS = [
          cmd="set_vitals"),
     tool("debug_teleport", "For testing: puts the wanderer at a point (x, z) or next to a thing (id) at once.",
          dict(POINT, y={"type": "number"}), cmd="teleport"),
+    tool("camera", "The high isometric camera: its zoom (half the view's height in metres; the mouse wheel's range, wider with "
+         "the hammer in hand) and angle. Give zoom to set it at once, e.g. 24 for a wide screenshot, 13 for play's usual view.",
+         {"zoom": {"type": "number"}}, cmd="camera"),
 ]
 COMMANDS = {entry["name"]: cmd for entry, cmd in TOOLS}
 

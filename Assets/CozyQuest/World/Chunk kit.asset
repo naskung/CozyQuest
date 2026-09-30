@@ -22,22 +22,22 @@ MonoBehaviour:
   - {fileID: 4300000, guid: 4d2827ada95ea40e69e944f725133f09, type: 2}
   - {fileID: 4300000, guid: ec44a744451474157a143fe2dcb39b0b, type: 2}
   treeHeights:
-  - 5.5999994
-  - 5.4
-  - 6
-  - 5.5999994
-  - 5
-  - 5.4
+  - 6.0148983
+  - 5.4054413
+  - 6.146364
+  - 6.002586
+  - 5.1356564
+  - 5.649783
   - 6
   - 6.9999995
   stump: {fileID: 4300000, guid: f4fe6620521ca4ac9bf3613da6783cf1, type: 2}
   farTrees:
-  - {fileID: 4300000, guid: 1927c99d5bfb24070acd7af91afe5909, type: 2}
-  - {fileID: 4300000, guid: 9284c7341a6bd47fd8670f7cedaaf3de, type: 2}
-  - {fileID: 4300000, guid: 5a863027f9a734ca88512c6d1784f759, type: 2}
-  - {fileID: 4300000, guid: cc917618399bb449da9616ee03e5ff97, type: 2}
-  - {fileID: 4300000, guid: a145fa9ba7a4c4a978265474fb28f412, type: 2}
-  - {fileID: 4300000, guid: 1df705468f863423e8b18fbff061fa7f, type: 2}
+  - {fileID: 4300000, guid: 07544e96f8dd24c68a7f176de863f3a4, type: 2}
+  - {fileID: 4300000, guid: f8556982affa34273b9b36556b52686d, type: 2}
+  - {fileID: 4300000, guid: 5716aa1cd1efa46b3880989d1f7796ca, type: 2}
+  - {fileID: 4300000, guid: 3b97a333011e04743a600d7002f661f4, type: 2}
+  - {fileID: 4300000, guid: 8b134dddfc59447e88a015f93775d38b, type: 2}
+  - {fileID: 4300000, guid: 58ba7ea30a5544a66937de24d3a0c8f0, type: 2}
   - {fileID: 4300000, guid: 4d2827ada95ea40e69e944f725133f09, type: 2}
   - {fileID: 4300000, guid: ec44a744451474157a143fe2dcb39b0b, type: 2}
   bushes:

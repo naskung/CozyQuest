@@ -16,6 +16,7 @@ namespace CozyQuest.Editor
                 if (house) TownFacadeDetail(lot, house);
             }
             TownMarketDetails(town);
+            TownBunting(town);
         }
 
         static void TownFacadeDetail(TownLot lot, Transform house)

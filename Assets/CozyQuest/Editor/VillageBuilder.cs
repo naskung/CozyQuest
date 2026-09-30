@@ -69,6 +69,10 @@ namespace CozyQuest.Editor
             else if (Requested("Library/CozyQuestEnvironmentGrow.request")) EnvironmentPreview.GrowTest();
             else if (Requested("Library/CozyQuestNature.request")) KenneyNatureMenu();
             else if (Requested("Library/CozyQuestNatureShots.request")) VillageShots.Nature();
+            else if (Requested("Library/CozyQuestIso.request")) IsometricLookMenu();
+            else if (Requested("Library/CozyQuestIsoShots.request")) VillageShots.Isometric();
+            else if (Requested("Library/CozyQuestIsoProbe.request")) IsometricProbe();
+            else if (Requested("Library/CozyQuestLife.request")) VillageLifeMenu();
             else if (Requested("Library/CozyQuestSolid.request")) MakeSolidMenu();
             else if (Requested("Library/CozyQuestFurniture.request")) { RebuildFurnitureMenu(); File.WriteAllText("Library/CozyQuestFurniture.result", "PASS: Furniture catalogue rebuilt.\n"); }
         }
@@ -1075,8 +1079,8 @@ namespace CozyQuest.Editor
             return go;
         }
         static Color ColorHex(string hex) {ColorUtility.TryParseHtmlString("#"+hex,out var color);return color;}
-        // Golden hour: a low warm sun from the western woods, cool sky fill in the shadows, and a warm haze
-        // that swallows the far edge of the world. The camera is a high perspective view over a miniature.
+        // Golden hour: a low warm sun from the western woods, a warm sky fill in the shadows, and a warm haze over the land
+        // furthest up the view. The camera is the high isometric one (orthographic, VillageCamera).
         static void ConfigureVillageLighting()
         {
             Camera camera=Camera.main;
@@ -1085,11 +1089,12 @@ namespace CozyQuest.Editor
                 camera.clearFlags=CameraClearFlags.SolidColor;
                 camera.backgroundColor=ColorHex("D9D0AE");
                 camera.allowMSAA=true; camera.allowHDR=true;
-                camera.orthographic=false; camera.fieldOfView=DioramaFov; camera.nearClipPlane=2f; camera.farClipPlane=190f;
+                // A near plane of one metre keeps URP's linear fog measured in true depth for an orthographic camera.
+                camera.orthographic=true; camera.orthographicSize=IsoZoom; camera.fieldOfView=DioramaFov; camera.nearClipPlane=1f; camera.farClipPlane=160f;
                 var cameraData=camera.GetComponent<UniversalAdditionalCameraData>() ?? camera.gameObject.AddComponent<UniversalAdditionalCameraData>();
                 cameraData.renderPostProcessing=true; cameraData.antialiasing=AntialiasingMode.SubpixelMorphologicalAntiAliasing;
                 var follow=camera.GetComponent<VillageCamera>();
-                if(follow) {follow.offset=DioramaOffset; follow.Snap();}
+                if(follow) {follow.offset=DioramaOffset; follow.zoom=IsoZoom; follow.ZoomTo(IsoZoom); follow.Snap(); EditorUtility.SetDirty(follow);}
             }
             var sun=GameObject.Find("Directional Light")?.GetComponent<Light>();
             if(sun)
@@ -1100,12 +1105,15 @@ namespace CozyQuest.Editor
                 sun.shadows=LightShadows.Soft;
                 sun.shadowStrength=.88f;
             }
+            // The sky fill is warmer than it was for the perspective view, so shade under eaves and trees reads brown-violet
+            // rather than blue from high above.
             RenderSettings.ambientMode=AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor=ColorHex("A9C0DE");
-            RenderSettings.ambientEquatorColor=ColorHex("CDB892");
-            RenderSettings.ambientGroundColor=ColorHex("6F6246");
+            RenderSettings.ambientSkyColor=ColorHex("B2BCD0");
+            RenderSettings.ambientEquatorColor=ColorHex("D2B98E");
+            RenderSettings.ambientGroundColor=ColorHex("73603F");
+            // Measured from the camera, 45 m back: the land at the top of a wide view takes a little warm haze, a close view none.
             RenderSettings.fog=true; RenderSettings.fogMode=FogMode.Linear;
-            RenderSettings.fogColor=ColorHex("D9D0AE"); RenderSettings.fogStartDistance=58f; RenderSettings.fogEndDistance=160f;
+            RenderSettings.fogColor=ColorHex("E0CFA6"); RenderSettings.fogStartDistance=DioramaOffset.magnitude+8f; RenderSettings.fogEndDistance=DioramaOffset.magnitude+105f;
             ConfigureStorybookPostProcessing();
         }
         static void ConfigureStorybookPostProcessing()
@@ -1120,19 +1128,24 @@ namespace CozyQuest.Editor
             tone.mode.Override(TonemappingMode.ACES);
             if(!profile.TryGet(out ColorAdjustments grade)) grade=profile.Add<ColorAdjustments>(true);
             // Warmth comes from the sun, the white balance and a split tone. The overall colour filter stays neutral.
-            grade.postExposure.Override(.2f);grade.contrast.Override(12f);grade.saturation.Override(11f);grade.colorFilter.Override(Color.white);
+            grade.postExposure.Override(.16f);grade.contrast.Override(13f);grade.saturation.Override(9f);grade.colorFilter.Override(Color.white);
             if(!profile.TryGet(out WhiteBalance balance)) balance=profile.Add<WhiteBalance>(true);
-            balance.temperature.Override(3f);balance.tint.Override(2f);
+            balance.temperature.Override(5f);balance.tint.Override(-2f);
             if(!profile.TryGet(out SplitToning split)) split=profile.Add<SplitToning>(true);
-            split.shadows.Override(ColorHex("5C7894"));split.highlights.Override(ColorHex("FFCB8A"));split.balance.Override(0f);
+            split.shadows.Override(ColorHex("66708A"));split.highlights.Override(ColorHex("FFCB8E"));split.balance.Override(0f);
+            // Lime and yellow-green calmed towards olive, so sunlit grass reads warm and green rather than neon, while the reds and
+            // oranges of the roofs, the blues of the water and the greens of the leaves keep their colour (.5 is unchanged).
+            if(!profile.TryGet(out ColorCurves curves)) curves=profile.Add<ColorCurves>(true);
+            curves.hueVsSat.Override(new TextureCurve(new[]{ new Keyframe(0f,.5f), new Keyframe(.11f,.5f), new Keyframe(.16f,.45f), new Keyframe(.21f,.4f),
+                new Keyframe(.27f,.44f), new Keyframe(.35f,.5f), new Keyframe(1f,.5f) }, .5f, true, new Vector2(0f,1f)));
             if(!profile.TryGet(out Bloom bloom)) bloom=profile.Add<Bloom>(true);
-            bloom.threshold.Override(1f);bloom.intensity.Override(.5f);bloom.scatter.Override(.72f);bloom.tint.Override(ColorHex("FFD39C"));bloom.highQualityFiltering.Override(true);
+            bloom.threshold.Override(1f);bloom.intensity.Override(.42f);bloom.scatter.Override(.72f);bloom.tint.Override(ColorHex("FFD39C"));bloom.highQualityFiltering.Override(true);
             if(!profile.TryGet(out Vignette vignette)) vignette=profile.Add<Vignette>(true);
-            vignette.color.Override(ColorHex("3B2615"));vignette.intensity.Override(.26f);vignette.smoothness.Override(.48f);vignette.rounded.Override(true);
-            // A gentle tilt-shift: the wanderer's ground is sharp, the near and far edges of the frame soften.
+            vignette.color.Override(ColorHex("3B2615"));vignette.intensity.Override(.22f);vignette.smoothness.Override(.5f);vignette.rounded.Override(true);
+            // A miniature's soft far edge: the land furthest up a wide view blurs a little, the wanderer's ground never.
             if(!profile.TryGet(out DepthOfField focus)) focus=profile.Add<DepthOfField>(true);
-            focus.mode.Override(DepthOfFieldMode.Bokeh);focus.focusDistance.Override(DioramaOffset.magnitude);
-            focus.focalLength.Override(220f);focus.aperture.Override(4.2f);focus.bladeCount.Override(6);
+            focus.mode.Override(DepthOfFieldMode.Gaussian);focus.gaussianStart.Override(DioramaOffset.magnitude+13f);focus.gaussianEnd.Override(DioramaOffset.magnitude+48f);
+            focus.gaussianMaxRadius.Override(1.1f);focus.highQualitySampling.Override(true);focus.focusDistance.Override(DioramaOffset.magnitude);
             foreach(var component in profile.components)
                 if(!AssetDatabase.Contains(component)) AssetDatabase.AddObjectToAsset(component,profile);
             EditorUtility.SetDirty(profile);

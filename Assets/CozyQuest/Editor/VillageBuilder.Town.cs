@@ -277,63 +277,102 @@ namespace CozyQuest.Editor
             var box = go.AddComponent<BoxCollider>(); box.center = new Vector3(0f, 4.5f, 0f); box.size = new Vector3(2.9f, 9f, 2.9f);
         }
 
-        // ---- The square: pale paving in running courses, a kerb of darker stones round it.
+        // ---- The square: warm cobbles (the isometric village look, 2026-09-30). Rings of setts round the fountain with a
+        // darker band at their edge, running courses of cobbles of all lengths beyond, a few cooler, darker or mossy, over a
+        // bed the colour of the joints, and a kerb of darker stones round it all: from the high camera it reads as laid stone,
+        // not a pale floor.
         static Mesh SquarePaving()
         {
             var s = Crafted(7719, false);
             var rng = new System.Random(7719);
             Rect r = TownSquare;
-            void Slab(float x0, float z0, float x1, float z1, float top, Color c)
+            Face4(s, new Vector3(r.xMin, .012f, r.yMin), new Vector3(r.xMax, .012f, r.yMin), new Vector3(r.xMax, .012f, r.yMax), new Vector3(r.xMin, .012f, r.yMax),
+                Mix(ArtPalette.EarthPath, ArtPalette.StoneDark, .45f).Gloss(.02f), Vector3.up);
+            // A sett: a flat, bevelled stone, turned to yaw degrees.
+            void Sett(Vector2 at, float wide, float deep, float yaw, float top, Color c)
             {
-                float inset = .035f;
-                Vector3 A = new Vector3(x0, 0f, z0), B = new Vector3(x1, 0f, z0), C = new Vector3(x1, 0f, z1), D = new Vector3(x0, 0f, z1);
-                Vector3 a = new Vector3(x0 + inset, top, z0 + inset), b = new Vector3(x1 - inset, top, z0 + inset), cc = new Vector3(x1 - inset, top, z1 - inset), dd = new Vector3(x0 + inset, top, z1 - inset);
+                Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
+                Vector3 P(float x, float y, float z) => new Vector3(at.x, 0f, at.y) + turn * new Vector3(x, y, z);
+                float w = wide * .5f, d = deep * .5f, inset = Mathf.Min(.045f, Mathf.Min(w, d) * .3f);
+                Vector3 A = P(-w, .012f, -d), B = P(w, .012f, -d), C = P(w, .012f, d), D = P(-w, .012f, d);
+                Vector3 a = P(-w + inset, top, -d + inset), b = P(w - inset, top, -d + inset), cc = P(w - inset, top, d - inset), dd = P(-w + inset, top, d - inset);
                 Face4(s, a, b, cc, dd, c, Vector3.up);
-                Face4(s, A, B, b, a, Shade(c, .82f), Vector3.back); Face4(s, B, C, cc, b, Shade(c, .86f), Vector3.right);
-                Face4(s, C, D, dd, cc, Shade(c, .92f), Vector3.forward); Face4(s, D, A, a, dd, Shade(c, .86f), Vector3.left);
+                Face4(s, A, B, b, a, Shade(c, .8f), turn * Vector3.back); Face4(s, B, C, cc, b, Shade(c, .86f), turn * Vector3.right);
+                Face4(s, C, D, dd, cc, Shade(c, .92f), turn * Vector3.forward); Face4(s, D, A, a, dd, Shade(c, .86f), turn * Vector3.left);
             }
-            // Courses a metre deep across the square, their slabs of all lengths, and none wholly under the fountain.
-            for (float z = r.yMin + .5f; z < r.yMax - .5f - .01f; z += 1f)
-                for (float x = r.xMin + .5f - (float)rng.NextDouble() * .6f; x < r.xMax - .5f;)
+            Color Cobble()
+            {
+                Color c = Mix(Mix(ArtPalette.StoneWarm, ArtPalette.StonePale, (float)rng.NextDouble() * .75f), ArtPalette.Clay, Range(rng, 0f, .18f));
+                double roll = rng.NextDouble();
+                if (roll < .1) c = Mix(c, ArtPalette.StoneCool, .5f);
+                else if (roll < .16) c = Mix(c, ArtPalette.StoneMoss, .3f);
+                return Shade(c, Range(rng, .84f, 1.02f)).Gloss(.1f);
+            }
+            // Rings round the fountain: setts along each ring, the outermost two a darker band.
+            float inner = FountainRadius + .12f, outer = FountainRadius + 3.3f;
+            int ringCount = Mathf.RoundToInt((outer - inner) / .42f);
+            for (int ring = 0; ring < ringCount; ring++)
+            {
+                float radius = inner + (ring + .5f) * .42f;
+                int count = Mathf.Max(8, Mathf.RoundToInt(2f * Mathf.PI * radius / .46f));
+                float start = Range(rng, 0f, 360f);
+                bool band = ring >= ringCount - 2 && ring < ringCount - 1;
+                for (int k = 0; k < count; k++)
                 {
-                    float len = Range(rng, .8f, 1.5f), a = Mathf.Max(x, r.xMin + .5f), b = Mathf.Min(x + len, r.xMax - .5f); x += len;
-                    if (b - a < .3f) continue;
-                    Vector2 mid = new Vector2((a + b) * .5f, z + .5f);
-                    if (Vector2.Distance(mid, FountainAt) < FountainRadius - .5f) continue;
-                    Color c = Shade(Mix(Mix(ArtPalette.StonePale, ArtPalette.StoneWarm, (float)rng.NextDouble() * .6f), ArtPalette.StoneCool, (float)rng.NextDouble() * .25f), Range(rng, .92f, 1.03f)).Gloss(.08f);
-                    Slab(a, z, b, z + 1f, Range(rng, .045f, .06f), c);
+                    float angle = start + k * 360f / count, rad = angle * Mathf.Deg2Rad;
+                    var at = FountainAt + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * radius;
+                    Color c = band ? Shade(Mix(ArtPalette.StoneDark, ArtPalette.ClayAged, .35f), Range(rng, .9f, 1.05f)).Gloss(.08f) : Cobble();
+                    Sett(at, 2f * Mathf.PI * radius / count - .05f, .38f, -angle, Range(rng, .045f, .06f), c);
+                }
+            }
+            // Running courses beyond, about forty centimetres deep, their stones of all lengths.
+            for (float z = r.yMin + .5f; z < r.yMax - .5f - .01f; z += .42f)
+                for (float x = r.xMin + .5f - (float)rng.NextDouble() * .4f; x < r.xMax - .5f;)
+                {
+                    float len = Range(rng, .34f, .62f), a = Mathf.Max(x, r.xMin + .5f), b = Mathf.Min(x + len, r.xMax - .5f); x += len;
+                    if (b - a < .18f) continue;
+                    Vector2 mid = new Vector2((a + b) * .5f, z + .21f);
+                    if (Vector2.Distance(mid, FountainAt) < outer + .12f) continue;
+                    Sett(mid, b - a - .05f, .37f, Range(rng, -2f, 2f), Range(rng, .045f, .06f), Cobble());
                 }
             // The kerb round the edge.
             for (float x = r.xMin; x < r.xMax - .01f; x += .5f)
                 foreach (float z in new[]{ r.yMin, r.yMax - .5f })
-                    Slab(x, z, x + .5f, z + .5f, .07f, Shade(ArtPalette.StoneDark, Range(rng, .95f, 1.1f)).Gloss(.06f));
+                    Sett(new Vector2(x + .25f, z + .25f), .48f, .48f, 0f, .075f, Shade(ArtPalette.StoneDark, Range(rng, .95f, 1.1f)).Gloss(.06f));
             for (float z = r.yMin + .5f; z < r.yMax - .51f; z += .5f)
                 foreach (float x in new[]{ r.xMin, r.xMax - .5f })
-                    Slab(x, z, x + .5f, z + .5f, .07f, Shade(ArtPalette.StoneDark, Range(rng, .95f, 1.1f)).Gloss(.06f));
+                    Sett(new Vector2(x + .25f, z + .25f), .48f, .48f, 0f, .075f, Shade(ArtPalette.StoneDark, Range(rng, .95f, 1.1f)).Gloss(.06f));
             return s.Build("Town square paving");
         }
-        // ---- The square's fountain: a round basin of dressed stone, water in it, a pillar with a bowl and a spout.
+        // ---- The square's fountain: an eight-sided basin with a broad seat of a rim, a stem, a wide lower bowl, a smaller
+        // upper bowl and a finial, water in all three and falling from both bowls.
         static Mesh Fountain()
         {
             var s = Crafted(6603);
-            Color stone = ArtPalette.StonePale.Gloss(.1f), stoneDark = ArtPalette.StoneWarm.Gloss(.08f), water = ArtPalette.Teal.Gloss(.85f);
-            float R = FountainRadius, k = 1.3f;
-            // The basin: a moulded kerb and a lip, 14 sides so it reads round at the square's size.
-            s.Lathe(new[]{ V(0, 0), V(R, 0), V(R + .06f, .08f), V(R, .12f), V(R - .03f, .52f), V(R + .1f, .56f), V(R + .1f, .64f), V(R - .22f, .64f), V(R - .22f, .3f), V(0, .3f) }, 14,
-                (t, a) => t > .55f && t < .8f ? stone : stoneDark, .02f, 3);
-            s.Lathe(new[]{ V(R - .22f, .5f), V(0, .5f) }, 14, (t, a) => water);
-            // The pillar and its bowl, a third larger than the village's.
-            s.Lathe(new[]{ V(0, .5f), V(.3f * k, .5f), V(.26f * k, .6f * k), V(.2f * k, 1.1f * k), V(.26f * k, 1.16f * k), V(.62f * k, 1.22f * k), V(.6f * k, 1.32f * k),
-                V(.18f * k, 1.3f * k), V(.14f * k, 1.62f * k), V(.2f * k, 1.7f * k), V(0, 1.8f * k) }, 12, (t, a) => t > .5f && t < .75f ? stoneDark : stone, 0f, 5);
-            s.Lathe(new[]{ V(.55f * k, 1.28f * k), V(0, 1.28f * k) }, 12, (t, a) => water);
-            // Water falling from the bowl into the basin, and ripples where it lands.
-            for (int i = 0; i < 8; i++)
+            Color stone = Mix(ArtPalette.StonePale, ArtPalette.StoneWarm, .45f).Gloss(.1f), stoneWarm = Mix(ArtPalette.StoneWarm, ArtPalette.Clay, .18f).Gloss(.08f), water = ArtPalette.Teal.Gloss(.85f), foam = ArtPalette.WaterFoam.Gloss(.8f);
+            float R = FountainRadius;
+            // Nothing stands out past the basin's collider (R + .1), so the solid pass adds nothing round it.
+            s.Lathe(new[]{ V(0, 0), V(R + .08f, 0), V(R + .08f, .1f), V(R - .02f, .16f), V(R - .04f, .5f), V(R + .08f, .54f), V(R + .08f, .68f), V(R - .3f, .68f), V(R - .3f, .3f), V(0, .3f) }, 8,
+                (t, a) => t > .5f && t < .82f ? stone : stoneWarm, .015f, 3);
+            s.Lathe(new[]{ V(R - .3f, .52f), V(0, .52f) }, 16, (t, a) => water);
+            s.Lathe(new[]{ V(0, .5f), V(.42f, .5f), V(.36f, .7f), V(.24f, 1.05f), V(.3f, 1.12f), V(1.05f, 1.22f), V(1.08f, 1.34f), V(.95f, 1.38f), V(.2f, 1.32f), V(.16f, 1.7f),
+                V(.22f, 1.76f), V(.55f, 1.84f), V(.56f, 1.93f), V(.46f, 1.95f), V(.12f, 1.92f), V(.1f, 2.2f), V(.16f, 2.3f), V(.06f, 2.5f), V(0, 2.56f) }, 10,
+                (t, a) => t < .2f ? stoneWarm : stone, 0f, 5);
+            s.Lathe(new[]{ V(.98f, 1.3f), V(0, 1.3f) }, 12, (t, a) => water);
+            s.Lathe(new[]{ V(.5f, 1.9f), V(0, 1.9f) }, 10, (t, a) => water);
+            for (int i = 0; i < 10; i++)
             {
-                float a = i * Mathf.PI / 4f;
-                Vector3 lip = new Vector3(Mathf.Cos(a) * .63f * k, 1.23f * k, Mathf.Sin(a) * .63f * k), fall = new Vector3(Mathf.Cos(a) * 1.02f * k, .52f, Mathf.Sin(a) * 1.02f * k);
-                s.Tube(new[]{ lip, Vector3.Lerp(lip, fall, .5f) + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * .1f, fall }, t => .03f + t * .012f, 6, t => ArtPalette.WaterFoam.Gloss(.8f));
+                float a = i * Mathf.PI * 2f / 10f;
+                Vector3 dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)), lip = dir * 1.09f + Vector3.up * 1.3f, fall = dir * 1.55f + Vector3.up * .53f;
+                s.Tube(new[]{ lip, Vector3.Lerp(lip, fall, .5f) + dir * .12f, fall }, t => .028f + t * .014f, 6, t => foam);
             }
-            s.Lathe(new[]{ V(1.25f * k, .505f), V(.9f * k, .505f) }, 14, (t, a) => ArtPalette.WaterFoam.Gloss(.8f));
+            for (int i = 0; i < 6; i++)
+            {
+                float a = (i + .5f) * Mathf.PI * 2f / 6f;
+                Vector3 dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)), lip = dir * .57f + Vector3.up * 1.9f, fall = dir * .82f + Vector3.up * 1.31f;
+                s.Tube(new[]{ lip, Vector3.Lerp(lip, fall, .5f) + dir * .06f, fall }, t => .022f + t * .01f, 6, t => foam);
+            }
+            s.Lathe(new[]{ V(1.8f, .525f), V(1.35f, .525f) }, 16, (t, a) => foam);
             return s.Build("Town fountain");
         }
         // ---- A field: soil laid in rows, each row mounded, with young plants along it.
