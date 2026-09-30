@@ -50,14 +50,14 @@ All of these are in `WorldGrid` (`Scripts/World/WorldGrid.cs`).
 | `Scripts/World/EnvironmentSystem.cs` | Scans the scene for the map (terrains, `EnvironmentGround` meshes, the streamed area), covers it with chunks, loads the areas for the rules, draws the debug gizmos. Its Inspector (`Editor/EnvironmentSystemEditor.cs`): Scan Whole Map, Generate Whole Map, Refresh World Bounds, Regenerate Selected Chunk, Regenerate Whole Map, Clear Generated Environment, and a report. |
 | `Scripts/World/EnvironmentArea.cs`, `EnvironmentGround.cs` | Marks: a kind of area (settlement, hand-made, path, building, farm, water, clear) as boxes or its colliders' bounds; ground the scene brings itself. |
 | `Scripts/World/EnvironmentRules.cs` | What the scan found, for the growing: areas in a lookup grid, distances to edges and settlements, the ground's height (streamed, terrain, or a raycast onto marked ground). |
-| `Scripts/World/ChunkLayout.cs` | What grows in a chunk, from its seed alone. It covers trees (with ids), bushes, rocks, flowers, tall grass tufts, pebbles, grass tiles, and the "wildwood" past the world's edge. It also holds `Wood(x, z)` (how wooded the land is) and `Height(x, z)` (flat inside, hills outside). |
-| `Scripts/World/WorldChunk.cs` | One loaded near chunk (pooled). It makes the ground mesh and floor colliders, the grass carpet (grass tiles, flowers, tufts), and the flora mesh (trees, stumps, bushes, wildwood, plus rocks and pebbles in a second submesh). It takes pooled tree and rock colliders. `Tone(x, z)` is the ground colour, identical to the village meadow's at its edge. |
+| `Scripts/World/ChunkLayout.cs` | What grows in a chunk, from its seed alone. It covers trees (with ids), bushes, rocks, flowers, tall grass tufts, pebbles, grass tiles, the woodland floor (`details`: logs, stumps, mushrooms, ferns; since 2026-09-30, from a seed of its own), and the "wildwood" past the world's edge. It also holds `Wood(x, z)` (how wooded the land is) and `Height(x, z)` (flat inside, hills outside). |
+| `Scripts/World/WorldChunk.cs` | One loaded near chunk (pooled). It makes the ground mesh and floor colliders, the grass carpet (grass tiles, flowers, tufts), and the flora mesh (trees, stumps, bushes, the woodland floor, wildwood, plus rocks and pebbles in a second submesh). It takes pooled tree and rock colliders. `Tone(x, z)` is the ground colour, identical to the village meadow's at its edge (past the village: soft bare-earth patches and a worn verge along paths, buildings and fields). |
 | `Scripts/World/WorldStreamer.cs` | Chooses what is loaded, builds at most one near chunk a frame, and draws the far ring. It owns the pools, the **store of player changes**, the world-edge walls, and the see-through focus for the foliage shader. `Prepare(position)` loads a place at once, before a teleport. |
 | `Scripts/World/ChunkTree.cs` | A chunk tree: a pooled collider that implements `IChoppable`. The first axe blow lifts it out of the flora mesh into its own model, which shakes and topples like a village tree. Felled, it leaves a stump in the flora mesh. |
 | `Scripts/World/IChoppable.cs` | What the axe needs: `ChoppableTree` (village) and `ChunkTree` (wild) both implement it. |
 | `Scripts/World/ChunkResource.cs` | Marks a chunk rock (a pooled `BreakableRock`) and carries its id. |
 | `Scripts/World/GroundTile.cs` | Marks a chunk's floor collider as farmable ground. |
-| `Scripts/World/ChunkKit.cs` | The baked meshes and materials chunks are made from. |
+| `Scripts/World/ChunkKit.cs` | The baked meshes and materials chunks are made from. Since 2026-09-30 its trees, stump, bushes, flowers, tufts, pebbles, rocks and woodland floor are Kenney's (CC0), recoloured (`Editor/VillageBuilder.KenneyNature.cs`, meshes `Meshes/Kenney *`); its grass tiles and berry bushes are ours. The same number of each kind as before, so layouts did not move. |
 | `Shaders/WildFoliage.shader` | The storybook lit look plus a dithered see-through gap between camera and player, in the colour and both depth passes. It is used by the wild trees only. |
 | `Editor/VillageBuilder.World.cs` | `InstallWorld`: bakes the kit (`World/Chunk kit.asset`, meshes in `Meshes/Wild *`). It removes the old meadow walls and the painted "Outer meadow / woodland", installs the `Streamed world` node with the streamer and `InstallEnvironment`: the `EnvironmentSystem`, the village meadow marked ground of its own and hand-made, and what the village has past its meadow marked hand-made ("Environment areas"). `CozyQuest → Install whole-map environment` (`Library/CozyQuestEnvironmentInstall.request`) does that and the town's areas on the scene as it is. |
 
@@ -93,7 +93,7 @@ the chunk size could not be set.
   the scene brings its own (`EnvironmentGround.ownsGround`, the village meadow); grass blades are cut on every path,
   building, field and water area.
 - **In the editor**: Generate Whole Map previews every chunk (ground, trees as seen from afar, bushes, berry bushes,
-  rocks, pebbles, flowers, tall grass) under "Environment preview (editor only)"; never saved, gone in play (the streamed
+  the woodland floor, rocks, pebbles, flowers, tall grass) under "Environment preview (editor only)"; never saved, gone in play (the streamed
   world grows the same chunks), rebuilt after play or on opening the scene. Refresh World Bounds scans again, previews the
   chunks the map grew by and only the old chunks whose growth changed (their fingerprint), and drops chunks no longer on
   the map. Gizmos (`gizmos`): the world bounds white, each chunk (previewed green), the ground found cyan, areas by kind.
@@ -170,9 +170,14 @@ check writes a real version-2 file and loads it.
   each. Measured 2026-09-25: 787 renderers in the village (was 762), 827 with every crop ripe, 388 casters.
 - **One build a frame**: `Stream` builds at most one near chunk a frame while walking (about a few milliseconds each).
   A teleport builds what it needs at once through `Prepare`.
-- Keep the look: kit meshes are made with `Sculpt` in the village's colours. The ground uses the meadow's own
-  `Meadow weave` material. The grass is lit like the ground (`Wild grass`, Storybook lit, seasonal). The trees use
-  the orchard crowns' lighting (`Wild foliage`).
+- Keep the look: the kit's nature is Kenney's (Nature Kit and Town Kit, CC0), recoloured face by face into the village's
+  colours (`VillageBuilder.KenneyNature.cs`; its grass tiles and berry bushes are made with `Sculpt`). Keep the number of
+  each kind of mesh when changing one, or every chunk's layout moves. The ground uses the meadow's own `Meadow weave`
+  material. The grass is lit like the ground (`Wild grass`, Storybook lit, seasonal). The trees use the orchard crowns'
+  lighting (`Wild foliage`).
+- **The woodland floor** (`ChunkLayout.details`) is drawn only: no colliders, so it never changes where the wanderer can
+  walk. It keeps off everything the rules keep clear and 1.2 m from trees, rocks and bushes; appended after the berry
+  bushes from its own seed, so adding it moved nothing and did not need a new `LayoutVersion`.
 
 ## Checks and review
 

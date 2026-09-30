@@ -139,7 +139,7 @@ Manas (Thai), after the handmade pass: Kenney has free modular walls, doors, roo
 houses together — why not use them and replace the build with them? Chosen (asked): **replace the build kit and the town's
 buildings**, **recoloured to the village's palette**. This changes the 2026-09-27 rule that the environment is all our own
 models: the buildings, and what the hammer builds, are now Kenney's (CC0); the rest of the environment is still Cozy
-Crafted.
+Crafted (and since 2026-09-30 the map's nature is Kenney's too: "Kenney nature over the whole map").
 
 How it is made (`Editor/VillageBuilder.KenneyKit.cs`, import rules `Editor/KenneyImport.cs`):
 
@@ -169,6 +169,59 @@ How it is made (`Editor/VillageBuilder.KenneyKit.cs`, import rules `Editor/Kenne
 - **Checking a change:** `Library/CozyQuestKitPreview.request` photographs every converted model to
   `Library/CozyQuestKit-{n}.png` with what each claims in `Library/CozyQuestKit.txt`, and test houses to
   `Library/CozyQuestKit-houses-front.png` / `-back.png`.
+
+## Kenney nature over the whole map (2026-09-30)
+
+Manas's brief (Thai, 2026-09-30): restyle only the **visual environment of the current map** with Kenney's assets — no
+new map, no change of size, gameplay, camera, farming, building, player controller or the places of anything that
+matters; paths kept (edges dressed only), the farm grid untouched; stylised low poly, never realistic; the whole map, not
+just round the player; mind the performance. Kenney's **Nature Kit 2.1** (CC0) was imported for it (44 models, next to
+the Fantasy Town Kit; see `Assets/CozyQuest/Imported/Kenney/README.md`), because the town kit has trees and rocks but no
+grass, flowers, bushes, logs, stumps or mushrooms. This ends "the rest of the environment is still Cozy Crafted" for
+nature: **the map's trees, bushes, rocks, tall grass, wildflowers and woodland floor are Kenney's**. Buildings (the town
+kit), the homestead, props, paths, water, the grass carpet, the berry bushes and the build kit's own landscape pieces are
+as they were.
+
+How it is made (`Editor/VillageBuilder.KenneyNature.cs`; request `Library/CozyQuestNature.request` or the menu
+**CozyQuest → Kenney nature (whole map)**):
+
+- **Colour.** Every face is recoloured into our palette by what it is made of: a Nature Kit face by its material's name
+  (leaves, grass, bark, cut wood, stone, dirt, flower colour, pale), a Town Kit face by the palette colour under it (green
+  leaves, warm wood, the rest stone). Leaves run from the crown's shade to its sunlit tip up the crown and on faces
+  turned to the sky; bark lightens upwards; stone is warm-cool grey with moss where the kit has grass on a rock; each face
+  is nudged ±5% so no two are alike. Flat facets (Kenney's own look), colours **stored in linear space**. The kits'
+  materials are only read for their names; nothing is drawn with them.
+- **Size.** Trees are fitted to a height (broadleaves 5–6 m, firs 6–7 m in the wild; the village's crowns to the heights
+  their old ones had); rocks to the width of the old ones, so the pickaxe's collider round them fits; small things
+  (flowers, tufts, grass, leaves) keep the Nature Kit's own proportions at 1.2–2.2 m to its unit, so a buttercup stands
+  lower than a tulip.
+- **Streamed world (whole map):** the chunk kit's 8 trees (Nature Kit oak, default, detailed and fat trees; the Town Kit's
+  round tree and two firs; four greens, an orange and a gold autumn crown), stump, 3 bushes (Kenney crowns sat on the
+  ground, a little squat, one with a smaller beside it), 4 wildflower patches (daisy, campion, cornflower, buttercup),
+  3 tall-grass clumps, 2 pebble clusters and 3 mossy rocks. The same number of each as before, so every chunk grows them
+  in exactly the same places. **New: the woodland floor** (`ChunkKit.details`, `ChunkLayout.details`): fallen logs, old
+  stumps, red and pale mushrooms, low stumps and ferns, grown from a seed of their own (nothing else moves) — dense in
+  the deep woods (wood > .5), medium at their edges, sparse in the open, none in villages or towns or on anything kept
+  clear, never near a tree, rock, bush or berry bush. Drawn with the trees, no colliders: nothing to walk round.
+- **Village:** the 44 trees keep their trunks' colliders, sway, fall and stumps: the crown is the Kenney tree's leaves
+  (and its bark above where our trunk ends), the trunk a six-sided faceted one in the same unit cylinder, with the cut
+  heartwood on top (the stump). Broadleaves are oak, default, fat and round trees in the six crowns; firs the Town Kit's;
+  birches the Nature Kit's thin and detailed trees with white bark; willows by the water fat and default trees in willow
+  greens. Its 24 bushes are Kenney crowns in two greens, its 72 grass patches drifts of four or five thin grass clumps, its
+  66 wildflower clusters three Kenney flowers each, its meadow rocks Kenney rocks at the old width. Bushes and grass
+  patches are drawn in Storybook foliage (year-round, as their flat colours were).
+- **Town:** its garden trees, birches and shrubs (build-kit blocks placed as props) are drawn as Kenney's round, oak and
+  default trees, thin birches and crown bushes (`TownGreenery`, also used whenever the town is rebuilt).
+- **Ground:** out past the village (not in its meadow, which is painted from the same `WorldChunk.Tone`, so there is no
+  seam), soft patches of bare earth and a worn earth verge along paths, round buildings and at the edges of fields.
+- **Kept by later passes:** the chunk kit builder, `DressVillageTrees`, the full village build and the environment rebuild
+  all end in Kenney's nature again while the Nature Kit is in the project.
+- **Checked:** the pass snapshots the camera (place, angle, lens, follow), the wanderer and their controller, tool belt and
+  build tool, the farm and every plot, the building world, every collider in the scene, the map's bounds, chunks and areas,
+  and every chunk's layout, before and after, and fails if any differs (`Library/CozyQuestNature.txt`). A copy of the
+  scene from before the first run: `Assets/Scenes/Backups/SampleScene (before Kenney nature).unity`. Review shots:
+  `Library/CozyQuestNatureShots.request` → `Library/CozyQuestShots/nature-*.png` (village, deep woods, a wood's edge, open
+  meadow, town, gardens, pond, from high up, the kit in rows).
 
 ## The hammer's first build kit (2026-09-27; retired 2026-09-29, kept for older saves)
 
@@ -311,6 +364,7 @@ Quaternius, or a purchased licence such as a Synty POLYGON pack). Imported so fa
 | KayKit Character Pack: Adventurers 1.0: 5 characters on one rig, 75 animations, accessories (2026-09-27) | Kay Lousberg, official GitHub / itch.io | CC0 | `Assets/CozyQuest/Imported/KayKit/` |
 | Animal Pack Vol.2 (cat, dog, eagle, wolf) and Animated Monster Pack (slime, skeleton, bat) (2026-09-27) | Quaternius, on OpenGameArt | CC0 | `Assets/CozyQuest/Imported/Quaternius/` |
 | Fantasy Town Kit 2.0: 167 modular pieces (walls in plaster and boards, doors, windows, roofs low and steep, stairs, floors, paving, fences, hedges, chimneys, lanterns, stalls, carts, trees, rocks, fountains, windmill, watermill) — the hammer's build kit and the town's buildings (2026-09-29) | Kenney, kenney.nl | CC0 | `Assets/CozyQuest/Imported/Kenney/FantasyTownKit/` |
+| Nature Kit 2.1: 44 of its models (six trees, stumps, a log, mushrooms, bushes and plants, grass, nine flowers, rocks and stones) — the whole map's nature (2026-09-30) | Kenney, kenney.nl | CC0 | `Assets/CozyQuest/Imported/Kenney/NatureKit/` |
 
 The world, props, tools and crops are still generated by `VillageBuilder`. Since 2026-09-27 the wanderer is shown as
 the KayKit hooded Rogue, three villagers are recoloured KayKit Rogues, and a few Quaternius animals and a slime live in
