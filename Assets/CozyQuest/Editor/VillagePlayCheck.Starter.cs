@@ -87,7 +87,14 @@ namespace CozyQuest.Editor
             var crowns = new HashSet<string>();
             foreach (Transform node in village.GetComponentsInChildren<Transform>())
                 if (node.name == "Tree crown")
-                    foreach (MeshFilter filter in node.GetComponentsInChildren<MeshFilter>()) if (filter.name != "Felled trunk" && filter.sharedMesh) crowns.Add(filter.sharedMesh.name.Split(' ')[0]);
+                    foreach (MeshFilter filter in node.GetComponentsInChildren<MeshFilter>())
+                    {
+                        if (filter.name == "Felled trunk" || !filter.sharedMesh) continue;
+                        // "Pine crown 1", or since the Kenney nature pass "Kenney crown Pine 1" (a broadleaf's is the orchard's).
+                        string[] words = filter.sharedMesh.name.Split(' ');
+                        string kind = words[0] == "Kenney" && words.Length > 2 ? words[2] : words[0];
+                        crowns.Add(kind == "Broadleaf" ? "Orchard" : kind);
+                    }
             Check(crowns.Contains("Pine") && crowns.Contains("Birch") && crowns.Contains("Willow") && crowns.Contains("Orchard"),
                 "The woods mix broadleaves, firs, birches and willows (" + string.Join(", ", crowns) + ")");
             int loose = 0; string first = null;

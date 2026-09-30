@@ -83,7 +83,9 @@ namespace CozyQuest.Editor
                 var ground = meadow.GetComponent<EnvironmentGround>() ?? meadow.AddComponent<EnvironmentGround>();
                 ground.ownsGround = true; ground.extent = field.meadow.bounds;
                 var area = meadow.GetComponent<EnvironmentArea>() ?? meadow.AddComponent<EnvironmentArea>();
-                area.kind = EnvironmentAreaKind.Handmade; area.label = "village meadow"; area.boxes = new[]{ field.meadow.bounds };
+                // The starter clearing is the first part of Willowmere, not a separate ruleset.  Its paths, houses,
+                // plots and water still mark their own exclusions; the rest shares the town's settlement rules.
+                area.kind = EnvironmentAreaKind.Settlement; area.label = "Willowmere village meadow"; area.boxes = new[]{ field.meadow.bounds };
                 EditorUtility.SetDirty(ground); EditorUtility.SetDirty(area);
             }
             Transform holder = parent.Find("Environment areas") ?? Group("Environment areas");

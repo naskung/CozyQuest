@@ -2,8 +2,8 @@
 
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
-- Last updated: 2026-09-28
-- Last updated by: Claude Code
+- Last updated: 2026-09-30
+- Last updated by: Codex; Claude Code (Kenney nature)
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M3 — Economy and player-settled homesteads** (implemented and validated 2026-09-25)
@@ -54,6 +54,78 @@
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
 
+## Kenney nature over the whole map: the map's trees, bushes, rocks, grass, flowers and woodland floor — 2026-09-30
+
+Manas (Thai; a full brief): restyle only the **visual environment of the current map** with the Kenney assets — no new
+map, no change of size, gameplay, camera, farming, building, player controller or the places of anything that matters;
+paths kept (edges dressed only); stylised low poly, never realistic; the whole map; mind the performance; tell which
+Kenney models replace what, back the scene up first, verify the systems, play test and read the console.
+
+- [x] **Step 1–2, what was there and what replaces what.** Only the Fantasy Town Kit (trees, rocks, hedges) and Kenney's
+      sounds were in the project; they have no grass, flowers, bushes, logs, stumps or mushrooms. So Kenney's **Nature
+      Kit 2.1** (CC0, checked on its page and in its `License.txt`) was imported: 44 models, `Imported/Kenney/NatureKit/`,
+      credited in `Imported/Kenney/README.md`. Mapping: trees — Nature Kit `tree_oak`, `tree_default`, `tree_detailed`,
+      `tree_fat` (birches `tree_thin`, `tree_detailed`) and the Town Kit's `tree`, `tree-high`, `tree-crooked` (firs) and
+      `tree-high-round`; bushes — Kenney tree crowns set on the ground; rocks — `rock_largeA`–`F`; pebbles — `stone_small*`,
+      `rock_smallA`; tall grass — `grass`, `grass_large`, `grass_leafs`; flowers — the nine `flower_*`; woodland floor —
+      `log`, `stump_old`, `stump_round`, `stump_roundDetailed`, `mushroom_redGroup`, `mushroom_tanGroup`,
+      `plant_bushSmall`. Ground and water: Kenney has no terrain or water material for a continuous map, so the ground
+      keeps its mesh and material (with soft bare-earth patches and a worn verge along paths, buildings and fields
+      added outside the village) and the pond and brook, already dressed with reeds, lilies and stones, are unchanged.
+- [x] **Step 3, backup:** `Assets/Scenes/Backups/SampleScene (before Kenney nature).unity`.
+- [x] **Step 4, the whole map** (`Editor/VillageBuilder.KenneyNature.cs`, `CozyQuest → Kenney nature (whole map)`,
+      `Library/CozyQuestNature.request`): every face recoloured into our palette by its material name (leaves, grass,
+      bark, cut wood, stone, dirt, flower colour), flat facets, colours in linear space. Streamed world (all 64 chunks):
+      the chunk kit's 8 trees, stump, 3 bushes, 4 flower patches, 3 tufts, 2 pebble clusters, 3 rocks — the same count
+      of each, so every chunk grows them in the same places — and a new **woodland floor** (`ChunkKit.details`,
+      `ChunkLayout.details`, own seed, dense in deep woods → medium at their edges → sparse in the open → none in towns,
+      no colliders). Village: 44 trees (Kenney crowns on faceted six-sided trunks; colliders, sway, felling and stumps
+      kept), 24 bushes, 72 grass patches, 66 wildflower clusters, 5 meadow rocks. Town: 37 garden trees, birches and
+      shrubs (`TownGreenery`, also used on every town rebuild). 5,473 faces in the whole kit; still three renderers a near
+      chunk and one for the far map. Later rebuild passes keep the Kenney look (`BuildChunkKit`, `DressVillageTrees`,
+      `Build`, `RebuildEnvironment`).
+- [x] **Step 5, nothing about play changed:** the pass snapshots the camera (place, angle, lens, follow), the wanderer,
+      their controller, tool belt and build tool, the farm and every plot, the building world, every collider in the
+      scene, the map's bounds, chunks and areas, and where every plant of every chunk grows — **1,056 lines, identical
+      before and after** (`Library/CozyQuestNature.txt`). Lighting was not changed.
+- [ ] **Step 6, the full play-mode suite:** the first run went to **397 PASS** and stopped on "The woods mix
+      broadleaves, firs, birches and willows", which read the kind from the old crown mesh names; fixed
+      (`VillagePlayCheck.Starter.cs` reads "Kenney crown Pine 1" too). The rerun stopped at check 25, "S moves correctly at
+      walking speed": the parallel village-arrival work (below, uncommitted) put a cottage and props at the check's start
+      point (3, −16). Rerun the suite once that work settles. Console: `Townsfolk.cs:183` ArgumentOutOfRange (walking with
+      `leg` past the end of `route`) repeats every frame in play since the town was rebuilt for the village arrival; it is
+      not from this pass (which touches no townsfolk, paths or colliders).
+- New checks (`VillagePlayCheck.cs`): every kit model and every village crown is Kenney's; the woodland floor is
+  denser in deep woods than at their edges, and there than in the open; nothing of it grows where the rules forbid.
+- Review shots: `Library/CozyQuestNatureShots.request` → `Library/CozyQuestShots/nature-*.png`.
+- Docs: `Documentation/ART_DIRECTION.md` ("Kenney nature over the whole map"), `Documentation/WORLD_STREAMING.md`,
+  `AGENTS.md`, `Imported/Kenney/README.md`.
+- Asked afterwards (Manas: "why are the roofs doubled — take the plain one off"): every town house had two roofs, the
+  kit's plain one standing over the hand-laid tile roof of the town-detail pass. `KitLotPieces(…, tiledRoof: true)` now
+  leaves the kit's roof pieces out of the town's houses (chimneys kept), and `TownTiledRoof` closes both gable ends in
+  the walls' colour. Town rebuilt (`CozyQuestTown.request`: 27 buildings, 26 chimneys, 25 townsfolk).
+
+## Willowmere village arrival — 2026-09-30
+
+**Why this pass exists:** The player started beside a finished homestead but reached the town through an empty gap and
+an oversized first row of buildings. It read as a staged town set, not as one continuous village where people live.
+
+- [x] Added a narrow, lightly flagged **Village threshold** lane from the starter village into Willowmere's north street.
+- [x] Added two small, inward-facing arrival cottages at the threshold. Their gardens are made by the existing garden
+      generator, so fences, paths, shrubs and domestic details remain varied each time the town is rebuilt.
+- [x] Rescaled the first four north-street houses to one storey and a one-by-two town-kit footprint. The inn, hall and
+      other landmark buildings remain larger deeper in the town, where that scale has a purpose.
+- [x] Added a bench, rain barrel, harvest basket, woodpile, flower beds, lantern and planted edge to make the threshold
+      look inhabited. The two trees and two shrubs use the imported **Kenney Nature Kit** meshes through `TownGreenery`;
+      the pack is documented as CC0 in `Assets/CozyQuest/Imported/Kenney/README.md`.
+- [x] Rebuilt `SampleScene` using `CozyQuestTown.request`: **25 buildings, 24 smoking chimneys, 234 props in 11
+      clusters, 16 lamps, 171 path nodes, 115 townsfolk places and 25 townsfolk**.
+
+**Verification:** `Documentation/Tools/compile_outside_unity.py` reports zero errors in both runtime and editor
+assemblies (2026-09-30). The Unity town generator completed successfully. The existing Unity Console still shows one
+separate warning, `The referenced script (Unknown) on this Behaviour is missing!`; it is not a compiler error and was
+already present before this art pass, but it should be located and removed in a dedicated cleanup pass.
+
 ## The whole-map environment: the map found in the scene, covered by chunks, grown by rules — 2026-09-30
 
 Manas (Thai; a full brief): the environment scatters only part of the map. Cover the **whole map**, found **from the
@@ -83,7 +155,7 @@ Handoff: **`Documentation/WORLD_STREAMING.md` → "The whole-map environment"**;
       any settlement and close in at the world's edge; everything at the height of the ground under it (streamed ground,
       terrain height, or a raycast onto marked ground). The streamed ground, floor and grass tiles leave holes where the
       scene brings its own ground; grass blades are cut on every path, building, field and water area.
-- [x] **Marked by the builders**: the village meadow (ground of its own, hand-made), what the village has past its
+- [x] **Marked by the builders**: the village meadow (ground of its own, a settlement under the same rules as the town), what the village has past its
       meadow (hand-made), the town (a settlement over its plan's extent; streets, square and garden paths; each
       building, field, prop cluster, the fountain). `TownWildEdges`, `ChunkLayout.Towns`/`InTown`/`VillageHalf`,
       `WorldStreamer.keepOut`/`paved` are gone.
@@ -109,6 +181,55 @@ Handoff: **`Documentation/WORLD_STREAMING.md` → "The whole-map environment"**;
       astray, grass along edges, few trees in town); the whole map drawn from afar; in the town nothing on its streets,
       buildings, fields or props and grass and flowers along them. Full Unity play-mode run: **630 checks, RESULT: PASS**
       (622 renderers of 900, 263 shadow casters of 550).
+
+### World nature contract — 2026-09-30
+
+Manas noticed that the home meadow, the village and the streamed world could look as if they were made by separate
+rules. They are now deliberately one system: a settlement is still a settlement wherever the player stands, while a
+path, house, field, water or placed prop is the narrow exception that prevents growth.
+
+- [x] **No starter-meadow exception**: `InstallEnvironment` now marks the starter meadow as `Settlement`, not
+      `Handmade`. It keeps its authored ground, but uses the same environmental decisions as Willowmere town; this avoids
+      treating the first clearing as a separate square of world.
+- [x] **Trees are resources, not baked decoration**: town trees are individual Kenney-style trees with their trunk
+      collider, `ChoppableTree`, persistent world id, falling trunk, leaf burst, regrowth/save behaviour and the same
+      camera-fade material as streamed trees. The town builder enforces this again on every rebuild.
+- [x] **Village rocks are resources too**: the former combined decorative meadow boulder mesh has been split into five
+      `BreakableRock` objects, each with collision, persistent id and rock-chip particle effect. Streamed rocks retain
+      the same rule.
+- [x] **Explicit contract pass**: `CozyQuest → Enforce world nature rules` rebuilds old town decoration into these
+      resource objects, gives every authored tree the foliage/bark fade material, and re-scans the environment. It is
+      also invoked by the town builder, so a future town refresh cannot quietly restore decoration-only trees.
+
+**Verification:** external compile reports zero errors in both assemblies. Unity completed the contract pass with
+**92 axe trees** and **10 mineable rocks**, reporting that all tree materials fade with the camera. The scene was also
+opened in Play mode after the pass. The pre-existing `referenced script (Unknown) ... missing` warning remains a separate
+cleanup item; it is not a compiler error.
+
+## Hand-crafted town facades and player build plans — 2026-09-30
+
+Manas asked for the village houses and market stalls to carry the close-up detail of the starter cottage and reference
+art, while keeping those same richer pieces available to build with the hammer.
+
+- [x] **Detailed player builds restored.** The one-metre Cozy Crafted parts are no longer retired when the Town Kit is
+      rebuilt. The hammer now offers both families: **8 handcrafted plans** (including `village_cottage` with stone
+      plinths, shutters, flower boxes, a canopied door and tile roof; plus `open_workshop`) and the **8 larger
+      three-metre Town Kit plans**. The detailed plans use the fine grid; town-kit plans retain their 3 m snap grid.
+- [x] **Town frontage pass.** Every town building keeps its existing town-kit body, collider and interior cutaway, then
+      receives a no-collider crafted facade: irregular stone course, plaster/stone/brick frontage, timber posts and
+      rails where appropriate, framed windows, alternating shutters, flower boxes, a planked door and canopy, tile eaves
+      and roof trim. This makes the visible village read as hand-built rather than as bare modular pieces.
+- [x] **Market pass.** The three square stalls now gain individual striped canvas awnings, scalloped edges, timber
+      posts, counters and filled produce crates, layered over the existing working market furniture.
+- [x] **Scope kept safe.** No player model, tools, inventory, farming, doors, movement or building collision was
+      changed; the new facade meshes are visual-only and their underlying building systems remain authoritative.
+
+**Verification:** `Documentation/Tools/compile_outside_unity.py` reports zero errors in both assemblies. Unity rebuilt
+the build catalogue with **282 designs, 645 blocks and 16 plans**; the saved catalogue contains `garden_hut`,
+`village_cottage`, `open_workshop`, `town_cottage` and `town_hall`, with the old crafted blocks active. Unity's focused
+town play-mode validation ended **RESULT: PASS** (paths, 28 kit-built town buildings, lighting, smoke, gardens,
+townsfolk, interaction, map labels and town ground rules). The separate existing Console warning about one missing script
+remains for a future cleanup pass.
 
 ## The town kit: Kenney's Fantasy Town Kit for the build kit and the town, and a town made by hand — 2026-09-29
 
@@ -1819,6 +1940,9 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-30 | Claude Code | Kenney nature over the whole map: Kenney Nature Kit 2.1 (CC0, 44 models) imported; the chunk kit's trees, stump, bushes, flowers, tufts, pebbles and rocks, the village's 44 trees, 24 bushes, 72 grass patches, 66 wildflowers and meadow rocks, and the town's garden trees drawn as recoloured Kenney models; a woodland floor (logs, stumps, mushrooms, ferns) by wood density; bare-earth patches and path verges outside the village; scene backup; gameplay snapshot identical before and after; full suite pending (stopped by the parallel village-arrival change) |
+| 2026-09-30 | Codex | Added a world-nature contract: the starter meadow is now a settlement rather than a separate handmade rule, town trees are individual axe/fade/save resources, decorative meadow boulders are 10 mineable rocks, and every town rebuild re-enforces the same rules as the streamed world. Unity contract pass: 92 axe trees, 10 mineable rocks; both C# assemblies compile with zero errors. |
+| 2026-09-30 | Codex | Reworked Willowmere's arrival from the starter village into a lived-in threshold: a narrower lane, two small Kenney-town-kit cottages, smaller first north-street homes, garden-scale domestic props and Kenney Nature Kit CC0 trees/shrubs. Rebuilt the town: 25 buildings, 234 props, 171 path nodes and 25 townsfolk; both C# assemblies compile with zero errors. |
 | 2026-09-27 | Claude Code | HUD tidy-up: right-hand cards removed; coins in the status card; quest card on the left (fold/close) and a quest page on J; fading pickup feed above the minimap; red refusal text over the wanderer instead of the hint line; interface size (80–125%, default 90%) and a stacked, shrink-to-fit left column; 21 new keys × 7 languages; 607 checks passed (+ pre-existing palette failure) |
 | 2026-09-27 | Claude Code | An MCP for the game: `GameBridge` (127.0.0.1:47777, JSON lines, main-thread commands: state, inventory, nearby, walk_to via `VillagePlayer.Autopilot`, use_tool, interact, eat, sleep, save, screenshot, debug helpers) and `Tools/cozyquest_mcp.py` (stdio MCP, 20 tools, `.mcp.json`); editor switch; tested end to end; survival run 57 PASS |
 | 2026-09-27 | Claude Code | A life for the wanderer (`PlayerVitals`): health, food, water and rest bars on a new top-left card (`VitalsCard`) with ten drawn faces for moods, hunger/thirst/tiredness in village time, sleep, fall damage, thorns, fainting home; nutrition for every food and drink, crops eaten raw (right-click), drinking at the well, brook, spring and pond; ten wild berry bushes by season in the streamed world (`Berries`, `BerryBush`); felled trees break into 2–3 logs and rocks into 3–4 lumps of stone gathered by walking over them; satchel card capped; save v6; 7 languages; 587 checks passed (1 pre-existing failure from `0ba769a`'s Landscape tab) |

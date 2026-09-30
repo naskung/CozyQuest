@@ -358,15 +358,20 @@ namespace CozyQuest.Editor
         }
         static void MeadowBoulders(Transform p)
         {
-            var s = Crafted(2507); var rng = new System.Random(7031);
+            var rng = new System.Random(7031);
+            ParticleSystem chips = parent.Find("Meadow rocks/Rock chips")?.GetComponent<ParticleSystem>();
             for (int i = 0; i < 5; i++)
             {
                 var at = new Vector3(10 + i * 1.1f, .32f, -7 + Mathf.Sin(i) * .6f);
                 var turn = Quaternion.Euler(10, i * 31, 15);
-                Boulder(s, at, new Vector3(.95f, .8f, .9f), turn, rng);
-                var node = Node("Meadow boulder", at, p); node.localRotation = turn; node.gameObject.AddComponent<BoxCollider>().size = new Vector3(.85f, .7f, .8f);
+                var sculpt = Crafted(2507 + i);
+                Boulder(sculpt, Vector3.zero, new Vector3(.95f, .8f, .9f), turn, rng);
+                var node = Node("Meadow rock", at, p);
+                MeshObject("Rock", SaveMesh("Village meadow rock " + (i + 1), sculpt.Build("Village meadow rock")), Vector3.zero, Vector3.one, CraftMat, node);
+                var solid = node.gameObject.AddComponent<SphereCollider>(); solid.center = new Vector3(0f, .35f, 0f); solid.radius = .68f;
+                var resource = node.gameObject.AddComponent<BreakableRock>(); resource.chips = chips;
+                SetWorldId(resource, "rock", at);
             }
-            MeshObject("Meadow boulders", SaveMesh("Meadow boulders", s.Build("Meadow boulders")), Vector3.zero, Vector3.one, CraftMat, p);
         }
         static Mesh lanternMesh;
         static void VillageLantern(Vector3 at, Transform p)

@@ -232,14 +232,20 @@ namespace CozyQuest.Editor
                     // Doors, windows and gates are seen more from the front, so the deep frame does not hide them.
                     shots.Add((picture, BlockIconFolder + "/" + id + ".png", d.front ? Quaternion.AngleAxis(-10f, Vector3.right) * Quaternion.AngleAxis(196f, Vector3.up) : look));
                 }
-            // The first kit's blocks stay, so older saves load, but only the town kit is in the palette (2026-09-29).
-            foreach (BlockType old in blocks) old.retired = true;
+            // Keep the Cozy Crafted one-metre parts alongside the three-metre town-kit parts. The former make the
+            // cottage and workshop plans with their stone plinths, shutters, flower boxes and canopies; the latter make
+            // the larger town buildings. Older saves keep resolving both sets, and the hammer can now build either.
+            foreach (BlockType crafted in blocks) crafted.retired = false;
             blocks.AddRange(TownKitBlocks((name, mesh, home) => Keep(name, mesh, home), kitBundle, shots, BlockIconFolder));
             foreach (var pair in kept) if (!used.Contains(pair.Key)) Object.DestroyImmediate(pair.Value, true);
             foreach (MeshBundle bundle in bundles.Values) EditorUtility.SetDirty(bundle);
             EditorUtility.SetDirty(kitBundle);
             catalog.blocks = blocks.ToArray();
-            catalog.blueprints = KitPlans();
+            Blueprint[] craftedPlans = Blueprints(), townPlans = KitPlans();
+            var blueprints = new Blueprint[craftedPlans.Length + townPlans.Length];
+            Array.Copy(craftedPlans, 0, blueprints, 0, craftedPlans.Length);
+            Array.Copy(townPlans, 0, blueprints, craftedPlans.Length, townPlans.Length);
+            catalog.blueprints = blueprints;
             // Each plan's picture: the whole building, as the ghost shows it.
             foreach (Blueprint plan in catalog.blueprints)
             {

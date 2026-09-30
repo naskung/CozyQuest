@@ -57,6 +57,7 @@ namespace CozyQuest.Editor
             else if (Requested("Library/CozyQuestBlocks.request")) RebuildBuildKit();
             else if (Requested("Library/CozyQuestNaNProbe.request")) NaNProbe();
             else if (Requested("Library/CozyQuestTreeFade.request")) FadeVillageTrees();
+            else if (Requested("Library/CozyQuestNatureContract.request")) EnforceNatureContractMenu();
             else if (Requested("Library/CozyQuestEnvironment.request")) RebuildEnvironment();
             else if (Requested("Library/CozyQuestSurvival.request")) InstallSurvivalMenu();
             else if (Requested("Library/CozyQuestBerryPreview.request")) BerryLineup();
@@ -876,16 +877,23 @@ namespace CozyQuest.Editor
         static Transform Landmark(string name,Vector3 pos) {var go=new GameObject(name);go.transform.SetParent(parent);go.transform.position=pos;return go.transform;}
         // A tree of the kind that grows here (KindOfTree): a carved trunk with the old trunk's collider, and its crown on
         // one node, so the breeze bends it from the foot of the trunk and a felled tree falls whole.
-        static void Tree(Vector3 pos,float scale,Transform p,bool broad)
+        static void Tree(Vector3 pos,float scale,Transform p,bool broad,TreeKind? forcedKind=null)
         {
-            TreeKind kind=KindOfTree(pos);
-            var trunk=MeshObject("Tree trunk",TrunkMesh(kind),pos+Vector3.up*scale,new Vector3(.45f,scale,.45f),CraftMat,p);
+            TreeKind kind=forcedKind ?? KindOfTree(pos);
+            int variant=Mathf.Abs(Mathf.RoundToInt(pos.x*11+pos.z*7));
+            Mesh trunkMesh=NatureReady()?KenneyTrunk(kind):TrunkMesh(kind);
+            Mesh crownMesh=NatureReady()?KenneyCrown(kind,variant):CrownOf(kind,variant);
+            VertexMaterial("Orchard bark"); VertexMaterial("Orchard foliage");
+            var trunk=MeshObject("Tree trunk",trunkMesh,pos+Vector3.up*scale,new Vector3(.45f,scale,.45f),"Orchard bark",p);
             var solid=trunk.AddComponent<CapsuleCollider>(); solid.height=2f; solid.radius=.5f;
             Transform crown=Node("Tree crown",pos,p);
-            VertexMaterial("Orchard foliage");
-            MeshObject(broad?"Broadleaf canopy":"Evergreen canopy",CrownOf(kind,Mathf.Abs(Mathf.RoundToInt(pos.x*11+pos.z*7))),
+            MeshObject(broad?"Broadleaf canopy":"Evergreen canopy",crownMesh,
                 new Vector3(0,-.12f*scale,0),Vector3.one*(broad?scale:scale*1.08f),"Orchard foliage",crown);
             Sway(crown,2.6f,pos.x*.37f+pos.z*.61f,1.15f,.5f);
+            // Authored trees and streamed trees both answer to IChoppable.  Do it when the tree is made, rather than
+            // relying on a later art pass, so a town tree can never become scenery-only.
+            var resource=trunk.AddComponent<ChoppableTree>(); resource.crown=crown;
+            SetWorldId(resource,"tree",pos);
         }
         static void Flower(Vector3 pos,Transform p,string color)
         {

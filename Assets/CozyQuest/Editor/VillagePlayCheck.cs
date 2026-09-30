@@ -1880,14 +1880,20 @@ namespace CozyQuest.Editor
                 world.Remove(BuildWorld.KeyOf(cell, glazedBlock, 0)); yield return null;
             }
             Check(smokes && lights && world.smoke && world.windowLight, "A built chimney smokes, and a built window's glass lights up of an evening");
-            // The plans: whole houses of the town kit, every piece on its lattice.
+            // The plans include the 3m town kit and the hand-crafted 1m cottage/workshop parts. Only town-kit plans
+            // use the larger lattice; both sets must remain buildable from the hammer.
             var cottagePlan = kit.Plan("town_cottage"); var hallPlan = kit.Plan("town_hall"); var timberPlan = kit.Plan("town_timber_house");
+            var villagePlan = kit.Plan("village_cottage"); var workshopPlan = kit.Plan("open_workshop");
             bool Has(Blueprint plan, string design) => plan != null && Array.Exists(plan.cells, c => kit.Find(c.block)?.design.StartsWith(design) == true);
             bool Whole(Blueprint plan) => plan != null && Array.TrueForAll(plan.cells, c => kit.Find(c.block) != null && !kit.Find(c.block).retired);
-            Check(kit.blueprints.Length >= 8 && Array.TrueForAll(kit.blueprints, p => Whole(p) && kit.OnLattice(p))
+            Check(kit.blueprints.Length >= 16 && Array.TrueForAll(kit.blueprints, Whole)
+                && kit.OnLattice(cottagePlan) && kit.OnLattice(hallPlan) && kit.OnLattice(timberPlan)
+                && !kit.OnLattice(villagePlan) && !kit.OnLattice(workshopPlan)
                 && Has(cottagePlan, "town_door") && Has(cottagePlan, "town_window") && Has(cottagePlan, "town_roof_hip") && Has(cottagePlan, "town_chimney")
-                && Has(hallPlan, "town_roof_dormer") && hallPlan.size.y >= 9 && Has(timberPlan, "town_wall") && timberPlan.cells.Length > 20,
-                "The hammer's " + kit.blueprints.Length + " plans are houses of the town kit: the cottage (" + (cottagePlan != null ? cottagePlan.cells.Length : 0) + " pieces: walls, a door, windows, a hipped roof, a chimney), "
+                && Has(hallPlan, "town_roof_dormer") && hallPlan.size.y >= 9 && Has(timberPlan, "town_wall") && timberPlan.cells.Length > 20
+                && Has(villagePlan, "plinth_wall") && Has(villagePlan, "cottage_window") && Has(villagePlan, "canopy_door") && Has(villagePlan, "roof")
+                && Has(workshopPlan, "frame_bay"),
+                "The hammer's " + kit.blueprints.Length + " plans include detailed one-metre cottage/workshop builds plus the town kit: the cottage (" + (cottagePlan != null ? cottagePlan.cells.Length : 0) + " pieces: walls, a door, windows, a hipped roof, a chimney), "
                 + "the two-storey timber house (" + (timberPlan != null ? timberPlan.cells.Length : 0) + "), the great hall with dormers (" + (hallPlan != null ? hallPlan.cells.Length : 0) + ")");
             build.Select(false, WallIndex());
 

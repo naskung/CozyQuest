@@ -27,6 +27,9 @@ namespace CozyQuest.Editor
         // into the grass, and how thickly flagstones are laid in it.
         static readonly (string name, float half, Vector2[] spine, bool openStart, bool openEnd, float stones)[] TownStreets =
         {
+            // This short lane is deliberately a little narrower and less paved than the town's main street.  It carries the
+            // player out of the original village into homes and gardens, rather than dropping them into a row of town blocks.
+            ("Village threshold", .9f, new[]{ V(.1f, -10.5f), V(-.1f, -13.4f), V(.15f, -16.4f), V(.1f, -19f) }, true, false, .55f),
             ("Main street north", 1.3f, new[]{ V(.1f, -19f), V(0f, -24f), V(-.2f, -30f), V(.1f, -36f), V(0f, -44f) }, false, false, 1f),
             ("Main street south", 1.3f, new[]{ V(0f, -60f), V(.2f, -66f), V(-.1f, -72f), V(.15f, -78f), V(0f, -84f), V(-.2f, -91f) }, false, true, 1f),
             ("West road", 1.1f, new[]{ V(-11f, -52f), V(-18f, -52.2f), V(-26f, -51.8f), V(-34f, -52.1f), V(-42.5f, -52f) }, false, true, .8f),
@@ -50,8 +53,11 @@ namespace CozyQuest.Editor
         // degree or three and set back a little each, and some of two storeys, so no row is ruled straight.
         static readonly TownLot[] TownLots =
         {
-            Lot("house_n1", "cottage", -7.6f, -27.3f, -92f, 2, 2), Lot("house_n2", "brick", 7.4f, -27.8f, 91.5f, 2, 2, 2),
-            Lot("house_n3", "timber", -7.8f, -34.4f, -88f, 1, 2, 2), Lot("house_n4", "plank", 7.3f, -34.1f, 93f, 1, 2),
+            // The first homes make the starting area part of Willowmere.  They face the lane at human scale, with gardens,
+            // instead of making the player enter through a wall of oversized roofs.
+            Lot("arrival_cottage_w", "cottage", -5.7f, -15.2f, -90f, 1, 2), Lot("arrival_cottage_e", "plank", 5.7f, -15.5f, 90f, 1, 2),
+            Lot("house_n1", "cottage", -6.1f, -27.3f, -92f, 1, 2), Lot("house_n2", "brick", 6.1f, -27.8f, 91.5f, 1, 2),
+            Lot("house_n3", "timber", -7.8f, -34.4f, -88f, 1, 2), Lot("house_n4", "plank", 7.3f, -34.1f, 93f, 1, 2),
             Lot("inn", "inn", -8f, -40.5f, 0f, 3, 2, 2), Lot("bakery", "bakery", 8f, -40.5f, -1.5f, 3, 2),
             Lot("town_hall", "hall", -8f, -64f, 180f, 3, 2, 2), Lot("store", "store", 8f, -63.5f, 181f, 3, 2),
             Lot("smithy", "smithy", -19f, -46.5f, 2f, 2, 2),
@@ -153,7 +159,7 @@ namespace CozyQuest.Editor
             foreach (TownLot lot in TownLots)
             {
                 var pieces = new List<TownModels.Piece>();
-                Vector3 door = KitLotPieces(blocks, lot, pieces, out Vector3? flue);
+                Vector3 door = KitLotPieces(blocks, lot, pieces, out Vector3? flue, true);
                 bool open = SpecOf(lot).front != null && lot.style == "smithy";
                 var go = new GameObject(lot.id, typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(houses, false);
@@ -188,6 +194,10 @@ namespace CozyQuest.Editor
                 spots.Add("yard:" + lot.id, OnLot(lot, door + new Vector3(1.3f, 0f, -1.8f)), lot.yaw + 180f);
             }
 
+            // The build-kit structure keeps its colliders and interior cutaway. A hand-crafted facade is layered over
+            // it for the visible town: plinth stones, timber framing, working shutters, flower boxes and tile eaves.
+            DetailTownArchitecture(town, houses);
+
             // ---- Props, lamps and green things, in clusters.
             var props = new TownProps(blocks, furniture, town, lights);
             TownDressing(props, spots);
@@ -212,18 +222,24 @@ namespace CozyQuest.Editor
             TownPins();
             TownKeepClear();
             EditorUtility.SetDirty(life);
+            // Keep this as part of the town build, not as a one-off art pass.  New streets and homes may exclude wild
+            // growth, but a tree or loose rock that remains visible is always a normal world resource.
+            string nature = EnforceNaturalWorldRules();
             return buildings + " buildings (" + vertices + " points), " + chimneys + " smoking chimneys, " + props.Count + " props in " + props.Clusters + " clusters, "
                 + lights.Count + " lamps, "
-                + life.nodes.Length + " path nodes, " + life.spots.Length + " places, " + folk + " townsfolk";
+                + life.nodes.Length + " path nodes, " + life.spots.Length + " places, " + folk + " townsfolk; " + nature;
         }
 
         // ---- A building of the town kit: its pieces in its own space (centred on the lot), its door's middle at the foot
         // of its front, and where its chimney's mouth is.
-        static Vector3 KitLotPieces(BlockCatalog blocks, TownLot lot, List<TownModels.Piece> pieces, out Vector3? chimney)
+        static Vector3 KitLotPieces(BlockCatalog blocks, TownLot lot, List<TownModels.Piece> pieces, out Vector3? chimney, bool tiledRoof = false)
         {
             chimney = null;
             foreach (KitPart part in KitHouse(SpecOf(lot)))
             {
+                // Under the hand-laid tile roof (VillageBuilder.TownDetail.cs) the kit's own plain roof would stand over it:
+                // left out, the chimney kept.
+                if (tiledRoof && part.model.StartsWith("roof")) continue;
                 BlockType b = blocks.Find(KitBlockOf(part.model) ?? "");
                 if (b == null) { Debug.LogWarning("CozyQuest: the town has no kit block for " + part.model); continue; }
                 var at = new Vector3((part.square.x - (lot.squaresW - 1) * .5f) * 3f, part.square.y * 3f, (part.square.z - (lot.squaresD - 1) * .5f) * 3f);
@@ -360,11 +376,15 @@ namespace CozyQuest.Editor
         // and, for the lamps, their lights.
         sealed class TownProps
         {
-            readonly BlockCatalog blocks; readonly FurnitureCatalog furniture; readonly Transform town; readonly List<Light> lights;
+            readonly BlockCatalog blocks; readonly FurnitureCatalog furniture; readonly Transform town, natural; readonly List<Light> lights;
             readonly Dictionary<string, (List<TownModels.Piece> pieces, List<Bounds> boxes)> clusters = new Dictionary<string, (List<TownModels.Piece>, List<Bounds>)>();
             public int Count { get; private set; }
             public int Clusters => clusters.Count;
-            public TownProps(BlockCatalog blocks, FurnitureCatalog furniture, Transform town, List<Light> lights) { this.blocks = blocks; this.furniture = furniture; this.town = town; this.lights = lights; }
+            public TownProps(BlockCatalog blocks, FurnitureCatalog furniture, Transform town, List<Light> lights)
+            {
+                this.blocks = blocks; this.furniture = furniture; this.town = town; this.lights = lights;
+                natural = Node("Natural resources", Vector3.zero, town);
+            }
             (List<TownModels.Piece> pieces, List<Bounds> boxes) Cluster(string name)
             {
                 if (!clusters.TryGetValue(name, out var c)) clusters[name] = c = (new List<TownModels.Piece>(), new List<Bounds>());
@@ -374,6 +394,16 @@ namespace CozyQuest.Editor
             /// only at its trunk (a tree), or not at all.</summary>
             public void Block(string cluster, string id, Vector3 at, float facing, string solid = "boxes")
             {
+                if (IsTree(id))
+                {
+                    // Town trees used to be folded into one decorative mesh.  Make each one a normal world tree instead:
+                    // it has a trunk collider, falls to the axe, saves its stump and thins out over the player.
+                    TreeKind kind = id == "birch_tree" ? TreeKind.Birch : TreeKind.Broadleaf;
+                    float scale = id.Contains("tall") ? 1.16f : id.Contains("crooked") ? .94f : .88f;
+                    Tree(at, scale, natural, true, kind);
+                    Count++;
+                    return;
+                }
                 BlockType b = blocks.Find(id);
                 if (b == null) { Debug.LogWarning("CozyQuest: the town has no block " + id); return; }
                 var c = Cluster(cluster);
@@ -386,6 +416,7 @@ namespace CozyQuest.Editor
                 if (b.glow != Vector3.zero) Lamp(cluster, at + Yaw(facing) * b.glow);
                 Count++;
             }
+            static bool IsTree(string id) => id == "young_tree" || id == "birch_tree" || id.StartsWith("town_tree_");
             /// <summary>A furnishing, its front to <paramref name="facing"/> (they are made facing -z).</summary>
             public void Furnishing(string cluster, string id, Vector3 at, float facing, bool solid = true)
             {
@@ -487,6 +518,20 @@ namespace CozyQuest.Editor
             p.Furnishing("Smithy", "tool_rack", OnLot(smithy, new Vector3(1.5f, 0f, 1.75f)), smithy.yaw + 180f);
             spots.Add("anvil", OnLot(smithy, new Vector3(-.6f, 0f, -1.35f)), smithy.yaw);
             spots.Add("forge", OnLot(smithy, new Vector3(-1.8f, 0f, .45f)), smithy.yaw);
+
+            // The first few metres south of the old village are a lived-in threshold, not an empty forecourt.  These are
+            // deliberately small, useful things a resident would leave outside: a bench, rain barrel, basket and woodpile.
+            // Trees are individual world resources: imported Kenney-shaped crowns, axe interaction and camera fading.
+            p.Furnishing("Village threshold", "long_bench", P(-2.45f, -14.4f), 90f);
+            spots.Add("arrival bench west", P(-2.45f, -14.85f), 90f);
+            p.Furnishing("Village threshold", "rain_barrel", P(3.05f, -13.8f), 180f);
+            p.Furnishing("Village threshold", "harvest_basket", P(2.65f, -17.5f), 35f);
+            p.Furnishing("Village threshold", "woodpile", P(-3.15f, -17.35f), 90f);
+            p.Block("Village threshold", "flower_bed", P(-2.8f, -12.5f), 15f, "none");
+            p.Block("Village threshold", "flower_bed", P(2.85f, -18.35f), -20f, "none");
+            foreach (var (x, z, id) in new[]{ (-9.1f, -13.9f, "young_tree"), (9.2f, -17.8f, "young_tree"), (-3.2f, -19.15f, "bush"), (3.25f, -19.25f, "bush") })
+                p.Block("Village threshold", id, P(x, z), (x * 31f + z * 17f) % 360f, "trunk");
+            p.Block("Village threshold", "town_lantern", P(1.9f, -16.25f), 270f, "trunk");
 
             // Lamps along the streets, and trees and flowers between the houses.
             foreach (var (x, z, facing) in new[]{ (1.9f, -27f, 270f), (-1.9f, -36.5f, 90f), (-15.2f, -50.2f, 180f), (-32.5f, -53.8f, 0f), (15.2f, -53.8f, 0f), (32.5f, -50.2f, 180f),
@@ -691,6 +736,8 @@ namespace CozyQuest.Editor
             }
             Transform dressing = town.Find("Dressing");
             if (dressing) foreach (Transform cluster in dressing) Mark(cluster.gameObject, EnvironmentAreaKind.Clear, cluster.name);
+            Transform natural = town.Find("Natural resources");
+            if (natural) Mark(natural.gameObject, EnvironmentAreaKind.Clear, "authored natural resources");
             Transform fountain = town.Find("Town fountain");
             if (fountain) Mark(fountain.gameObject, EnvironmentAreaKind.Water, "fountain");
             var env = Object.FindAnyObjectByType<EnvironmentSystem>();
