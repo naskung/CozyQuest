@@ -22,6 +22,7 @@ Shader "CozyQuest/Pond water"
             #pragma fragment Frag
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "CozyWorld.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half _Ripple;
@@ -35,7 +36,7 @@ Shader "CozyQuest/Pond water"
                 VertexPositionInputs p = GetVertexPositionInputs(input.positionOS.xyz);
                 output.positionCS = p.positionCS; output.positionWS = p.positionWS;
                 output.color = input.color;
-                output.fog = ComputeFogFactor(p.positionCS.z);
+                output.fog = CozyFog(p.positionWS);
                 return output;
             }
             // A few slow travelling waves, summed as slopes.

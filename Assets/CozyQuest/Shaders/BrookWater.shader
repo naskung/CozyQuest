@@ -25,6 +25,7 @@ Shader "CozyQuest/Brook water"
             #pragma fragment Frag
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "CozyWorld.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half _Ripple, _Speed;
@@ -38,7 +39,7 @@ Shader "CozyQuest/Brook water"
                 VertexPositionInputs p = GetVertexPositionInputs(input.positionOS.xyz);
                 output.positionCS = p.positionCS; output.positionWS = p.positionWS;
                 output.color = input.color; output.flow = input.flow; output.foam = input.foam;
-                output.fog = ComputeFogFactor(p.positionCS.z);
+                output.fog = CozyFog(p.positionWS);
                 return output;
             }
             float Hash(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }

@@ -197,12 +197,19 @@ namespace CozyQuest.Editor
                 }
                 var index = new int[nodes.Length]; var kept = new List<Vector3>();
                 for (int i = 0; i < nodes.Length; i++) { index[i] = keep[i] ? kept.Count : -1; if (keep[i]) kept.Add(nodes[i]); }
-                var links = new List<int>(); int cut = 0;
+                var links = new List<int>(); int cut = 0, detoured = 0;
                 for (int i = 0; i + 1 < life.links.Length; i += 2)
                 {
                     int a = life.links[i], b = life.links[i + 1];
                     if (a < 0 || b < 0 || a >= nodes.Length || b >= nodes.Length || index[a] < 0 || index[b] < 0) { cut++; continue; }
-                    if (!Solidity.Clear(nodes[a], nodes[b]) || !Solidity.Clear(nodes[b], nodes[a])) { cut++; continue; }
+                    if (!Solidity.Clear(nodes[a], nodes[b]) || !Solidity.Clear(nodes[b], nodes[a]))
+                    {
+                        // Something stands across it (a stall, a garden's fence, a rail): a way round it through a new node
+                        // beside it, when there is one clear both ways; otherwise the link goes.
+                        if (Detour(nodes[a], nodes[b], out Vector3 round)) { kept.Add(round); links.Add(index[a]); links.Add(kept.Count - 1); links.Add(kept.Count - 1); links.Add(index[b]); detoured++; }
+                        else cut++;
+                        continue;
+                    }
                     links.Add(index[a]); links.Add(index[b]);
                 }
                 // Each place from the nearest node with a clear way into it (the bench or counter at the place left out).
@@ -229,11 +236,26 @@ namespace CozyQuest.Editor
                 for (int i = 0; i + 1 < links.Count; i += 2) root[Root(links[i])] = Root(links[i + 1]);
                 var parts = spots.Where(s => s.node >= 0).GroupBy(s => Root(s.node)).OrderByDescending(g => g.Count()).ToList();
                 var apart = parts.Skip(1).SelectMany(g => g.Select(s => s.name)).ToList();
-                return "town paths: " + kept.Count + " nodes (" + moved + " moved aside, " + dropped + " dropped), " + links.Count / 2 + " links (" + cut + " cut)"
+                return "town paths: " + kept.Count + " nodes (" + moved + " moved aside, " + dropped + " dropped), " + links.Count / 2 + " links (" + detoured + " round something in the way, " + cut + " cut)"
                     + (stuck.Count > 0 ? "; no clear way into " + string.Join(", ", stuck) : "")
                     + (apart.Count > 0 ? "; cut off from the rest: " + string.Join(", ", apart) : "");
             }
             finally { foreach (GameObject probe in probes) Object.DestroyImmediate(probe); }
+        }
+        /// <summary>A point beside the way from a to b (off its middle, or a third along) that a body can stand at and walk to
+        /// from both ends: the nearest there is, up to two metres aside.</summary>
+        static bool Detour(Vector3 a, Vector3 b, out Vector3 round)
+        {
+            Vector3 across = Vector3.Cross(Vector3.up, b - a); across.y = 0f; across.Normalize();
+            for (float d = .3f; d <= 2.01f; d += .15f)
+                foreach (float along in new[]{ .5f, .35f, .65f })
+                    foreach (float side in new[]{ 1f, -1f })
+                    {
+                        round = Vector3.Lerp(a, b, along) + across * d * side;
+                        if (Solidity.Room(round) && Solidity.Clear(a, round) && Solidity.Clear(round, a) && Solidity.Clear(round, b) && Solidity.Clear(b, round)) return true;
+                    }
+            round = default;
+            return false;
         }
     }
 }

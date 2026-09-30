@@ -29,6 +29,7 @@ Shader "CozyQuest/Storybook textured"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "CozyWorld.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "CozyNormals.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -50,7 +51,7 @@ Shader "CozyQuest/Storybook textured"
                 output.positionCS = p.positionCS; output.positionWS = p.positionWS;
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
-                output.fog = ComputeFogFactor(p.positionCS.z);
+                output.fog = CozyFog(p.positionWS);
                 return output;
             }
             half Wrapped(half3 normal, half3 direction) { return saturate((dot(normal, direction) + _Wrap) / (1 + _Wrap)); }

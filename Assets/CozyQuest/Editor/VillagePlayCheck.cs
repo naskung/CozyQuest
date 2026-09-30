@@ -61,6 +61,9 @@ namespace CozyQuest.Editor
     public sealed partial class VillageCheckRunner : MonoBehaviour
     {
         const string Report = "Library/CozyQuestValidation.txt";
+        // Where the movement, running, footstep and camera checks start: open meadow in the east with room to run in every
+        // direction (the old spot, 3, -16, has stood inside an arrival cottage since the village threshold was built).
+        static readonly Vector3 MovementStart = new Vector3(20.5f, .06f, -20.5f);
         VillagePlayer player;
         Keyboard keyboard;
         bool failed;
@@ -783,7 +786,7 @@ namespace CozyQuest.Editor
             Check(bank.meadow && bank.breeze,"Meadow and breeze ambience beds are loaded");
             Transform laneStone=GameObject.Find("Stone lanes").GetComponentInChildren<Renderer>().transform;
             Transform soilBed=Object.FindAnyObjectByType<FarmPlot>().transform;
-            Check(VillageGround.At(new Vector3(3,0,-16))==Surface.Grass && VillageGround.At(new Vector3(laneStone.position.x,0,laneStone.position.z))==Surface.Stone
+            Check(VillageGround.At(new Vector3(MovementStart.x,0,MovementStart.z))==Surface.Grass && VillageGround.At(new Vector3(laneStone.position.x,0,laneStone.position.z))==Surface.Stone
                 && VillageGround.At(new Vector3(-8,.56f,5))==Surface.Wood && VillageGround.At(new Vector3(soilBed.position.x,0,soilBed.position.z))==Surface.Soil
                 && VillageGround.At(new Vector3(-8,.26f,2))==Surface.Masonry,
                 "Footsteps know the ground: meadow grass, lane stone, cottage floorboards, bed soil, the stone front step");
@@ -797,7 +800,7 @@ namespace CozyQuest.Editor
             Vector3[] expected={forward,-forward,-right,right,forward,-forward,-right,right};
             for(int i=0;i<keys.Length;i++)
             {
-                Teleport(new Vector3(3,.06f,-16));
+                Teleport(MovementStart);
                 InputSystem.QueueStateEvent(keyboard,new KeyboardState());
                 yield return null;
                 Vector3 start=player.transform.position;
@@ -812,7 +815,7 @@ namespace CozyQuest.Editor
                 Check(Vector3.Dot(delta.normalized,expected[i])>.99f && delta.magnitude > player.speed*elapsed*.45f && delta.magnitude <= player.speed*elapsed+.15f,keys[i]+" moves correctly at walking speed");
                 InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
             }
-            Teleport(new Vector3(3,.06f,-16));
+            Teleport(MovementStart);
             Vector3 diagonalStart=player.transform.position;
             float diagonalTime=0;
             while(diagonalTime<.3f) {InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W,Key.D));yield return null;diagonalTime+=Time.deltaTime;}
@@ -887,7 +890,7 @@ namespace CozyQuest.Editor
             // Exercise both real Input System Shift bindings before checking the motor directly.
             foreach(Key shift in new[]{Key.LeftShift, Key.RightShift})
             {
-                Teleport(new Vector3(3,.06f,-16));
+                Teleport(MovementStart);
                 yield return null;
                 Vector3 runStart=player.transform.position;
                 float elapsed=0;
@@ -902,19 +905,19 @@ namespace CozyQuest.Editor
                 Check(Mathf.Abs(player.PlanarVelocity.magnitude-player.speed)<.12f, "Releasing "+shift+" returns to walking without releasing movement");
                 InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
             }
-            Teleport(new Vector3(3,.06f,-16));
+            Teleport(MovementStart);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.LeftShift,Key.RightShift,Key.W));
             yield return new WaitForSeconds(.4f);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.RightShift,Key.W));
             yield return new WaitForSeconds(.1f);
             Check(player.PlanarVelocity.magnitude>player.runSpeed-.12f, "Releasing one Shift keeps running while the other remains held");
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
-            Teleport(new Vector3(3,.06f,-16));
+            Teleport(MovementStart);
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.LeftShift,Key.W,Key.D));
             yield return new WaitForSeconds(.4f);
             Check(Mathf.Abs(player.PlanarVelocity.magnitude-player.runSpeed)<.12f, "Running diagonally has no speed boost");
             InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
-            Teleport(new Vector3(3,.06f,-16));
+            Teleport(MovementStart);
             Vector3 shiftOnly=player.transform.position;
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.LeftShift));
             yield return new WaitForSeconds(.2f);
@@ -923,7 +926,7 @@ namespace CozyQuest.Editor
             Check(audioPeak > .00001f && audioPeak < .5f, "Footsteps and the meadow ambience reach the output with ample headroom (peak " + audioPeak.ToString("F4") + ")");
             player.enabled=false;
             // Pose/contact checks use the same motor as real keyboard play.
-            Teleport(new Vector3(3,.06f,-16));
+            Teleport(MovementStart);
             int stepsBefore = player.FootstepCount;
             float firstSpeed = 0;
             bool sawOppositeLimbs = false;
@@ -953,11 +956,11 @@ namespace CozyQuest.Editor
             for(int n=0;n<20;n++) player.Move(Vector2.zero,1f/60);
             Check(Vector3.Distance(idleBody,leftBoot.parent.localPosition)>.001f, "Idle breathing remains subtly animated");
             int walkSteps=player.FootstepCount;
-            Teleport(new Vector3(3,.06f,-16));
+            Teleport(MovementStart);
             for(int n=0;n<60;n++) player.Move(Vector2.up,1f/60);
             walkSteps=player.FootstepCount-walkSteps;
             int runSteps=player.FootstepCount;
-            Teleport(new Vector3(3,.06f,-16));
+            Teleport(MovementStart);
             for(int n=0;n<60;n++) player.Move(Vector2.up,1f/60,true);
             runSteps=player.FootstepCount-runSteps;
             Check(runSteps>walkSteps, "Running increases footfall cadence");
@@ -1067,11 +1070,21 @@ namespace CozyQuest.Editor
             for(int n=0;n<90;n++) {yield return null;foreach(var flyer in flying) lowest=Mathf.Min(lowest,flyer.transform.position.y);}
             Check(Vector3.Distance(leafStart,flying[0].transform.position)>.3f,"Drifting leaves travel on the wind");
             Check(lowest>-.25f,"Drifting leaves recycle before sinking through the meadow");
-            Teleport(new Vector3(3,.06f,-16));
+            Teleport(MovementStart);
             yield return new WaitForSeconds(.8f);
             var follow=Object.FindAnyObjectByType<VillageCamera>();
             follow.Snap();
             Check(Vector3.Distance(follow.transform.position,player.transform.position+follow.offset)<.01f,"Elevated camera can realign exactly after a play-test move");
+            {
+                // The high isometric view zooms (the mouse wheel) only between its limits.
+                var lens=follow.GetComponent<Camera>(); float zoomWas=follow.Wanted;
+                follow.ZoomTo(99f);
+                Check(lens.orthographic && Mathf.Approximately(follow.Wanted,follow.farthest) && Mathf.Approximately(lens.orthographicSize,follow.farthest),
+                    "The isometric camera zooms out only as far as its limit ("+follow.farthest+" m half-height)");
+                follow.ZoomTo(.1f);
+                Check(Mathf.Approximately(follow.Wanted,follow.closest),"The isometric camera zooms in only as close as its limit ("+follow.closest+" m)");
+                follow.ZoomTo(zoomWas);
+            }
             player.enabled=true;player.ReturnHome();
             yield return new WaitForSeconds(.5f);
             Check(player.transform.position.y>-.1f && player.transform.position.y<.2f,"Player stays grounded at spawn");
@@ -1742,6 +1755,12 @@ namespace CozyQuest.Editor
             rock.Break(VillageClock.Active.DayNumber - rock.regrowDays); yield return null;
             Check(!rock.Broken && rock.GetComponent<Collider>().enabled, "A broken rock has pushed up again " + rock.regrowDays + " days later");
             belt.Select(ToolKind.Hammer); yield return new WaitForSeconds(.7f);
+            {
+                // With the hammer in hand the high camera draws back to see the plot, and may go further out.
+                var eye = Object.FindAnyObjectByType<VillageCamera>();
+                Check(eye && eye.Building && eye.Wanted >= eye.buildingView - .01f, "With the hammer in hand the isometric camera draws back for building ("
+                    + (eye ? eye.Wanted.ToString("F1") : "no camera") + " m half-height, up to " + (eye ? eye.buildingFarthest : 0f) + " m)");
+            }
 
             // A block: built where the hammer aims, on the town kit's three-metre lattice along the edge it faces, paid for,
             // solid, and taken down again for its cost.

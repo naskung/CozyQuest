@@ -84,6 +84,60 @@ namespace CozyQuest.Editor
             File.WriteAllText("Library/CozyQuestIsoProbe.txt", s.ToString());
         }
 
+        /// <summary>Why the townsfolk's paths fall apart, if they do (Library/CozyQuestWays.request → Library/CozyQuestWays.txt):
+        /// the path graph's separate pieces, and for every two nodes of different pieces within 3.4 m, what stands in the way
+        /// of a body walking between them (as ClearTownWays tests it, trees reaching round their crowns).</summary>
+        static void WaysProbe()
+        {
+            parent = GameObject.Find("Willowmere Village")?.transform;
+            TownLife life = parent ? parent.GetComponentInChildren<TownLife>(true) : null;
+            var s = new StringBuilder();
+            if (!life) { File.WriteAllText("Library/CozyQuestWays.txt", "no town\n"); return; }
+            var probes = new List<GameObject>();
+            foreach (ChoppableTree tree in parent.GetComponentsInChildren<ChoppableTree>())
+            {
+                var trunk = tree.GetComponent<CapsuleCollider>();
+                if (!trunk) continue;
+                var probe = new GameObject("Skirt probe"); probe.transform.SetParent(tree.transform, false);
+                var c = probe.AddComponent<CapsuleCollider>(); c.direction = trunk.direction; c.radius = trunk.radius; c.height = trunk.height; c.center = trunk.center;
+                ChoppableTree.Skirt(c, tree.crown, tree.felledTrunk);
+                probes.Add(probe);
+            }
+            Physics.SyncTransforms();
+            try
+            {
+                Vector3[] nodes = life.nodes; int[] links = life.links;
+                var root = new int[nodes.Length];
+                for (int i = 0; i < root.Length; i++) root[i] = i;
+                int Find(int x) { while (root[x] != x) x = root[x] = root[root[x]]; return x; }
+                for (int i = 0; i + 1 < links.Length; i += 2) root[Find(links[i])] = Find(links[i + 1]);
+                var sizes = new Dictionary<int, int>();
+                for (int i = 0; i < nodes.Length; i++) { int r = Find(i); sizes[r] = sizes.TryGetValue(r, out int n) ? n + 1 : 1; }
+                s.AppendLine("pieces: " + string.Join(", ", sizes.Values));
+                string Path(Transform t) { string p = t.name; for (Transform u = t.parent; u && u != parent; u = u.parent) p = u.name + "/" + p; return p; }
+                var hits = new RaycastHit[32];
+                for (int a = 0; a < nodes.Length; a++)
+                    for (int b = a + 1; b < nodes.Length; b++)
+                    {
+                        if (Find(a) == Find(b)) continue;
+                        Vector3 way = nodes[b] - nodes[a]; way.y = 0f;
+                        if (way.magnitude > 3.4f || way.magnitude < .01f) continue;
+                        Vector3 low = nodes[a] + Vector3.up * .58f, high = nodes[a] + Vector3.up * 1.32f;
+                        int n = Physics.CapsuleCastNonAlloc(low, high, .28f, way.normalized, hits, way.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                        var what = new List<string>();
+                        for (int i = 0; i < n; i++)
+                        {
+                            Collider c = hits[i].collider;
+                            if (c.GetComponentInParent<Townsfolk>() || c.GetComponentInParent<VillagePlayer>() || c.GetComponentInParent<VillageNpc>() || c.GetComponentInParent<AmbientCreature>()) continue;
+                            what.Add(Path(c.transform) + " " + c.GetType().Name + " " + c.bounds.center.ToString("F1") + " " + c.bounds.size.ToString("F1"));
+                        }
+                        s.AppendLine(nodes[a].ToString("F1") + " -> " + nodes[b].ToString("F1") + ": " + (what.Count == 0 ? "clear?" : string.Join(" | ", what)));
+                    }
+            }
+            finally { foreach (GameObject p in probes) Object.DestroyImmediate(p); }
+            File.WriteAllText("Library/CozyQuestWays.txt", s.ToString());
+        }
+
         static string IsometricMaterials()
         {
             var said = new List<string>();

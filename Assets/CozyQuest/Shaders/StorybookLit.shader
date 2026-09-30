@@ -71,7 +71,7 @@ Shader "CozyQuest/Storybook lit"
                 half3 tinted = input.color.rgb * _BaseColor.rgb;
                 half brightness = dot(tinted, half3(.3, .59, .11));
                 output.color = half4(lerp(tinted, brightness * _CozySeason.rgb, _CozySeason.a * _Seasonal), input.color.a);
-                output.fog = ComputeFogFactor(output.positionCS.z);
+                output.fog = CozyFog(output.positionWS);
                 return output;
             }
             half Wrapped(half3 normal, half3 direction) { return saturate((dot(normal, direction) + _Wrap) / (1 + _Wrap)); }

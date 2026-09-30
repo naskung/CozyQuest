@@ -7,7 +7,9 @@ namespace CozyQuest
     public sealed class PlayerInteractor : MonoBehaviour
     {
         public float range = 2f;
-        readonly Collider[] nearby = new Collider[16];
+        // Room for everything round a busy spot (a market stall's solid boxes, a counter, a lamp) as well as what can be used,
+        // so the thing to use is never crowded out of the list.
+        readonly Collider[] nearby = new Collider[96];
         InputAction interact;
         VillagePlayer player;
         VillageHud hud;

@@ -91,6 +91,9 @@ namespace CozyQuest.Editor
             return h;
         }
         static Quaternion Yaw(float yaw) => Quaternion.Euler(0f, yaw, 0f);
+        /// <summary>Where the square's market stalls stand along its east side (their awnings too: TownMarketDetails).</summary>
+        /// The first stays where it always stood, so the bakery's counter keeps its room in front; the others step south.
+        static float MarketStallZ(int i) => -47.8f - i * 4.6f;
         static Vector3 OnLot(TownLot lot, Vector3 local) => new Vector3(lot.at.x, 0f, lot.at.y) + Yaw(lot.yaw) * local;
 
         [MenuItem("CozyQuest/Build the town")]
@@ -516,7 +519,8 @@ namespace CozyQuest.Editor
             // corners and trees beyond them, the notice board at the town hall and the well by the west road.
             for (int i = 0; i < 3; i++)
             {
-                float z = -47.8f - i * 4.2f;
+                // A body's width between each stall and the next, so the square's east side is walked through, not walled off.
+                float z = MarketStallZ(i);
                 p.Furnishing("Square", "market_stall", P(7.3f, z), 270f);
                 spots.Add("stall " + (i + 1), P(8.35f, z), 270f);
             }
@@ -683,13 +687,20 @@ namespace CozyQuest.Editor
             foreach (var pair in grid)
                 foreach (var step in new[]{ new Vector2Int(1, 0), new Vector2Int(0, 1), new Vector2Int(1, 1), new Vector2Int(1, -1) })
                     if (grid.TryGetValue(pair.Key + step, out int other)) Link(pair.Value, other);
+            // Through the gaps between the market stalls, so the square's east side is walked across, not round.
+            for (int i = 0; i + 1 < 3; i++)
+            {
+                float z = (MarketStallZ(i) + MarketStallZ(i + 1)) * .5f;
+                Chain(new[]{ V(5.4f, z), V(7.3f, z), V(9.6f, z) }, 1.8f);
+            }
             // Up the village lane to the green, the east path, and down to the pond's dock.
             List<Vector2> lane = PathLines[0];
             var laneTo = new List<Vector2>();
             foreach (Vector2 q in lane) { laneTo.Add(q); if (q.y > 5.4f) break; }
             List<int> laneIds = Chain(laneTo);
             List<int> eastIds = Chain(PathLines[3]);
-            List<int> dockIds = Chain(new[]{ V(8.8f, 5.6f), V(8.2f, 3.4f), V(8.1f, 1.2f), V(8.9f, .3f) }, 2f);
+            // Round the landward end of the dock's rail, then out along the dock.
+            List<int> dockIds = Chain(new[]{ V(8.8f, 5.6f), V(8.2f, 3.4f), V(7.6f, 1.5f), V(7.6f, .3f), V(8.9f, .3f) }, 2f);
             // Each garden's path from the door out through the gap in its fence.
             foreach (Vector2[] line in TownDoorPaths) Chain(Smooth(line, .3f), 1.5f);
             // Out along the west road's end to the meadow where the herbalist gathers.

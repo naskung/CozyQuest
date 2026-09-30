@@ -80,7 +80,7 @@ namespace CozyQuest.Editor
             yield return new WaitForSecondsRealtime(PickupFeed.Life + PickupFeed.Fade + .3f);
             Check(!FeedSays(hud, "+3 " + Lang.T("item.wood")), "…and fades a few seconds later");
             // The axe swung at nothing: a small red line by the wanderer says why.
-            player.TeleportTo(new Vector3(3f, .06f, -16f)); player.model.rotation = Quaternion.identity;
+            player.TeleportTo(MovementStart + Vector3.back * 1.5f); player.model.rotation = Quaternion.identity;
             Check(Hold(belt, ToolKind.Axe), "The axe goes in hand"); yield return new WaitForSeconds(.8f);
             bool swung = belt.UseSelected(); yield return null;
             Check(!swung && refusal.Showing == Lang.T("axe.face"), "The axe swung at open ground says, in red by the wanderer, that it wants a tree (\"" + refusal.Showing + "\")");
@@ -230,7 +230,7 @@ namespace CozyQuest.Editor
             vitals.Set(100f, 100f, 100f, 100f);
 
             // ---- Getting hurt: a hard landing, and fainting.
-            Vector3 open = new Vector3(3f, .06f, -16f);
+            Vector3 open = MovementStart;
             player.TeleportTo(open + Vector3.up * 3f);
             for (int n = 0; n < 180 && !(player.Grounded && player.transform.position.y < .5f); n++) yield return null;
             Check(Mathf.Approximately(vitals.Health, 100f), "A drop of three metres, like the plateau's edge, does not hurt");

@@ -16,6 +16,7 @@ Shader "CozyQuest/Meadow and foliage"
             #pragma multi_compile_fog
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "CozyWorld.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "CozyNormals.hlsl"
             CBUFFER_START(UnityPerMaterial)
@@ -32,7 +33,7 @@ Shader "CozyQuest/Meadow and foliage"
                 output.positionCS=p.positionCS; output.positionWS=p.positionWS;
                 output.normalWS=TransformObjectToWorldNormal(input.normalOS);
                 output.color=input.color*_BaseColor;
-                output.fog=ComputeFogFactor(p.positionCS.z);
+                output.fog=CozyFog(p.positionWS);
                 return output;
             }
             half4 Frag(Varyings input) : SV_Target

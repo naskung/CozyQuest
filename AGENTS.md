@@ -31,7 +31,7 @@ this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/`, builders in
 | System | Runtime scripts | Data / assets | Built by (Editor) |
 |---|---|---|---|
 | The wanderer: walking, running, jumping, the rig, picking up, wardrobe (about five heads tall; the shirt and trousers are skinned to the rig's parts) | `VillagePlayer`, `VillageWalkAnimation`, `PlayerInteractor`, `Wardrobe`, `CharacterWindow` | `Wardrobe/` catalogue | `VillageBuilder.Wanderer.cs` (proportions and `BodyBones` at the top) |
-| Camera and HUD: down the left the wanderer's card (face, place, date, time, four bars, coins), the good turns and the quest card (fold, close; J opens the quest page); what is picked up in fading lines above the minimap; a small red line by the wanderer when something cannot be done; the tool's name over the hotbar for a moment; the hotbar and prompts. Sized by the interface size (Settings → Display) and stacked to fit any screen | `VillageCamera`, `VillageHud`, `VitalsCard`, `Hud/HudLayout`, `Hud/QuestTracker`, `Hud/QuestWindow`, `Hud/Quests`, `Hud/PickupFeed`, `Hud/RefusalText`, `UiFonts`, `LocalizedText` | `Textures/UI/` | `VillageBuilder.cs` (`BuildHudLayout`), `VillageBuilder.Ui.cs`, `VillageBuilder.Survival.cs` (`BuildStatusCard`), `VillageBuilder.Hud.cs` (`BuildHudExtras`) |
+| Camera (the high isometric view: orthographic, 52° down, soft follow, mouse-wheel zoom, drawn back with the hammer; roofs, walls, props and trees over the wanderer thin out, `Shaders/CozyWorld.hlsl`) and HUD: down the left the wanderer's card (face, place, date, time, four bars, coins), the good turns and the quest card (fold, close; J opens the quest page); what is picked up in fading lines above the minimap; a small red line by the wanderer when something cannot be done; the tool's name over the hotbar for a moment; the hotbar and prompts. Sized by the interface size (Settings → Display) and stacked to fit any screen | `VillageCamera`, `VillageHud`, `VitalsCard`, `Hud/HudLayout`, `Hud/QuestTracker`, `Hud/QuestWindow`, `Hud/Quests`, `Hud/PickupFeed`, `Hud/RefusalText`, `UiFonts`, `LocalizedText` | `Textures/UI/` | `VillageBuilder.cs` (`BuildHudLayout`), `VillageBuilder.Ui.cs`, `VillageBuilder.Survival.cs` (`BuildStatusCard`), `VillageBuilder.Hud.cs` (`BuildHudExtras`) |
 | Life: health, food, water and rest (0–100 bars running down in village time, faster running, water in summer, food in winter; slowly asleep, when rest fills), a face for each `Mood`, starving, thirst and exhaustion wearing health away, hard landings and thorns hurting, fainting home to the next morning, slower steps when low; drinking at the well, the brook, the spring and the pond | `PlayerVitals` (`Nutrition`, `Mood`, `Steady` for the checks), `VitalsCard`, `DrinkingWater`, `VillageWell`, `CottageBed` (sleep rates, `PassOut`) | what each thing gives: `Goods` (`food`, `water`, `health`, `rest`), crops raw by `Goods.Raw`; faces and bar pictures `Textures/UI/Face *.png`, `Icon *.png`, `Bar *.png` | `VillageBuilder.Survival.cs` (`InstallSurvival`, `FacePixel`, `BuildDrinkingWater`) |
 | Wild berry bushes: 10 kinds out in the streamed world, each fruiting in its own seasons, picked with {Use} (thorny ones scratch bare hands), bare until they fruit again | `Berries` (`BerryKind`), `World/BerryBush`, `ChunkLayout.berries` (grown from a seed of their own, after everything else), `WorldChunk` | `World/Chunk kit.asset` (`berryBushes`, `berryBare`); the berries are goods | `VillageBuilder.Survival.cs` (`BerryLooks`, `BerryBushMesh`, `DrawBerries`), baked by `BuildChunkKit` |
 | Windows: bag (BAG / CRAFT tabs), Settings (controls, sound, language, saves, display), How to play, seed stall, map | `InventoryWindow`, `CraftPanel`, `SettingsWindow`, `InfoWindow`, `SeedWindow`, `WorldMap` | | `VillageBuilder.Menus.cs`, `.Building.cs` (craft tab), `.Map.cs` |
@@ -211,8 +211,11 @@ build time rather than making one GameObject per blade, leaf or lump, and leave 
 anything too small to read as a shadow from the elevated camera. The play check caps the scene at 900
 renderers and 550 shadow casters.
 
-The camera is a perspective view about 40 m from the wanderer, so the URP shadow distance is 80 m. Do not
-cut it back below the camera distance or shadows vanish around the player.
+The camera is the high isometric view (since 2026-09-30): orthographic, 52° down from the south-east, 45 m back from the
+wanderer along its view (`VillageCamera.offset`), half the view's height 13 m in play (the mouse wheel 6.5–24, 34 with the
+hammer). The URP shadow distance is 80 m, which covers the farthest ground of the widest view (about 72 m from the camera);
+do not cut it back below that or shadows vanish at the top of a wide view. The near plane is 1 m on purpose: it keeps URP's
+linear fog measured in true depth for an orthographic camera (the fog is a warm haze over the land furthest up a wide view).
 
 ## Seeing a change from outside Unity
 
@@ -241,6 +244,11 @@ bushes (laden and bare), a log and a lump of stone to `Library/CozyQuestBerries.
 `CozyQuestSurvivalCheck.request` plays only the vitals, eating, drinking, fainting, berry bush and game bridge checks
 (about a minute), `CozyQuestPlay.request` just plays the village (for the MCP server's `start_game`), `CozyQuestUiSurvival.request` plays and photographs a tree breaking into logs, a rock into stone, a berry bush before
 and after picking, the wanderer's card in five moods (and in Thai) and the bag with berries to `Library/CozyQuestUi/survival-*.png`, and
+`CozyQuestIso.request` applies the isometric village look (camera, light, grade, materials' see-through and wind, the
+nature rebuilt) and renders `Library/CozyQuestShots/iso-*.png` (`CozyQuestIsoShots.request` only the shots),
+`CozyQuestLife.request` rebuilds the village-life dressing (market corner, cottage, lane, highland edges, the square's bunting)
+and ends with the solid pass, `CozyQuestIsoProbe.request` lists what stands round the start to `Library/CozyQuestIsoProbe.txt`,
+`CozyQuestWays.request` tells why the townsfolk's paths fall apart, if they do (`Library/CozyQuestWays.txt`),
 `CozyQuestEnvironmentScan.request` scans the map, previews all of it and writes the environment report to
 `Library/CozyQuestEnvironment.txt`, `CozyQuestEnvironmentInstall.request` installs the whole-map environment in the scene
 (the system, the village's and the town's areas) and reports, `CozyQuestEnvironmentGrow.request` proves the map can grow
@@ -265,8 +273,8 @@ Roslyn, about six seconds, both assemblies, new files included).
 `.mcp.json` registers **cozyquest**, `Tools/cozyquest_mcp.py`: an MCP server (stdio, Python standard library only) with
 tools to look at and play the running game — `game_status`, `start_game`/`stop_game`, `get_state`, `get_inventory`,
 `look_around` (things near with ids), `get_messages`, `walk_to`, `face`, `select_tool`, `use_tool`, `interact`, `eat`,
-`sleep`, `save_game`, `screenshot` (an image), and for testing `debug_set_time`, `debug_skip_time`, `debug_set_vitals`,
-`debug_teleport`. Each call is one request to the game bridge (`Scripts/Bridge/GameBridge.cs`) on **127.0.0.1:47777**
+`sleep`, `save_game`, `screenshot` (an image), `camera` (the isometric camera's zoom and angle; set `zoom` for a wide
+screenshot), and for testing `debug_set_time`, `debug_skip_time`, `debug_set_vitals`, `debug_teleport`. Each call is one request to the game bridge (`Scripts/Bridge/GameBridge.cs`) on **127.0.0.1:47777**
 (`COZYQUEST_PORT`), which carries it out on the main thread the way a player would: `walk_to` drives the wanderer's own
 motor (`VillagePlayer.Autopilot`), `use_tool` is the tool key, `interact` the {Use} key (`PlayerInteractor.Current`).
 

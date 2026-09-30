@@ -54,6 +54,8 @@ namespace CozyQuest
                 case "skip_time": work = SkipTime(a, reply); break;
                 case "set_vitals": reply(SetVitals(a)); break;
                 case "teleport": work = Teleport(a, reply); break;
+                case "camera": reply(CameraView(a)); break;
+                case "render": reply(Render(a)); break;
                 default: throw new BridgeError("There is no command \"" + cmd + "\".");
             }
             if (work != null) while (work.MoveNext()) yield return work.Current;
@@ -435,6 +437,51 @@ namespace CozyQuest
             byte[] jpeg = picture.EncodeToJPG(85);
             UnityEngine.Object.Destroy(shot); UnityEngine.Object.Destroy(picture);
             reply(O("mime", "image/jpeg", "width", width, "height", height, "data", Convert.ToBase64String(jpeg)));
+        }
+
+        // ---- The high isometric camera: its zoom (half the view's height, metres) and angle; "zoom" sets it at once.
+        static object CameraView(Dictionary<string, object> a)
+        {
+            var view = UnityEngine.Object.FindAnyObjectByType<VillageCamera>();
+            if (!view) throw new BridgeError("There is no game camera.");
+            if (Has(a, "zoom")) view.ZoomTo(F(a, "zoom", view.Wanted));
+            var lens = view.GetComponent<Camera>();
+            Vector3 look = -view.offset;
+            return O("orthographic", lens.orthographic, "zoom", R(view.Wanted, 2), "closest", R(view.closest, 2),
+                "farthest", R(view.Building ? view.buildingFarthest : view.farthest, 2), "building", view.Building,
+                "pitch", R(Vector3.Angle(look, Vector3.ProjectOnPlane(look, Vector3.up))), "bearing", R(Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg));
+        }
+
+        /// <summary>For finding what makes a look: the fog on or off ("fog"), a post effect of the global volumes on or off by
+        /// its type's name ("effect", "on"), and whatever renders by a name ("named", "on": the sunbeams, the pollen…). Says what
+        /// is on now. Nothing is saved: it lasts until play stops.</summary>
+        static object Render(Dictionary<string, object> a)
+        {
+            if (a.TryGetValue("fog", out object fog) && fog is bool f) RenderSettings.fog = f;
+            var effects = new List<string>();
+            foreach (var volume in UnityEngine.Object.FindObjectsByType<UnityEngine.Rendering.Volume>(FindObjectsSortMode.None))
+                if (volume.sharedProfile)
+                    foreach (var component in volume.sharedProfile.components)
+                    {
+                        string name = component.GetType().Name;
+                        if (S(a, "effect") == name)
+                        {
+                            component.active = B(a, "on", component.active);
+                            // One of its settings, by the field's name: a number ("value") or a colour ("colour", #RRGGBB).
+                            var field = S(a, "param") != null ? component.GetType().GetField(S(a, "param")) : null;
+                            object parameter = field != null ? field.GetValue(component) : null;
+                            if (parameter is UnityEngine.Rendering.VolumeParameter<float> number && Has(a, "value")) number.Override(F(a, "value", number.value));
+                            if (parameter is UnityEngine.Rendering.VolumeParameter<Color> tone && ColorUtility.TryParseHtmlString(S(a, "colour") ?? "", out Color c)) tone.Override(c);
+                        }
+                        effects.Add(name + (component.active ? "" : " (off)"));
+                    }
+            string named = S(a, "named");
+            int found = 0;
+            if (!string.IsNullOrEmpty(named))
+                foreach (var r in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    if (r.name.Contains(named)) { r.enabled = B(a, "on", r.enabled); found++; }
+            return O("fog", RenderSettings.fog, "fog_start", R(RenderSettings.fogStartDistance), "fog_end", R(RenderSettings.fogEndDistance),
+                "ambient", RenderSettings.ambientMode.ToString(), "effects", effects, "named", found);
         }
 
         // ---- For testing.

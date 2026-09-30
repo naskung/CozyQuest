@@ -150,7 +150,9 @@ namespace CozyQuest.Editor
                 baker.Interact(player);
                 yield return null;
                 Check(offered && TownBubble.Speaker == baker && TownBubble.Showing != null && TownBubble.Showing.Contains(Lang.T("town.say.job.baker")),
-                    "Beside the baker, {Use} offers \"" + baker.Prompt + "\", and she answers over her head (\"" + TownBubble.Showing?.Replace('\n', ' ') + "\")");
+                    "Beside the baker, {Use} offers \"" + baker.Prompt + "\", and she answers over her head (\"" + TownBubble.Showing?.Replace('\n', ' ') + "\"; in reach: "
+                    + ((interactor ? interactor.Current as Component : null) ? ((Component)interactor.Current).name : "nothing") + ", the wanderer at " + player.transform.position.ToString("F2")
+                    + ", the baker at " + baker.transform.position.ToString("F2") + ")");
                 var hud = Object.FindAnyObjectByType<VillageHud>();
                 string place = hud && hud.location ? hud.location.text : "";
                 Check(place == Lang.T("place.bakery"), "In the town the wanderer's card names the nearest place (\"" + place + "\")");

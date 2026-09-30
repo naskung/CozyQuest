@@ -39,4 +39,12 @@ float3 CozySway(float3 positionWS, float reach, half strength)
     positionWS.xz += float2(.82, .57) * (weight * (swell + .25 + flutter));
     return positionWS;
 }
+// The fog for a point: measured along the camera's view from its near plane, as URP's own lit shaders measure it. Right for
+// the high orthographic camera as for a perspective one; the clip-space shortcut (ComputeFogFactor of the clip z) is not,
+// and laid a haze over everything near.
+real CozyFog(float3 positionWS)
+{
+    float viewZ = -mul(UNITY_MATRIX_V, float4(positionWS, 1)).z;
+    return ComputeFogFactorZ0ToFar(max(viewZ - _ProjectionParams.y, 0));
+}
 #endif

@@ -3,7 +3,7 @@
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
 - Last updated: 2026-09-30
-- Last updated by: Codex; Claude Code (Kenney nature)
+- Last updated by: Claude Code (the isometric village look)
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M3 — Economy and player-settled homesteads** (implemented and validated 2026-09-25)
@@ -53,6 +53,75 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## The isometric village look: high orthographic camera, warm light, soft trees, a lived-in village — 2026-09-30
+
+Manas (Thai; a full brief with a reference picture of a warm, dense fantasy village seen from high above — mood and
+quality only, nothing copied): make the whole game a warm, detailed stylised 3D fantasy village in one world; a **high
+isometric orthographic camera** (50–60° down) that shows houses, the market, the fields, the brook and the paths at once,
+follows softly and zooms (far enough out for building); warm afternoon light, soft shadows, occlusion, a warm grade and
+haze; nothing boxy; roofs and trees thinning out over the wanderer; every tree and rock a resource; grass, bushes and
+trees swaying; the start a real part of the village; detailed tiled roofs for what the player builds too. Keep the
+character, tools, animation, inventory, farming and gameplay; compile clean; play-test; before/after pictures.
+
+Handoff: **`Documentation/ART_DIRECTION.md` → "The isometric village look (2026-09-30)"**; `AGENTS.md` → Performance (the
+camera), "Seeing a change from outside Unity" (the new requests) and "Playing the game through MCP" (`camera`).
+
+- [x] **Camera** (`Scripts/VillageCamera.cs`): orthographic, 52° down, the old bearing (the keys walk the same way), 45 m back,
+      half-height 13 m in play; mouse wheel 6.5–24 m (not over the interface or with a window open); the hammer draws it back
+      to 17 m and lets it out to 34 m, and gives the old zoom back when put away. Near 1 m, far 160 m. Checks: zoom limits,
+      the hammer's pull-back, orthographic 52° (`VillagePlayCheck.cs`). Bridge/MCP: `camera` (read or set the zoom).
+- [x] **Light and grade** (`ConfigureVillageLighting`, `ConfigureStorybookPostProcessing`, `VillageDaylight` golden a little
+      warmer): warmer sky fill; warm haze only far up a wide view; exposure 0, contrast 20, saturation 14, white balance +5,
+      split tone, **Color Curves** calming lime/yellow-green to olive, bloom .25, vignette .22; SSAO .95 / .45 m; sunbeams .1.
+      **Depth of field is switched off**: URP's reads depth as a perspective camera's and blurred the whole orthographic view
+      in play (found by bisecting in the running game).
+- [x] **Fog fixed for the orthographic camera** (`Shaders/CozyWorld.hlsl` `CozyFog`): every custom shader (Storybook lit and
+      textured, Wild foliage, Meadow and foliage, Brook and Pond water) now measures fog along the view from the near plane,
+      as URP's own lit shaders do; the clip-space shortcut laid a milky veil over everything in play (worst at dusk).
+- [x] **See-through** (`CozySeeThrough`, measured along the view for an orthographic camera; 2.1 m wide): trees as before and
+      now **Storybook craft** — roofs, walls, fences and props between the camera and the wanderer dither away (checked in
+      play behind the cottage). Low things beside them and the raised tool never thin.
+- [x] **Wind** (`CozySway`, uv.x of each model = how far it leans; `_Wind` on Wild foliage, Orchard foliage, Wild grass,
+      Storybook foliage): streamed trees, bushes, flowers, tall grass and grass tiles, and the village's bushes, grass and
+      flowers lean in slow swells with a flutter; shadow and depth passes lean too.
+- [x] **Soft trees** (`VillageBuilder.KenneyNature.cs`: `NatureLook.puff`, `Clumps`, `soft`, `clearUnder`): broadleaf, birch
+      and willow crowns everywhere (streamed, village, town) are soft round clumps over the Kenney crown's own faces; bushes
+      too; firs and rocks soft-shaded; far trees keep Kenney's flat faces. No tree clump hangs below 2.25 m above its foot,
+      so trees block no more than before. The Kenney pass still reports play unchanged (1,064 lines, identical).
+- [x] **Ground**: the wild's sun-dried and bare-earth patches softened (`WorldChunk.Tone`, only past the meadow), so the start's
+      edge shows no seam from above.
+- [x] **Tiled roofs for the hammer** (`VillageBuilder.KenneyKit.cs` `KitRoofTiles`): every town-kit roof piece (clay or slate)
+      has real tile courses on its sloped planes over a darkened sheet, laid after its cells are measured. Build kit rebuilt:
+      282 designs, 645 blocks, 16 plans (the same counts).
+- [x] **Village life** (`VillageBuilder.VillageLife.cs`, `Library/CozyQuestLife.request`): a market corner (crates, barrels,
+      baskets, flower cart, supply cart, crock), bunting over the lane on a pole, the cottage's rain barrel, woodpile, firewood
+      rack and planter, a trough by the well, planters, a lantern and a stone seat where the lane meets the town, bushes,
+      grass, flowers, 2 choppable trees and 2 breakable rocks along the highland's straight cliffs, flower drifts round the pond
+      and the east meadow's edges (its middle left open for building): ~120 things in 6 clusters (one renderer each), every spot
+      checked; solid; footprints kept from the hoe and hammer. Left out where they did not fit: a wheelbarrow and a basket by
+      the garden, and two edge bushes.
+- [x] **Town square**: warm cobbles in rings round the fountain with a darker band; a tiered eight-sided fountain (kept inside
+      its collider); bunting between its corner lamps.
+- [x] **Town paths repaired** (found by the rebuild; `Library/CozyQuestWays.request` names what blocks): the crafted market
+      awnings walled the square's east side and garden fences and the dock's rail cut three more links, splitting the townsfolk's
+      paths into five pieces. Now: `ClearTownWays` makes a **detour** round anything across a link (`Detour`), two short paths run
+      **between the market stalls**, stalls 2 and 3 stand a body's width further apart (`MarketStallZ`), the dock path goes round
+      the rail's end. Result: one piece, 191 nodes, nothing cut off.
+- [x] **{Use} next to busy spots** (`PlayerInteractor`): its list of nearby colliders held 16, and beside the market stalls'
+      many solid boxes the baker was crowded out; now 96. Same rule (nearest usable within 2 m).
+- [x] **Checks**: both assemblies compile (outside Unity, zero errors; no shader errors in Unity). Town check: **PASS**. Play test
+      through the bridge: walk, run, sickle, hoe (tilled), seeds (sown), axe (tree down in 3, 3 logs), pickaxe (3 stones, gathered
+      into the bag), hammer (build view 17 m, plank floor built), zoom 7–24 m, see-through behind the cottage, afternoon and dusk.
+      Full suite: **SUITE_RESULT**.
+- Pictures: before `Library/CozyQuestIso/before-*.jpg` (perspective), after `Library/CozyQuestIso/after-*.jpg` (in play) and
+  `Library/CozyQuestIso/compare-*.jpg` (side by side); editor renders `Library/CozyQuestShots/iso-*.png`.
+- Bridge (testing only): `render` switches fog, a post effect (and one of its values) or named renderers in the running game —
+  how the veil and blur were found; changes to a volume profile last in the editor, so switch back.
+- [ ] Next: the town houses' side walls are still plain plaster (the facades face the streets); the hedges in some town
+      gardens read as green boxes from above; the grass reads a little lime-yellow in full afternoon sun (the curves at .21–.27);
+      the wild past the village is still open meadow at the start's edge (denser woods there would change the chunk layouts:
+      bump `WorldStreamer.LayoutVersion`).
 
 ## Kenney nature over the whole map: the map's trees, bushes, rocks, grass, flowers and woodland floor — 2026-09-30
 
@@ -1940,6 +2009,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-09-30 | Claude Code | The isometric village look: high orthographic camera (52°, zoom 6.5–24 m, 34 with the hammer), warm grade with calmed yellow-greens, fog fixed for orthographic cameras in every custom shader, depth of field off; roofs/walls/props thin out over the wanderer; wind in trees, bushes, grass and flowers; soft clumped tree crowns; tiled roofs on the hammer's town-kit roofs; village-life dressing (market corner, bunting, cottage props, lane planters, highland-edge planting); town square cobbles, tiered fountain and bunting; town path graph repaired (detours, paths between stalls) and {Use} no longer crowded out at busy spots. Town check PASS; full suite SUITE_RESULT. |
 | 2026-09-30 | Claude Code | Kenney nature over the whole map: Kenney Nature Kit 2.1 (CC0, 44 models) imported; the chunk kit's trees, stump, bushes, flowers, tufts, pebbles and rocks, the village's 44 trees, 24 bushes, 72 grass patches, 66 wildflowers and meadow rocks, and the town's garden trees drawn as recoloured Kenney models; a woodland floor (logs, stumps, mushrooms, ferns) by wood density; bare-earth patches and path verges outside the village; scene backup; gameplay snapshot identical before and after; full suite pending (stopped by the parallel village-arrival change) |
 | 2026-09-30 | Codex | Added a world-nature contract: the starter meadow is now a settlement rather than a separate handmade rule, town trees are individual axe/fade/save resources, decorative meadow boulders are 10 mineable rocks, and every town rebuild re-enforces the same rules as the streamed world. Unity contract pass: 92 axe trees, 10 mineable rocks; both C# assemblies compile with zero errors. |
 | 2026-09-30 | Codex | Reworked Willowmere's arrival from the starter village into a lived-in threshold: a narrower lane, two small Kenney-town-kit cottages, smaller first north-street homes, garden-scale domestic props and Kenney Nature Kit CC0 trees/shrubs. Rebuilt the town: 25 buildings, 234 props, 171 path nodes and 25 townsfolk; both C# assemblies compile with zero errors. |

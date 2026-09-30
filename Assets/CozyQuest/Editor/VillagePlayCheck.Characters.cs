@@ -47,7 +47,7 @@ namespace CozyQuest.Editor
             // Walking and running, in real frames: the Animator's pace follows the wanderer and the feet really stride.
             IEnumerator Stride(bool running, System.Action<float, float> done)
             {
-                Teleport(new Vector3(3f, .06f, -16f)); yield return null;
+                Teleport(MovementStart); yield return null;
                 float pace = 0f, spread = 0f, least = 9f, most = -9f;
                 for (float t = 0f; t < 1.2f; t += Time.deltaTime)
                 {

@@ -170,6 +170,67 @@ How it is made (`Editor/VillageBuilder.KenneyKit.cs`, import rules `Editor/Kenne
   `Library/CozyQuestKit-{n}.png` with what each claims in `Library/CozyQuestKit.txt`, and test houses to
   `Library/CozyQuestKit-houses-front.png` / `-back.png`.
 
+## The isometric village look (2026-09-30)
+
+Manas's brief (Thai, 2026-09-30, with a reference picture of a warm, dense fantasy village seen from high above, used for
+mood and quality only — no model, texture, layout or asset of it copied): the whole game as a **stylised 3D fantasy village**
+that is warm, detailed and one world; a **high isometric camera** (orthographic, 50–60° down) far enough out to see houses,
+the market, the fields, the brook and the paths at once, following softly, with a zoom that goes out far enough for
+building; warm afternoon light, soft shadows, occlusion, a warm grade and a little haze; nothing boxy; trees and roofs thinning
+out over the wanderer; every tree and rock a resource; grass, bushes and trees swaying; the start a real part of the village.
+The character, tools, animation, inventory, farming and gameplay are untouched.
+
+How it is made (`Editor/VillageBuilder.Isometric.cs`, request `Library/CozyQuestIso.request`, menu **CozyQuest → Isometric
+village look**; shots `Library/CozyQuestShots/iso-*.png`):
+
+- **Camera** (`Scripts/VillageCamera.cs`): orthographic, 52° down, the same bearing as before (so the keys walk the same
+  way), 45 m back along its view (only to keep the near plane clear of roofs), half the view's height 13 m in play. The mouse
+  wheel zooms 6.5–24 m (a trackpad in finer steps; never while a window is open or the pointer is over the interface); with
+  the hammer in hand the view draws back to 17 m and may go out to 34 m, and returns when it is put away. Near plane 1 m,
+  far 160 m. The game bridge's `camera` command reads and sets the zoom.
+- **Light and grade** (`ConfigureVillageLighting`, `ConfigureStorybookPostProcessing`; the day's light is still
+  `VillageDaylight`, its golden afternoon a little warmer): a warmer sky fill so shade reads brown-violet, not blue; linear
+  fog from 53 m to 150 m (a warm haze only on the land furthest up a wide view); ACES, exposure 0, contrast 20,
+  saturation 14, white balance +5, a warm/violet split tone, **Color Curves hue-vs-saturation** calming lime and
+  yellow-green to olive (so sunlit grass is warm, not neon; reds, blues and leaf greens keep their colour); bloom .25 and a
+  soft vignette. SSAO .95 at .45 m. The sunbeams are a faint hint (.1): from high above the shafts lay across the land like
+  a smear. **No depth of field** (kept in the profile, switched off): URP's lens blur reads depth as a perspective camera's
+  and softened the whole orthographic view in play. These values were tuned in the running game, not in editor renders,
+  which show the streamed grass differently.
+- **Fog for an orthographic camera** (`CozyFog` in `Shaders/CozyWorld.hlsl`): every custom shader measures fog along the
+  view from the near plane, as URP's own lit shaders do. The clip-space shortcut (`ComputeFogFactor` of the clip z) laid a
+  milky veil over everything in play. A new lit shader should use `CozyFog`.
+- **See-through** (`Shaders/CozyWorld.hlsl`, `CozySeeThrough`): anything more than a metre nearer the camera than the
+  wanderer's chest, within 2.1 m of the view line, dithers out — measured along the camera's view for the orthographic camera.
+  Trees (Wild foliage) as before, and now **Storybook craft** (`_SeeThrough` 1): roofs, walls, fences and props over the
+  wanderer. What stands low beside them and the tool raised in their hands never thins. The depth passes thin the same way.
+- **Wind** (`CozySway`): a model says how far each point may lean in its uv.x (metres; nothing at its foot); the material
+  scales it (`_Wind`: Wild foliage, Orchard foliage, Wild grass, Storybook foliage). Slow swells from the west-south-west
+  with a flutter on top; shadows and depth lean too. Village trees keep their own `VillageSway` and their trunks do not lean.
+- **Trees, not boxes** (`VillageBuilder.KenneyNature.cs`, `NatureLook.puff`, `Clumps`): every broadleaf, birch and willow
+  crown — streamed, village and town — is drawn as soft round clumps set over the Kenney crown's own faces (its silhouette
+  kept), a dark heart inside, shaded light at the top and sunward, darker below and within, each clump its own shade. No clump
+  hangs lower than 2.25 m above a tree's foot (`clearUnder`), so what stops the wanderer and the townsfolk under a tree (the
+  trunk's reach round its crown at body height) is never wider than before. Bushes are clumped too. Firs and rocks keep
+  Kenney's shapes, soft-shaded (`soft`). Trees seen only from afar keep Kenney's flat faces (`ChunkKit.farTrees`).
+- **Ground**: the land past the village takes the same meadow tones as the village (the sun-dried and bare-earth patches
+  out there softer), so the start's edge shows no seam from above.
+- **The hammer's roofs** (`VillageBuilder.KenneyKit.cs`, `KitRoofTiles`): every roof piece of the town kit has its sloped
+  planes laid with courses of real tiles (clay in seven tones, or slates), staggered, lapped, a little askew, over a darkened
+  sheet so the gaps read as grooves — the village's own roof language. Laid after the piece's cells are measured, so a
+  tile over the eave never claims the next square.
+- **Village life** (`VillageBuilder.VillageLife.cs`, `Library/CozyQuestLife.request`): a market corner by the stall (crates,
+  barrels, baskets, a flower cart, a supply cart, a crock), bunting over the lane, the cottage's barrel, woodpile, firewood
+  rack and planter, a trough by the well, planters, a lantern and a stone seat where the lane meets the town, and bushes,
+  grass, flowers, a few choppable trees and breakable rocks along the foot of the highland's long cliffs; drifts of flowers
+  round the pond and the east meadow's edges (its middle left open for building). From the furniture catalogue's own models
+  and the village's Kenney bushes, grass and flowers, in six clusters (`TownModels`, one renderer each); every spot checked
+  against paths, plots, water, the yard and what already stands; footprints kept from the hoe and the hammer; ends with the
+  solid pass.
+- **The town square**: warm cobbles (setts in rings round the fountain with a darker band, running courses beyond), a tiered
+  fountain (eight-sided basin, two bowls, a finial, water falling from both), bunting between its corner lamps, and the market
+  stalls a body's width apart so the square's east side is walked through.
+
 ## Kenney nature over the whole map (2026-09-30)
 
 Manas's brief (Thai, 2026-09-30): restyle only the **visual environment of the current map** with Kenney's assets — no
@@ -538,7 +599,7 @@ variation, not from gradients or post-processing alone.
 
 This pass moved Willowmere from flat daylight toward the target image.
 
-- **Camera:** perspective, 27° field of view, about 40 m from the wanderer at a 45° pitch
+- **Camera (superseded 2026-09-30 by the isometric village look above):** perspective, 27° field of view, about 40 m from the wanderer at a 45° pitch
   (`VillageCamera.offset` 15.4, 28.3, -23.8). It replaced the orthographic camera, so the far side of the
   village recedes like a miniature. Shadow distance is 80 m with two cascades split at 55%.
 - **Light:** a low, warm sun from the west (`Euler(46, 76, 0)`, FFE0B2, 2.0), a cool blue sky fill and

@@ -151,7 +151,7 @@ namespace CozyQuest.Editor
             var stalls = Crafted(8281, true, .025f);
             for (int i = 0; i < 3; i++)
             {
-                float z = -47.8f - i * 4.2f;
+                float z = MarketStallZ(i);
                 Matrix4x4 was = stalls.place;
                 stalls.place = was * Matrix4x4.TRS(new Vector3(7.3f, 0f, z), Yaw(90f), Vector3.one);
                 TownMarketStall(stalls, i);

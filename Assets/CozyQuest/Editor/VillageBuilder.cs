@@ -73,6 +73,7 @@ namespace CozyQuest.Editor
             else if (Requested("Library/CozyQuestIsoShots.request")) VillageShots.Isometric();
             else if (Requested("Library/CozyQuestIsoProbe.request")) IsometricProbe();
             else if (Requested("Library/CozyQuestLife.request")) VillageLifeMenu();
+            else if (Requested("Library/CozyQuestWays.request")) WaysProbe();
             else if (Requested("Library/CozyQuestSolid.request")) MakeSolidMenu();
             else if (Requested("Library/CozyQuestFurniture.request")) { RebuildFurnitureMenu(); File.WriteAllText("Library/CozyQuestFurniture.result", "PASS: Furniture catalogue rebuilt.\n"); }
         }
@@ -1128,7 +1129,7 @@ namespace CozyQuest.Editor
             tone.mode.Override(TonemappingMode.ACES);
             if(!profile.TryGet(out ColorAdjustments grade)) grade=profile.Add<ColorAdjustments>(true);
             // Warmth comes from the sun, the white balance and a split tone. The overall colour filter stays neutral.
-            grade.postExposure.Override(.16f);grade.contrast.Override(13f);grade.saturation.Override(9f);grade.colorFilter.Override(Color.white);
+            grade.postExposure.Override(0f);grade.contrast.Override(20f);grade.saturation.Override(14f);grade.colorFilter.Override(Color.white);
             if(!profile.TryGet(out WhiteBalance balance)) balance=profile.Add<WhiteBalance>(true);
             balance.temperature.Override(5f);balance.tint.Override(-2f);
             if(!profile.TryGet(out SplitToning split)) split=profile.Add<SplitToning>(true);
@@ -1139,13 +1140,15 @@ namespace CozyQuest.Editor
             curves.hueVsSat.Override(new TextureCurve(new[]{ new Keyframe(0f,.5f), new Keyframe(.11f,.5f), new Keyframe(.16f,.45f), new Keyframe(.21f,.4f),
                 new Keyframe(.27f,.44f), new Keyframe(.35f,.5f), new Keyframe(1f,.5f) }, .5f, true, new Vector2(0f,1f)));
             if(!profile.TryGet(out Bloom bloom)) bloom=profile.Add<Bloom>(true);
-            bloom.threshold.Override(1f);bloom.intensity.Override(.42f);bloom.scatter.Override(.72f);bloom.tint.Override(ColorHex("FFD39C"));bloom.highQualityFiltering.Override(true);
+            bloom.threshold.Override(1f);bloom.intensity.Override(.25f);bloom.scatter.Override(.72f);bloom.tint.Override(ColorHex("FFD39C"));bloom.highQualityFiltering.Override(true);
             if(!profile.TryGet(out Vignette vignette)) vignette=profile.Add<Vignette>(true);
             vignette.color.Override(ColorHex("3B2615"));vignette.intensity.Override(.22f);vignette.smoothness.Override(.5f);vignette.rounded.Override(true);
-            // A miniature's soft far edge: the land furthest up a wide view blurs a little, the wanderer's ground never.
+            // The lens blur is kept but switched off: for the orthographic camera URP's depth of field reads depth as a
+            // perspective camera's and softened the whole view in play. Everything else is on.
             if(!profile.TryGet(out DepthOfField focus)) focus=profile.Add<DepthOfField>(true);
             focus.mode.Override(DepthOfFieldMode.Gaussian);focus.gaussianStart.Override(DioramaOffset.magnitude+13f);focus.gaussianEnd.Override(DioramaOffset.magnitude+48f);
             focus.gaussianMaxRadius.Override(1.1f);focus.highQualitySampling.Override(true);focus.focusDistance.Override(DioramaOffset.magnitude);
+            foreach(var component in profile.components) component.active=!(component is DepthOfField);
             foreach(var component in profile.components)
                 if(!AssetDatabase.Contains(component)) AssetDatabase.AddObjectToAsset(component,profile);
             EditorUtility.SetDirty(profile);
