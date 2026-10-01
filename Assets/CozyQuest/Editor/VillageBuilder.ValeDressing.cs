@@ -27,7 +27,9 @@ namespace CozyQuest.Editor
         // Gardens and fields, world rects: the south-east garden and the far bank's beds are open for farming, the terrace's
         // fields are sown already. The far bank's beds lie south-west of the greenhouse, clear of it, the footbridge's landing
         // and the lane (they once took in the greenhouse and met the bridge at a corner).
-        static readonly Rect ValeGardenSE = new Rect(17f, -4f, 9f, 7f), ValeBedsSW = new Rect(-21f, -32.5f, 6.5f, 4.5f), ValeFieldsNE = new Rect(3.5f, 18.75f, 8f, 5.5f);
+        // The terrace's fields well inside its edge, every corner at least 1.4 m in (Manas, 2026-10-01: a corner of the field and
+        // its fence hung out over the stone wall, "it has come loose").
+        static readonly Rect ValeGardenSE = new Rect(17f, -4f, 9f, 7f), ValeBedsSW = new Rect(-21f, -32.5f, 6.5f, 4.5f), ValeFieldsNE = new Rect(1f, 20.5f, 7f, 5.5f);
         static List<(List<Vector2> line, float half)> valeLanes;
         static List<(List<Vector2> line, float half)> ValeLanes
         {

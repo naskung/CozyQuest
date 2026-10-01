@@ -161,6 +161,10 @@ and Universal Base Characters are textured but adult-proportioned).
       over its capstones, with ferns, flowers and rocks at its feet here and there (`KitScatter`, "Wall plants").
       Then (Manas: "looks like paper" where a wall ends) each run is a solid block: its face, the capstones' underside,
       front and top (0.55 m deep, as deep as the wall), its back in the bank, and both ends closed (`StoneFaces`).
+- [x] **The terrace field hung over the wall** (Manas, with a picture: "why has it come loose? it looks odd"): the field
+      terrace's sown field and its fence (`ValeFieldsNE`, x 3.5–11.5, z 18.75–24.25) ran 2.3 m past the terrace's south-east
+      edge, over the stone wall and the lower ground. Moved to x 1–8, z 20.5–26: every corner at least 1.4 m inside the
+      edge; its gate still faces the steps up from the lane.
 - [x] **Stairs and well**: the four flights between the terraces are the Medieval kit's stone stairs
       (`Stairs_Exterior_Straight`) stretched to each flight (its colliders as before); the well's drum is the kit's uneven
       stone (`KitDrum`), its roof the kit's round-tile roof at about half size, its bucket the props kit's.

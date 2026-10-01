@@ -275,6 +275,7 @@ namespace CozyQuest.Editor
             Shot(main, "vale-close", player.transform.position + Vector3.up * .8f, Size(6f));
             Shot(main, "vale-wall", P(-7.5f, 6.5f, .6f), Size(3.5f));
             Shot(main, "vale-wall2", P(-13f, -1.5f, .6f), Size(3.5f));
+            Shot(main, "vale-fields", new Vector3(4.5f, 1.6f, 23f), Size(5.5f));
             File.WriteAllText("Library/CozyQuestValeShots.result", "PASS: vale shots saved to " + Folder + "/vale-*.png\n");
         }
         /// <summary>The kit house three ways (Library/CozyQuestKitShots.request → roof-kit-*.png): as it is, with its
