@@ -102,7 +102,25 @@ namespace CozyQuest.Editor
         {
             if (facets.Count == 0) return null;
             NatureLook look = ValeRockLook(seed); look.mossy = mossy;
-            return MeshObject(name, NatureMesh("Vale " + name, facets, look), Vector3.zero, Vector3.one, CraftMat, parent);
+            return MeshObject(name, NatureMesh("Vale " + name, facets, look), Vector3.zero, Vector3.one, ValeStoneMat(), parent);
+        }
+        const string StoneMat = "Storybook stone";
+        /// <summary>Storybook craft as it is, but its painted detail stone on everything but the green (the grass lips keep
+        /// a soft mottle), so earthy brown rock faces never take wood grain (the craft material guesses from colour).</summary>
+        static string ValeStoneMat()
+        {
+            Material stone = ShaderMaterial(StoneMat, "CozyQuest/Storybook lit");
+            var craft = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/Storybook craft.mat");
+            if (craft) stone.CopyPropertiesFromMaterial(craft);
+            string painted = Root + "/Textures/Painted/";
+            stone.SetFloat("_Detail", .8f); stone.SetFloat("_DetailScale", .5f);
+            stone.SetTexture("_DetailWood", AssetDatabase.LoadAssetAtPath<Texture2D>(painted + "Painted stone.png"));
+            stone.SetTexture("_DetailStone", AssetDatabase.LoadAssetAtPath<Texture2D>(painted + "Painted stone.png"));
+            stone.SetTexture("_DetailSoft", AssetDatabase.LoadAssetAtPath<Texture2D>(painted + "Painted soft.png"));
+            stone.SetVector("_DetailLuma", new Vector4(KitTextureLuma(painted + "Painted stone.png"), KitTextureLuma(painted + "Painted stone.png"), KitTextureLuma(painted + "Painted soft.png"), 0f));
+            EditorUtility.SetDirty(stone);
+            palette[StoneMat] = stone;
+            return StoneMat;
         }
 
         // ---- Boulders.
@@ -120,7 +138,7 @@ namespace CozyQuest.Editor
         // ---- Flagstones.
         /// <summary>A MegaKit model's triangles, each corner with its normal and its colour read from the kit's painted
         /// texture (in linear space, as every vertex colour of ours is).</summary>
-        sealed class PaintedModel { public Vector3[] points, normals; public Color[] colours; public int[] triangles; public Bounds bounds; }
+        sealed class PaintedModel { public Vector3[] points, normals; public Color[] colours; public Vector2[] uvs; public int[] triangles; public Bounds bounds; }
         static readonly Dictionary<string, PaintedModel> paintedModels = new Dictionary<string, PaintedModel>();
         static readonly Dictionary<string, Texture2D> megaKitTextures = new Dictionary<string, Texture2D>();
         static PaintedModel MegaKitModel(string model, string texture)
@@ -136,7 +154,7 @@ namespace CozyQuest.Editor
             }
             var go = AssetDatabase.LoadAssetAtPath<GameObject>(MegaKitImport.Folder + "Models/" + model + ".fbx");
             if (!go) throw new System.Exception("the MegaKit model " + model + " is missing (" + MegaKitImport.Folder + "Models)");
-            var points = new List<Vector3>(); var normals = new List<Vector3>(); var colours = new List<Color>(); var tris = new List<int>();
+            var points = new List<Vector3>(); var normals = new List<Vector3>(); var colours = new List<Color>(); var uvs = new List<Vector2>(); var tris = new List<int>();
             foreach (MeshFilter f in go.GetComponentsInChildren<MeshFilter>(true))
             {
                 Mesh m = f.sharedMesh;
@@ -151,21 +169,30 @@ namespace CozyQuest.Editor
                     Color c = i < uv.Length ? tex.GetPixelBilinear(uv[i].x, uv[i].y) : Color.gray;
                     Color linear = c.linear; linear.a = .08f;    // alpha is the craft material's gloss
                     colours.Add(linear);
+                    uvs.Add(i < uv.Length ? uv[i] : Vector2.zero);
                 }
                 foreach (int t in m.triangles) tris.Add(start + t);
             }
-            painted = new PaintedModel { points = points.ToArray(), normals = normals.ToArray(), colours = colours.ToArray(), triangles = tris.ToArray() };
+            painted = new PaintedModel { points = points.ToArray(), normals = normals.ToArray(), colours = colours.ToArray(), uvs = uvs.ToArray(), triangles = tris.ToArray() };
             painted.bounds = new Bounds(painted.points.Length > 0 ? painted.points[0] : Vector3.zero, Vector3.zero);
             foreach (Vector3 p in painted.points) painted.bounds.Encapsulate(p);
             paintedModels[model] = painted;
             return painted;
         }
 
+        /// <summary>The flagstones drawn in the kit's own painted texture (Storybook kit), not the colours read from it.</summary>
+        static string FlagstoneMat()
+        {
+            Material m = KitMaterialAt("Kit path stones", MegaKitImport.Folder + "Textures/PathRocks_Diffuse.png", null, Color.white, 0f, false, .08f);
+            m.SetFloat("_SeeThrough", 0f);
+            palette["Kit path stones"] = m;
+            return "Kit path stones";
+        }
         /// <summary>Flagstones put down one model at a time and saved as one mesh.</summary>
         sealed class Flagstones
         {
             public readonly List<Vector3> points = new List<Vector3>(), normals = new List<Vector3>();
-            public readonly List<Color> colours = new List<Color>(); public readonly List<int> triangles = new List<int>();
+            public readonly List<Color> colours = new List<Color>(); public readonly List<Vector2> uvs = new List<Vector2>(); public readonly List<int> triangles = new List<int>();
             public int count;
             /// <summary>A MegaKit path model laid with its middle at <paramref name="at"/> (x, z; y the ground there), turned
             /// <paramref name="yaw"/> and scaled to about <paramref name="across"/> metres, pressed flat to a little under half
@@ -182,6 +209,7 @@ namespace CozyQuest.Editor
                     points.Add(m.MultiplyPoint3x4(p.points[i]));
                     normals.Add(m.MultiplyVector(p.normals[i]).normalized);
                     colours.Add(p.colours[i]);
+                    uvs.Add(p.uvs[i]);
                 }
                 foreach (int t in p.triangles) triangles.Add(start + t);
                 count++;
@@ -189,7 +217,8 @@ namespace CozyQuest.Editor
             public Mesh Build(string name)
             {
                 var mesh = new Mesh { name = name, indexFormat = points.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
-                mesh.SetVertices(points); mesh.SetNormals(normals); mesh.SetColors(colours); mesh.SetTriangles(triangles, 0);
+                mesh.SetVertices(points); mesh.SetNormals(normals); mesh.SetColors(colours); mesh.SetUVs(0, uvs); mesh.SetTriangles(triangles, 0);
+                mesh.RecalculateTangents();
                 mesh.RecalculateBounds();
                 return SaveMesh(name, mesh);
             }

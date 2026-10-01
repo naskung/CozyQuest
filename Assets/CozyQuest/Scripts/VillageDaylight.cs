@@ -18,6 +18,8 @@ namespace CozyQuest
         public Color moonColor = new Color32(0x9D, 0xB2, 0xE6, 0xFF);
         [Tooltip("Where the 15:00 sun shines toward, degrees from north (it turns 13° an hour): the art sets it so the sun stays "
             + "on the camera's side all day (the vale village: 340, the camera standing to the south-east).")] public float bearing = 76f;
+        [Tooltip("A warm glow from the side away from the sun on what the sun does not reach, as a share of its light: the "
+            + "storybook fill. It is in the ambient light, so every material takes it and it casts no shadow.")] public float fill = .3f;
         float[] lampBase;
         SphericalHarmonicsL2 dayAmbient;
         Color dayFog;
@@ -102,6 +104,13 @@ namespace CozyQuest
             SphericalHarmonicsL2 ambient = dayAmbient;
             Color tint = Color.Lerp(Color.white, new Color(.46f, .52f, .74f), night) * Color.Lerp(Color.white, new Color(1.08f, .9f, .86f), dusk);
             for (int c = 0; c < 9; c++) { ambient[0, c] *= tint.r; ambient[1, c] *= tint.g; ambient[2, c] *= tint.b; }
+            if (fill > 0f && sun && up)
+            {
+                // Lights what faces away from the sun (towards where its light goes), from a little above.
+                Vector3 away = sun.transform.forward; away.y = 0f;
+                if (away.sqrMagnitude > 1e-4f)
+                    ambient.AddDirectionalLight((away.normalized + Vector3.up * .3f).normalized, new Color(1f, .78f, .55f), fill * strength * (1f - night));
+            }
             RenderSettings.ambientProbe = ambient;
             if (nightVolume) nightVolume.weight = night;
             for (int i = 0; i < lamps.Length; i++) if (lamps[i]) lamps[i].intensity = lampBase[i] * (1f + 2.4f * night);

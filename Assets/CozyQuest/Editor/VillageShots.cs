@@ -275,6 +275,83 @@ namespace CozyQuest.Editor
             Shot(main, "vale-close", player.transform.position + Vector3.up * .8f, Size(6f));
             File.WriteAllText("Library/CozyQuestValeShots.result", "PASS: vale shots saved to " + Folder + "/vale-*.png\n");
         }
+        /// <summary>The kit house three ways (Library/CozyQuestKitShots.request → roof-kit-*.png): as it is, with its
+        /// materials' see-through off, and in the Storybook textured shader — to find what keeps it from showing.</summary>
+        public static void KitShots()
+        {
+            Camera main = Camera.main;
+            var home = GameObject.Find("Vale home");
+            if (!main || !home) { File.WriteAllText("Library/CozyQuestKitShots.result", "FAIL: no camera or home\n"); return; }
+            Directory.CreateDirectory(Folder);
+            var follow = main.GetComponent<VillageCamera>();
+            Vector3 view = follow ? follow.offset : VillageBuilder.DioramaOffset;
+            Vector3 size = view.normalized * (7f / Mathf.Tan(VillageBuilder.DioramaFov * .5f * Mathf.Deg2Rad));
+            Vector3 at = home.transform.position + Vector3.up * 3f;
+            focus = null;
+            var r = home.GetComponent<MeshRenderer>();
+            Material[] was = r.sharedMaterials;
+            Shot(main, "kit-a-as-is", at, size);
+            var copies = new Material[was.Length];
+            for (int i = 0; i < was.Length; i++) { copies[i] = new Material(was[i]); copies[i].SetFloat("_SeeThrough", 0f); }
+            r.sharedMaterials = copies;
+            Shot(main, "kit-b-no-see-through", at, size);
+            Shader textured = Shader.Find("CozyQuest/Storybook textured");
+            for (int i = 0; i < was.Length; i++) { copies[i] = new Material(textured); copies[i].SetTexture("_BaseMap", was[i].GetTexture("_BaseMap")); }
+            r.sharedMaterials = copies;
+            Shot(main, "kit-c-textured-shader", at, size);
+            r.sharedMaterials = was;
+            File.WriteAllText("Library/CozyQuestKitShots.result", "PASS: kit shots saved to " + Folder + "/kit-*.png\n");
+        }
+        /// <summary>The stone bridge's reach of the river as it is and with each of a few parts hidden
+        /// (Library/CozyQuestBankShots.request → bank-*.png), to tell which part makes what.</summary>
+        public static void BankShots()
+        {
+            Camera main = Camera.main;
+            if (!main) { File.WriteAllText("Library/CozyQuestBankShots.result", "FAIL: no camera\n"); return; }
+            Directory.CreateDirectory(Folder);
+            var follow = main.GetComponent<VillageCamera>();
+            Vector3 view = follow ? follow.offset : VillageBuilder.DioramaOffset;
+            Vector3 size = view.normalized * (4f / Mathf.Tan(VillageBuilder.DioramaFov * .5f * Mathf.Deg2Rad));
+            Vector3 at = Quaternion.Euler(0f, VillageBuilder.ValeYaw, 0f) * new Vector3(-12.4f, 0f, -12.5f);
+            focus = null;
+            Shot(main, "bank-as-is", at, size);
+            var report = new System.Text.StringBuilder();
+            foreach (string part in new[]{ "River rock face", "Vale ground", "Ground grass" })
+            {
+                var hidden = new System.Collections.Generic.List<Renderer>();
+                foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                    if (r.enabled && (r.name.StartsWith(part) || (r.GetComponent<MeshFilter>() && r.GetComponent<MeshFilter>().sharedMesh && r.GetComponent<MeshFilter>().sharedMesh.name.StartsWith(part)))) { r.enabled = false; hidden.Add(r); }
+                Shot(main, "bank-without-" + part.ToLowerInvariant().Replace(' ', '-'), at, size);
+                report.AppendLine(part + ": " + hidden.Count + " hidden");
+                foreach (Renderer r in hidden) r.enabled = true;
+            }
+            File.WriteAllText("Library/CozyQuestBankShots.result", "PASS\n" + report);
+        }
+        /// <summary>Each vale house shut and opened up as HouseCutaway opens it while the wanderer is inside
+        /// (Library/CozyQuestHouseShots.request → house-*.png).</summary>
+        public static void HouseShots()
+        {
+            Camera main = Camera.main;
+            if (!main) { File.WriteAllText("Library/CozyQuestHouseShots.result", "FAIL: no camera\n"); return; }
+            Directory.CreateDirectory(Folder);
+            var follow = main.GetComponent<VillageCamera>();
+            Vector3 view = follow ? follow.offset : VillageBuilder.DioramaOffset;
+            Vector3 size = view.normalized * (6.5f / Mathf.Tan(VillageBuilder.DioramaFov * .5f * Mathf.Deg2Rad));
+            focus = null;
+            var report = new System.Text.StringBuilder();
+            foreach (HouseCutaway house in Object.FindObjectsByType<HouseCutaway>(FindObjectsSortMode.None))
+            {
+                string name = house.name.ToLowerInvariant().Replace(' ', '-');
+                Vector3 at = house.transform.position + Vector3.up * 2f;
+                Shot(main, "house-" + name + "-shut", at, size);
+                foreach (Renderer r in house.shell) r.enabled = false;
+                Shot(main, "house-" + name + "-open", at, size);
+                foreach (Renderer r in house.shell) r.enabled = true;
+                var door = house.GetComponentInChildren<HingedDoor>();
+                report.AppendLine(house.name + ": " + house.shell.Length + " parts go, door " + (door ? "at " + door.transform.position.ToString("F2") : "none"));
+            }
+            File.WriteAllText("Library/CozyQuestHouseShots.result", "PASS: house shots saved to " + Folder + "/house-*.png\n" + report);
+        }
         /// <summary>A look at the east house's roof three ways: as it is, without the sun's shadows, and with the sun from the
         /// other side (Library/CozyQuestRoofTest.request, Library/CozyQuestShots/roof-*.png). A mark that stays in all three
         /// is in the roof itself; one that goes without shadows, or moves with the sun, is a shadow.</summary>
@@ -347,7 +424,7 @@ namespace CozyQuest.Editor
         }
         static DepthOfField focus;
         // Every shot is focused on its own subject, so close-ups are as sharp as the game view.
-        static void Shot(Camera template, string name, Vector3 subject, Vector3 offset, float fov = 0f)
+        internal static void Shot(Camera template, string name, Vector3 subject, Vector3 offset, float fov = 0f)
         {
             if (focus && !template.orthographic) focus.focusDistance.value = offset.magnitude;
             var go = new GameObject("Art review camera") { hideFlags = HideFlags.HideAndDontSave };

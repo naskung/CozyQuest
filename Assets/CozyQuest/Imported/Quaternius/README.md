@@ -15,7 +15,7 @@ Credit (optional): Animal Pack Vol.2 and Animated Monsters by Quaternius.
 
 ## Stylized Nature MegaKit (Standard, free) — CC0
 
-`StylizedNatureMegaKit/` holds 18 models and 2 textures from Quaternius's **Stylized Nature MegaKit**, the free Standard
+`StylizedNatureMegaKit/` holds 44 models and 11 textures from Quaternius's **Stylized Nature MegaKit**, the free Standard
 version (https://quaternius.com/packs/stylizednaturemegakit.html; downloaded 2026-10-01 from
 https://quaternius.itch.io/stylized-nature-megakit, file of 99 MB). Licence: **CC0 1.0**, stated on both pages and in
 the pack's `License_Standard.txt`, kept here. Credit (optional): Stylized Nature MegaKit by Quaternius.
@@ -23,8 +23,54 @@ the pack's `License_Standard.txt`, kept here. Credit (optional): Stylized Nature
 | Folder | What | Used for |
 |---|---|---|
 | `Models/` | the pack's "FBX (Unity)" copies of `RockPath_Round_*`, `RockPath_Square_*` (flagstone clusters), `Rock_Medium_1`–`3`, `Pebble_Round_1`–`5` | the flagstones of the vale's square and lanes (in place of 1,693 little setts) |
-| `Textures/` | `PathRocks_Diffuse.png`, `Rocks_Diffuse.png` (the pack's painted textures) | read by the builder to colour each point |
+| `Models/` | `CommonTree_1`–`5`, `Pine_1`–`5`, `Bush_Common`, `Bush_Common_Flowers` | the vale's trees (broadleaves, firs, the orchard) and its bushes |
+| `Models/` | `Grass_Common_Short`, `Grass_Common_Tall`, `Grass_Wispy_Short`, `Grass_Wispy_Tall`, `Flower_3_Group`, `Flower_3_Single`, `Flower_4_Group`, `Flower_4_Single`, `Clover_1`, `Clover_2`, `Fern_1`, `Mushroom_Common`, `Plant_1`, `Plant_7` | the vale's flowers and grass in drifts |
+| `Textures/` | `PathRocks_Diffuse.png`, `Rocks_Diffuse.png` (the pack's painted textures) | read by the builder to colour each point of the stones |
+| `Textures/` | `Bark_NormalTree.png` and its `_Normal`, `Leaves_NormalTree.png`, `Leaf_Pine.png`, `Leaves_TwistedTree.png` (white leaf masks), `Flowers.png` | the trees' and bushes' bark, leaves (tinted per tree) and flowers |
+| `Textures/` | `Grass.png` (a strip of greens), `Leaves.png` (the plants' leaves), `Mushrooms.png` | the flowers', grass's and plants' colours |
 
-`Editor/VillageBuilder.ValeStone.cs` lays them and colours every point from `PathRocks_Diffuse.png` (read straight from
-the file), so they are drawn in the game's own craft material. Import rules: `Editor/MegaKitImport.cs`. The pack's other
-models (trees, plants, grass), its OBJ and glTF copies and its other textures were not imported.
+`Editor/VillageBuilder.ValeStone.cs` lays the stones and colours every point from `PathRocks_Diffuse.png` (read straight
+from the file), so they are drawn in the game's own craft material. `Editor/VillageBuilder.ValeTrees.cs` splits each tree
+into its bark and its leaves and draws them in the Storybook kit shader (`Shaders/StorybookKit.shader`): the bark with its
+normal map, the leaves cut out at alpha .5 and tinted from a few greens, gold and orange. Import rules:
+`Editor/MegaKitImport.cs` (normal maps marked, textures kept to 1024 pixels, leaf mip maps keeping their cut-out coverage).
+The pack's other models (dead and twisted trees, the other plants, pebbles and petals), its OBJ and glTF copies and its
+other textures were not imported.
+
+## Medieval Village MegaKit (Standard, free) — CC0
+
+`MedievalVillageMegaKit/` holds Quaternius's **Medieval Village MegaKit**, the free Standard version
+(https://quaternius.com/packs/medievalvillagemegakit.html; downloaded 2026-10-01 from
+https://quaternius.itch.io/medieval-village-megakit, `Medieval Village MegaKit[Standard].zip`, 153 MB). Licence:
+**CC0 1.0**, stated on both pages and in the pack's `License_Standard.txt`, kept here. Credit (optional): Medieval
+Village MegaKit by Quaternius.
+
+| Folder | What |
+|---|---|
+| `Models/` | the pack's 176 FBX pieces: walls (plaster, uneven brick, a timber grid; straight, with doors, with windows), corners, floors, overhangs, whole round-tile roofs in sizes, gables, dormers, chimneys, vines, windows and shutters, balconies, stairs, fences, a wagon, crates |
+| `Textures/` | the colour textures (`T_*_BaseColor.png`, `T_VineLeaf.png`, `T_WindowGradient.png`) and, in `Normals/`, the normal maps made for Unity and Godot |
+
+The vale's four houses are put together from these pieces on the kit's 2 m grid (`Editor/VillageBuilder.ValeKit.cs`)
+and drawn in the Storybook kit shader (`Shaders/StorybookKit.shader`: the textures, their normal maps, cut-out vine
+leaves, the game's own light and its see-through near the wanderer). The one tile texture serves every roof: red clay
+as it is, and slate, moss and old wood by recolouring it (its light and dark kept, its hue the material's). The windows'
+glass is copied a hair in front of itself for the lamplight of an evening (the Window glow shader). Import rules: `Editor/MegaKitImport.cs` (readable
+meshes, normal maps marked, textures kept to 1024 px). The pack's OBJ and glTF copies, its roughness and ORM maps and
+its preview were not imported.
+
+## Fantasy Props MegaKit (Standard, free) — CC0
+
+`FantasyPropsMegaKit/` holds Quaternius's **Fantasy Props MegaKit**, the free Standard version
+(https://quaternius.itch.io/fantasy-props-megakit, "Name your own price", downloaded 2026-10-01 at no cost as
+`Fantasy Props MegaKit[Standard].zip`, 143 MB). Licence: **CC0 1.0 Universal**, stated on the page ("Asset license:
+Creative Commons Zero v1.0 Universal"; "Free to use in personal, educational and commercial projects. (CC0 License)")
+and in the pack's `License_Standard.txt`, kept here. Credit (optional): Fantasy Props MegaKit by Quaternius.
+
+| Folder | What |
+|---|---|
+| `Models/` | the pack's 94 "FBX" props: barrels, crates and farm crates, a market stall and a stall cart, benches, tables, chairs, stools, beds, shelves, a bookcase, cabinets, chests, buckets, lanterns and torches, candles, pots and vases, banners, tools, a workbench, an anvil, a cauldron, books and potions |
+| `Textures/` | the four shared texture sets' colour and (OpenGL) normal maps: `T_Trim_Cloth`, `T_Trim_Furniture`, `T_Trim_Metal`, `T_Trim_Props` |
+
+They dress the vale (`Editor/VillageBuilder.ValeProps.cs`) in the Storybook kit shader. Import rules:
+`Editor/MegaKitImport.cs`. The pack's OBJ and glTF copies, its ORM maps, its Unreal normal maps, its page-noise texture
+and its previews were not imported.

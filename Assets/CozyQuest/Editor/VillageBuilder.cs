@@ -78,6 +78,13 @@ namespace CozyQuest.Editor
             else if (Requested("Library/CozyQuestValeShots.request")) VillageShots.Vale();
             else if (Requested("Library/CozyQuestRoofTest.request")) VillageShots.RoofTest();
             else if (Requested("Library/CozyQuestValeAudit.request")) ValeAudit();
+            else if (Requested("Library/CozyQuestKitTest.request")) KitTest();
+            else if (Requested("Library/CozyQuestKitShots.request")) VillageShots.KitShots();
+            else if (Requested("Library/CozyQuestKitProbe.request")) KitProbe();
+            else if (Requested("Library/CozyQuestTreeProbe.request")) TreeProbe();
+            else if (Requested("Library/CozyQuestHouseShots.request")) VillageShots.HouseShots();
+            else if (Requested("Library/CozyQuestPieceProbe.request")) PieceProbe();
+            else if (Requested("Library/CozyQuestBankShots.request")) VillageShots.BankShots();
             else if (File.Exists("Library/CozyQuestClearMap.request"))
             {
                 bool dry = File.ReadAllText("Library/CozyQuestClearMap.request").Contains("dry");
@@ -1185,9 +1192,11 @@ namespace CozyQuest.Editor
         }
         // Rewrites an existing mesh asset through the Mesh API. It keeps the GUID, so scene references survive, and
         // unlike CopySerialized it marks the mesh changed, so an editor that already drew the old version redraws it.
+        // The old vertex layout goes too: a channel the new mesh does not fill (colours, say) would otherwise stay in it,
+        // holding whatever memory was there (2026-10-01: a kit house's leftover colour channel read as 2e38, a blaze).
         static void Refill(Mesh to,Mesh from)
         {
-            to.Clear();to.indexFormat=from.indexFormat;to.SetVertices(from.vertices);
+            to.Clear(false);to.indexFormat=from.indexFormat;to.SetVertices(from.vertices);
             if(from.normals.Length>0) to.SetNormals(from.normals);
             if(from.tangents.Length>0) to.SetTangents(from.tangents);
             if(from.colors.Length>0) to.SetColors(from.colors);

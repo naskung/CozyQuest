@@ -155,10 +155,54 @@ namespace CozyQuest.Editor
         {
             var profile = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.VolumeProfile>(Root + "/Materials/Storybook daylight.asset");
             if (!profile) return "Look: no Storybook daylight profile";
-            if (profile.TryGet(out UnityEngine.Rendering.Universal.ColorAdjustments grade)) { grade.contrast.Override(8f); grade.saturation.Override(6f); }
+            // Contrast and saturation a little back up from the first softening (8 and 6 read washed out), still well under
+            // the old +20 and +14: storybook colour is rich, not hard.
+            if (profile.TryGet(out UnityEngine.Rendering.Universal.ColorAdjustments grade)) { grade.contrast.Override(11f); grade.saturation.Override(11f); }
             if (profile.TryGet(out UnityEngine.Rendering.Universal.Bloom bloom)) { bloom.intensity.Override(.32f); bloom.scatter.Override(.8f); }
             EditorUtility.SetDirty(profile);
-            return "Look: contrast 8, saturation 6, bloom .32 (softer)";
+            // The light wraps further round what it lights, so lit and shaded sides meet softly (Storybook craft's _Wrap).
+            var craft = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/Storybook craft.mat");
+            if (craft) { craft.SetFloat("_Wrap", .4f); EditorUtility.SetDirty(craft); }
+            // Painted detail (the storybook restyle's third step, 2026-10-01): the hand-modelled props take wood grain, stone and
+            // a soft brushed mottle (Textures/Painted), the ground a broad soft mottle only.
+            string painted = Root + "/Textures/Painted/";
+            void Paint(Material m, float amount, float scale, string wood, string stone, string soft)
+            {
+                if (!m) return;
+                m.SetFloat("_Detail", amount); m.SetFloat("_DetailScale", scale);
+                m.SetTexture("_DetailWood", AssetDatabase.LoadAssetAtPath<Texture2D>(painted + wood + ".png"));
+                m.SetTexture("_DetailStone", AssetDatabase.LoadAssetAtPath<Texture2D>(painted + stone + ".png"));
+                m.SetTexture("_DetailSoft", AssetDatabase.LoadAssetAtPath<Texture2D>(painted + soft + ".png"));
+                m.SetVector("_DetailLuma", new Vector4(KitTextureLuma(painted + wood + ".png"), KitTextureLuma(painted + stone + ".png"), KitTextureLuma(painted + soft + ".png"), 0f));
+                EditorUtility.SetDirty(m);
+            }
+            Paint(craft, .55f, .7f, "Painted wood", "Painted stone", "Painted soft");
+            Paint(AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/Meadow weave.mat"), .35f, .22f, "Painted soft", "Painted soft", "Painted soft");
+            // The tilt-shift (TiltShiftFeature) on the PC renderer, once.
+            string tilt = "no renderer";
+            var renderer = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.Universal.UniversalRendererData>("Assets/Settings/PC_Renderer.asset");
+            if (renderer)
+            {
+                Material blur = ShaderMaterial("Tilt shift", "CozyQuest/Tilt shift");
+                TiltShiftFeature feature = null;
+                foreach (var f in renderer.rendererFeatures) if (f is TiltShiftFeature t) feature = t;
+                if (!feature)
+                {
+                    feature = ScriptableObject.CreateInstance<TiltShiftFeature>(); feature.name = "Tilt shift";
+                    AssetDatabase.AddObjectToAsset(feature, renderer);
+                    renderer.rendererFeatures.Add(feature);
+                    // The renderer keeps the features' file ids beside the list; a feature missing from it is lost on load.
+                    if (AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feature, out string _, out long id))
+                    {
+                        var map = typeof(UnityEngine.Rendering.Universal.ScriptableRendererData).GetField("m_RendererFeatureMap", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                        if (map?.GetValue(renderer) is List<long> ids) ids.Add(id);
+                    }
+                }
+                feature.material = blur; feature.SetActive(true);
+                EditorUtility.SetDirty(feature); EditorUtility.SetDirty(renderer); AssetDatabase.SaveAssets();
+                tilt = "tilt-shift on";
+            }
+            return "Look: contrast 11, saturation 11, bloom .32, wrap .4, painted detail on the props and the ground, a warm fill (VillageDaylight.fill), " + tilt;
         }
 
         [MenuItem("CozyQuest/Build the vale village (new map)")]
@@ -288,11 +332,15 @@ namespace CozyQuest.Editor
         static Color ValeGroundTone(float x, float z, float y)
         {
             Color c = MeadowTone(x, z);
+            // Lusher than the meadow beyond, as a storybook village's green is (the restyle, 2026-10-01): a fresh green in
+            // broad patches, lighter and darker.
+            float patch = Mathf.PerlinNoise(x * .11f + 3.1f, z * .11f + 7.7f);
+            c = Mix(c, Mix(Hex("4E8834"), Hex("86AE48"), patch), .32f);
             if (y > .3f) c = Mix(c, ArtPalette.GrassSun, .12f);
             float lane = ValeLaneDistance(x, z);
-            // Beaten earth under the flagstones, fading out within a stride of them (a wider, stronger halo glowed orange
-            // round every lane).
-            if (lane < .7f) c = Mix(c, Mix(ArtPalette.EarthWorn, ArtPalette.EarthPath, Mathf.PerlinNoise(x * .9f, z * .9f) * .6f), Mathf.SmoothStep(.7f, -.15f, lane) * .75f);
+            // Beaten earth under the flagstones, fading out close round them (wider halos read as a yellow smear round
+            // every lane).
+            if (lane < .45f) c = Mix(c, Mix(ArtPalette.EarthWorn, ArtPalette.EarthPath, Mathf.PerlinNoise(x * .9f, z * .9f) * .6f), Mathf.SmoothStep(.45f, -.15f, lane) * .7f);
             float wall = ValeWallDistance(x, z);
             if (wall < .8f) c = Mix(c, Mix(ArtPalette.GrassMoss, ArtPalette.EarthDamp, .4f), Mathf.SmoothStep(.8f, .05f, wall) * .45f);
             if (y < -.2f) c = Mix(ArtPalette.EarthDamp, Hex("3A4234"), Mathf.InverseLerp(-.2f, -1.4f, y));

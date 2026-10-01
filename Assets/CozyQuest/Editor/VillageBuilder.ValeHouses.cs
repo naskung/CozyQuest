@@ -54,16 +54,17 @@ namespace CozyQuest.Editor
         static ValeHouse[] valeHouses;
         static ValeHouse[] ValeHouses => valeHouses ??= new[]
         {
-            new ValeHouse { id = "Vale home", u = -1f, v = 13.4f, yaw = 0f, w = 9.6f, d = 6.4f, plinth = .02f, dormers = 2, home = true, awning = true, doorX = -1.4f, chimneyX = 2.6f, seed = 9501 },
+            // Footprints on the Medieval Village MegaKit's 2 m grid, storeys its 3.12 m, doors on a whole cell (VillageBuilder.ValeKit.cs).
+            new ValeHouse { id = "Vale home", u = -1f, v = 13.4f, yaw = 0f, w = 10f, d = 6f, storey = KitStorey, plinth = .02f, dormers = 2, home = true, awning = true, doorX = -2f, chimneyX = 2.6f, seed = 9501 },
             // Slate and stone: a blue-grey slate roof, steeper, over a ground storey of stone and a timbered upper one.
-            new ValeHouse { id = "West house", u = -14.2f, v = 3.5f, yaw = -90f, w = 9f, d = 6.2f, plinth = .5f, dormers = 1, doorX = .6f, chimneyX = -2.4f, seed = 9502, plaster = Hex("EED7AC"),
+            new ValeHouse { id = "West house", u = -14.2f, v = 3.5f, yaw = -90f, w = 8f, d = 6f, storey = KitStorey, plinth = .5f, dormers = 1, doorX = 1f, chimneyX = -2.4f, seed = 9502, plaster = Hex("EED7AC"),
                 roof = ValeRoof.Slate, stoneGround = true, pitch = 55f },
             // A thatched cottage: one storey under a deep golden thatch, white walls in a light oak frame.
-            new ValeHouse { id = "East house", u = 14.5f, v = 0f, yaw = 0f, w = 8.4f, d = 6.4f, plinth = .45f, storeys = 1, storey = 3f, dormers = 0, doorX = 1.2f, chimneyX = -2.2f, seed = 9503,
+            new ValeHouse { id = "East house", u = 14.5f, v = 0f, yaw = 0f, w = 8f, d = 6f, plinth = .45f, storeys = 1, storey = KitStorey, dormers = 0, doorX = 1f, chimneyX = -2.2f, seed = 9503,
                 plaster = Hex("F6EEDC"), roof = ValeRoof.Thatch, timber = Mix(ArtPalette.Oak, ArtPalette.Timber, .35f), pitch = 52f },
             // The mill is turned square to the picture (-45°), its east side along the upland stream, so its wheel stands in the
             // water (set square to the world, the stream ran past it on the slant and the wheel stood on the grass).
-            new ValeHouse { id = "Watermill", u = ValeStreamU(14.8f) - 1.4f - 2.7f, v = 14.8f, yaw = -45f, w = 5.4f, d = 4.6f, storeys = 1, storey = 2.9f, plinth = .5f, dormers = 0, doorX = -1f, chimneyX = -1.4f, seed = 9504, awning = false, plaster = Hex("E8D2A6"),
+            new ValeHouse { id = "Watermill", u = ValeStreamU(14.8f) - 1.4f - 3f, v = 14.8f, yaw = -45f, w = 6f, d = 4f, storeys = 1, storey = KitStorey, plinth = .5f, dormers = 0, doorX = -2f, chimneyX = -1.4f, seed = 9504, awning = false, plaster = Hex("E8D2A6"),
                 roof = ValeRoof.Shingle, boards = true },
         };
         /// <summary>Where the upland stream's middle is across the picture (u) at a height up it (v), from the river's line.</summary>
@@ -101,25 +102,92 @@ namespace CozyQuest.Editor
             foreach (ValeHouse h in ValeHouses)
             {
                 Vector3 at = ValeHouseBase(h);
-                Mesh mesh = SaveMesh(h.id, ValeHouseMesh(h, false, out Vector3 chimney));
-                vertices += mesh.vertexCount;
+                // Put together from the Medieval Village MegaKit, in its painted textures (VillageBuilder.ValeKit.cs), in parts:
+                // what always stands is the house itself; the walls facing the camera and the storeys above with the roof go
+                // while the wanderer is inside (HouseCutaway).
+                Quaternion turn = Quaternion.Euler(0f, h.yaw, 0f);
+                KitHouseParts kit = ValeKitHouse(h, Quaternion.Inverse(turn) * Vector3.ProjectOnPlane(DioramaOffset, Vector3.up).normalized);
                 var go = new GameObject(h.id, typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(group, false);
-                go.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, h.yaw, 0f));
-                go.GetComponent<MeshRenderer>().sharedMaterial = palette[CraftMat];
-                var models = go.AddComponent<TownModels>();
-                models.pieces = new[]{ new TownModels.Piece { mesh = mesh, at = Vector3.zero, yaw = 0f } };
-                // Not bent (Handmade.Bend): these houses are made by hand already, each tile a little askew, and the bend's sag
-                // of up to a quarter of a metre pushed the straight beams and wall tops up through the tiles.
-                models.windowLight = glow; models.bend = false;
-                models.Build();
-                ChimneySmoke.Make(smoke, go.transform.TransformPoint(chimney), puff, ChimneySmoke.Fire.Home, (h.seed % 100) / 100f);
+                go.transform.SetPositionAndRotation(at, turn);
+                var shell = new List<Renderer>();
+                void Dress(GameObject part, KitBuilder parts, string asset, bool goes)
+                {
+                    Mesh mesh = SaveMesh(asset, parts.Build(asset + " (kit)", out string[] kitMaterials));
+                    vertices += mesh.vertexCount;
+                    part.GetComponent<MeshFilter>().sharedMesh = mesh;
+                    var looks = new Material[kitMaterials.Length];
+                    for (int m = 0; m < looks.Length; m++) looks[m] = KitMaterialFor(kitMaterials[m], h);
+                    part.GetComponent<MeshRenderer>().sharedMaterials = looks;
+                    if (goes) shell.Add(part.GetComponent<MeshRenderer>());
+                    // Lamplight in its windows of an evening.
+                    Mesh litWindows = parts.Glow(asset + " lit windows");
+                    if (!litWindows) return;
+                    var lit = new GameObject("Lit windows", typeof(MeshFilter), typeof(MeshRenderer));
+                    lit.transform.SetParent(part.transform, false);
+                    lit.GetComponent<MeshFilter>().sharedMesh = SaveMesh(asset + " lit windows", litWindows);
+                    var glowing = lit.GetComponent<MeshRenderer>(); glowing.sharedMaterial = glow; glowing.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    if (goes) shell.Add(glowing);
+                }
+                Dress(go, kit.stays, h.id, false);
+                foreach (var (name, parts, asset) in new[]{ ("Walls facing the camera", kit.front, h.id + " front"), ("Upper storey and roof", kit.upper, h.id + " upper") })
+                {
+                    if (parts.pieces == 0) continue;
+                    var part = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+                    part.transform.SetParent(go.transform, false);
+                    Dress(part, parts, asset, true);
+                }
+                // The door: {Use} opens and shuts it (HingedDoor); shut, it stands in the way.
+                if (kit.leaf.pieces > 0)
+                {
+                    Transform door = Node("Door", kit.hinge, go.transform);
+                    door.localRotation = Quaternion.Euler(0f, kit.doorYaw, 0f);
+                    var reach = door.gameObject.AddComponent<SphereCollider>(); reach.isTrigger = true; reach.radius = 1.5f; reach.center = kit.leafBounds.center;
+                    Transform swing = Node("Door leaf", Vector3.zero, door);
+                    var leaf = new GameObject("Door", typeof(MeshFilter), typeof(MeshRenderer));
+                    leaf.transform.SetParent(swing, false);
+                    Dress(leaf, kit.leaf, h.id + " door", kit.doorInFront);
+                    var shut = leaf.AddComponent<BoxCollider>(); shut.center = kit.leafBounds.center;
+                    shut.size = new Vector3(kit.leafBounds.size.x, kit.leafBounds.size.y, Mathf.Max(kit.leafBounds.size.z, .12f));
+                    var hinged = door.gameObject.AddComponent<HingedDoor>();
+                    hinged.leaf = swing; hinged.openAngle = 100f; hinged.openPrompt = "door.open"; hinged.shutPrompt = "door.close";
+                    // A lantern on the wall beside the door (the props kit's), lit of an evening.
+                    Quaternion facing = Quaternion.Euler(0f, kit.doorYaw, 0f);
+                    Vector3 lamp = kit.hinge + facing * new Vector3(kit.leafBounds.size.x + .55f, 1.75f, .78f);
+                    GameObject lantern = KitPropObject("Lantern_Wall", go.transform, lamp, kit.doorYaw, .8f);
+                    if (kit.doorInFront) shell.Add(lantern.GetComponent<MeshRenderer>());
+                    Glow(h.id + " door lamp", lamp + facing * new Vector3(0f, .1f, .35f), go.transform, 4.5f, .55f);
+                }
+                int nx = Mathf.Max(2, Mathf.RoundToInt(h.w / KitCell)), nz = Mathf.Max(2, Mathf.RoundToInt(h.d / KitCell));
+                var cutaway = go.AddComponent<HouseCutaway>();
+                cutaway.shell = shell.ToArray();
+                cutaway.room = new Bounds(new Vector3(0f, h.plinth + 1.25f, 0f), new Vector3(nx * KitCell - .5f, 3.1f, nz * KitCell - .5f));
+                // Its stone base and the steps up to its door, where it stands raised.
+                if (h.plinth > .1f) MeshObject("Base and steps", SaveMesh(h.id + " base", ValeKitBase(h)), Vector3.zero, Vector3.one, CraftMat, go.transform);
+                ChimneySmoke.Make(smoke, go.transform.TransformPoint(kit.chimneyTop), puff, ChimneySmoke.Fire.Home, (h.seed % 100) / 100f);
                 float top = h.plinth + h.storey * h.storeys;
                 ValeInside(h, go.transform, top);
                 Vector2 half = h.Half;
                 keep.Add(new Bounds(at + Vector3.up * 2f, new Vector3(half.x * 2f + 3f, 8f, half.y * 2f + 3f)));
             }
-            return "Houses: " + ValeHouses.Length + " timber-framed houses (" + vertices + " points), each smoking";
+            return "Houses: " + ValeHouses.Length + " houses from the Medieval Village MegaKit (" + vertices + " points), each smoking, each with a door that opens and a roof that goes while the wanderer is in";
+        }
+
+        /// <summary>A raised house's stone base: a slab under its walls a little wider than they are, and stone steps up to
+        /// its door (the floor and the ramp up the steps are ValeInside's).</summary>
+        static Mesh ValeKitBase(ValeHouse h)
+        {
+            var s = Crafted(h.seed + 7); var rng = new System.Random(h.seed + 7);
+            float hw = h.w * .5f, hd = h.d * .5f, f = h.plinth;
+            Color stone = Mix(ArtPalette.StoneWarm, ArtPalette.StonePale, .3f).Gloss(.08f);
+            s.Block(new Vector3(0f, f * .5f - .02f, 0f), new Vector3(h.w + .5f, f + .04f, h.d + .5f), stone);
+            int treads = Mathf.Max(1, Mathf.RoundToInt(f / .2f));
+            for (int k = 0; k < treads; k++)
+            {
+                float y = f * (k + 1) / treads, out1 = .38f * (treads - k);
+                s.Block(new Vector3(h.doorX, y * .5f, -hd - .25f - out1 * .5f), new Vector3(1.6f - k * .1f, y, out1), Mix(ArtPalette.StoneWarm, ArtPalette.StonePale, Range(rng, .2f, .5f)).Gloss(.1f));
+            }
+            return s.Build(h.id + " base");
         }
 
         // ---- A house's inside (every house is walked into): a doorway in its front wall, floorboards and a ceiling (in the
@@ -156,6 +224,13 @@ namespace CozyQuest.Editor
             var furniture = AssetDatabase.LoadAssetAtPath<FurnitureCatalog>(FurnitureCatalogPath);
             void Put(string id, Vector3 local, float yaw, bool solid = true)
             {
+                // The props kit's painted one where it has one (VillageBuilder.ValeProps.cs).
+                if (KitForInside.TryGetValue(id, out string kit))
+                {
+                    GameObject made = KitPropObject(kit, inside, local, yaw + 180f);
+                    if (solid) { Bounds size = made.GetComponent<MeshFilter>().sharedMesh.bounds; var box = made.AddComponent<BoxCollider>(); box.center = size.center; box.size = size.size; }
+                    return;
+                }
                 FurnitureCatalog.Entry e = furniture ? furniture.Find(id) : null;
                 if (e == null || !e.mesh) return;
                 var go = MeshObject(id, e.mesh, local, Vector3.one, CraftMat, inside);
@@ -171,13 +246,13 @@ namespace CozyQuest.Editor
                 Put("indoor_fireplace", At(hw - .7f, 1.4f), 270f);
                 Put("bookshelf", At(-.6f, hd - .45f), 180f);
                 Put("bedside_table", At(-2.3f, hd - .45f), 180f);
-                // The bed (the cottage's own), against the back wall at the west end; {Use} sleeps in it.
-                Mesh bedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(Root + "/Meshes/Cottage bed.asset");
-                var bed = MeshObject("Home bed", bedMesh, At(-hw + 1.05f, hd - 1.2f), Vector3.one, CraftMat, inside);
-                bed.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
-                var solid = bed.AddComponent<BoxCollider>(); solid.center = new Vector3(0f, .3f, 0f); solid.size = new Vector3(1.9f, .6f, 1f);
+                // The bed (the props kit's), its head to the back wall at the west end; {Use} sleeps in it.
+                var bed = KitPropObject("Bed_Twin1", inside, At(-hw + 1.2f, hd - 1.35f), 0f);
+                bed.name = "Home bed";
+                Bounds bedSize = bed.GetComponent<MeshFilter>().sharedMesh.bounds;
+                var solid = bed.AddComponent<BoxCollider>(); solid.center = bedSize.center; solid.size = bedSize.size;
                 var reach = new GameObject("Bed reach", typeof(SphereCollider)); reach.transform.SetParent(bed.transform, false);
-                var sphere = reach.GetComponent<SphereCollider>(); sphere.isTrigger = true; sphere.radius = 1.1f; sphere.center = new Vector3(0f, .6f, -.3f);
+                var sphere = reach.GetComponent<SphereCollider>(); sphere.isTrigger = true; sphere.radius = 1.3f; sphere.center = new Vector3(0f, .6f, -bedSize.extents.z * .3f);
                 var sleep = bed.AddComponent<CottageBed>();
                 var hud = Object.FindAnyObjectByType<VillageHud>();
                 sleep.fade = hud ? hud.transform.Find("Sleep fade")?.GetComponent<Image>() : null;

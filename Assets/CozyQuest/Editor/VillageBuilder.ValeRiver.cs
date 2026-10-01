@@ -246,10 +246,20 @@ namespace CozyQuest.Editor
                 mesh.RecalculateTangents(); mesh.RecalculateBounds();
                 Water("Waterfall water", mesh, "Vale waterfall");
             }
-            // ---- The channel's walls: Kenney rock faces (VillageBuilder.ValeStone.cs) from the bed up to the bank on both
-            // sides, a lip of grass over the top; reeds along the level banks.
+            // ---- The upland stream's walls: Kenney rock faces (VillageBuilder.ValeStone.cs) from the bed up to the bank on
+            // both sides, a lip of grass over the top; reeds along the level banks.
             var plants = Crafted(9313);
             var uplandFace = new List<Facet>(); var lowerFace = new List<Facet>(); var rocks = new List<Facet>();
+            // Below the fall the banks are the ground's own grassy slope into the water (the Kenney faces made a brown
+            // sawtooth along them, Manas 2026-10-01: "the whole village"), with the Stylized Nature MegaKit's painted
+            // boulders standing in the water here and there.
+            var bankStones = new List<(Vector3 at, float yaw, float scale, int kind)>();
+            void BankStone(Vector2 at, float water)
+            {
+                if (ValeNearBridge(at, 1.2f) || ValeLaneDistance(at.x, at.y) < 1f) return;
+                float scale = Range(rng, .32f, .55f);
+                bankStones.Add((Flat3(at, water - scale * 2.26f * .5f), Range(rng, 0f, 360f), scale, rng.Next(3)));
+            }
             for (int i = 1; i < n; i += 5)
             {
                 int j = Mathf.Min(i + 5, n - 1);
@@ -265,7 +275,8 @@ namespace CozyQuest.Editor
                     // Set half a metre into the water and over a metre deep: the ground's half-metre grid slopes the bank
                     // down the slant of the channel in a zigzag, which showed in front of a face set at the wall as dark
                     // teeth; out here the face stands in the water and its top covers that slope.
-                    CliffRun(mid < ValeFallAlong ? uplandFace : lowerFace, pa, pb, bed, top + .02f, -outward, rng, true, 1.1f, 1.4f, .55f);
+                    if (mid < ValeFallAlong) CliffRun(uplandFace, pa, pb, bed, top + .02f, -outward, rng, true, 1.1f, 1.4f, .55f);
+                    else if (rng.NextDouble() < .3) BankStone(Vector2.Lerp(pa, pb, Range(rng, .2f, .8f)) - outward * Range(rng, .1f, .4f), ValeRiverSurface(mid));
                     if (top < .3f && rng.NextDouble() < .45)
                     {
                         Vector2 at = Vector2.Lerp(pa, pb, Range(rng, 0f, 1f)) + outward * Range(rng, .15f, .5f);
@@ -273,7 +284,7 @@ namespace CozyQuest.Editor
                     }
                 }
             }
-            // The pool's rim: the same rock faces round it, open where the fall comes in and the river goes out.
+            // The pool's rim: a boulder here and there round it, none where the fall comes in or the river goes out.
             for (int k = 0; k < 20; k++)
             {
                 float a0 = k * Mathf.PI * 2f / 20f, a1 = (k + 1) * Mathf.PI * 2f / 20f;
@@ -282,7 +293,7 @@ namespace CozyQuest.Editor
                 if (Vector2.Dot(outward, (ValeFallAt - ValePoolAt).normalized) > .82f) continue;
                 if (FromLine(m, ValeRiverLine, out float along) < ValeRiverWall(along) - .1f && along > ValeFallAlong + .02f) continue;
                 float top = ValeLevelAt((m + outward * .5f).x, (m + outward * .5f).y);
-                CliffRun(lowerFace, pa, pb, ValeSurface - .6f, top + .02f, -outward, rng, true, 1f, 1f, .5f);
+                if (rng.NextDouble() < .4) BankStone(Vector2.Lerp(pa, pb, Range(rng, .2f, .8f)) - outward * Range(rng, .1f, .35f), ValeSurface);
             }
             // Kenney rocks round the fall's lip and its foot, the spring's ring of rocks, and the heap the river goes under.
             Vector2 lipAt = line[fall];
@@ -308,6 +319,20 @@ namespace CozyQuest.Editor
             }
             ValeRock("Upland stream rock face", uplandFace, river, 9312);
             ValeRock("River rock face", lowerFace, river, 9314);
+            if (bankStones.Count > 0)
+            {
+                var parts = new List<CombineInstance>();
+                foreach (var stone in bankStones)
+                    parts.Add(new CombineInstance { mesh = KitModelMesh(StylizedModels, "Rock_Medium_" + (stone.kind + 1), 1f, true, out _), transform = Matrix4x4.TRS(stone.at, Quaternion.Euler(0f, stone.yaw, 0f), Vector3.one * stone.scale) });
+                var whole = new Mesh { name = "Vale bank stones", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                whole.CombineMeshes(parts.ToArray(), true, true);
+                var look = new GameObject("Bank stones", typeof(MeshFilter), typeof(MeshRenderer));
+                look.transform.SetParent(river, false);
+                look.GetComponent<MeshFilter>().sharedMesh = SaveMesh("Vale bank stones", whole);
+                Material rockLook = KitMaterialAt("Kit rock", StylizedTextures + "Rocks_Diffuse.png", null, Color.white, 0f, false, .06f);
+                rockLook.SetFloat("_SeeThrough", 0f);
+                look.GetComponent<MeshRenderer>().sharedMaterial = rockLook;
+            }
             ValeRock("River rocks", rocks, river, 9316, true);
             NoShadow(MeshObject("River plants", SaveMesh("Vale river plants", plants.Build("Vale river plants")), Vector3.zero, Vector3.one, FoliageMat, river));
 
@@ -391,14 +416,15 @@ namespace CozyQuest.Editor
             float half = length * .5f, w = spec.width * .5f;
             float Deck(float z) => spec.crown * (1f - (z / half) * (z / half));
             float Tilt(float z) => -Mathf.Atan(-2f * spec.crown * z / (half * half)) * Mathf.Rad2Deg;
-            Color stone = Mix(ArtPalette.StoneWarm, ArtPalette.StonePale, .35f).Gloss(.08f);
+            // Grey field stone, as the paths' flagstones are (a pale sandstone read as wood beside them).
+            Color stone = Mix(ArtPalette.StoneCool, ArtPalette.StoneWarm, .35f).Gloss(.08f);
             if (spec.stone)
             {
                 // A deck of broad slabs the bridge's width (no small setts), the arch's ring of voussoirs, and solid walls
                 // and parapets following its curve.
                 for (float z = -half; z < half - .01f; z += .55f)
                 {
-                    Color c = Shade(Mix(ArtPalette.StoneWarm, ArtPalette.StonePale, Range(rng, .3f, .55f)), Range(rng, .94f, 1.02f)).Gloss(.1f);
+                    Color c = Shade(Mix(ArtPalette.StoneCool, ArtPalette.StonePale, Range(rng, .2f, .5f)), Range(rng, .9f, 1.02f)).Gloss(.1f);
                     s.Block(new Vector3(0f, Deck(z + .275f) + .03f, z + .275f), new Vector3(spec.width - .06f, .09f, .56f), Quaternion.Euler(Tilt(z + .275f), 0f, 0f), c);
                 }
                 float span = ValeRiverWall(along) + .2f, bed = ValeSurface - .6f, spring = ValeSurface + .25f, rise = Deck(0f) - .3f - spring;
@@ -422,7 +448,7 @@ namespace CozyQuest.Editor
                     {
                         float y = Deck(z + .25f);
                         s.Block(new Vector3(x, y + .25f, z + .25f), new Vector3(.24f, .5f, .53f), Quaternion.Euler(Tilt(z + .25f), 0f, 0f), parapet);
-                        s.Block(new Vector3(x, y + .55f, z + .25f), new Vector3(.32f, .1f, .54f), Quaternion.Euler(Tilt(z + .25f), 0f, 0f), ArtPalette.StonePale.Gloss(.1f));
+                        s.Block(new Vector3(x, y + .55f, z + .25f), new Vector3(.32f, .1f, .54f), Quaternion.Euler(Tilt(z + .25f), 0f, 0f), Mix(ArtPalette.StonePale, ArtPalette.StoneCool, .4f).Gloss(.1f));
                     }
             }
             else
@@ -445,7 +471,7 @@ namespace CozyQuest.Editor
                 foreach (float x in new[]{ -w + .15f, w - .15f }) foreach (float z in new[]{ -.9f, .9f })
                     Timber(s, new Vector3(x, ValeSurface - .4f, z), new Vector3(x, Deck(z) - .1f, z), .16f, beam);
             }
-            MeshObject(spec.stone ? "Stone bridge deck" : "Footbridge deck", SaveMesh("Vale " + spec.name, s.Build("Vale " + spec.name)), Vector3.zero, Vector3.one, CraftMat, node);
+            MeshObject(spec.stone ? "Stone bridge deck" : "Footbridge deck", SaveMesh("Vale " + spec.name, s.Build("Vale " + spec.name)), Vector3.zero, Vector3.one, spec.stone ? ValeStoneMat() : CraftMat, node);
             foreach (float sign in new[]{ -1f, 1f })
             {
                 Vector3 low = new Vector3(0f, 0f, sign * half), high = new Vector3(0f, spec.crown, 0f);

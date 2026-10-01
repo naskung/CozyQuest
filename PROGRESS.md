@@ -3,7 +3,7 @@
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
 - Last updated: 2026-10-01
-- Last updated by: Claude Code (every vale house walked into and each its own; a smoother picture)
+- Last updated by: Claude Code (storybook restyle step 3: kit houses with doors and cutaway, kit trees, props, painted detail)
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M3 — Economy and player-settled homesteads** (implemented and validated 2026-09-25)
@@ -54,6 +54,63 @@
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
 
+## Towards a "detailed stylized 3D storybook fantasy village" — 2026-10-01
+
+Manas (Thai): asked how much it would take to restyle to "detailed stylized 3D storybook fantasy village, warm
+golden-hour lighting, isometric view"; three steps were proposed (1 light and tone, 2 more detail on what is there,
+3 a painted-texture kit for the houses and nature); "do every step".
+
+- [x] **Step 1 — light and tone** (`ValeSoftLook`, `VillageDaylight.fill`, `Scripts/TiltShiftFeature.cs`,
+      `Shaders/TiltShift.shader`): a warm fill on what faces away from the sun, added to the ambient light (every material
+      takes it, no shadow); Storybook craft's light wrap .4 (lit and shaded sides meet softly); the grade at contrast +11,
+      saturation +11 (between the hard +20/+14 and the washed-out +8/+6); a **tilt-shift** on the main camera (a
+      RenderGraph pass before the post effects: sharp across the middle, a soft disc blur growing to the top and bottom),
+      added to `Settings/PC_Renderer` by the vale build.
+- [x] **Step 2 — more detail**: a forest round the inside of the village core's border (81 trees, a third firs; the
+      streamed woods fill the band beyond), flowers down both sides of every lane (219 drifts), and shafts of the afternoon
+      sun at the forest's edge (`ValeSunbeams`, faded by VillageDaylight). Checked in play at 15:30
+      (`Library/CozyQuestIso/storybook-step1-2.jpg`).
+- [x] **Step 3 — painted-texture kits** (Quaternius, all CC0, credited in `Imported/Quaternius/README.md`):
+      - **Houses**: the four houses put together from the **Medieval Village MegaKit** on its 2 m grid
+        (`VillageBuilder.ValeKit.cs`, `Shaders/StorybookKit.shader`: texture, normal map, cut-out vines, the game's light and
+        see-through). Roofs from one tile texture recoloured (`_Recolour`): red clay (home), slate grey (west), straw green
+        (east), old wood (mill). Window glass copied a hair out for the evening lamplight (Window glow). A kit lantern beside
+        each door, lit at night. (The first build drew nothing: the FBX root's ×100 and its z-up turn were dropped by
+        `RawKitPiece`; fixed by keeping the root's transform.)
+      - **Doors and the cutaway** (Manas: "walking in, the roof should go, not fade; open the door with E"): every house has
+        a kit door leaf (`HingedDoor`, {Use} opens and shuts it, shut it blocks the way). `Scripts/HouseCutaway.cs`: while the
+        wanderer is inside, the roof, the storey above and the walls facing the camera (worked out from the fixed camera
+        direction at build) are hidden at once, with their shadows, so the room is lit; back the moment they step out.
+        Ground floors are light boards.
+      - **Trees and bushes** from the **Stylized Nature MegaKit** (`VillageBuilder.ValeTrees.cs`): five broadleaves, five
+        firs (6.6 / 7.4 m at scale 1), white leaf masks tinted from a few greens, gold and orange, crowns shaded as one
+        mass (normals out from the crown, darker inside and under, soft leaf shadows), bark recoloured grey-brown. Still
+        ordinary village trees (axe, stump, regrowth, sway, see-through, season colour). Bushes and the drifts' flowers and
+        grass are the kit's too.
+      - **Props** from the **Fantasy Props MegaKit** (`VillageBuilder.ValeProps.cs`): barrels, crates, farm crates, benches,
+        pots outdoors; the market's stall cart; tables, chairs, bookcase, cabinets, chests, crates, workbenches and the bed
+        indoors (the bed still sleeps). Fences are the Medieval kit's wooden fence.
+      - **Painted detail** on everything still hand-modelled (`StorybookLit.shader` "Painted detail", tiles in
+        `Textures/Painted/`): wood grain, stone or a soft brushed mottle by colour on Storybook craft; stone only on the rock
+        faces, boulders and the stone bridge (`Storybook stone`); a broad mottle on the ground. The paths' flagstones drawn
+        in the kit's own PathRocks texture; the vale's grass greener in broad patches; the lane halos tighter.
+      - **River banks**: below the fall the Kenney rock faces (a brown sawtooth along the water) are gone; the banks are the
+        ground's grassy slope, with the nature kit's painted boulders (`Rock_Medium_1`–`3`) in the water here and there and
+        round the pool. The stone bridge in grey field stone.
+      - **White and purple blaze over the home in play** (Manas's screenshot, fixed 2026-10-01): the kit houses' meshes are
+        saved over the old procedural houses' assets (`Refill`), whose `Mesh.Clear()` kept the old vertex layout, so a colour
+        channel nobody filled held leftover memory (up to 2e38); once Storybook kit read vertex colours (the tree crowns'
+        shade) the houses lit to near float max and bloom spread it. `Refill` now clears the layout (`Clear(false)`) and the
+        shader reads colours only where `_VertexShade` is on. `Editor/BlazeProbe.cs` (while playing,
+        `Library/CozyQuestBlazeProbe.request`) counts NaN, endless and over-bright points in the main camera's raw view, with
+        each suspect (lights, kit houses, props, leaves, glow, water, particles) taken out in turn: 388 such points before,
+        0 after; the screen checked clean in play.
+      - Checked in play (2026-10-01): {Use} opens the home's door, walking in hides its roof and the near walls at once,
+        stepping out brings them back, the bed still sleeps ({Use}).
+      - [ ] Still to do: the terrace walls (Kenney rock faces, read as brown planks), the well, the greenhouse and the
+        market stall's frame are still hand-modelled (painted detail only); the streamed woods outside the vale still use
+        the old trees (their chunk meshes are one material without leaf textures).
+
 ## Every house in the vale is walked into — 2026-10-01
 
 Manas (Thai): "I want every house to be walked into."
@@ -77,7 +134,8 @@ Manas (Thai): "I want every house to be walked into."
       smoothed by rendering at 1.25× and scaling down (`Settings/PC_RPAsset` `m_RenderScale` 1.25) with the camera's SMAA.
       **MSAA 4x was tried and taken back out**: in play it put white blazes on the wanderer's hat, the stall and the cart
       (Manas: "what happened?") — bloom spreading pixels that went bad only with MSAA on (the editor's shots, rendered
-      without MSAA, had none). The pixels' source was not found; with MSAA off they are gone.
+      without MSAA, had none). The pixels' source was not found; with MSAA off they are gone — checked in play at 15:30
+      (`Library/CozyQuestIso/no-blaze-soft.jpg`).
 
 ## The vale tidied: villagers on the ground, things placed clear, the mill wheel in the water, dug gardens — 2026-10-01
 
@@ -2228,6 +2286,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-10-01 | Claude Code | Storybook restyle step 3: the vale's houses from the Medieval Village MegaKit (doors that open with {Use}; roof, upper storey and camera-side walls hidden at once while the wanderer is inside, `HouseCutaway`), trees, bushes, flowers and grass from the Stylized Nature MegaKit, props, fences and furniture from the Fantasy Props and Medieval kits (all CC0), painted detail on the hand-modelled props, stone and ground, textured flagstones, a greener vale. |
 | 2026-10-01 | Claude Code | Every vale house is walked into: doorways, floors and door ramps on plinths, wall colliders, lamps, and furniture for each (kitchen, weaving room, mill store, the home). |
 | 2026-10-01 | Claude Code | The vale tidied: blockers made SolidBody so villagers no longer walk on the river's rails; the woodcutter keeps to the lanes and bridges; the mill turned to the stream with its wheel in the water; every prop and lantern placed clear of houses, fences, steps, level edges, the river and each other (ValePlacing); furrowed gardens; softer lane halos; ferns and rocks at the walls' feet; river rock faces set into the water. |
 | 2026-10-01 | Claude Code | The vale's stone and water from free kits: Uber Stylized Water (MIT, patched for the orthographic camera) for the river, stream and pool; Kenney Nature Kit cliff pieces and rocks (CC0) for the terrace and river walls, the pool's rim and the boulders; Quaternius MegaKit flagstones (CC0) for the square and lanes; plain stone for plinths, chimneys, the well and the bridge. The roofs' black bands fixed (the bent sheet under the tiles; the vale's houses no longer bent). |

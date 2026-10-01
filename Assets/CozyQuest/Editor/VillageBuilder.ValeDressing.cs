@@ -110,7 +110,7 @@ namespace CozyQuest.Editor
             }
             keep.Add(new Bounds(new Vector3(0f, 1f, 0f), new Vector3(ValePlazaRadius * 2f, 4f, ValePlazaRadius * 2f)));
             int setts = flags.count;
-            NoShadow(MeshObject("Flagstone square and lanes", flags.Build("Vale flagstones"), Vector3.zero, Vector3.one, CraftMat, group));
+            NoShadow(MeshObject("Flagstone square and lanes", flags.Build("Vale flagstones"), Vector3.zero, Vector3.one, FlagstoneMat(), group));
             // The well, in the middle (the farm's, where the can is filled; VillageWell is put on it with the stall's seeds).
             Transform details = Node("Village details", Vector3.zero, parent);
             Transform well = Node("Village well", Vector3.zero, details);
@@ -172,6 +172,14 @@ namespace CozyQuest.Editor
             /// <summary>A furnishing, its front to facing (0 north, 90 east), on the ground there.</summary>
             public void Furnishing(string cluster, string id, Vector2 at, float facing, bool solid = true)
             {
+                // The props kit's painted one where it has one (VillageBuilder.ValeProps.cs).
+                if (KitForFurnishing.TryGetValue(id, out string[] kits))
+                {
+                    string kit = kits[Mathf.Abs(Mathf.RoundToInt(at.x * 7f + at.y * 13f)) % kits.Length];
+                    string look = KitPropLook(kit, out Mesh mesh);
+                    Put(cluster + " " + kit, look, mesh, at, facing + 180f, solid);
+                    return;
+                }
                 FurnitureCatalog.Entry e = furniture ? furniture.Find(id) : null;
                 if (e == null || !e.mesh) return;
                 Put(cluster, CraftMat, e.mesh, at, facing + 180f, solid && !e.open);
@@ -205,10 +213,37 @@ namespace CozyQuest.Editor
                 {
                     var go = new GameObject(pair.Key, typeof(MeshFilter), typeof(MeshRenderer));
                     go.transform.SetParent(root, false);
-                    go.GetComponent<MeshRenderer>().sharedMaterial = palette[pair.Value.material];
-                    var models = go.AddComponent<TownModels>(); models.pieces = pair.Value.pieces.ToArray(); models.Build();
+                    if (kitLooks.TryGetValue(pair.Value.material, out Material[] looks))
+                    {
+                        // Textured kit models (VillageBuilder.ValeTrees.cs) keep their uvs: put together here, a submesh to each
+                        // of their materials.
+                        go.GetComponent<MeshFilter>().sharedMesh = SaveMesh("Vale " + pair.Key, KitCluster(pair.Value.pieces, looks.Length));
+                        go.GetComponent<MeshRenderer>().sharedMaterials = looks;
+                    }
+                    else
+                    {
+                        go.GetComponent<MeshRenderer>().sharedMaterial = palette[pair.Value.material];
+                        var models = go.AddComponent<TownModels>(); models.pieces = pair.Value.pieces.ToArray(); models.Build();
+                    }
                     foreach (Bounds b in pair.Value.boxes) { var box = go.AddComponent<BoxCollider>(); box.center = b.center; box.size = b.size; }
                 }
+            }
+            static Mesh KitCluster(List<TownModels.Piece> pieces, int materials)
+            {
+                var subs = new CombineInstance[materials];
+                for (int s = 0; s < materials; s++)
+                {
+                    var parts = new List<CombineInstance>();
+                    foreach (TownModels.Piece piece in pieces)
+                        if (s < piece.mesh.subMeshCount) parts.Add(new CombineInstance { mesh = piece.mesh, subMeshIndex = s, transform = Matrix4x4.TRS(piece.at, Quaternion.Euler(0f, piece.yaw, 0f), Vector3.one) });
+                    var sub = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                    sub.CombineMeshes(parts.ToArray(), true, true);
+                    subs[s] = new CombineInstance { mesh = sub, transform = Matrix4x4.identity };
+                }
+                var whole = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                whole.CombineMeshes(subs, false, false);
+                foreach (CombineInstance c in subs) Object.DestroyImmediate(c.mesh);
+                return whole;
             }
         }
 
@@ -228,8 +263,12 @@ namespace CozyQuest.Editor
             Vector2 cartAt = ValeClearSpot("the covered cart", VW(10.9f, -7.4f), new Vector2(2.7f, 2.2f));
             Transform cart = Node("Market cart", Flat3(cartAt), group);
             cart.rotation = Quaternion.Euler(0f, -18f, 0f);
-            MeshObject("Covered cart", SaveMesh("Vale covered cart", ValeCartMesh()), Vector3.zero, Vector3.one, CraftMat, cart);
-            var cartBox = cart.gameObject.AddComponent<BoxCollider>(); cartBox.center = new Vector3(0f, .8f, 0f); cartBox.size = new Vector3(2.5f, 1.6f, 1.5f);
+            // The props kit's stall cart (VillageBuilder.ValeProps.cs), farm crates of produce by its wheel.
+            GameObject cartLook = KitPropObject("Stall_Cart_Empty", cart, Vector3.zero, 0f);
+            Bounds cartSize = cartLook.GetComponent<MeshFilter>().sharedMesh.bounds;
+            var cartBox = cart.gameObject.AddComponent<BoxCollider>(); cartBox.center = new Vector3(0f, .8f, 0f); cartBox.size = new Vector3(cartSize.size.x - .2f, 1.6f, cartSize.size.z);
+            KitPropObject("FarmCrate_Apple", cart, new Vector3(-.4f, 0f, -cartSize.extents.z - .45f), 8f);
+            KitPropObject("FarmCrate_Carrot", cart, new Vector3(.45f, 0f, -cartSize.extents.z - .5f), -12f);
             keep.Add(new Bounds(Flat3(cartAt, 1f), new Vector3(4f, 4f, 3f)));
             props.Furnishing("Market", "harvest_basket", stallAt + new Vector2(-2.3f, -.6f), 160f);
             props.Furnishing("Market", "delivery_crate", stallAt + new Vector2(2.2f, .3f), 200f);
@@ -298,7 +337,7 @@ namespace CozyQuest.Editor
             props.Furnishing("Mill", "delivery_crate", mill.Local(-1.4f, -mill.d * .5f - .8f), mill.yaw + 180f);
             props.Finish();
             keep.AddRange(props.footprints);
-            return "Dressing: the seed stall with its order board, a covered cart, " + props.count + " props from the furniture catalogue, fences round the garden, beds and fields, "
+            return "Dressing: the seed stall with its order board, the props kit's stall cart, " + props.count + " props (the props kit's barrels, crates and benches, the rest from the furniture catalogue), the Medieval kit's wooden fences round the garden, beds and fields, "
                 + "the greenhouse, the mill wheel turning, bunting; placing: " + (valeMoved.Count == 0 ? "everything where planned" : string.Join("; ", valeMoved));
         }
         /// <summary>Angles (radians) round the square, at this distance from the well, where nothing else stands: well clear of
@@ -328,40 +367,11 @@ namespace CozyQuest.Editor
                 float y = ValeHeight(a.x, a.y);
                 if (across < .1f && t > 0f && t < Vector2.Distance(a, b))
                 {
-                    if (t - .8f > .5f) SplitRailFence(Flat3(a, y), Flat3(a + dir * (t - .8f), y), parent);
-                    if (Vector2.Distance(a, b) - t - .8f > .5f) SplitRailFence(Flat3(a + dir * (t + .8f), y), Flat3(b, y), parent);
+                    if (t - .8f > .5f) ValeKitFence(Flat3(a, y), Flat3(a + dir * (t - .8f), y), parent);
+                    if (Vector2.Distance(a, b) - t - .8f > .5f) ValeKitFence(Flat3(a + dir * (t + .8f), y), Flat3(b, y), parent);
                 }
-                else SplitRailFence(Flat3(a, y), Flat3(b, y), parent);
+                else ValeKitFence(Flat3(a, y), Flat3(b, y), parent);
             }
-        }
-        // A covered cart: a planked bed on two spoked wheels with shafts, four posts holding a canvas cover, crates and
-        // baskets of produce on it.
-        static Mesh ValeCartMesh()
-        {
-            var s = Crafted(9721); var rng = new System.Random(9721);
-            Color wood = ArtPalette.Oak.Gloss(.08f), dark = ArtPalette.OakDark.Gloss(.08f);
-            s.Block(new Vector3(0f, .78f, 0f), new Vector3(2.3f, .12f, 1.3f), wood);
-            foreach (float z in new[]{ -.62f, .62f }) s.Block(new Vector3(0f, .98f, z), new Vector3(2.3f, .3f, .06f), dark);
-            foreach (float x in new[]{ -1.12f, 1.12f }) s.Block(new Vector3(x, .98f, 0f), new Vector3(.06f, .3f, 1.3f), dark);
-            foreach (float z in new[]{ -.78f, .78f })
-            {
-                s.At(Matrix4x4.TRS(new Vector3(-.2f, .5f, z), Quaternion.Euler(90f, 0f, 0f), Vector3.one));
-                s.Lathe(new[]{ V(.42f, -.05f), V(.5f, -.05f), V(.5f, .05f), V(.42f, .05f) }, 12, (t, a) => dark);
-                s.Lathe(new[]{ V(0f, -.08f), V(.1f, -.08f), V(.1f, .08f), V(0f, .08f) }, 8, (t, a) => ArtPalette.IronDark.Gloss(.4f));
-                s.At(Matrix4x4.identity);
-                for (int k = 0; k < 6; k++) { float a = k * Mathf.PI / 3f; Timber(s, new Vector3(-.2f, .5f, z), new Vector3(-.2f + Mathf.Cos(a) * .44f, .5f + Mathf.Sin(a) * .44f, z), .04f, wood); }
-            }
-            foreach (float z in new[]{ -.45f, .45f }) Timber(s, new Vector3(1.1f, .75f, z), new Vector3(2.4f, .5f, z * .6f), .07f, wood);
-            foreach (float x in new[]{ -1.08f, 1.08f }) foreach (float z in new[]{ -.6f, .6f }) Timber(s, new Vector3(x, .84f, z), new Vector3(x, 2.05f, z), .07f, dark);
-            for (int k = 0; k < 7; k++)
-            {
-                float a = Mathf.Lerp(-.9f, .9f, k / 6f);
-                s.Block(new Vector3(0f, 2.15f + Mathf.Cos(a) * .25f - .25f, Mathf.Sin(a) * .7f), new Vector3(2.35f, .04f, .23f), Quaternion.Euler(-a * Mathf.Rad2Deg, 0f, 0f), ArtPalette.Canvas.Gloss(.04f));
-            }
-            Crate(s, Matrix4x4.TRS(new Vector3(-.55f, .84f, 0f), Quaternion.Euler(0f, 5f, 0f), Vector3.one), Crop.Cabbage, rng);
-            Crate(s, Matrix4x4.TRS(new Vector3(.45f, .84f, .1f), Quaternion.Euler(0f, -7f, 0f), Vector3.one), Crop.Beet, rng);
-            Basket(s, Matrix4x4.TRS(new Vector3(.2f, 1.25f, -.3f), Quaternion.identity, Vector3.one * .8f), Crop.Turnip, rng);
-            return s.Build("Vale covered cart");
         }
         // A greenhouse: a low stone base, a frame of slim posts and glazing bars, glass walls and a glass pitched roof, a
         // door at the front; benches of plants inside.
@@ -428,8 +438,9 @@ namespace CozyQuest.Editor
         }
 
         // ---- Trees (every one an ordinary village tree: felled with the axe, a stump that grows again, thinning out over the
-        // wanderer, swaying), an orchard of apple trees on the far bank, bushes and flowers in drifts against the houses,
-        // walls and fences, grass along them, and rocks to break for stone.
+        // wanderer, swaying; drawn from the Stylized Nature MegaKit, VillageBuilder.ValeTrees.cs), an orchard of apple trees
+        // on the far bank, bushes (the kit's too) and flowers in drifts against the houses, walls and fences, grass along
+        // them, and rocks to break for stone.
         static string BuildValeNature(Transform root, List<Bounds> keep)
         {
             Transform group = Node("Green", Vector3.zero, root);
@@ -440,11 +451,15 @@ namespace CozyQuest.Editor
                 && !ValeNearBridge(p, r) && keep.TrueForAll(b => !b.Contains(new Vector3(p.x, 1f, p.y)));
             var placed = new List<Vector2>();
             int count = 0;
-            void PlantTree(Vector2 p, float scale, TreeKind? kind = null)
+            void PlantTree(Vector2 p, float scale, TreeKind? kind = null, string tone = null)
             {
                 if (!Clear(p, 1.2f) || placed.Exists(q => Vector2.Distance(q, p) < 3.2f)) return;
                 placed.Add(p);
-                Tree(Flat3(p, ValeHeight(p.x, p.y)), scale, trees, true, kind);
+                // From the Stylized Nature MegaKit (VillageBuilder.ValeTrees.cs): firs where the village's trees would be
+                // firs, broadleaves for the rest.
+                Vector3 at = Flat3(p, ValeHeight(p.x, p.y));
+                bool fir = (kind ?? KindOfTree(at)) == TreeKind.Pine;
+                KitTree(at, scale, trees, fir, rng.Next(5), tone ?? KitTone(fir ? KitNeedleTones : KitLeafTones, rng));
                 count++;
             }
             // Round the village's edge in clusters, as the picture frames it, and a few nearer in.
@@ -458,7 +473,7 @@ namespace CozyQuest.Editor
             {
                 Vector2 p = VW(u, v);
                 int before = count;
-                PlantTree(p, Range(rng, .8f, .92f), TreeKind.Broadleaf);
+                PlantTree(p, Range(rng, .8f, .92f), TreeKind.Broadleaf, rng.NextDouble() < .5 ? "fresh" : "deep");
                 if (count > before) orchard.Add(trees.GetChild(trees.childCount - 1));
             }
             foreach (Transform crown in orchard)
@@ -475,6 +490,15 @@ namespace CozyQuest.Editor
                 }
                 MeshObject("Apples", SaveMesh("Vale apples " + orchard.IndexOf(crown), a.Build("Vale apples")), Vector3.zero, Vector3.one, CraftMat, crown);
             }
+            // A forest round the village's edge, so it sits in a clearing as in a storybook: trees on a loose grid along the inside
+            // of the village core's border (the streamed woods fill the band outside it), a third of them firs.
+            for (float x = ValeCore.xMin + 1.5f; x < ValeCore.xMax - 1f; x += 3.3f)
+                for (float z = ValeCore.yMin + 1.5f; z < ValeCore.yMax - 1f; z += 3.3f)
+                {
+                    float edge = Mathf.Min(Mathf.Min(x - ValeCore.xMin, ValeCore.xMax - x), Mathf.Min(z - ValeCore.yMin, ValeCore.yMax - z));
+                    if (edge > 7f || rng.NextDouble() < .2) continue;
+                    PlantTree(new Vector2(x + Range(rng, -1.2f, 1.2f), z + Range(rng, -1.2f, 1.2f)), Range(rng, .9f, 1.3f), rng.NextDouble() < .33 ? TreeKind.Pine : (TreeKind?)null);
+                }
             // Every tree is a resource: its felled trunk, its leaves when it falls.
             Mesh felled = SaveMesh("Felled trunk", FelledTrunkMesh());
             ParticleSystem leafBurst = FellingLeaves();
@@ -483,6 +507,10 @@ namespace CozyQuest.Editor
             if (!palette.ContainsKey(FoliageMat) || !palette[FoliageMat]) palette[FoliageMat] = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/" + FoliageMat + ".mat");
             var green = new ValeProps(null, group);
             Mesh Asset(string name) => AssetDatabase.LoadAssetAtPath<Mesh>(Root + "/Meshes/" + name + ".asset");
+            // The bushes from the Stylized Nature MegaKit too: leafy ones in the greens, now and then one in flower.
+            Mesh leafyBush = KitBushMesh("Bush_Common", .6f, out _), floweringBush = KitBushMesh("Bush_Common_Flowers", .6f, out string[] floweringParts);
+            foreach (var t in KitBushTones) kitLooks["Kit bush " + t.name] = new[]{ KitLeaves("Leaves_TwistedTree", "bush leaves", KitBushTones, t.name) };
+            kitLooks["Kit bush in flower"] = System.Array.ConvertAll(floweringParts, n => n.Contains("Flower") ? KitFlowers() : KitLeaves("Leaves_NormalTree", "leaves", KitLeafTones, "fresh"));
             int drifts = 0;
             void Drift(Vector2 c, float reach, int bushes, int flowers, int grass)
             {
@@ -491,8 +519,17 @@ namespace CozyQuest.Editor
                     Vector2 p = c + new Vector2(Range(rng, -reach, reach), Range(rng, -reach, reach));
                     bool bush = k < bushes, flower = !bush && k < bushes + flowers;
                     if (!Clear(p, bush ? .55f : .15f)) continue;
-                    Mesh m = bush ? Asset("Kenney bush " + (rng.NextDouble() < .5 ? "light " : "") + rng.Next(4)) : flower ? Asset("Kenney wildflower cluster " + rng.Next(5)) : Asset("Kenney grass patch " + rng.Next(2) + " " + rng.Next(6));
-                    green.Put(bush ? "Bushes" : "Flowers and grass", FoliageMat, m, p, Range(rng, 0f, 360f), bush);
+                    if (bush)
+                    {
+                        bool blooming = rng.NextDouble() < .3;
+                        string tone = blooming ? "in flower" : KitTone(KitBushTones, rng);
+                        green.Put("Bushes " + tone, "Kit bush " + tone, blooming ? floweringBush : leafyBush, p, Range(rng, 0f, 360f), true);
+                        continue;
+                    }
+                    // The nature kit's flowers and grass (VillageBuilder.ValeTrees.cs), in their painted textures.
+                    var (plant, size) = flower ? KitFlowerKinds[rng.Next(KitFlowerKinds.Length)] : KitGrassKinds[rng.Next(KitGrassKinds.Length)];
+                    string look = KitPlantLook(plant, size, out Mesh m);
+                    green.Put((flower ? "Flowers " : "Grass ") + plant, look, m, p, Range(rng, 0f, 360f), false);
                 }
                 drifts++;
             }
@@ -522,6 +559,13 @@ namespace CozyQuest.Editor
                 }
             for (int k = 0; k < 10; k++) { float a = k * 36f * Mathf.Deg2Rad + .3f; Drift(new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (ValePlazaRadius + 1.2f), .5f, k % 3 == 0 ? 1 : 0, 3, 1); }
             for (int k = 0; k < 40; k++) Drift(VW(Range(rng, -32f, 28f), Range(rng, -28f, 26f)), 1.4f, 1, 4, 3);
+            // Flowers down both sides of every lane, every few steps.
+            foreach (var (line, half) in ValeLanes)
+                for (int i = 0; i + 1 < line.Count; i += 9)
+                {
+                    Vector2 dir = (line[i + 1] - line[i]).normalized, side = new Vector2(dir.y, -dir.x);
+                    foreach (float sign in new[]{ -1f, 1f }) Drift(line[i] + side * sign * (half + .75f), .4f, 0, 3, 1);
+                }
             green.Finish();
             keep.AddRange(green.footprints);
             // Rocks to break for stone: a few on the far bank, the upland and by the east woods.
@@ -541,7 +585,34 @@ namespace CozyQuest.Editor
                 SetWorldId(resource, "rock", node.position);
                 rockCount++;
             }
-            return "Green: " + count + " trees (" + orchard.Count + " apple trees in the orchard), " + drifts + " drifts of bushes, flowers and grass, " + rockCount + " rocks to break";
+            ValeSunbeams(group);
+            return "Green: " + count + " trees (" + orchard.Count + " apple trees in the orchard), " + drifts + " drifts of bushes, flowers and grass, " + rockCount + " rocks to break, sunbeams";
+        }
+        // Shafts of the afternoon sun slanting down through the trees at the village's edge (the Sunbeam shader; VillageDaylight
+        // fades them with the sun), along the vale's 15:00 light.
+        static void ValeSunbeams(Transform root)
+        {
+            Vector3 light = Quaternion.Euler(40f, ValeSunBearing, 0f) * Vector3.forward;
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var width = new List<Vector2>(); var c = new List<Color>(); var t = new List<int>();
+            var feet = new[]{ new Vector4(-27f, 12f, 2.4f, .7f), new Vector4(-16f, 21f, 2.8f, .6f), new Vector4(-4f, 23f, 2.2f, .55f), new Vector4(9f, 22f, 2.6f, .6f),
+                new Vector4(20f, 16f, 2f, .5f), new Vector4(-30f, -4f, 2.6f, .65f), new Vector4(-24f, -16f, 2.2f, .55f), new Vector4(12f, -14f, 1.8f, .45f), new Vector4(-6f, 9f, 1.6f, .35f) };
+            foreach (Vector4 foot in feet)
+            {
+                Vector2 at = VW(foot.x, foot.y);
+                Vector3 bottom = Flat3(at, ValeHeight(at.x, at.y)), top = bottom - light * 30f;
+                Color tint = Color.Lerp(Hex("FFD08A"), Hex("FFE9C0"), foot.w); tint.a = foot.w;
+                int i = v.Count;
+                foreach (var (p, along) in new[]{ (top, 0f), (bottom, 1f) })
+                    foreach (float side in new[]{ -1f, 1f })
+                    { v.Add(p); n.Add(light); uv.Add(new Vector2(side, along)); width.Add(new Vector2(foot.z * .55f, foot.z)); c.Add(tint); }
+                t.AddRange(new[]{ i, i + 2, i + 1, i + 1, i + 2, i + 3 });
+            }
+            var mesh = new Mesh { name = "Vale sunbeams" };
+            mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetUVs(0, uv); mesh.SetUVs(1, width); mesh.SetColors(c); mesh.SetTriangles(t, 0);
+            mesh.RecalculateBounds(); var bounds = mesh.bounds; bounds.Expand(8f); mesh.bounds = bounds;
+            palette["Sunbeam"] = ShaderMaterial("Sunbeam", "CozyQuest/Sunbeam");
+            var beams = MeshObject("Sunbeams", SaveMesh("Vale sunbeams", mesh), Vector3.zero, Vector3.one, "Sunbeam", root);
+            var r = beams.GetComponent<MeshRenderer>(); r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
         }
         // Grey chips for every blow of the pickaxe, as the meadow rocks had.
         static ParticleSystem ValeRockChips(Transform under)
@@ -688,7 +759,10 @@ namespace CozyQuest.Editor
             {
                 var lamps = new List<Light>();
                 foreach (Light l in root.GetComponentsInChildren<Light>(true)) if (l.type == LightType.Point) lamps.Add(l);
-                daylight.lamps = lamps.ToArray(); daylight.sunbeams = null; daylight.bearing = ValeSunBearing; EditorUtility.SetDirty(daylight);
+                daylight.lamps = lamps.ToArray(); daylight.bearing = ValeSunBearing;
+                daylight.sunbeams = null;
+                foreach (Renderer beam in root.GetComponentsInChildren<Renderer>(true)) if (beam.name == "Sunbeams") daylight.sunbeams = beam;
+                EditorUtility.SetDirty(daylight);
                 // The sun as the editor shows it: the mid-afternoon pose from the same bearing.
                 if (daylight.sun) { daylight.sun.transform.rotation = Quaternion.Euler(40f, ValeSunBearing, 0f); EditorUtility.SetDirty(daylight.sun.transform); }
                 notes.Add(lamps.Count + " lamps");
