@@ -111,6 +111,43 @@ golden-hour lighting, isometric view"; three steps were proposed (1 light and to
         market stall's frame are still hand-modelled (painted detail only); the streamed woods outside the vale still use
         the old trees (their chunk meshes are one material without leaf textures).
 
+## Every model to the storybook theme — 2026-10-01
+
+Manas (Thai): "every model should match the new theme: craft tools, build pieces, characters, animals, vegetables, fruit,
+the trees not yet changed, all of nature". Asked: characters stay the chibi KayKit ones, polished; animals, vegetables and
+fruit are restyled from our own models (no free textured pack matches). Free CC0 packs checked on quaternius.com (Ultimate
+Crops, Farm Animal, Ultimate Animated Animals and Survival are flat untextured low poly; Modular Character Outfits Fantasy
+and Universal Base Characters are textured but adult-proportioned).
+
+- [x] **The streamed woods** (`VillageBuilder.WildKit.cs`, `Shaders/WildKit.shader`): the chunk kit's eight trees (five
+      broadleaves, three firs), its stump, three bushes, three rocks, the woodland floor's mushrooms and fern from the
+      Stylized Nature MegaKit. A chunk's flora is one mesh in one material, so the kit's textures are one texture array
+      (`World/Nature layers.asset`, BC3, ten 1024 slices, mips that keep the leaves' cut-out coverage) and each point names
+      its slice in uv1 (with its lean, its season share and whether it is a leaf); a model with no uv1 draws from the white
+      slice by its vertex colours and leans by its uv.x as before (logs, berry bushes, the trees seen from afar, now soft
+      lumps in the near trees' colours). Built by the vale build and by the world's chunk kit builder.
+      Checked in play: the woods by the vale's east edge in the kit's trees, a wild tree felled in three blows into logs,
+      no broken points on screen (BlazeProbe: 0).
+- [x] **Kit models in the craft material** (`VillageBuilder.CraftKit.cs`): Storybook lit can draw a point from a slice of
+      a texture array (`_KitLayers`, `Materials/Kit layers.asset`: the Medieval Village and Fantasy Props MegaKits'
+      textures) named in uv1 (slice, u, v); a model without uv1 is drawn from its vertex colours as before. Kit glass keeps
+      the build kit's glass colour so its windows light up of an evening.
+- [x] **Furniture**: 34 of the furniture catalogue's pieces are the Fantasy Props MegaKit's (chests, crates, cabinets,
+      beds, tables, chairs, benches, shelves, barrels, the anvil, cauldron, pot, vase, banner, stall and cart), turned to
+      face as ours do and sized to our model's width; icons baked again (`Library/CozyQuestKitFurniture.request`, also run
+      by the catalogue's rebuild). The rest (loom, spinning wheel, stove, fireplace...) keep ours, with painted detail.
+- [x] **The hammer's pieces**: ten "storybook" blocks from the Medieval Village MegaKit on the town kit's 3 m lattice
+      (plaster, timber and brick walls; three windows; an archway; a door that opens; a wood floor; a fence), beside the
+      town kit's and the crafted ones (no block removed: 671 in the catalogue; old saves load). Their pictures from outside.
+- [x] **Characters and animals** (chibi KayKit kept, as asked): Storybook textured has a painted mottle (`_Painted`, the
+      Painted soft tile in each model's own frame, so it stays on it as it moves) and the vale build turns it on (.22)
+      with a warmer rim (.26) on every material in that shader (the wanderer, villagers, townsfolk, animals, monsters). The
+      Quaternius animals already come in with smoothed normals (75°); the character importer now leaves the MegaKit
+      folders to their own rules.
+- [x] **Crops and fruit**: already hand-modelled in the storybook way (veined, graded leaves; rounded produce) and in
+      the craft material with its painted detail; looked at close up (`Library/CozyQuestShowcase.request`).
+- The hand tools stay in the KayKit adventurers' look on purpose (they are held by the KayKit characters).
+
 ## Every house in the vale is walked into — 2026-10-01
 
 Manas (Thai): "I want every house to be walked into."

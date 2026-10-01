@@ -11151,7 +11151,7 @@ MonoBehaviour:
     costItems:
     - goods.clay
     costCounts: 04000000
-    mesh: {fileID: 9064002588242321233, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    mesh: {fileID: -6010712815017015766, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
     collider: {fileID: 0}
     icon: {fileID: 21300000, guid: d434f0035759a40fabf76b177c8254db, type: 3}
     design: town_wall
@@ -11195,7 +11195,7 @@ MonoBehaviour:
     costItems:
     - goods.clay
     costCounts: 02000000
-    mesh: {fileID: 8577813345913359151, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    mesh: {fileID: -7009075005265372644, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
     collider: {fileID: 0}
     icon: {fileID: 21300000, guid: ea65a7b3d001b4470b37f04c56fb6a6c, type: 3}
     design: town_wall_half
@@ -11381,7 +11381,7 @@ MonoBehaviour:
     costItems:
     - goods.clay
     costCounts: 03000000
-    mesh: {fileID: 4371927219625943807, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    mesh: {fileID: 2918396478542530929, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
     collider: {fileID: 0}
     icon: {fileID: 21300000, guid: 4542d97450f484c5db01879e14c90ae2, type: 3}
     design: town_wall_gable
@@ -11425,7 +11425,7 @@ MonoBehaviour:
     costItems:
     - goods.clay
     costCounts: 05000000
-    mesh: {fileID: -1822540012079040462, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    mesh: {fileID: -7679648792600916663, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
     collider: {fileID: 0}
     icon: {fileID: 21300000, guid: f00bd581a4f024bec9f02240f928c185, type: 3}
     design: town_wall_diagonal
@@ -11535,7 +11535,7 @@ MonoBehaviour:
     costItems:
     - goods.clay
     costCounts: 03000000
-    mesh: {fileID: -3701189687391856771, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    mesh: {fileID: 5660051572705678126, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
     collider: {fileID: 0}
     icon: {fileID: 21300000, guid: 337a4592f4c6e42f982084d2d7e59009, type: 3}
     design: town_wall_corner_diagonal_half
@@ -11629,7 +11629,7 @@ MonoBehaviour:
     costItems:
     - goods.clay
     costCounts: 05000000
-    mesh: {fileID: -3708794927514927923, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    mesh: {fileID: -9006769494739894752, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
     collider: {fileID: 0}
     icon: {fileID: 21300000, guid: b6ba85fa197ff46dabc57f75aab137f1, type: 3}
     design: town_wall_rounded
@@ -11679,7 +11679,7 @@ MonoBehaviour:
     costItems:
     - goods.clay
     costCounts: 05000000
-    mesh: {fileID: 8282733905326796419, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    mesh: {fileID: 3642233150331258924, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
     collider: {fileID: 0}
     icon: {fileID: 21300000, guid: e74cdc4fc9d44435e9cdc5b0316d840a, type: 3}
     design: town_wall_braced
@@ -11723,7 +11723,7 @@ MonoBehaviour:
     costItems:
     - goods.clay
     costCounts: 05000000
-    mesh: {fileID: 8341281143948437602, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    mesh: {fileID: 2546750851141025120, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
     collider: {fileID: 0}
     icon: {fileID: 21300000, guid: d6843b881c37446f089e646fd6f538ff, type: 3}
     design: town_wall_crossed
@@ -11811,7 +11811,7 @@ MonoBehaviour:
     costItems:
     - goods.clay
     costCounts: 03000000
-    mesh: {fileID: -4368060665798467062, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    mesh: {fileID: 9196427107132177481, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
     collider: {fileID: 0}
     icon: {fileID: 21300000, guid: d7f2d17bbe8564eb2ac6faa6dccb4bad, type: 3}
     design: town_wall_broken
@@ -11855,7 +11855,7 @@ MonoBehaviour:
     costItems:
     - goods.clay
     costCounts: 08000000
-    mesh: {fileID: 1797846728626193369, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    mesh: {fileID: -1242569776649766206, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
     collider: {fileID: 0}
     icon: {fileID: 21300000, guid: fb670145c2e6f4d008a99f59a5279cfb, type: 3}
     design: town_wall_block
@@ -11941,7 +11941,7 @@ MonoBehaviour:
     costItems:
     - goods.clay
     costCounts: 04000000
-    mesh: {fileID: -5914224370347068988, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    mesh: {fileID: 5412608842264611765, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
     collider: {fileID: 0}
     icon: {fileID: 21300000, guid: 2c9d855ed3ae4488d9ed69418981c789, type: 3}
     design: town_wall_block_half
@@ -12011,7 +12011,7 @@ MonoBehaviour:
     costItems:
     - goods.clay
     costCounts: 04000000
-    mesh: {fileID: 8092713912912123770, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    mesh: {fileID: -3364922821866715705, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
     collider: {fileID: 0}
     icon: {fileID: 21300000, guid: 9e1c9b76a037342c1a115fd74c792495, type: 3}
     design: town_wall_arch
@@ -12055,7 +12055,7 @@ MonoBehaviour:
     costItems:
     - goods.clay
     costCounts: 03000000
-    mesh: {fileID: -7302293363883242620, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    mesh: {fileID: 6237807140258034456, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
     collider: {fileID: 0}
     icon: {fileID: 21300000, guid: 38dc4744aecb5456d992aab00910b1ed, type: 3}
     design: town_wall_arch_top
@@ -12099,7 +12099,7 @@ MonoBehaviour:
     costItems:
     - goods.clay
     costCounts: 04000000
-    mesh: {fileID: -6626754033692473664, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    mesh: {fileID: -5209591086806647662, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
     collider: {fileID: 0}
     icon: {fileID: 21300000, guid: 6699f4cf059634fc5bc27d3c3bd1740f, type: 3}
     design: town_wall_arch_top_carved
@@ -12144,8 +12144,8 @@ MonoBehaviour:
     - goods.clay
     - wood
     costCounts: 0300000002000000
-    mesh: {fileID: -6172944404341770459, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
-    collider: {fileID: -5864704863100996929, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    mesh: {fileID: 1518575318569322056, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    collider: {fileID: -3155613238753012804, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
     icon: {fileID: 21300000, guid: 025bb936250214fcda3c7d58142c2410, type: 3}
     design: town_door
     material: plaster
@@ -15701,6 +15701,229 @@ MonoBehaviour:
     - {x: 1, y: 2, z: -1}
     - {x: 1, y: 2, z: 0}
     - {x: 1, y: 2, z: 1}
+    hinge: {x: 0, y: 0, z: 0}
+    retired: 0
+  - id: storybook_wall_plaster
+    shape: 0
+    height: 3
+    costItems:
+    - goods.clay
+    costCounts: 04000000
+    mesh: {fileID: 7110051967222057334, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    collider: {fileID: 0}
+    icon: {fileID: 21300000, guid: 9616762ff6ac042e19c6dfc6443505c9, type: 3}
+    design: storybook_wall_plaster
+    material: storybook
+    category: 1
+    boxes: []
+    faces: 1
+    glow: {x: 0, y: 0, z: 0}
+    span: 3
+    fills:
+    - {x: -1, y: 0, z: 0}
+    - {x: -1, y: 1, z: 0}
+    - {x: -1, y: 2, z: 0}
+    hinge: {x: 0, y: 0, z: 0}
+    retired: 0
+  - id: storybook_wall_timber
+    shape: 0
+    height: 3
+    costItems:
+    - goods.clay
+    - wood
+    costCounts: 0200000002000000
+    mesh: {fileID: -111798423935811539, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    collider: {fileID: 0}
+    icon: {fileID: 21300000, guid: 3378d5b51000f4af5a00524bc1f13d25, type: 3}
+    design: storybook_wall_timber
+    material: storybook
+    category: 1
+    boxes: []
+    faces: 1
+    glow: {x: 0, y: 0, z: 0}
+    span: 3
+    fills:
+    - {x: -1, y: 0, z: 0}
+    - {x: -1, y: 1, z: 0}
+    - {x: -1, y: 2, z: 0}
+    hinge: {x: 0, y: 0, z: 0}
+    retired: 0
+  - id: storybook_wall_brick
+    shape: 0
+    height: 3
+    costItems:
+    - stone
+    costCounts: 04000000
+    mesh: {fileID: 2910607712177329042, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    collider: {fileID: 0}
+    icon: {fileID: 21300000, guid: 29354bc6e7a3f412baca9efdb92e540e, type: 3}
+    design: storybook_wall_brick
+    material: storybook
+    category: 1
+    boxes: []
+    faces: 1
+    glow: {x: 0, y: 0, z: 0}
+    span: 3
+    fills:
+    - {x: -1, y: 0, z: 0}
+    - {x: -1, y: 1, z: 0}
+    - {x: -1, y: 2, z: 0}
+    hinge: {x: 0, y: 0, z: 0}
+    retired: 0
+  - id: storybook_window_plaster
+    shape: 0
+    height: 3
+    costItems:
+    - goods.clay
+    - goods.glass
+    - wood
+    costCounts: 030000000100000001000000
+    mesh: {fileID: 9152486786999941085, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    collider: {fileID: 0}
+    icon: {fileID: 21300000, guid: f8ab4f1d586684069af625b1cebfa9ad, type: 3}
+    design: storybook_window_plaster
+    material: storybook
+    category: 2
+    boxes: []
+    faces: 1
+    glow: {x: 0, y: 0, z: 0}
+    span: 3
+    fills:
+    - {x: -1, y: 0, z: 0}
+    - {x: -1, y: 1, z: 0}
+    - {x: -1, y: 2, z: 0}
+    hinge: {x: 0, y: 0, z: 0}
+    retired: 0
+  - id: storybook_window_timber
+    shape: 0
+    height: 3
+    costItems:
+    - goods.clay
+    - wood
+    - goods.glass
+    costCounts: 020000000100000001000000
+    mesh: {fileID: -2128987712525967504, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    collider: {fileID: 0}
+    icon: {fileID: 21300000, guid: 515d687cc6d3144d0bd0c12c7ae6a97d, type: 3}
+    design: storybook_window_timber
+    material: storybook
+    category: 2
+    boxes: []
+    faces: 1
+    glow: {x: 0, y: 0, z: 0}
+    span: 3
+    fills:
+    - {x: -1, y: 0, z: 0}
+    - {x: -1, y: 1, z: 0}
+    - {x: -1, y: 2, z: 0}
+    hinge: {x: 0, y: 0, z: 0}
+    retired: 0
+  - id: storybook_window_brick
+    shape: 0
+    height: 3
+    costItems:
+    - stone
+    - goods.glass
+    costCounts: 0300000001000000
+    mesh: {fileID: -2947081222898611453, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    collider: {fileID: 0}
+    icon: {fileID: 21300000, guid: c5c2a67e65cd2476183c469c2807c171, type: 3}
+    design: storybook_window_brick
+    material: storybook
+    category: 2
+    boxes: []
+    faces: 1
+    glow: {x: 0, y: 0, z: 0}
+    span: 3
+    fills:
+    - {x: -1, y: 0, z: 0}
+    - {x: -1, y: 1, z: 0}
+    - {x: -1, y: 2, z: 0}
+    hinge: {x: 0, y: 0, z: 0}
+    retired: 0
+  - id: storybook_doorway
+    shape: 0
+    height: 3
+    costItems:
+    - goods.clay
+    costCounts: 03000000
+    mesh: {fileID: 1890105048566215870, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    collider: {fileID: 0}
+    icon: {fileID: 21300000, guid: 5fac8a21786c640479b2f3f2b255f274, type: 3}
+    design: storybook_doorway
+    material: storybook
+    category: 2
+    boxes: []
+    faces: 1
+    glow: {x: 0, y: 0, z: 0}
+    span: 3
+    fills:
+    - {x: -1, y: 0, z: 0}
+    - {x: -1, y: 1, z: 0}
+    - {x: -1, y: 2, z: 0}
+    hinge: {x: 0, y: 0, z: 0}
+    retired: 0
+  - id: storybook_door
+    shape: 5
+    height: 3
+    costItems:
+    - goods.clay
+    - wood
+    costCounts: 0300000002000000
+    mesh: {fileID: -326465589231993344, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    collider: {fileID: 6853994128245370691, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    icon: {fileID: 21300000, guid: b2d3319b3d00d40a99cdec58121f96a9, type: 3}
+    design: storybook_door
+    material: storybook
+    category: 2
+    boxes: []
+    faces: 1
+    glow: {x: 0, y: 0, z: 0}
+    span: 3
+    fills:
+    - {x: -1, y: 0, z: 0}
+    - {x: -1, y: 1, z: 0}
+    - {x: -1, y: 2, z: 0}
+    hinge: {x: -1.4324999, y: 0, z: -0.84000945}
+    retired: 0
+  - id: storybook_floor
+    shape: 0
+    height: 1
+    costItems:
+    - wood
+    costCounts: 03000000
+    mesh: {fileID: 8011100559294537035, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    collider: {fileID: 0}
+    icon: {fileID: 21300000, guid: d58cb409550a64c5b95e542b5e9c57ab, type: 3}
+    design: storybook_floor
+    material: storybook
+    category: 0
+    boxes: []
+    faces: 1
+    glow: {x: 0, y: 0, z: 0}
+    span: 3
+    fills:
+    - {x: 0, y: 0, z: 0}
+    hinge: {x: 0, y: 0, z: 0}
+    retired: 0
+  - id: storybook_fence
+    shape: 0
+    height: 1
+    costItems:
+    - wood
+    costCounts: 02000000
+    mesh: {fileID: -8960395561984033929, guid: 5ebbc3a398a3441a38addff82e540e0c, type: 2}
+    collider: {fileID: 0}
+    icon: {fileID: 21300000, guid: 2e8d1684f275d441699fdd4feb402035, type: 3}
+    design: storybook_fence
+    material: storybook
+    category: 6
+    boxes: []
+    faces: 1
+    glow: {x: 0, y: 0, z: 0}
+    span: 3
+    fills:
+    - {x: -1, y: 0, z: 0}
     hinge: {x: 0, y: 0, z: 0}
     retired: 0
   blueprints:

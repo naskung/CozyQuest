@@ -11,6 +11,12 @@ Shader "CozyQuest/Storybook textured"
         _Rim("Sky rim", Range(0,1)) = .16
         _Glow("Sunlit leaf glow", Range(0,1)) = 0
         _Seasonal("Takes the season's colour", Range(0,1)) = 0
+        // A painted look (the storybook restyle, 2026-10-01): a soft brushed mottle over the model's colour, in its own frame
+        // so it stays on it as it moves. Off unless the material asks.
+        _Painted("Painted mottle", Range(0,1)) = 0
+        _PaintScale("Painted mottle: tiles per metre", Float) = 5
+        [NoScaleOffset] _PaintMap("Painted mottle", 2D) = "grey" {}
+        _PaintLuma("Painted mottle: the map's average brightness", Float) = .2
     }
     SubShader
     {
@@ -37,13 +43,15 @@ Shader "CozyQuest/Storybook textured"
                 float4 _BaseMap_ST;
                 half4 _BaseColor;
                 half _Gloss, _Wrap, _Rim, _Glow, _Seasonal;
+                half _Painted, _PaintScale, _PaintLuma;
             CBUFFER_END
             // A KayKit atlas is 8 x 4 swatches of shaded colour. Where a swatch is repainted (a = 1, set per renderer by the
             // wardrobe), its own shading is kept and carried over to the new colour; _SwatchLight is each swatch's mean.
             float4 _Swatch[32];
             float _SwatchLight[32];
+            TEXTURE2D(_PaintMap); SAMPLER(sampler_PaintMap);
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; float2 uv : TEXCOORD3; half fog : TEXCOORD2; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; float2 uv : TEXCOORD3; half fog : TEXCOORD2; float3 positionOS : TEXCOORD4; half3 normalOS : TEXCOORD5; };
             Varyings Vert(Attributes input)
             {
                 Varyings output;
@@ -52,6 +60,7 @@ Shader "CozyQuest/Storybook textured"
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 output.fog = CozyFog(p.positionWS);
+                output.positionOS = input.positionOS.xyz; output.normalOS = input.normalOS;
                 return output;
             }
             half Wrapped(half3 normal, half3 direction) { return saturate((dot(normal, direction) + _Wrap) / (1 + _Wrap)); }
@@ -65,6 +74,14 @@ Shader "CozyQuest/Storybook textured"
                 float4 paint = _Swatch[cell];
                 if (paint.a > .5) albedo = paint.rgb * clamp(dot(albedo, half3(.3, .59, .11)) / max(_SwatchLight[cell], .02), .45, 1.6);
                 albedo *= _BaseColor.rgb;
+                if (_Painted > 0)
+                {
+                    half3 w = pow(abs(input.normalOS), 4); w /= max(w.x + w.y + w.z, 1e-4);
+                    float3 q = input.positionOS * _PaintScale; half3 luma = half3(.2126, .7152, .0722);
+                    half mottle = dot(SAMPLE_TEXTURE2D(_PaintMap, sampler_PaintMap, q.zy).rgb, luma) * w.x + dot(SAMPLE_TEXTURE2D(_PaintMap, sampler_PaintMap, q.xz).rgb, luma) * w.y
+                        + dot(SAMPLE_TEXTURE2D(_PaintMap, sampler_PaintMap, q.xy).rgb, luma) * w.z;
+                    albedo *= clamp(lerp(1, mottle / max(_PaintLuma, .02), _Painted), .6, 1.4);
+                }
                 half gloss = _Gloss;
                 float2 screen = GetNormalizedScreenSpaceUV(input.positionCS);
                 AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(screen);
@@ -112,6 +129,7 @@ Shader "CozyQuest/Storybook textured"
                 float4 _BaseMap_ST;
                 half4 _BaseColor;
                 half _Gloss, _Wrap, _Rim, _Glow, _Seasonal;
+                half _Painted, _PaintScale, _PaintLuma;
             CBUFFER_END
             struct NormalsAttributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
             struct NormalsVaryings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; };

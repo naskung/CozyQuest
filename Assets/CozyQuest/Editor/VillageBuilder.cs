@@ -85,6 +85,8 @@ namespace CozyQuest.Editor
             else if (Requested("Library/CozyQuestHouseShots.request")) VillageShots.HouseShots();
             else if (Requested("Library/CozyQuestPieceProbe.request")) PieceProbe();
             else if (Requested("Library/CozyQuestBankShots.request")) VillageShots.BankShots();
+            else if (Requested("Library/CozyQuestShowcase.request")) VillageShots.Showcase();
+            else if (Requested("Library/CozyQuestKitFurniture.request")) KitFurnitureMenu();
             else if (File.Exists("Library/CozyQuestClearMap.request"))
             {
                 bool dry = File.ReadAllText("Library/CozyQuestClearMap.request").Contains("dry");

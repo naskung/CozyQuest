@@ -50,7 +50,9 @@ Village MegaKit by Quaternius.
 | `Models/` | the pack's 176 FBX pieces: walls (plaster, uneven brick, a timber grid; straight, with doors, with windows), corners, floors, overhangs, whole round-tile roofs in sizes, gables, dormers, chimneys, vines, windows and shutters, balconies, stairs, fences, a wagon, crates |
 | `Textures/` | the colour textures (`T_*_BaseColor.png`, `T_VineLeaf.png`, `T_WindowGradient.png`) and, in `Normals/`, the normal maps made for Unity and Godot |
 
-The vale's four houses are put together from these pieces on the kit's 2 m grid (`Editor/VillageBuilder.ValeKit.cs`)
+The hammer's "storybook" pieces (walls in plaster, timber and brick, windows, an archway, a door, a floor and a fence;
+`Editor/VillageBuilder.CraftKit.cs`) are these pieces stretched to the build kit's 3 m lattice. The vale's four houses are
+put together from these pieces on the kit's 2 m grid (`Editor/VillageBuilder.ValeKit.cs`)
 and drawn in the Storybook kit shader (`Shaders/StorybookKit.shader`: the textures, their normal maps, cut-out vine
 leaves, the game's own light and its see-through near the wanderer). The one tile texture serves every roof: red clay
 as it is, and slate, moss and old wood by recolouring it (its light and dark kept, its hue the material's). The windows'
@@ -71,6 +73,9 @@ and in the pack's `License_Standard.txt`, kept here. Credit (optional): Fantasy 
 | `Models/` | the pack's 94 "FBX" props: barrels, crates and farm crates, a market stall and a stall cart, benches, tables, chairs, stools, beds, shelves, a bookcase, cabinets, chests, buckets, lanterns and torches, candles, pots and vases, banners, tools, a workbench, an anvil, a cauldron, books and potions |
 | `Textures/` | the four shared texture sets' colour and (OpenGL) normal maps: `T_Trim_Cloth`, `T_Trim_Furniture`, `T_Trim_Metal`, `T_Trim_Props` |
 
-They dress the vale (`Editor/VillageBuilder.ValeProps.cs`) in the Storybook kit shader. Import rules:
+They dress the vale (`Editor/VillageBuilder.ValeProps.cs`) in the Storybook kit shader, and 34 of the furniture
+catalogue's pieces the wanderer places (chests, crates, cabinets, beds, tables, chairs, benches, shelves, barrels, the
+anvil, the cauldron, the stall and the cart) are theirs, drawn in the craft material from its texture array
+(`Editor/VillageBuilder.CraftKit.cs`, `Materials/Kit layers.asset`). Import rules:
 `Editor/MegaKitImport.cs`. The pack's OBJ and glTF copies, its ORM maps, its Unreal normal maps, its page-noise texture
 and its previews were not imported.

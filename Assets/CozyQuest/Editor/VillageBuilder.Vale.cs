@@ -178,6 +178,18 @@ namespace CozyQuest.Editor
             }
             Paint(craft, .55f, .7f, "Painted wood", "Painted stone", "Painted soft");
             Paint(AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/Meadow weave.mat"), .35f, .22f, "Painted soft", "Painted soft", "Painted soft");
+            // The characters and animals (Storybook textured): a soft painted mottle in their own frame and a warmer rim, so
+            // they read as painted and stand off the ground as figures in a picture book do.
+            int folk = 0;
+            Texture2D soft = AssetDatabase.LoadAssetAtPath<Texture2D>(painted + "Painted soft.png");
+            foreach (string guid in AssetDatabase.FindAssets("t:Material", new[]{ Root }))
+            {
+                var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
+                if (!m || !m.shader || m.shader.name != "CozyQuest/Storybook textured") continue;
+                m.SetFloat("_Painted", .22f); m.SetFloat("_PaintScale", 6f); m.SetTexture("_PaintMap", soft); m.SetFloat("_PaintLuma", KitTextureLuma(painted + "Painted soft.png"));
+                m.SetFloat("_Rim", Mathf.Max(m.GetFloat("_Rim"), .26f));
+                EditorUtility.SetDirty(m); folk++;
+            }
             // The tilt-shift (TiltShiftFeature) on the PC renderer, once.
             string tilt = "no renderer";
             var renderer = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.Universal.UniversalRendererData>("Assets/Settings/PC_Renderer.asset");
@@ -202,7 +214,7 @@ namespace CozyQuest.Editor
                 EditorUtility.SetDirty(feature); EditorUtility.SetDirty(renderer); AssetDatabase.SaveAssets();
                 tilt = "tilt-shift on";
             }
-            return "Look: contrast 11, saturation 11, bloom .32, wrap .4, painted detail on the props and the ground, a warm fill (VillageDaylight.fill), " + tilt;
+            return "Look: contrast 11, saturation 11, bloom .32, wrap .4, painted detail on the props and the ground, a painted mottle and a warm rim on " + folk + " character and animal materials, a warm fill (VillageDaylight.fill), " + tilt;
         }
 
         [MenuItem("CozyQuest/Build the vale village (new map)")]
@@ -240,6 +252,7 @@ namespace CozyQuest.Editor
                 report.AppendLine(BuildValeDressing(root, keep, field));
                 report.AppendLine(BuildValeNature(root, keep));
                 report.AppendLine(RebindValePlay(root, player, field, keep));
+                report.AppendLine(StorybookWildKit(Object.FindAnyObjectByType<WorldStreamer>()?.kit));
                 report.AppendLine(ValeBlockersOnly(root, GameObject.Find("Village details")?.transform));
                 report.AppendLine(ValeSoftLook());
             }

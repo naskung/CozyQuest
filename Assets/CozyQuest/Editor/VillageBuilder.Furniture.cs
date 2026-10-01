@@ -92,6 +92,8 @@ namespace CozyQuest.Editor
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();
             BakeFurnitureIcons(catalog);
+            // The props kit's own furniture where it has the thing (VillageBuilder.CraftKit.cs).
+            KitFurniture(catalog);
             catalog.version = FurnitureDesigns;
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();

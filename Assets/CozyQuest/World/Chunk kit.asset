@@ -13,37 +13,37 @@ MonoBehaviour:
   m_Name: Chunk kit
   m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.ChunkKit
   trees:
-  - {fileID: 4300000, guid: 1927c99d5bfb24070acd7af91afe5909, type: 2}
-  - {fileID: 4300000, guid: 9284c7341a6bd47fd8670f7cedaaf3de, type: 2}
-  - {fileID: 4300000, guid: 5a863027f9a734ca88512c6d1784f759, type: 2}
-  - {fileID: 4300000, guid: cc917618399bb449da9616ee03e5ff97, type: 2}
-  - {fileID: 4300000, guid: a145fa9ba7a4c4a978265474fb28f412, type: 2}
-  - {fileID: 4300000, guid: 1df705468f863423e8b18fbff061fa7f, type: 2}
-  - {fileID: 4300000, guid: 4d2827ada95ea40e69e944f725133f09, type: 2}
-  - {fileID: 4300000, guid: ec44a744451474157a143fe2dcb39b0b, type: 2}
+  - {fileID: 4300000, guid: c99c38c34954246ad83cc385fc48625c, type: 2}
+  - {fileID: 4300000, guid: c06b38601a1194110840f0368a9744aa, type: 2}
+  - {fileID: 4300000, guid: a5e20bc62c27c4e3a86e2e2fae597d5e, type: 2}
+  - {fileID: 4300000, guid: b5030082a7e3b4e1a95b4ea9b1d5e062, type: 2}
+  - {fileID: 4300000, guid: 417584792287245b78c28c5f0b5d0df9, type: 2}
+  - {fileID: 4300000, guid: de74eede8dbe74c6e98cd03c75d9cc90, type: 2}
+  - {fileID: 4300000, guid: 7c83bb2b2779f41029f0e8404978fc72, type: 2}
+  - {fileID: 4300000, guid: 29b5d127daa4f46bc859f2d9b2247f19, type: 2}
   treeHeights:
-  - 6.0148983
-  - 5.4054413
-  - 6.146364
-  - 6.002586
-  - 5.1356564
-  - 5.649783
-  - 6
-  - 6.9999995
-  stump: {fileID: 4300000, guid: f4fe6620521ca4ac9bf3613da6783cf1, type: 2}
+  - 6.3999996
+  - 6.7999997
+  - 7.3999996
+  - 7.2
+  - 6.2
+  - 7.3999996
+  - 7.8
+  - 8.600001
+  stump: {fileID: 4300000, guid: 22192c64ca5ad43a48814a4acee1765a, type: 2}
   farTrees:
-  - {fileID: 4300000, guid: 07544e96f8dd24c68a7f176de863f3a4, type: 2}
-  - {fileID: 4300000, guid: f8556982affa34273b9b36556b52686d, type: 2}
-  - {fileID: 4300000, guid: 5716aa1cd1efa46b3880989d1f7796ca, type: 2}
-  - {fileID: 4300000, guid: 3b97a333011e04743a600d7002f661f4, type: 2}
-  - {fileID: 4300000, guid: 8b134dddfc59447e88a015f93775d38b, type: 2}
-  - {fileID: 4300000, guid: 58ba7ea30a5544a66937de24d3a0c8f0, type: 2}
-  - {fileID: 4300000, guid: 4d2827ada95ea40e69e944f725133f09, type: 2}
-  - {fileID: 4300000, guid: ec44a744451474157a143fe2dcb39b0b, type: 2}
+  - {fileID: 4300000, guid: 7efe2b1c3a51044cfaf05c1c9d150811, type: 2}
+  - {fileID: 4300000, guid: 410d58d1b32d54da2a0cb0c394784043, type: 2}
+  - {fileID: 4300000, guid: c7c92c058f62c4cec9fca5e917c50a1f, type: 2}
+  - {fileID: 4300000, guid: f3fdd6ee9c64b4743a9aab3103927faf, type: 2}
+  - {fileID: 4300000, guid: 4a51b59b0176b4df695e8c63599e2048, type: 2}
+  - {fileID: 4300000, guid: c77a88922ca2b4b7e8e57f2d328ae883, type: 2}
+  - {fileID: 4300000, guid: f4a5f701b69654241b349c1e5af8ef94, type: 2}
+  - {fileID: 4300000, guid: 19ebbcac039ec4aeab774b5a9d9bc682, type: 2}
   bushes:
-  - {fileID: 4300000, guid: ba90f809a8b634288a35a0c6abf1aed3, type: 2}
-  - {fileID: 4300000, guid: abaee71b4d301420c81fab742c1cabc1, type: 2}
-  - {fileID: 4300000, guid: 732a6af3e68194d78a3c0ff45cdc75d0, type: 2}
+  - {fileID: 4300000, guid: c9f0352f12ce24cdc8b7ef17a36baeec, type: 2}
+  - {fileID: 4300000, guid: 6aadc785f61014917921b7527f95495a, type: 2}
+  - {fileID: 4300000, guid: 03ce1f02d725c41c4a8ee19f12f05e80, type: 2}
   flowers:
   - {fileID: 4300000, guid: 59d21fc804b5341359b32121d642f25b, type: 2}
   - {fileID: 4300000, guid: 514f5886b07c34b35a65311b3bb86647, type: 2}
@@ -57,9 +57,9 @@ MonoBehaviour:
   - {fileID: 4300000, guid: a5e068e9528c54368b9dab912f24fcba, type: 2}
   - {fileID: 4300000, guid: c3605c415a7db47babb500e1a601352c, type: 2}
   rocks:
-  - {fileID: 4300000, guid: f0aace2b3dccd462f841ff58530491a5, type: 2}
-  - {fileID: 4300000, guid: f1181ed035e03411d94dac8f7cf72ca9, type: 2}
-  - {fileID: 4300000, guid: 0e34c89e37d4d43569a2c5bebace02e9, type: 2}
+  - {fileID: 4300000, guid: 1e1d5e929eb024407a9a55e45f6eb103, type: 2}
+  - {fileID: 4300000, guid: 8e2a1ad3659ab4c5caf46c579071d29e, type: 2}
+  - {fileID: 4300000, guid: 2ee87b5db8f5d484abcb343281f23b9a, type: 2}
   berryBushes:
   - {fileID: 4300000, guid: 7dd303abd700a41a39eec37079bc4767, type: 2}
   - {fileID: 4300000, guid: e6bb39b5483b64210b01f81cd5136305, type: 2}
@@ -90,11 +90,11 @@ MonoBehaviour:
   details:
   - {fileID: 4300000, guid: a5a56b31f5a9d40b6806ec4056755d3f, type: 2}
   - {fileID: 4300000, guid: cd405f6239d3145d9b2ef10a13cb297b, type: 2}
-  - {fileID: 4300000, guid: ce807d44327704712b8ec6fc50097dc6, type: 2}
-  - {fileID: 4300000, guid: 80afebee705e04ec8860ce5080bceca3, type: 2}
+  - {fileID: 4300000, guid: 3e5d9b3598c3444d7abbe653e21e87be, type: 2}
+  - {fileID: 4300000, guid: a70cd21118315499383279001b710127, type: 2}
   - {fileID: 4300000, guid: 93112c0458ea9471e9b6240a83fed0d8, type: 2}
-  - {fileID: 4300000, guid: 1d403020e8ccb46bf83dd1f061e883fd, type: 2}
+  - {fileID: 4300000, guid: 7f664710c1885429ea4a0541049c41c6, type: 2}
   ground: {fileID: 2100000, guid: 8191ddc68b6644e50b1c18c8333abdc2, type: 2}
   grass: {fileID: 2100000, guid: 231a8ac5fb1d84d0087c85aa459539d3, type: 2}
-  flora: {fileID: 2100000, guid: 0e85f84b20bde4fc1b567a07e935f7ee, type: 2}
-  stone: {fileID: 2100000, guid: 87b200b0df53a403f9c292589431002a, type: 2}
+  flora: {fileID: 2100000, guid: da984052df1eb43edbeb0c07aaa4059a, type: 2}
+  stone: {fileID: 2100000, guid: da984052df1eb43edbeb0c07aaa4059a, type: 2}

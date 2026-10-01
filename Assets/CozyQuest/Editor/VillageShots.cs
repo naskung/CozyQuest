@@ -302,6 +302,68 @@ namespace CozyQuest.Editor
             r.sharedMaterials = was;
             File.WriteAllText("Library/CozyQuestKitShots.result", "PASS: kit shots saved to " + Folder + "/kit-*.png\n");
         }
+        /// <summary>The things of the restyle still to do side by side under the vale's light (Library/CozyQuestShowcase.request
+        /// → showcase-*.png): ripe crops and their produce, the animals, the wanderer and the villagers, far below the map.</summary>
+        public static void Showcase()
+        {
+            Camera main = Camera.main;
+            if (!main) { File.WriteAllText("Library/CozyQuestShowcase.result", "FAIL: no camera\n"); return; }
+            Directory.CreateDirectory(Folder);
+            var root = new GameObject("Showcase") { hideFlags = HideFlags.HideAndDontSave };
+            Vector3 at = new Vector3(0f, -400f, 0f);
+            Material craft = AssetDatabase.LoadAssetAtPath<Material>("Assets/CozyQuest/Materials/Storybook craft.mat");
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Plane); floor.transform.SetParent(root.transform, false);
+            floor.transform.position = at + new Vector3(4f, -.01f, 2f); floor.transform.localScale = Vector3.one * 3f;
+            var green = new Material(Shader.Find("Universal Render Pipeline/Lit")); green.color = new Color(.36f, .55f, .22f); floor.GetComponent<Renderer>().sharedMaterial = green;
+            void Put(Mesh mesh, Vector3 where, float scale = 1f)
+            {
+                if (!mesh) return;
+                var go = new GameObject(mesh.name, typeof(MeshFilter), typeof(MeshRenderer)); go.transform.SetParent(root.transform, false);
+                go.transform.position = where; go.transform.localScale = Vector3.one * scale;
+                go.GetComponent<MeshFilter>().sharedMesh = mesh; go.GetComponent<MeshRenderer>().sharedMaterial = craft;
+            }
+            var crops = AssetDatabase.LoadAssetAtPath<CropCatalog>(VillageBuilder.CatalogPath);
+            int count = 0;
+            if (crops)
+                foreach (CropType crop in crops.crops)
+                {
+                    if (count >= 24) break;
+                    int col = count % 12, row = count / 12;
+                    if (crop.stages.Length > 0) Put(crop.stages[crop.stages.Length - 1], at + new Vector3(col * 1.1f - 2f, 0f, 6f - row * 1.4f), 1.6f);
+                    Put(crop.single, at + new Vector3(col * 1.1f - 2f, 0f, 3.2f - row * .9f), 2.5f);
+                    count++;
+                }
+            // The animals and the people as they stand in the scene, copied here.
+            float x = -2f;
+            foreach (AmbientCreature creature in Object.FindObjectsByType<AmbientCreature>(FindObjectsSortMode.None))
+            {
+                if (x > 12f) break;
+                var copy = Object.Instantiate(creature.gameObject, root.transform); copy.transform.SetPositionAndRotation(at + new Vector3(x, 0f, -.4f), Quaternion.Euler(0f, 200f, 0f));
+                foreach (MonoBehaviour b in copy.GetComponentsInChildren<MonoBehaviour>()) b.enabled = false;
+                x += 1.6f;
+            }
+            x = -2f;
+            var people = new System.Collections.Generic.List<GameObject>();
+            foreach (VillagePlayer p in Object.FindObjectsByType<VillagePlayer>(FindObjectsSortMode.None)) if (p.model) people.Add(p.model.gameObject);
+            foreach (VillageNpc npc in Object.FindObjectsByType<VillageNpc>(FindObjectsSortMode.None)) people.Add(npc.gameObject);
+            foreach (GameObject person in people)
+            {
+                if (x > 12f) break;
+                var copy = Object.Instantiate(person, root.transform); copy.transform.SetPositionAndRotation(at + new Vector3(x, 0f, -3f), Quaternion.Euler(0f, 200f, 0f));
+                foreach (MonoBehaviour b in copy.GetComponentsInChildren<MonoBehaviour>()) b.enabled = false;
+                foreach (Collider c in copy.GetComponentsInChildren<Collider>()) c.enabled = false;
+                x += 1.4f;
+            }
+            var follow = main.GetComponent<VillageCamera>();
+            Vector3 view = follow ? follow.offset : VillageBuilder.DioramaOffset;
+            focus = null;
+            Shot(main, "showcase-all", at + new Vector3(4.5f, .5f, 1.5f), view.normalized * (8f / Mathf.Tan(VillageBuilder.DioramaFov * .5f * Mathf.Deg2Rad)));
+            Shot(main, "showcase-crops", at + new Vector3(1.5f, .3f, 4.8f), view.normalized * (2.6f / Mathf.Tan(VillageBuilder.DioramaFov * .5f * Mathf.Deg2Rad)));
+            Shot(main, "showcase-animals", at + new Vector3(1.2f, .4f, -.4f), view.normalized * (2.2f / Mathf.Tan(VillageBuilder.DioramaFov * .5f * Mathf.Deg2Rad)));
+            Shot(main, "showcase-folk", at + new Vector3(.2f, .7f, -3f), view.normalized * (1.8f / Mathf.Tan(VillageBuilder.DioramaFov * .5f * Mathf.Deg2Rad)));
+            Object.DestroyImmediate(root); Object.DestroyImmediate(green);
+            File.WriteAllText("Library/CozyQuestShowcase.result", "PASS: " + count + " crops, " + people.Count + " people\n");
+        }
         /// <summary>The stone bridge's reach of the river as it is and with each of a few parts hidden
         /// (Library/CozyQuestBankShots.request → bank-*.png), to tell which part makes what.</summary>
         public static void BankShots()

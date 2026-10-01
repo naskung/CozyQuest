@@ -27,11 +27,18 @@ Material:
         m_Texture: {fileID: 2800000, guid: 9e44faf208d114ac6becdf865fcbecaa, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _PaintMap:
+        m_Texture: {fileID: 2800000, guid: 340943ae6da7043869dc7725b82637b4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _Gloss: 0.08
     - _Glow: 0
-    - _Rim: 0.12
+    - _PaintLuma: 0.35093024
+    - _PaintScale: 6
+    - _Painted: 0
+    - _Rim: 0.26
     - _Seasonal: 0
     - _Wrap: 0.35
     m_Colors:

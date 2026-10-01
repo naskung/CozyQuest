@@ -177,6 +177,9 @@ namespace CozyQuest.Editor
             kit.flora.SetFloat("_Rim", .22f); kit.flora.SetFloat("_Glow", .4f); kit.flora.SetFloat("_Seasonal", .5f); kit.flora.SetFloat("_SeeThrough", 1f); kit.flora.SetFloat("_Wind", 1f);
             kit.stone = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/" + CraftMat + ".mat");
             EditorUtility.SetDirty(kit.grass); EditorUtility.SetDirty(kit.flora); EditorUtility.SetDirty(kit);
+            // The storybook restyle: the kit's trees, bushes, rocks and woodland floor from the Stylized Nature MegaKit
+            // (VillageBuilder.WildKit.cs), in the Wild kit material.
+            StorybookWildKit(kit);
             return kit;
         }
 

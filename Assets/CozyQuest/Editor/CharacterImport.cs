@@ -10,9 +10,11 @@ namespace CozyQuest.Editor
     {
         const string KayKit = "Assets/CozyQuest/Imported/KayKit/", Quaternius = "Assets/CozyQuest/Imported/Quaternius/";
         public const string ClipSource = KayKit + "Adventurers/Characters/Rogue.fbx";
+        // The MegaKits (models of buildings, nature and props, not creatures) have their own rules (MegaKitImport).
+        static bool Kit(string path) => path.Contains("MegaKit/");
         void OnPreprocessModel()
         {
-            if (!assetPath.StartsWith(KayKit) && !assetPath.StartsWith(Quaternius)) return;
+            if (!assetPath.StartsWith(KayKit) && !assetPath.StartsWith(Quaternius) || Kit(assetPath)) return;
             var model = (ModelImporter)assetImporter;
             bool character = assetPath.Contains("/Characters/") || assetPath.StartsWith(Quaternius);
             model.animationType = character ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.None;
@@ -30,7 +32,7 @@ namespace CozyQuest.Editor
         }
         void OnPreprocessAnimation()
         {
-            if (!assetPath.StartsWith(KayKit) && !assetPath.StartsWith(Quaternius)) return;
+            if (!assetPath.StartsWith(KayKit) && !assetPath.StartsWith(Quaternius) || Kit(assetPath)) return;
             var model = (ModelImporter)assetImporter;
             ModelImporterClipAnimation[] clips = model.defaultClipAnimations;
             foreach (ModelImporterClipAnimation clip in clips)

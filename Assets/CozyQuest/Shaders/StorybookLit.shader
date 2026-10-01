@@ -23,6 +23,10 @@ Shader "CozyQuest/Storybook lit"
         [NoScaleOffset] _DetailStone("Painted detail: stone", 2D) = "grey" {}
         [NoScaleOffset] _DetailSoft("Painted detail: everything else", 2D) = "grey" {}
         _DetailLuma("Painted detail: the maps' average brightness (wood, stone, soft)", Vector) = (.2, .2, .2, 0)
+        // The kits' own textures (2026-10-01): a model from a kit carries, in uv1, which slice of this array it is painted
+        // from (x) and where on it (y, z); its vertex colour tints the texture. Every other model has no uv1 and is drawn
+        // from its vertex colours as before.
+        [NoScaleOffset] _KitLayers("Kit textures, a slice to each", 2DArray) = "" {}
         // Opaque unless a building's cutaway fades it (BuildingCutaway sets these and the tint's alpha).
         [HideInInspector] _SrcBlend("Source blend", Float) = 1
         [HideInInspector] _DstBlend("Destination blend", Float) = 0
@@ -42,6 +46,7 @@ Shader "CozyQuest/Storybook lit"
                 half4 _DetailLuma;
             CBUFFER_END
             TEXTURE2D(_DetailWood); TEXTURE2D(_DetailStone); TEXTURE2D(_DetailSoft); SAMPLER(sampler_DetailSoft);
+            TEXTURE2D_ARRAY(_KitLayers); SAMPLER(sampler_KitLayers);
             struct DepthAttributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
             struct DepthVaryings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; };
             DepthVaryings DepthVert(DepthAttributes input)
@@ -72,8 +77,8 @@ Shader "CozyQuest/Storybook lit"
             // The season's colour, set by VillageDaylight: the grass and leaves blend towards their own brightness in that
             // colour (rgb), by a. Pale blue-grey in winter, ochre in autumn. Unset, it is zero and changes nothing.
             half4 _CozySeason;
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; half4 color : COLOR; half fog : TEXCOORD2; float3 positionOS : TEXCOORD3; half3 normalOS : TEXCOORD4; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; float4 uv1 : TEXCOORD1; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; half4 color : COLOR; half fog : TEXCOORD2; float3 positionOS : TEXCOORD3; half3 normalOS : TEXCOORD4; float3 kit : TEXCOORD5; };
             // The painted detail's brightness at a point, projected from the three sides of the model's frame.
             half DetailOf(TEXTURE2D_PARAM(map, samplerMap), float3 p, half3 w)
             {
@@ -102,6 +107,7 @@ Shader "CozyQuest/Storybook lit"
             {
                 Varyings output;
                 output.positionOS = input.positionOS.xyz; output.normalOS = input.normalOS;
+                output.kit = float3(input.uv1.y, input.uv1.z, input.uv1.x);
                 output.positionWS = CozySway(TransformObjectToWorld(input.positionOS.xyz), input.uv.x, _Wind);
                 output.positionCS = TransformWorldToHClip(output.positionWS);
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
@@ -117,7 +123,14 @@ Shader "CozyQuest/Storybook lit"
                 half3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 half3 normal = CozyNormal(input.normalWS, input.positionWS, view, front);
                 CozySeeThrough(input.positionWS, input.positionCS, _SeeThrough);
-                half3 albedo = PaintedDetail(input.color.rgb, input.positionOS, input.normalOS);
+                half3 albedo;
+                if (input.kit.z > .5)
+                {
+                    half4 texel = SAMPLE_TEXTURE2D_ARRAY(_KitLayers, sampler_KitLayers, input.kit.xy, round(input.kit.z));
+                    clip(texel.a - .45);
+                    albedo = texel.rgb * input.color.rgb;
+                }
+                else albedo = PaintedDetail(input.color.rgb, input.positionOS, input.normalOS);
                 half gloss = input.color.a * _Gloss;
                 float2 screen = GetNormalizedScreenSpaceUV(input.positionCS);
                 AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(screen);

@@ -237,6 +237,9 @@ namespace CozyQuest.Editor
             // the larger town buildings. Older saves keep resolving both sets, and the hammer can now build either.
             foreach (BlockType crafted in blocks) crafted.retired = false;
             blocks.AddRange(TownKitBlocks((name, mesh, home) => Keep(name, mesh, home), kitBundle, shots, BlockIconFolder));
+            // The storybook restyle: the Medieval Village MegaKit's walls, windows, doors, floor and fence on the same lattice
+            // (VillageBuilder.CraftKit.cs).
+            blocks.AddRange(StorybookKitBlocks((name, mesh, home) => Keep(name, mesh, home), kitBundle, shots, BlockIconFolder));
             foreach (var pair in kept) if (!used.Contains(pair.Key)) Object.DestroyImmediate(pair.Value, true);
             foreach (MeshBundle bundle in bundles.Values) EditorUtility.SetDirty(bundle);
             EditorUtility.SetDirty(kitBundle);
