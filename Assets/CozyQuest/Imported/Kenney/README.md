@@ -43,3 +43,9 @@ bushes, grass patches, wildflowers and meadow rocks, with the Fantasy Town Kit's
 recoloured into our palette by what they are made of (its material names — leaves, grass, bark, cut wood, stone, dirt,
 flower colour — which is all its materials are used for; they are never drawn), so the game draws them in its own
 materials. Import rules: `Editor/KenneyImport.cs`.
+
+Added 2026-10-01 (same download, same licence) for the vale's stone (`Editor/VillageBuilder.ValeStone.cs`): the cliff
+pieces `cliff_rock`, `cliff_large_rock`, `cliff_top_rock`, `cliff_half_rock` (stood side by side as the rock faces of the
+terraces, the river's channel and the pool, the top tier with its lip of grass) and the rocks `rock_tallA`–`C`,
+`rock_smallB`–`D` (with `rock_largeA`–`F`: the boulders by the fall, the spring, the river's end and the stairs). They take
+the place of the walls and rows built from many little stones. 54 of the kit's models are now in `NatureKit/Models`.

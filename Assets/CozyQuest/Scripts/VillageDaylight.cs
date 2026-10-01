@@ -16,6 +16,8 @@ namespace CozyQuest
         [Tooltip("The shafts of sun through the woods: only while the sun is up.")] public Renderer sunbeams;
         public Color dayBackground = new Color32(0xD9, 0xD0, 0xAE, 0xFF), duskBackground = new Color32(0xC9, 0x9A, 0x86, 0xFF), nightBackground = new Color32(0x26, 0x30, 0x4A, 0xFF);
         public Color moonColor = new Color32(0x9D, 0xB2, 0xE6, 0xFF);
+        [Tooltip("Where the 15:00 sun shines toward, degrees from north (it turns 13° an hour): the art sets it so the sun stays "
+            + "on the camera's side all day (the vale village: 340, the camera standing to the south-east).")] public float bearing = 76f;
         float[] lampBase;
         SphericalHarmonicsL2 dayAmbient;
         Color dayFog;
@@ -78,7 +80,7 @@ namespace CozyQuest
             {
                 if (up)
                 {
-                    sun.transform.rotation = Quaternion.Euler(Mathf.Max(altitude, 4f), 76f + (hour - 15f) * 13f, 0f);
+                    sun.transform.rotation = Quaternion.Euler(Mathf.Max(altitude, 4f), bearing + (hour - 15f) * 13f, 0f);
                     Color low = new Color32(0xFF, 0x9E, 0x5E, 0xFF), golden = new Color32(0xFF, 0xD9, 0xA4, 0xFF), noon = new Color32(0xFF, 0xEE, 0xD6, 0xFF);
                     float warm = Mathf.InverseLerp(4f, 30f, altitude);
                     sun.color = altitude < 46f ? Color.Lerp(low, golden, warm) : Color.Lerp(golden, noon, Mathf.InverseLerp(46f, 62f, altitude));

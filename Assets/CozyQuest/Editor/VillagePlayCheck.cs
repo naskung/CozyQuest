@@ -772,7 +772,7 @@ namespace CozyQuest.Editor
                 Check(volume.sharedProfile.TryGet<ColorAdjustments>(out var grade) && grade.colorFilter.value==Color.white,"Daylight keeps a neutral overall color filter");
                 Check(GameObject.Find("Golden hour") && Object.FindAnyObjectByType<WorldStreamer>() && GameObject.Find("Sunbeams") && !GameObject.Find("Outer woodland near") && !GameObject.Find("Meadow boundary"),
                     "Golden hour dressing and sunbeams are baked into the scene, and the meadow opens onto the streamed world (no walls, no painted backdrop)");
-                Check(Camera.main && Camera.main.orthographic && Camera.main.GetComponent<VillageCamera>() && Mathf.Abs(Vector3.Angle(-Camera.main.GetComponent<VillageCamera>().offset,Vector3.ProjectOnPlane(-Camera.main.GetComponent<VillageCamera>().offset,Vector3.up))-52f)<1f,
+                Check(Camera.main && Camera.main.orthographic && Camera.main.GetComponent<VillageCamera>() && Mathf.Abs(Vector3.Angle(-Camera.main.GetComponent<VillageCamera>().offset,Vector3.ProjectOnPlane(-Camera.main.GetComponent<VillageCamera>().offset,Vector3.up))-VillageBuilder.ValePitch)<1f,
                     "The village is seen through the high isometric camera (orthographic, 52° down)");
             }
             // Every surface and every action has recorded takes, and the ground under the feet is recognised.

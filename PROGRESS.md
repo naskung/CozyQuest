@@ -2,8 +2,8 @@
 
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
-- Last updated: 2026-09-30
-- Last updated by: Claude Code (the isometric village look)
+- Last updated: 2026-10-01
+- Last updated by: Claude Code (every vale house walked into and each its own; a smoother picture)
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M3 — Economy and player-settled homesteads** (implemented and validated 2026-09-25)
@@ -53,6 +53,225 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## Every house in the vale is walked into — 2026-10-01
+
+Manas (Thai): "I want every house to be walked into."
+
+- [x] **All four houses** (`ValeHouseMesh`: `walkIn` is now always true; `ValeInside` in place of `ValeHomeInside`): a
+      doorway in the front wall (no frame post across it any more — the bays fell into the doorway of the west and east
+      houses and the mill), floorboards and a ceiling, wall colliders with the door gap, a warm lamp, and on a plinth a floor
+      (`RaisedGround` box at the plinth's height) with a ramp up the stone steps to the door. Furniture from the catalogue:
+      the home as before (its bed sleeps); the **west house** a kitchen (iron range, prep table, pantry, drying rack, a table
+      for two); the **east house** a weaving room (loom, spinning wheel, dye table, wardrobe, sofa); the **watermill** a
+      store (chests, crates, a seed chest, a workbench). The houses no longer have a solid box round them.
+- [ ] Checking in play: walking in through each door.
+- [x] **Each house its own** (Manas: "make each house different"; `ValeHouse.roof/stoneGround/boards/timber/pitch`):
+      the home keeps red clay tiles, cream plaster and a dark frame; the **west house** has a blue-grey slate roof (55°)
+      over a ground storey of stone (no frame on it) and a timbered upper storey; the **east house** is a one-storey
+      cottage under a deep golden thatch (`ThatchSlope`: thick soft courses of straw, a fat rounded ridge) with white walls
+      in a light oak frame; the **watermill** is clad in upright boards with dark seams under wooden shingles. `TileSlope`
+      takes the tones and the tile size.
+- [x] **A smoother picture** (Manas: "smoother, it looks hard"): the highest soft-shadow quality; the grade softened by
+      `ValeSoftLook` in the vale build (contrast +20 → +8, saturation +14 → +6, bloom .25 → .32, scatter .8); the edges
+      smoothed by rendering at 1.25× and scaling down (`Settings/PC_RPAsset` `m_RenderScale` 1.25) with the camera's SMAA.
+      **MSAA 4x was tried and taken back out**: in play it put white blazes on the wanderer's hat, the stall and the cart
+      (Manas: "what happened?") — bloom spreading pixels that went bad only with MSAA on (the editor's shots, rendered
+      without MSAA, had none). The pixels' source was not found; with MSAA off they are gone.
+
+## The vale tidied: villagers on the ground, things placed clear, the mill wheel in the water, dug gardens — 2026-10-01
+
+Manas (Thai, with three screenshots): "it still looks stiff and some places odd; things are placed oddly, not lined up,
+on top of each other; some NPCs walk in the air; the ground looks odd; the farm is oddly flat."
+
+- [x] **Villagers walked in the air**: they (and the animals) stand on the highest collider under them
+      (`Solidity.Floor`), and the river's invisible rails are 7 m tall boxes — the woodcutter's stroll cut across the banks
+      and walked on top of them. `ValeBlockersOnly` (after `RebindValePlay`) gives every box/capsule blocker of the vale
+      (rails, bridge sides, house boxes, the home's walls, the well, props) a `SolidBody`, so feet pass through them
+      (366 colliders); what is stood on (the ground, the levels, steps and ramps) is a mesh collider or `RaisedGround` and is
+      left alone. The woodcutter's route now follows the lanes and crosses each bridge end to end.
+- [x] **The mill wheel stood on the grass** 2–3 m from the stream (the mill was square to the world, the stream runs on
+      the slant). The mill is turned square to the picture (yaw -45, `ValeStreamU` sets it beside the stream), the wheel
+      stands in the water with its paddles dipping, on an axle from the wall. `ValeHouse.Half` now boxes a house at any
+      angle, `ValeHouse.Local` gives points in its own frame, and `ValeUnderHouse` measures a turned house by its walls.
+- [x] **Things placed clear of each other** (`Editor/VillageBuilder.ValePlacing.cs`): every catalogue prop, lantern, the
+      signpost, the cart and the greenhouse is checked where the plan puts it — not in a house, the river or the pool, on
+      steps, across a fence line, across the edge of a level (half on a terrace), by the well, or over something already
+      there — and moved to the nearest clear spot within 1.5 m if it is (the build report lists what moved). One lane
+      lantern stood on the garden's fence. The garden's gate is now where the lane from the market arrives.
+      `Library/CozyQuestValeAudit.request` lists overlapping things, things in the river, floating or sunk ones.
+- [x] **The dug gardens** (the south-east garden and the far bank's beds, both open for the hoe): ridges and furrows a metre
+      apart in the ground itself (`ValeHeight`, every other half-metre row 7 cm down) in dark soil, the furrows darker.
+- [x] **The ground**: the earth halo round the lanes is narrower and softer (it glowed orange a metre and more round every
+      lane); ferns and the odd Kenney rock at the foot of the rock faces break their long lines; the river's and pool's rock
+      faces stand half a metre into the water and over a metre deep (the ground's diagonal grid showed as dark teeth in
+      front of them).
+- [x] **Checked in play** (10:00–10:30): the woodcutter walked the lane, over the stone bridge on its deck and on along
+      the far bank, feet on the ground throughout (`Library/CozyQuestIso/tidy-*.jpg`); the rock faces read as rock along
+      the river and the terraces; the garden furrowed; seven props moved off bad spots at build (a lantern off the garden
+      fence; a basket and a crock off other things; the home's rain barrel off its level's edge; the wheelbarrow, the
+      greenhouse and the potting table off fence lines). The placement audit's remaining notes are parts of one thing (the
+      stall's board and packets, the signpost's board, apples in their trees).
+- [x] **Even paving** (Manas, with a close-up: "why not make them even?"): the square and the lanes are now one kind of
+      MegaKit stone (`RockPath_Square_Wide`), one size, laid square and edge to edge — a 2 m grid on the square, slabs the
+      lane's width end to end down each lane — pressed to 0.4 of their height so their tops lie nearly level; no round
+      clusters, random turns or strays at the edges any more.
+- [x] **The footbridge landed on a fence** (Manas: "it is on top of the bridge"): the far bank's fenced beds took in the
+      greenhouse and their corner met the footbridge's south end, with the lane squeezed past the greenhouse's corner. The
+      beds now lie south-west of the greenhouse (`ValeBedsSW` = -21, -32.5, 6.5 × 4.5), and the placement check keeps
+      everything off a bridge or where one lands and a building (the greenhouse) off the lanes, moving it further if it
+      must (up to 1.5 m plus half its size).
+- [ ] **Next**: the mill wheel stands along the stream, so this camera sees it edge-on (it reads as a ladder); a face-on
+      wheel would need a mill race across the picture. The gardens are furrowed ground, not yet planted.
+
+## The vale's stone and water from free kits, and the roofs' black bands — 2026-10-01
+
+Manas (Thai): "fix the roofs, they are still odd — black"; then "use https://github.com/MatrixRex/Uber-Stylized-Water for
+the water, and change the stones along the sides — little stones set in a row look silly; change everything made like
+that; look at Kenney Nature Kit, Quaternius Ultimate Stylized Nature, Quaternius Stylized Nature MegaKit — whichever
+fits, free and legal". (Asked: the paving too — yes, MegaKit flagstones.)
+
+- [x] **The roofs' black bands were not shadows** (`Library/CozyQuestRoofTest.request` → `Library/CozyQuestShots/roof-*.png`
+      renders the east house as it is, without the sun's shadows and with the sun from the far side: the bands stayed in
+      all three). `TownModels` bends a house with `Handmade.Bend`, which sags a roof by up to 0.24 m in waves a few metres
+      long; the tiles (many points) followed it, but the dark sheet under them was one 10 m box bent only at its corners,
+      so it stood up through the tiles in tile-stepped bands. The same sag pushed the straight wall-top beams and wall tops
+      up through the eaves. Fixed twice over: `TileSlope` lays the sheet in cells of about a tile, and the vale's houses are
+      no longer bent (`models.bend = false`; they are made by hand already, every tile a little askew). Checked in the
+      roof shots. (Reproduced first outside Unity by decoding `Meshes/East house.asset` and bending it in Python.)
+- [x] **Water: Uber Stylized Water** (MatrixRex, MIT, v1.1.2) in `Imported/UberStylizedWater` (README: source, licence,
+      what was copied): the river, the upland stream and the pool, from its Tropical template
+      (`Materials/Vale river water (Uber).mat`, made by `ValeUberWater`; planar reflection off, colours a little towards
+      teal). Its generated shader is patched for the orthographic camera (`Documentation/Tools/patch_uber_water.py`: the
+      point behind the water from the depth texture with the inverse view-projection; the surface's eye depth from the
+      view-space position) — without it the depth colour, shoreline foam and refraction are wrong. The waterfall keeps
+      Unity's falls water (Uber is for flat water). The river now starts at the pool's rim so the two never overlap.
+- [x] **No more rows of little stones** (`Editor/VillageBuilder.ValeStone.cs`):
+      terrace walls, the river's channel and the pool's rim are **Kenney Nature Kit cliff pieces** (CC0; `cliff_large_rock`
+      below, `cliff_top_rock` with its lip of grass on top, `CliffRun` stands them side by side along any line, a little
+      turned and set in and out), in a cool grey stone; the rows of river stones at the waterline are gone; the rocks at the
+      fall, the spring, the river's end and beside the stairs are **Kenney rocks** (`rock_large*`, `rock_tall*`,
+      `rock_small*`); the square and lanes are **Quaternius Stylized Nature MegaKit flagstones** (CC0, free Standard
+      version; `RockPath_*` clusters coloured from the kit's own painted texture) — 108 clusters in place of 1,693 setts;
+      the house plinths and chimneys, the well's drum, the greenhouse's footing and the stone bridge's walls, parapets and
+      deck are plain dressed stone (broad slabs, solid walls) in place of stone courses. Credits in
+      `Imported/Kenney/README.md` and `Imported/Quaternius/README.md`; import rules for the MegaKit in
+      `Editor/MegaKitImport.cs`. Considered and not used: Quaternius Ultimate Stylized Nature (its Google Drive download was
+      over quota that day) and the MegaKit's three big rocks (the walls needed wall pieces, which only Kenney has).
+- [x] **Checked in play** at 9:30 and 15:30 (`Library/CozyQuestIso/stone-water-*.jpg`): roofs whole and lit, turquoise
+      water with foam lines along the rock, flagstone paths, plain stone well and bridge.
+- [x] **Rock colour and placement** after the play check: the stone is a slate grey (`ValeRockLook`; a warm or mid grey
+      read as pale yellow under the golden 15:30 sun) with Kenney's overhanging grass in the meadow's light greens (its
+      darkest read as dark teeth along the river). The terrace faces stand **half a metre out** from each level's edge and
+      0.85 m deep (`BuildValeWalls`): the ground's half-metre grid runs across the (diagonal) edges and slopes the grass down
+      up to 0.7 m beyond them, which buried a face set at the edge — the terrace showed a band of grass, not rock. The
+      river's faces are unchanged (the channel's own slope sits behind them).
+- [ ] **Next**: the editor shots (`VillageShots`) show the Uber water but Unity's falls water flat (no depth there); the
+      flagstone clusters are many stones each, so from far off the lanes still read as cobbles — larger clusters or fewer
+      stones if Manas wants calmer lanes; the rock faces are plain where the sun is strong.
+
+## The vale's water: Unity's stream water (free, Unity Companion License) — 2026-10-01
+
+Manas (Thai): "the water still looks odd — go and find something free to use, legally licensed."
+
+- [x] **Unity's own stream water**, from the Shader Graph package's *Production Ready* sample (already in this project's
+      package cache; Unity Companion License, which covers use and change in a Unity project), copied to
+      `Assets/CozyQuest/Imported/UnityWater/` with its sub-graphs and textures (`README.md` there: source, licence, changes).
+      Flowing ripple normals, refraction of the bed, colour that deepens with depth, foam where water meets stone, soft edges;
+      the falls version foams where steep. Considered and not used: MIT stylized-water repositories on GitHub (more work to
+      fit URP 17 and this camera) and CC0 water textures (would still need our own shader).
+- [x] **Patched for this game** (`Documentation/Tools/patch_unity_water.py` redoes it from the package): depth from the
+      view-space position, because the sample's raw screen `w` is 1 under the orthographic camera (no depth colour or foam
+      otherwise); ripples along UV1 so ribbons that bend flow along the river (the sample flows along object Z only); foam
+      band depth/3 (was /8). Shaders `CozyQuest/Unity water/WaterStream` and `.../WaterStreamFalls`.
+- [x] **The river rebuilt for it** (`VillageBuilder.ValeRiver.cs`, `ValeWater` makes `Materials/Vale river water.mat` and
+      `Vale waterfall.mat`): ribbons reach in under the walls; uv0 across 0–1 and the end fade (in at the spring and the pool's
+      rim, out at the rock heap), uv1 metres; the pool a disc drifting to its outlet, no longer under the river's start; the
+      fall a single-sided curtain arcing off the lip and dropping into the pool, faded in and out by vertex red, with
+      normals that face out. The bed (`ValeHeight`) shelves from 0.3 m at the walls to 0.85 m mid-stream and the pool is a
+      1.1 m bowl, in warm gravel (`ValeGroundTone`), so the water has depth to colour.
+- [x] **Checked in play** (rebuilt with `Library/CozyQuestVale.request`: PASS, no shader errors): turquoise water, lighter
+      in the shallows and along the banks, darker in the pool's bowl; the fall a pale foaming curtain into the pool; the
+      walls, bridge and rocks shadow it. Screenshots `Library/CozyQuestIso/water-after-river.jpg`, `-bridge.jpg`,
+      `-falls.jpg`. Drinking, fishing and the rails are unchanged.
+- [ ] **The editor review shots** (`VillageShots`, `vale-*.png`) draw this water flat dark teal: their off-screen render has
+      no scene depth for it, so the depth colour sits at its deepest. Judge water in play, or make the shot camera
+      produce the depth texture.
+- [ ] **Next (water)**: no splash or foam ring at the fall's foot yet; the foam along the walls and the ripples are faint
+      at play zoom (the foam band is a constant in the graphs — `patch_unity_water.py` sets it — the ripple scale and
+      speed are on the materials). If a more cartoon look is wanted, a CC0 toon water
+      (https://github.com/darkstornmetu/ToonWaterShader_URP) is the next candidate; it would need the same
+      orthographic-depth fix.
+
+## The vale village: a new start map like the concept picture, and an isometric camera — 2026-10-01
+
+Manas (Thai, with his concept picture of a cozy fantasy village seen from high up): a new map, view, village and terrain
+like the picture, the size of the picture (not 512 m), its houses buildable with the hammer too (chosen: replace the old
+map; the hammer builds the same houses). Then: "set the camera to an isometric cozy fantasy village, like the picture".
+
+- [x] **`CozyQuest → Build the vale village (new map)`** (`Library/CozyQuestVale.request`, result and report in
+      `Library/CozyQuestVale.result` / `.txt`; files `Editor/VillageBuilder.Vale.cs` (plan, levels, walls, steps),
+      `.ValeRiver.cs` (spring, fall, pool, channel, bridges, rails, drinking and fishing), `.ValeHouses.cs` (the houses),
+      `.ValeDressing.cs` (square, lanes, market, gardens, props, trees, re-hooking play); `Scripts/VillageSpin.cs` (the mill wheel)).
+      The plan is written in picture space (u right, v up the screen, the well at 0,0) and turned by the camera's yaw
+      (`ValeYaw`), so the village reads from the camera as the picture does; houses stay square to the world (the lattice).
+- [x] **What is built**: an 84 × 80 m world (the meadow box and the streamed area resized; the chunks grow woods only in the band
+      round the village core, which is marked hand-made); a 3.1 m upland (spring, watermill with a turning wheel), a 1.4 m west
+      terrace (the west house), a 1.6 m field terrace (sown, fenced), the home's 0.8 m plinth, all in dry-stone walls with stone
+      steps; the river from the spring over a 3.8 m fall into a pool, down a stone-walled channel, under a stone arch bridge and a
+      wooden footbridge; a round cobbled square with a roofed well, cobbled lanes; three two-storey timber-framed houses (stone
+      plinths, jettied upper storeys, windows with shutters and flower boxes, tiled porch roofs, steep roofs laid tile by tile,
+      dormers, smoking chimneys, vines, an awning) and the watermill; the seed stall with its order board, a covered cart,
+      a fenced garden (open for the hoe), fenced beds on the far bank, a greenhouse, 33 trees with an apple orchard, bushes,
+      flowers and grass in ~150 drifts, 4 breakable rocks, 12 lanterns, bunting, 27 catalogue props.
+- [x] **Play re-hooked**: the home is walked into and its bed sleeps (CottageBed); the well fills the can; the stall sells seeds;
+      25 drinking places along the banks; fishing in the river and the pool; the farm's protected ground and the hammer's
+      keep-clear cover lanes, houses, river, steps and props; footstep surfaces; spawn by the well; villagers (one strolls to the
+      far bank, one stands at the stall, one sits on a bench) and animals moved in; the explore quest's places moved to the home,
+      the garden and the mill; every lamp brightens after dark; the solid pass run (775 boxes).
+- [x] **The isometric camera** (`ValeYaw = -45`, `ValePitch = 40`, `ValeZoom = 14` in `VillageBuilder.Vale.cs`; `DioramaOffset` and
+      `IsoZoom` follow them): orthographic, the classic diagonal (looking north-west), 40° down so the house fronts read as in the
+      picture, 14 m half-height (the whole square and the houses round it), wheel 6.5–24 m, the hammer 17–34 m. Checked in play
+      through the bridge (`camera`: orthographic, pitch 40, bearing -45, zoom 14) — `Library/CozyQuestIso/vale-camera-play.jpg`.
+- [x] **The sun kept on the camera's side all day** (`VillageDaylight.bearing`, set to `ValeSunBearing` = 340 by the pass; it
+      turns 13° an hour): in the east at 9:00, the south-south-east at 15:00, the south-south-west at 18:00, the camera standing
+      to the south-east. Was 250, which suited 15:00 but put the morning sun (the game starts at 9:00) in the north behind the
+      houses: the front roofs caught it edge-on and each dormer threw a long, tile-stepped dark shadow down them (Manas: "the
+      roof shadows still look odd"). (200, the first try, darkened the camera-facing roofs at every hour.)
+- Review shots: `Library/CozyQuestValeShots.request` → `Library/CozyQuestShots/vale-*.png` (whole, play, square, each house, falls,
+  bridge, market, far bank, close).
+- [ ] **Next (look)**: (the dark notches on the roofs under the dormers were the morning sun's dormer shadows — see the sun
+      above); (the fall is now a foaming curtain — see the water
+      section above); the upland's long straight wall is plain; the houses are heavy (274k points for four: thin the tiles); the play grade is
+      a little washed out at 15:30; only 2 of 6 orchard trees found room; the west terrace's steps read as planks.
+- [ ] **Next (play)**: the hammer's plans of these houses (the block versions, `forBlock` in `ValeHouseMesh`, are ready but not
+      yet in the catalogue); a play check for the new map (the full suite still expects the old village).
+
+## The map cleared, and the 512 m world taken away — 2026-10-01
+
+Manas (Thai, after asking for a new village like his concept picture): "delete the whole map, clear it, and take the 512
+thing out first". Context: the night before, every uncommitted change (Codex's "reference village" and the start of
+Claude's) was discarded from the working tree at 23:14, so this starts from commit f817a1d.
+
+- [x] **`CozyQuest → Clear the map (empty ground)`** (`Editor/VillageBuilder.ClearMap.cs`; `Library/CozyQuestClearMap.request`, with
+      `dry` as its text only reporting, to `Library/CozyQuestClearMap.txt`). It takes away every group the map was drawn with —
+      20 of them: the cottage, the kitchen garden, the forest and meadow dressing, the pond, the lanes, the village details
+      (the well, the market stall and order board), the mine, the homestead (brook, workshop, highland), the golden-hour dressing,
+      the meadow rocks, the village life props, the drinking places, the environment's marks, Willowmere town with its
+      townsfolk, and the 1,275 leftover solid boxes — and keeps what plays (the wanderer, the HUD, the farm, the build world,
+      the clock, the weather, wildlife, the map camera, ground items, villagers and animals, the streamed-world system).
+- [x] **The world is 64 × 64 m** (was 512 × 512): the meadow box is the only ground (plain grass in the meadow's tones, top at
+      y 0), marked hand-made so the chunks grow nothing on it; the streamed ground is off; 3 × 3 chunks of 32 m; the world's
+      walls stand at its edges (a run east stops at x 31.7). The farm's protected ground, the hammer's keep-clear areas, the
+      footsteps' surfaces, the sunbeams and dead map pins were let go. The wanderer starts at (0, 0).
+- [x] **Checked in play**: no errors in the Console from the clear or in Play; walking, running, the sickle and the hoe work on
+      the new ground.
+- Gone until the new village brings them back: the bed (sleep; fainting still wakes you in place), the well (can refill),
+      the seed stall and market orders, water to drink and fish in, trees and rocks to gather. The explore quest's three
+      landmarks (cottage, garden, mine) still point at their old spots.
+- Backup of the scene before the clear: `Assets/Scenes/Backups/SampleScene (before clearing the map).unity`.
+- The full play check expects the old village (cottage, garden, pond, town…) and will fail until it is rewritten for the
+  new map.
 
 ## The isometric village look: high orthographic camera, warm light, soft trees, a lived-in village — 2026-09-30
 
@@ -2009,6 +2228,13 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-10-01 | Claude Code | Every vale house is walked into: doorways, floors and door ramps on plinths, wall colliders, lamps, and furniture for each (kitchen, weaving room, mill store, the home). |
+| 2026-10-01 | Claude Code | The vale tidied: blockers made SolidBody so villagers no longer walk on the river's rails; the woodcutter keeps to the lanes and bridges; the mill turned to the stream with its wheel in the water; every prop and lantern placed clear of houses, fences, steps, level edges, the river and each other (ValePlacing); furrowed gardens; softer lane halos; ferns and rocks at the walls' feet; river rock faces set into the water. |
+| 2026-10-01 | Claude Code | The vale's stone and water from free kits: Uber Stylized Water (MIT, patched for the orthographic camera) for the river, stream and pool; Kenney Nature Kit cliff pieces and rocks (CC0) for the terrace and river walls, the pool's rim and the boulders; Quaternius MegaKit flagstones (CC0) for the square and lanes; plain stone for plinths, chimneys, the well and the bridge. The roofs' black bands fixed (the bent sheet under the tiles; the vale's houses no longer bent). |
+| 2026-10-01 | Claude Code | The vale's sun moved to bearing 340 (`ValeSunBearing`): it stays on the camera's side from 9:00 to 18:00, so the morning no longer lays long dark dormer shadows down the front roofs. |
+| 2026-10-01 | Claude Code | The vale's water: Unity's stream and falls water from the Shader Graph Production Ready sample (Unity Companion License) in `Imported/UnityWater`, patched for the orthographic camera and bending ribbons (`Documentation/Tools/patch_unity_water.py`); river, pool and fall meshes rebuilt for it, the bed deepened and laid in gravel. Checked in play. |
+| 2026-10-01 | Claude Code | The vale village (`CozyQuest → Build the vale village (new map)`): a new 84 × 80 m start map from the concept picture — upland with spring, fall and watermill, terraces in dry-stone walls with steps, a walled river with a stone arch bridge and a footbridge, a cobbled square with a roofed well, three timber-framed houses and the mill, the market, gardens, greenhouse, orchard; every play system re-hooked (bed, well, seeds, water, fishing, farm, hammer, villagers). Isometric camera: orthographic, 45° diagonal, 40° down, 14 m; the late sun to the front-right. Checked in play. |
+| 2026-10-01 | Claude Code | Cleared the map (`CozyQuest → Clear the map (empty ground)`): 20 map groups removed (old village, homestead, town and townsfolk, pond, well, stall, leftover solid boxes); the 512 m streamed world shrunk to one 64 × 64 m plain meadow where nothing grows; play systems kept; no errors, walking and farming checked in play. Backup in Assets/Scenes/Backups. |
 | 2026-09-30 | Claude Code | The isometric village look: high orthographic camera (52°, zoom 6.5–24 m, 34 with the hammer), warm grade with calmed yellow-greens, fog fixed for orthographic cameras in every custom shader, depth of field off; roofs/walls/props thin out over the wanderer; wind in trees, bushes, grass and flowers; soft clumped tree crowns; tiled roofs on the hammer's town-kit roofs; village-life dressing (market corner, bunting, cottage props, lane planters, highland-edge planting); town square cobbles, tiered fountain and bunting; town path graph repaired (detours, paths between stalls) and {Use} no longer crowded out at busy spots. Town check PASS; full suite SUITE_RESULT. |
 | 2026-09-30 | Claude Code | Kenney nature over the whole map: Kenney Nature Kit 2.1 (CC0, 44 models) imported; the chunk kit's trees, stump, bushes, flowers, tufts, pebbles and rocks, the village's 44 trees, 24 bushes, 72 grass patches, 66 wildflowers and meadow rocks, and the town's garden trees drawn as recoloured Kenney models; a woodland floor (logs, stumps, mushrooms, ferns) by wood density; bare-earth patches and path verges outside the village; scene backup; gameplay snapshot identical before and after; full suite pending (stopped by the parallel village-arrival change) |
 | 2026-09-30 | Codex | Added a world-nature contract: the starter meadow is now a settlement rather than a separate handmade rule, town trees are individual axe/fade/save resources, decorative meadow boulders are 10 mineable rocks, and every town rebuild re-enforces the same rules as the streamed world. Unity contract pass: 92 axe trees, 10 mineable rocks; both C# assemblies compile with zero errors. |

@@ -74,6 +74,16 @@ namespace CozyQuest.Editor
             else if (Requested("Library/CozyQuestIsoProbe.request")) IsometricProbe();
             else if (Requested("Library/CozyQuestLife.request")) VillageLifeMenu();
             else if (Requested("Library/CozyQuestWays.request")) WaysProbe();
+            else if (Requested("Library/CozyQuestVale.request")) ValeVillageMenu();
+            else if (Requested("Library/CozyQuestValeShots.request")) VillageShots.Vale();
+            else if (Requested("Library/CozyQuestRoofTest.request")) VillageShots.RoofTest();
+            else if (Requested("Library/CozyQuestValeAudit.request")) ValeAudit();
+            else if (File.Exists("Library/CozyQuestClearMap.request"))
+            {
+                bool dry = File.ReadAllText("Library/CozyQuestClearMap.request").Contains("dry");
+                File.Delete("Library/CozyQuestClearMap.request");
+                ClearMap(dry);
+            }
             else if (Requested("Library/CozyQuestSolid.request")) MakeSolidMenu();
             else if (Requested("Library/CozyQuestFurniture.request")) { RebuildFurnitureMenu(); File.WriteAllText("Library/CozyQuestFurniture.result", "PASS: Furniture catalogue rebuilt.\n"); }
         }

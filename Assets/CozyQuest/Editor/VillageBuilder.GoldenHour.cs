@@ -16,10 +16,10 @@ namespace CozyQuest.Editor
         const string GoldenGroup = "Golden hour";
         // The high isometric view (2026-09-30): orthographic, 52° down from the south-east, 45 m back (which only keeps the
         // near plane clear of the roofs); the same bearing as the old perspective diorama, so the keys walk the same way.
-        public static readonly Vector3 DioramaOffset = Quaternion.Euler(52f, -32.9f, 0f) * Vector3.back * 45f;
+        public static readonly Vector3 DioramaOffset = Quaternion.Euler(ValePitch, ValeYaw, 0f) * Vector3.back * 45f;
         public const float DioramaFov = 27f;
         /// <summary>Half the view's height where play starts, in metres (VillageCamera.zoom).</summary>
-        public const float IsoZoom = 13f;
+        public const float IsoZoom = ValeZoom;
         /// <summary>The shafts of sun: a faint hint only, since from high above they lie across the land like a smear.</summary>
         const float SunbeamIntensity = .1f;
         static readonly Quaternion GoldenSun = Quaternion.Euler(46f, 76f, 0f);

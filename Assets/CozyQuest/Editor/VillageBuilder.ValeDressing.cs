@@ -1,0 +1,700 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using static CozyQuest.Editor.Sculpt;
+using Object = UnityEngine.Object;
+
+namespace CozyQuest.Editor
+{
+    // ---- The vale's square, lanes, market, gardens, props and green (VillageBuilder.Vale.cs), and what plays put back on
+    // the new map: the well and seed stall, the farm's ground, the hammer's, the world's size, footsteps, the wanderer's
+    // spawn, the camera, the villagers and animals, the explore quest's places, the lamps that brighten after dark.
+    public static partial class VillageBuilder
+    {
+        const float ValePlazaRadius = 5.5f;
+        // Lanes in picture space, each a spine and a half width; the bridge lanes are finished from the bridges' ends.
+        static readonly (float half, float[] plan)[] ValeLanePlan =
+        {
+            (1.1f, new[]{ -2.6f, 4.8f, -4.4f, 6.8f, -5.5f, 8.3f }),                               // the square to the home's steps
+            (1.05f, new[]{ 3.9f, 3.8f, 6.6f, 4.5f, 9f, 4.9f }),                                     // the square to the fields' steps
+            (1.15f, new[]{ 5.1f, -1.9f, 8.6f, -3.1f, 13.3f, -4.1f }),                              // the square to the east house
+            (1.15f, new[]{ 3.6f, -4.3f, 6.4f, -7.6f, 10.3f, -10.2f, 13.6f, -10.3f }),             // the square past the market to the garden
+            (1.05f, new[]{ -5.2f, -1.6f, -7.6f, -3.3f, -11.5f, -4.4f, -16f, -4.6f }),             // the square along the terrace to the footbridge
+        };
+        static readonly Vector2 ValePlaza = Vector2.zero;
+        // Gardens and fields, world rects: the south-east garden and the far bank's beds are open for farming, the terrace's
+        // fields are sown already. The far bank's beds lie south-west of the greenhouse, clear of it, the footbridge's landing
+        // and the lane (they once took in the greenhouse and met the bridge at a corner).
+        static readonly Rect ValeGardenSE = new Rect(17f, -4f, 9f, 7f), ValeBedsSW = new Rect(-21f, -32.5f, 6.5f, 4.5f), ValeFieldsNE = new Rect(3.5f, 18.75f, 8f, 5.5f);
+        static List<(List<Vector2> line, float half)> valeLanes;
+        static List<(List<Vector2> line, float half)> ValeLanes
+        {
+            get
+            {
+                if (valeLanes != null) return valeLanes;
+                valeLanes = new List<(List<Vector2>, float)>();
+                foreach (var (half, plan) in ValeLanePlan) valeLanes.Add((Smooth(ValePlan(plan), .3f), half));
+                // To the stone bridge and on over the far bank; from the footbridge's far end along the far bank to the stone
+                // bridge's, and to the greenhouse.
+                ValeBridgeEnds(0, out Vector2 a0, out Vector2 b0); if (Vector2.Distance(a0, Vector2.zero) > Vector2.Distance(b0, Vector2.zero)) (a0, b0) = (b0, a0);
+                ValeBridgeEnds(1, out Vector2 a1, out Vector2 b1); if (Vector2.Distance(a1, Vector2.zero) > Vector2.Distance(b1, Vector2.zero)) (a1, b1) = (b1, a1);
+                valeLanes.Add((Smooth(new[]{ VW(-3.3f, -4.4f), VW(-5.6f, -7.3f), a0 + (a0 - b0).normalized * .3f }, .3f), 1.15f));
+                valeLanes.Add((Smooth(new[]{ b0 - (a0 - b0).normalized * .3f, VW(-14f, -17.8f), VW(-18.6f, -23.2f), VW(-21f, -27f) }, .3f), 1.05f));
+                valeLanes.Add((Smooth(new[]{ VW(-16f, -4.6f), a1 + (a1 - b1).normalized * .3f }, .3f), .95f));
+                valeLanes.Add((Smooth(new[]{ b1 - (a1 - b1).normalized * .3f, VW(-24.5f, -10.5f), VW(-21.5f, -15f), VW(-16.5f, -17.6f), VW(-14f, -17.8f) }, .3f), .9f));
+                return valeLanes;
+            }
+        }
+        /// <summary>How far a point is from the nearest paving (negative on it): the square or a lane.</summary>
+        static float ValeLaneDistance(float x, float z)
+        {
+            var p = new Vector2(x, z);
+            float best = Vector2.Distance(p, ValePlaza) - ValePlazaRadius;
+            foreach (var (line, half) in ValeLanes) best = Mathf.Min(best, FromLine(p, line, out _) - half);
+            return best;
+        }
+        /// <summary>How far a point is from the nearest garden or field (negative inside).</summary>
+        static float ValeFieldDistance(float x, float z)
+        {
+            float best = float.MaxValue;
+            foreach (Rect r in new[]{ ValeGardenSE, ValeBedsSW, ValeFieldsNE })
+            {
+                float dx = Mathf.Max(r.xMin - x, x - r.xMax), dz = Mathf.Max(r.yMin - z, z - r.yMax);
+                best = Mathf.Min(best, dx > 0f || dz > 0f ? new Vector2(Mathf.Max(dx, 0f), Mathf.Max(dz, 0f)).magnitude : Mathf.Max(dx, dz));
+            }
+            return best;
+        }
+
+        // ---- The square and the lanes: Quaternius MegaKit square flagstones (VillageBuilder.ValeStone.cs), all one kind and
+        // one size, laid level and edge to edge — a grid on the square, end to end down each lane — on the beaten earth the
+        // ground is coloured with there; the roofed well in the middle; lanterns, benches, a signpost and flower beds round
+        // its edge.
+        static string BuildValeSquare(Transform root, List<Bounds> keep)
+        {
+            Transform group = Node("Square and lanes", Vector3.zero, root);
+            var rng = new System.Random(9601);
+            var flags = new Flagstones();
+            // One kind of stone, one size, laid square and edge to edge (Manas: "why not make them even?" — square and
+            // round clusters at random turns and sizes, with strays at the edges, looked uneven).
+            const string Slabs = "RockPath_Square_Wide";
+            const float Tile = 2f;
+            void Lay(Vector2 at, float yaw, float across) => flags.Lay(Slabs, Flat3(at, ValeHeight(at.x, at.y)), yaw, across);
+            // The square: a grid of slabs square to the houses round it, out to the square's edge, the well in the middle.
+            int cells = Mathf.CeilToInt(ValePlazaRadius / Tile) + 1;
+            for (int gx = -cells; gx <= cells; gx++)
+                for (int gz = -cells; gz <= cells; gz++)
+                {
+                    Vector2 at = ValePlaza + new Vector2(gx, gz) * Tile;
+                    if (at.magnitude > ValePlazaRadius - .2f) continue;
+                    Lay(at, 0f, Tile);
+                }
+            // The lanes: slabs the lane's width, end to end along it, turned with it.
+            foreach (var (line, half) in ValeLanes)
+            {
+                float across = Mathf.Clamp(half * 2f, 1.8f, 2.4f), carry = across * .5f;
+                for (int i = 0; i < line.Count - 1; i++)
+                {
+                    Vector2 a = line[i], b = line[i + 1], dir = (b - a).normalized;
+                    float yaw = Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg, length = Vector2.Distance(a, b);
+                    for (float d = carry; d < length; d += across)
+                    {
+                        Vector2 at = a + dir * d;
+                        carry = d + across - length;
+                        if (Vector2.Distance(at, ValePlaza) < ValePlazaRadius - .4f) continue;
+                        Lay(at, yaw, across);
+                    }
+                    if (length <= carry) carry -= length;
+                }
+                for (int i = 0; i < line.Count; i += 7) keep.Add(new Bounds(Flat3(line[i], 1f), new Vector3(half * 2f + 1f, 4f, half * 2f + 1f)));
+            }
+            keep.Add(new Bounds(new Vector3(0f, 1f, 0f), new Vector3(ValePlazaRadius * 2f, 4f, ValePlazaRadius * 2f)));
+            int setts = flags.count;
+            NoShadow(MeshObject("Flagstone square and lanes", flags.Build("Vale flagstones"), Vector3.zero, Vector3.one, CraftMat, group));
+            // The well, in the middle (the farm's, where the can is filled; VillageWell is put on it with the stall's seeds).
+            Transform details = Node("Village details", Vector3.zero, parent);
+            Transform well = Node("Village well", Vector3.zero, details);
+            MeshObject("Well", SaveMesh("Vale well", ValeWellMesh()), Vector3.zero, Vector3.one, CraftMat, well);
+            var drum = well.gameObject.AddComponent<CapsuleCollider>(); drum.radius = 1.05f; drum.height = 2f; drum.center = new Vector3(0f, 1f, 0f);
+            // Lanterns round the square (where no lane leaves it) and by the lanes; a signpost.
+            ValeTake(ValePlaza, new Vector2(2.4f, 2.4f));
+            foreach (float a in ValeEdgeSpots(4, ValePlazaRadius + .5f, 20f))
+                VillageLantern(Flat3(ValeClearSpot("a square lantern", new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (ValePlazaRadius + .5f), new Vector2(.5f, .5f))), group);
+            foreach (Vector2 at in new[]{ VW(7.2f, 3.2f), VW(12.4f, -12f), VW(-14f, -3.1f), VW(-15.6f, -16.4f) })
+                VillageLantern(Flat3(ValeClearSpot("a lane lantern", at, new Vector2(.5f, .5f))), group);
+            Signpost(Flat3(ValeClearSpot("the signpost", VW(-5.6f, -4.6f), new Vector2(.6f, .6f))), "WILLOWMERE", group);
+            return "Square: " + setts + " MegaKit flagstone clusters in rings and lanes, the roofed well, 8 lanterns, a signpost";
+        }
+        // The well: a drum of dressed stone with a capstone rim, two posts and a crossbeam with a winch and a crank, a
+        // bucket on its rope, and a little gabled roof of tiles.
+        static Mesh ValeWellMesh()
+        {
+            var s = Crafted(9611); var tiles = new Sculpt { crease = 40f, vary = .06f, varySeed = 9611 }; var rng = new System.Random(9611);
+            // The drum: plain dressed stone, a little wider at the foot (no courses of little stones).
+            s.Lathe(new[]{ V(.7f, 0f), V(1.04f, 0f), V(1.02f, .1f), V(.98f, .78f), V(.7f, .78f) }, 18, (t, a) => Mix(ArtPalette.StoneWarm, ArtPalette.StonePale, .3f).Gloss(.08f));
+            s.Lathe(new[]{ V(.7f, .78f), V(1.08f, .78f), V(1.1f, .86f), V(1.04f, .92f), V(.72f, .92f), V(.7f, .86f) }, 16, (t, a) => ArtPalette.StonePale.Gloss(.1f));
+            s.Lathe(new[]{ V(0f, .42f), V(.72f, .42f) }, 16, (t, a) => Hex("1F3A3E").Gloss(.8f));
+            Color post = ArtPalette.OakDark.Gloss(.08f);
+            foreach (float x in new[]{ -.98f, .98f }) Timber(s, new Vector3(x, .3f, 0f), new Vector3(x, 2.45f, 0f), .17f, post);
+            Timber(s, new Vector3(-1.1f, 1.62f, 0f), new Vector3(1.1f, 1.62f, 0f), .14f, post);
+            s.Tube(new[]{ new Vector3(-.9f, 1.62f, 0f), new Vector3(.9f, 1.62f, 0f) }, t => .1f, 8, t => ArtPalette.Oak.Gloss(.08f));
+            Timber(s, new Vector3(1.1f, 1.62f, 0f), new Vector3(1.32f, 1.62f, 0f), .06f, ArtPalette.IronDark.Gloss(.4f));
+            Timber(s, new Vector3(1.32f, 1.62f, 0f), new Vector3(1.32f, 1.38f, 0f), .06f, ArtPalette.IronDark.Gloss(.4f));
+            Timber(s, new Vector3(.1f, 1.55f, 0f), new Vector3(.1f, 1.05f, 0f), .025f, Hex("CDB58A").Gloss(.05f));
+            s.At(Matrix4x4.Translate(new Vector3(.1f, .8f, 0f)));
+            s.Lathe(new[]{ V(0f, 0f), V(.16f, 0f), V(.19f, .26f), V(.2f, .3f), V(0f, .3f) }, 8, (t, a) => ArtPalette.Oak.Gloss(.1f));
+            s.At(Matrix4x4.identity);
+            foreach (float side in new[]{ -1f, 1f })
+            {
+                var frame = Matrix4x4.TRS(new Vector3(0f, 2.15f, side * 1.2f), Quaternion.Euler(0f, side > 0 ? 180f : 0f, 0f) * Quaternion.Euler(-36f, 0f, 0f), Vector3.one);
+                TileSlope(tiles, frame, 2.6f, 1.5f, rng, true, .44f, .36f);
+                Timber(s, new Vector3(-1.3f, 2.12f, side * 1.2f), new Vector3(1.3f, 2.12f, side * 1.2f), .1f, ArtPalette.RoofTrim.Gloss(.08f));
+            }
+            tiles.Tube(new[]{ new Vector3(-1.35f, 3.05f, 0f), new Vector3(1.35f, 3.05f, 0f) }, t => .1f, 8, t => Mix(ArtPalette.RoofRed, ArtPalette.RoofTrim, .4f).Gloss(.12f));
+            foreach (float x in new[]{ -1.3f, 1.3f }) { Vector3 l = new Vector3(x, 2.2f, -1.15f), rr = new Vector3(x, 2.2f, 1.15f), p = new Vector3(x, 3f, 0f); s.Facet(l, p, rr, ArtPalette.OakDark.Gloss(.06f)); s.Facet(l, rr, p, ArtPalette.OakDark.Gloss(.06f)); }
+            Mesh a = s.Build("Vale well"), b = tiles.Build("Vale well tiles");
+            var mesh = new Mesh { name = "Vale well", indexFormat = IndexFormat.UInt32 };
+            mesh.CombineMeshes(new[]{ new CombineInstance { mesh = a, transform = Matrix4x4.identity }, new CombineInstance { mesh = b, transform = Matrix4x4.identity } }, true, false);
+            mesh.RecalculateBounds();
+            Object.DestroyImmediate(a); Object.DestroyImmediate(b);
+            return mesh;
+        }
+
+        // ---- Props from the furniture catalogue, in clusters put together as they load (one renderer each), each solid as
+        // its box where it stands in the way.
+        sealed class ValeProps
+        {
+            readonly FurnitureCatalog furniture; readonly Transform root;
+            readonly Dictionary<string, (string material, List<TownModels.Piece> pieces, List<Bounds> boxes)> clusters = new Dictionary<string, (string, List<TownModels.Piece>, List<Bounds>)>();
+            public readonly List<Bounds> footprints = new List<Bounds>();
+            public int count;
+            public ValeProps(FurnitureCatalog furniture, Transform root) { this.furniture = furniture; this.root = root; }
+            /// <summary>A furnishing, its front to facing (0 north, 90 east), on the ground there.</summary>
+            public void Furnishing(string cluster, string id, Vector2 at, float facing, bool solid = true)
+            {
+                FurnitureCatalog.Entry e = furniture ? furniture.Find(id) : null;
+                if (e == null || !e.mesh) return;
+                Put(cluster, CraftMat, e.mesh, at, facing + 180f, solid && !e.open);
+            }
+            public void Put(string cluster, string material, Mesh mesh, Vector2 at, float yaw, bool solid, float lift = 0f)
+            {
+                if (!mesh) return;
+                if (!clusters.TryGetValue(cluster, out var c)) clusters[cluster] = c = (material, new List<TownModels.Piece>(), new List<Bounds>());
+                // Clear of everything else (VillageBuilder.ValePlacing.cs): its footprint turned with it.
+                Bounds m = mesh.bounds; Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
+                Vector3 ex = turn * new Vector3(m.extents.x, 0f, 0f), ez = turn * new Vector3(0f, 0f, m.extents.z);
+                Vector2 size = new Vector2(Mathf.Abs(ex.x) + Mathf.Abs(ez.x), Mathf.Abs(ex.z) + Mathf.Abs(ez.z)) * 2f;
+                Vector3 off = turn * new Vector3(m.center.x, 0f, m.center.z);
+                at = ValeClearSpot(cluster + " " + mesh.name, at + new Vector2(off.x, off.z), size) - new Vector2(off.x, off.z);
+                Vector3 p = Flat3(at, ValeHeight(at.x, at.y) + lift);
+                c.pieces.Add(new TownModels.Piece { mesh = mesh, at = p, yaw = yaw });
+                if (solid)
+                {
+                    Bounds local = mesh.bounds; var b = new Bounds(p + Quaternion.Euler(0f, yaw, 0f) * local.center, Vector3.zero);
+                    foreach (float x in new[]{ -1f, 1f }) foreach (float y in new[]{ -1f, 1f }) foreach (float z in new[]{ -1f, 1f })
+                        b.Encapsulate(p + Quaternion.Euler(0f, yaw, 0f) * (local.center + Vector3.Scale(local.extents, new Vector3(x, y, z))));
+                    b.size = new Vector3(Mathf.Max(b.size.x - .1f, .1f), b.size.y, Mathf.Max(b.size.z - .1f, .1f));
+                    c.boxes.Add(b);
+                    footprints.Add(new Bounds(new Vector3(b.center.x, 1f, b.center.z), new Vector3(b.size.x + .4f, 4f, b.size.z + .4f)));
+                }
+                count++;
+            }
+            public void Finish()
+            {
+                foreach (var pair in clusters)
+                {
+                    var go = new GameObject(pair.Key, typeof(MeshFilter), typeof(MeshRenderer));
+                    go.transform.SetParent(root, false);
+                    go.GetComponent<MeshRenderer>().sharedMaterial = palette[pair.Value.material];
+                    var models = go.AddComponent<TownModels>(); models.pieces = pair.Value.pieces.ToArray(); models.Build();
+                    foreach (Bounds b in pair.Value.boxes) { var box = go.AddComponent<BoxCollider>(); box.center = b.center; box.size = b.size; }
+                }
+            }
+        }
+
+        static string BuildValeDressing(Transform root, List<Bounds> keep, MeadowFarming field)
+        {
+            Transform group = Node("Dressing", Vector3.zero, root);
+            var rng = new System.Random(9701);
+            var props = new ValeProps(AssetDatabase.LoadAssetAtPath<FurnitureCatalog>(FurnitureCatalogPath), group);
+            Transform details = parent.Find("Village details");
+            // ---- The market: the seed stall (its order board hangs on it), produce crates and baskets round it, a covered
+            // cart, a flower cart, barrels, bunting strung to a lantern.
+            Vector2 stallAt = VW(6.6f, -4.4f);
+            CraftedMarketStall(Flat3(stallAt), details);
+            ValeTake(stallAt, new Vector2(3.4f, 2.2f));
+            BuildWellAndStall(Object.FindAnyObjectByType<VillageHud>());
+            keep.Add(new Bounds(Flat3(stallAt, 1f), new Vector3(5f, 4f, 3.5f)));
+            Vector2 cartAt = ValeClearSpot("the covered cart", VW(10.9f, -7.4f), new Vector2(2.7f, 2.2f));
+            Transform cart = Node("Market cart", Flat3(cartAt), group);
+            cart.rotation = Quaternion.Euler(0f, -18f, 0f);
+            MeshObject("Covered cart", SaveMesh("Vale covered cart", ValeCartMesh()), Vector3.zero, Vector3.one, CraftMat, cart);
+            var cartBox = cart.gameObject.AddComponent<BoxCollider>(); cartBox.center = new Vector3(0f, .8f, 0f); cartBox.size = new Vector3(2.5f, 1.6f, 1.5f);
+            keep.Add(new Bounds(Flat3(cartAt, 1f), new Vector3(4f, 4f, 3f)));
+            props.Furnishing("Market", "harvest_basket", stallAt + new Vector2(-2.3f, -.6f), 160f);
+            props.Furnishing("Market", "delivery_crate", stallAt + new Vector2(2.2f, .3f), 200f);
+            props.Furnishing("Market", "delivery_crate", stallAt + new Vector2(2.4f, -.7f), 170f);
+            props.Furnishing("Market", "rain_barrel", stallAt + new Vector2(-2.1f, .8f), 180f);
+            props.Furnishing("Market", "flower_cart", VW(8.4f, -1.2f), 200f);
+            props.Furnishing("Market", "harvest_basket", cartAt + new Vector2(-1.7f, -.4f), 200f);
+            props.Furnishing("Market", "pickling_crock", cartAt + new Vector2(1.6f, .5f), 180f);
+            BuntingLine(group, "Market bunting", Flat3(stallAt + new Vector2(-1.6f, -.8f), 2.85f), Flat3(VW(3.9f, -6.6f), 2.6f), .3f, 31);
+            VillageLantern(Flat3(ValeClearSpot("the market lantern", VW(3.9f, -6.6f), new Vector2(.5f, .5f))), group);
+            // ---- The houses' doorsteps and corners.
+            ValeHouse home = ValeHouses[0], west = ValeHouses[1], east = ValeHouses[2];
+            props.Furnishing("Home", "rain_barrel", home.At + new Vector2(home.w * .5f + .4f, -home.d * .5f + .3f), 180f);
+            props.Furnishing("Home", "planter_box", home.At + new Vector2(home.doorX - 2.4f, -home.d * .5f - 1.15f), 180f);
+            props.Furnishing("Home", "long_bench", home.At + new Vector2(home.doorX + 2.8f, -home.d * .5f - .55f), 180f);
+            props.Furnishing("West house", "woodpile", west.At + new Vector2(.4f, -west.w * .5f - .7f), 180f);
+            props.Furnishing("West house", "rain_barrel", west.At + new Vector2(west.d * .5f + .5f, west.w * .5f - .4f), 90f);
+            props.Furnishing("West house", "delivery_crate", west.At + new Vector2(west.d * .5f + .9f, -1.6f), 90f);
+            props.Furnishing("East house", "harvest_basket", east.At + new Vector2(-2.4f, -east.d * .5f - .9f), 180f);
+            props.Furnishing("East house", "rain_barrel", east.At + new Vector2(-east.w * .5f - .45f, -east.d * .5f + .5f), 180f);
+            props.Furnishing("East house", "delivery_crate", east.At + new Vector2(east.w * .5f + .6f, -1f), 90f);
+            props.Furnishing("East house", "planter_box", east.At + new Vector2(-.6f, -east.d * .5f - .55f), 180f);
+            // ---- The square: benches facing the well, flower beds at its edge.
+            foreach (float a in ValeEdgeSpots(2, ValePlazaRadius - 1.1f, 65f, 1.4f))
+            {
+                Vector2 at = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (ValePlazaRadius - 1.1f);
+                props.Furnishing("Square", "long_bench", at, Mathf.Atan2(-at.x, -at.y) * Mathf.Rad2Deg);
+            }
+            // ---- The south-east garden: a split-rail fence round it with a gate gap toward the lane, its soil open for the
+            // hoe; a wheelbarrow, a compost bin and a scarecrow by it.
+            Transform fences = Node("Fences", Vector3.zero, group);
+            // The gate where the lane from the market arrives (it was in the middle of the side, a few metres off the lane).
+            Vector2 laneEnd = ValeLanes[3].line[ValeLanes[3].line.Count - 1];
+            ValeFenceRect(ValeGardenSE, fences, new Vector2(ValeGardenSE.xMin, Mathf.Clamp(laneEnd.y, ValeGardenSE.yMin + 1f, ValeGardenSE.yMax - 1f)));
+            props.Furnishing("Garden", "wheelbarrow", new Vector2(ValeGardenSE.xMin - 1.1f, ValeGardenSE.yMin + .8f), 120f);
+            props.Furnishing("Garden", "compost_bin", new Vector2(ValeGardenSE.xMax + .9f, ValeGardenSE.yMax - 1f), 270f);
+            props.Furnishing("Garden", "scarecrow", new Vector2(ValeGardenSE.xMax - 1f, ValeGardenSE.yMax + .9f), 180f);
+            props.Furnishing("Garden", "harvest_basket", new Vector2(ValeGardenSE.xMin - .9f, ValeGardenSE.yMax - .6f), 90f);
+            // ---- The far bank: beds in a low fence, the greenhouse, an orchard (BuildValeNature).
+            ValeFenceRect(ValeBedsSW, fences, new Vector2(ValeBedsSW.xMax, ValeBedsSW.center.y));
+            Vector2 glassAt = ValeClearSpot("the greenhouse", VW(-27f, -9.6f), new Vector2(5.4f, 3.8f), true);
+            Transform glass = Node("Greenhouse", Flat3(glassAt), group);
+            MeshObject("Greenhouse", SaveMesh("Vale greenhouse", ValeGreenhouseMesh()), Vector3.zero, Vector3.one, CraftMat, glass);
+            var glassBox = glass.gameObject.AddComponent<BoxCollider>(); glassBox.center = new Vector3(0f, 1.3f, 0f); glassBox.size = new Vector3(5f, 2.6f, 3.4f);
+            keep.Add(new Bounds(Flat3(glassAt, 1f), new Vector3(7f, 4f, 5.5f)));
+            props.Furnishing("Far bank", "potting_table", glassAt + new Vector2(3.2f, -1.4f), 180f);
+            props.Furnishing("Far bank", "rain_barrel", glassAt + new Vector2(-3f, -1.2f), 180f);
+            // ---- The fields on the terrace: sown rows in a fence.
+            float fieldsY = ValeLevelAt(ValeFieldsNE.center.x, ValeFieldsNE.center.y);
+            var fields = NoShadow(MeshObject("Terrace field", SaveMesh("Vale terrace field", Field(new Rect(ValeFieldsNE.x, ValeFieldsNE.y, ValeFieldsNE.width, ValeFieldsNE.height), 9711)), new Vector3(0f, fieldsY, 0f), Vector3.one, CraftMat, group));
+            _ = fields;
+            ValeFenceRect(ValeFieldsNE, fences, new Vector2(ValeFieldsNE.center.x, ValeFieldsNE.yMin));
+            // ---- The watermill's wheel in the upland stream, turning.
+            // In the stream beside the mill's east wall, its plane along the water, the paddles dipping into it, on an axle from
+            // the wall.
+            ValeHouse mill = ValeHouses[3];
+            float streamU = ValeStreamU(mill.v), hub = ValeUplandSurface + 1.57f - .32f;
+            Vector2 wheelAt = VW(streamU - .3f, mill.v - .4f);
+            var wheel = MeshObject("Mill wheel", SaveMesh("Vale mill wheel", ValeWheelMesh()), Flat3(wheelAt, hub), Vector3.one, CraftMat, group);
+            wheel.transform.rotation = Quaternion.Euler(0f, mill.yaw, 0f);
+            wheel.AddComponent<VillageSpin>().axis = Vector3.right;
+            var axle = Crafted(9742);
+            Timber(axle, Flat3(mill.Local(mill.w * .5f - .1f, -.4f), hub), Flat3(wheelAt, hub), .16f, ArtPalette.OakDark.Gloss(.07f));
+            MeshObject("Mill axle", SaveMesh("Vale mill axle", axle.Build("Vale mill axle")), Vector3.zero, Vector3.one, CraftMat, group);
+            props.Furnishing("Mill", "harvest_basket", mill.Local(-mill.w * .5f - .8f, -1f), mill.yaw + 180f);
+            props.Furnishing("Mill", "delivery_crate", mill.Local(-1.4f, -mill.d * .5f - .8f), mill.yaw + 180f);
+            props.Finish();
+            keep.AddRange(props.footprints);
+            return "Dressing: the seed stall with its order board, a covered cart, " + props.count + " props from the furniture catalogue, fences round the garden, beds and fields, "
+                + "the greenhouse, the mill wheel turning, bunting; placing: " + (valeMoved.Count == 0 ? "everything where planned" : string.Join("; ", valeMoved));
+        }
+        /// <summary>Angles (radians) round the square, at this distance from the well, where nothing else stands: well clear of
+        /// the lanes leaving it (clear metres from their edge), and at least `apart` degrees from each other.</summary>
+        static List<float> ValeEdgeSpots(int count, float radius, float apart, float clear = .5f)
+        {
+            var spots = new List<float>();
+            for (float deg = 12f; deg < 372f && spots.Count < count; deg += 7f)
+            {
+                float a = deg * Mathf.Deg2Rad;
+                Vector2 p = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius;
+                bool free = true;
+                foreach (var (line, half) in ValeLanes) if (FromLine(p, line, out _) - half < clear) { free = false; break; }
+                foreach (float b in spots) if (Mathf.Abs(Mathf.DeltaAngle(deg, b * Mathf.Rad2Deg)) < apart) free = false;
+                if (free) spots.Add(a);
+            }
+            return spots;
+        }
+        // A split-rail fence round a rect, but a gap of a gateway at one point on its edge.
+        static void ValeFenceRect(Rect r, Transform parent, Vector2 gate)
+        {
+            Vector2[] c = { new Vector2(r.xMin, r.yMin), new Vector2(r.xMax, r.yMin), new Vector2(r.xMax, r.yMax), new Vector2(r.xMin, r.yMax) };
+            for (int i = 0; i < 4; i++)
+            {
+                Vector2 a = c[i], b = c[(i + 1) % 4], dir = (b - a).normalized;
+                float t = Vector2.Dot(gate - a, dir), across = Mathf.Abs(Vector2.Dot(gate - a, new Vector2(dir.y, -dir.x)));
+                float y = ValeHeight(a.x, a.y);
+                if (across < .1f && t > 0f && t < Vector2.Distance(a, b))
+                {
+                    if (t - .8f > .5f) SplitRailFence(Flat3(a, y), Flat3(a + dir * (t - .8f), y), parent);
+                    if (Vector2.Distance(a, b) - t - .8f > .5f) SplitRailFence(Flat3(a + dir * (t + .8f), y), Flat3(b, y), parent);
+                }
+                else SplitRailFence(Flat3(a, y), Flat3(b, y), parent);
+            }
+        }
+        // A covered cart: a planked bed on two spoked wheels with shafts, four posts holding a canvas cover, crates and
+        // baskets of produce on it.
+        static Mesh ValeCartMesh()
+        {
+            var s = Crafted(9721); var rng = new System.Random(9721);
+            Color wood = ArtPalette.Oak.Gloss(.08f), dark = ArtPalette.OakDark.Gloss(.08f);
+            s.Block(new Vector3(0f, .78f, 0f), new Vector3(2.3f, .12f, 1.3f), wood);
+            foreach (float z in new[]{ -.62f, .62f }) s.Block(new Vector3(0f, .98f, z), new Vector3(2.3f, .3f, .06f), dark);
+            foreach (float x in new[]{ -1.12f, 1.12f }) s.Block(new Vector3(x, .98f, 0f), new Vector3(.06f, .3f, 1.3f), dark);
+            foreach (float z in new[]{ -.78f, .78f })
+            {
+                s.At(Matrix4x4.TRS(new Vector3(-.2f, .5f, z), Quaternion.Euler(90f, 0f, 0f), Vector3.one));
+                s.Lathe(new[]{ V(.42f, -.05f), V(.5f, -.05f), V(.5f, .05f), V(.42f, .05f) }, 12, (t, a) => dark);
+                s.Lathe(new[]{ V(0f, -.08f), V(.1f, -.08f), V(.1f, .08f), V(0f, .08f) }, 8, (t, a) => ArtPalette.IronDark.Gloss(.4f));
+                s.At(Matrix4x4.identity);
+                for (int k = 0; k < 6; k++) { float a = k * Mathf.PI / 3f; Timber(s, new Vector3(-.2f, .5f, z), new Vector3(-.2f + Mathf.Cos(a) * .44f, .5f + Mathf.Sin(a) * .44f, z), .04f, wood); }
+            }
+            foreach (float z in new[]{ -.45f, .45f }) Timber(s, new Vector3(1.1f, .75f, z), new Vector3(2.4f, .5f, z * .6f), .07f, wood);
+            foreach (float x in new[]{ -1.08f, 1.08f }) foreach (float z in new[]{ -.6f, .6f }) Timber(s, new Vector3(x, .84f, z), new Vector3(x, 2.05f, z), .07f, dark);
+            for (int k = 0; k < 7; k++)
+            {
+                float a = Mathf.Lerp(-.9f, .9f, k / 6f);
+                s.Block(new Vector3(0f, 2.15f + Mathf.Cos(a) * .25f - .25f, Mathf.Sin(a) * .7f), new Vector3(2.35f, .04f, .23f), Quaternion.Euler(-a * Mathf.Rad2Deg, 0f, 0f), ArtPalette.Canvas.Gloss(.04f));
+            }
+            Crate(s, Matrix4x4.TRS(new Vector3(-.55f, .84f, 0f), Quaternion.Euler(0f, 5f, 0f), Vector3.one), Crop.Cabbage, rng);
+            Crate(s, Matrix4x4.TRS(new Vector3(.45f, .84f, .1f), Quaternion.Euler(0f, -7f, 0f), Vector3.one), Crop.Beet, rng);
+            Basket(s, Matrix4x4.TRS(new Vector3(.2f, 1.25f, -.3f), Quaternion.identity, Vector3.one * .8f), Crop.Turnip, rng);
+            return s.Build("Vale covered cart");
+        }
+        // A greenhouse: a low stone base, a frame of slim posts and glazing bars, glass walls and a glass pitched roof, a
+        // door at the front; benches of plants inside.
+        static Mesh ValeGreenhouseMesh()
+        {
+            var s = Crafted(9731); var rng = new System.Random(9731);
+            float hw = 2.5f, hd = 1.7f, wall = 2.1f, ridge = 3.1f;
+            Color frame = Mix(ArtPalette.Pine, ArtPalette.Oak, .4f).Gloss(.1f), glassC = Mix(ArtPalette.Teal, Color.white, .55f).Gloss(.85f);
+            Color footing = Mix(ArtPalette.StoneWarm, ArtPalette.StonePale, .3f).Gloss(.08f);
+            foreach (float z in new[]{ -hd, hd }) s.Block(new Vector3(0f, .225f, z), new Vector3(hw * 2f + .22f, .45f, .22f), footing);
+            foreach (float x in new[]{ -hw, hw }) s.Block(new Vector3(x, .225f, 0f), new Vector3(.22f, .45f, hd * 2f - .22f), footing);
+            s.Block(new Vector3(0f, .45f + (wall - .45f) * .5f, -hd), new Vector3(hw * 2f, wall - .45f, .03f), glassC);
+            s.Block(new Vector3(0f, .45f + (wall - .45f) * .5f, hd), new Vector3(hw * 2f, wall - .45f, .03f), glassC);
+            foreach (float x in new[]{ -hw, hw })
+            {
+                s.Block(new Vector3(x, .45f + (wall - .45f) * .5f, 0f), new Vector3(.03f, wall - .45f, hd * 2f), glassC);
+                Vector3 l = new Vector3(x, wall, -hd), r = new Vector3(x, wall, hd), p = new Vector3(x, ridge, 0f);
+                s.Facet(l, p, r, glassC); s.Facet(l, r, p, glassC);
+            }
+            float slope = Mathf.Atan2(ridge - wall, hd) * Mathf.Rad2Deg, len = Mathf.Sqrt(hd * hd + (ridge - wall) * (ridge - wall));
+            foreach (float side in new[]{ -1f, 1f })
+                s.Block(new Vector3(0f, (wall + ridge) * .5f, side * hd * .5f), new Vector3(hw * 2f + .1f, .03f, len), Quaternion.Euler(side * slope, 0f, 0f), glassC);
+            for (float x = -hw; x <= hw + .01f; x += hw / 3f)
+                foreach (float side in new[]{ -1f, 1f })
+                {
+                    Timber(s, new Vector3(x, .45f, side * hd), new Vector3(x, wall, side * hd), .06f, frame);
+                    Timber(s, new Vector3(x, wall, side * hd), new Vector3(x, ridge, 0f), .06f, frame);
+                }
+            foreach (float side in new[]{ -1f, 1f }) foreach (float y in new[]{ .45f, 1.3f, wall })
+                Timber(s, new Vector3(-hw, y, side * hd), new Vector3(hw, y, side * hd), .06f, frame);
+            Timber(s, new Vector3(-hw - .05f, ridge, 0f), new Vector3(hw + .05f, ridge, 0f), .09f, frame);
+            foreach (float x in new[]{ -hw, hw }) foreach (float z in new[]{ -hd * .5f, hd * .5f }) Timber(s, new Vector3(x, .45f, z), new Vector3(x, wall + (ridge - wall) * .5f, z), .06f, frame);
+            s.Block(new Vector3(0f, 1.05f, -hd - .03f), new Vector3(.9f, 1.9f, .05f), Mix(frame, glassC, .5f));
+            for (int k = 0; k < 14; k++)
+            {
+                Vector3 at = new Vector3(Range(rng, -hw + .4f, hw - .4f), .95f, (k % 2 == 0 ? -1f : 1f) * Range(rng, .7f, 1.1f));
+                s.Blob(at, new Vector3(.22f, .3f, .22f), 7, 5, rng, d => (d.y > .2f ? ArtPalette.GrassLight : ArtPalette.GrassDeep).Gloss(.05f), .2f);
+                if (k % 3 == 0) s.Blob(at + Vector3.up * .25f, Vector3.one * .07f, 6, 4, rng, d => ArtPalette.CanvasStripe.Gloss(.1f), .1f);
+            }
+            foreach (float z in new[]{ -1f, 1f }) s.Block(new Vector3(0f, .7f, z * .9f), new Vector3(hw * 2f - .5f, .06f, .55f), ArtPalette.Oak.Gloss(.08f));
+            return s.Build("Vale greenhouse");
+        }
+        // The mill wheel: two rims on spokes round an iron hub, paddles between them; in its own space, turning about x.
+        static Mesh ValeWheelMesh()
+        {
+            var s = Crafted(9741);
+            Color wood = ArtPalette.OakDark.Gloss(.07f), paddle = ArtPalette.Oak.Gloss(.07f);
+            foreach (float x in new[]{ -.35f, .35f })
+            {
+                s.At(Matrix4x4.TRS(new Vector3(x, 0f, 0f), Quaternion.Euler(0f, 0f, 90f), Vector3.one));
+                s.Lathe(new[]{ V(1.32f, -.05f), V(1.45f, -.05f), V(1.45f, .05f), V(1.32f, .05f) }, 16, (t, a) => wood);
+                s.At(Matrix4x4.identity);
+                for (int k = 0; k < 8; k++) { float a = k * Mathf.PI / 4f; Timber(s, new Vector3(x, 0f, 0f), new Vector3(x, Mathf.Sin(a) * 1.35f, Mathf.Cos(a) * 1.35f), .07f, wood); }
+            }
+            s.At(Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(0f, 0f, 90f), Vector3.one));
+            s.Lathe(new[]{ V(0f, -.55f), V(.16f, -.55f), V(.16f, .55f), V(0f, .55f) }, 10, (t, a) => ArtPalette.IronDark.Gloss(.4f));
+            s.At(Matrix4x4.identity);
+            for (int k = 0; k < 12; k++)
+            {
+                float a = k * Mathf.PI / 6f;
+                s.Block(new Vector3(0f, Mathf.Sin(a) * 1.4f, Mathf.Cos(a) * 1.4f), new Vector3(.74f, .34f, .07f), Quaternion.Euler(-a * Mathf.Rad2Deg, 0f, 0f), paddle);
+            }
+            return s.Build("Vale mill wheel");
+        }
+
+        // ---- Trees (every one an ordinary village tree: felled with the axe, a stump that grows again, thinning out over the
+        // wanderer, swaying), an orchard of apple trees on the far bank, bushes and flowers in drifts against the houses,
+        // walls and fences, grass along them, and rocks to break for stone.
+        static string BuildValeNature(Transform root, List<Bounds> keep)
+        {
+            Transform group = Node("Green", Vector3.zero, root);
+            Transform trees = Node("Trees", Vector3.zero, group);
+            var rng = new System.Random(9801);
+            bool Clear(Vector2 p, float r) => !ValeUnderHouse(p.x, p.y, r) && ValeLaneDistance(p.x, p.y) > r && ValeFieldDistance(p.x, p.y) > r
+                && FromLine(p, ValeRiverLine, out float along) > ValeRiverWall(along) + r && Vector2.Distance(p, ValePoolAt) > ValePoolRadius + r && !ValeOnSteps(p, r)
+                && !ValeNearBridge(p, r) && keep.TrueForAll(b => !b.Contains(new Vector3(p.x, 1f, p.y)));
+            var placed = new List<Vector2>();
+            int count = 0;
+            void PlantTree(Vector2 p, float scale, TreeKind? kind = null)
+            {
+                if (!Clear(p, 1.2f) || placed.Exists(q => Vector2.Distance(q, p) < 3.2f)) return;
+                placed.Add(p);
+                Tree(Flat3(p, ValeHeight(p.x, p.y)), scale, trees, true, kind);
+                count++;
+            }
+            // Round the village's edge in clusters, as the picture frames it, and a few nearer in.
+            foreach (var (u, v) in new[]{ (-30f, 20f), (-27f, 24f), (-33f, 15f), (-12f, 22f), (-6f, 24f), (2f, 25f), (14f, 26f), (24f, 20f), (27f, 12f), (25f, 3f), (28f, -6f),
+                (24f, -16f), (20f, -22f), (6f, -26f), (-4f, -24f), (-31f, 2f), (-33f, -6f), (-12f, -27f), (-27f, -20f), (17f, 8.6f), (-9.5f, 18f), (3.5f, 17f) })
+                for (int k = 0; k < 3; k++)
+                    PlantTree(VW(u + Range(rng, -2.5f, 2.5f), v + Range(rng, -2.5f, 2.5f)), Range(rng, .95f, 1.25f));
+            // The orchard: apple trees in loose rows on the far bank.
+            var orchard = new List<Transform>();
+            foreach (var (u, v) in new[]{ (-29.5f, -3.5f), (-31f, -9f), (-28.5f, -14.5f), (-24.5f, -19f), (-31.5f, -15.5f), (-26f, -24f) })
+            {
+                Vector2 p = VW(u, v);
+                int before = count;
+                PlantTree(p, Range(rng, .8f, .92f), TreeKind.Broadleaf);
+                if (count > before) orchard.Add(trees.GetChild(trees.childCount - 1));
+            }
+            foreach (Transform crown in orchard)
+            {
+                if (crown.name != "Tree crown") continue;
+                var a = new Sculpt(); var arng = new System.Random(crown.GetInstanceID());
+                Renderer leaves = crown.GetComponentInChildren<Renderer>();
+                Bounds b = leaves ? leaves.bounds : new Bounds(crown.position + Vector3.up * 3f, Vector3.one * 3f);
+                for (int k = 0; k < 18; k++)
+                {
+                    Vector3 dir = new Vector3(Range(arng, -1f, 1f), Range(arng, -.3f, 1f), Range(arng, -1f, 1f)).normalized;
+                    Vector3 at = b.center - crown.position + Vector3.Scale(dir, b.extents * .92f);
+                    a.Blob(at, Vector3.one * Range(arng, .09f, .12f), 7, 5, arng, d => (d.y > .4f ? Hex("E85A3C") : Hex("B8302A")).Gloss(.3f), .05f);
+                }
+                MeshObject("Apples", SaveMesh("Vale apples " + orchard.IndexOf(crown), a.Build("Vale apples")), Vector3.zero, Vector3.one, CraftMat, crown);
+            }
+            // Every tree is a resource: its felled trunk, its leaves when it falls.
+            Mesh felled = SaveMesh("Felled trunk", FelledTrunkMesh());
+            ParticleSystem leafBurst = FellingLeaves();
+            foreach (ChoppableTree tree in trees.GetComponentsInChildren<ChoppableTree>(true)) { DressFelledTrunk(tree, felled); tree.leafBurst = leafBurst; EditorUtility.SetDirty(tree); }
+            // Bushes, flowers and grass in drifts: against the houses, along the walls and fences, at the square's edge.
+            if (!palette.ContainsKey(FoliageMat) || !palette[FoliageMat]) palette[FoliageMat] = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/" + FoliageMat + ".mat");
+            var green = new ValeProps(null, group);
+            Mesh Asset(string name) => AssetDatabase.LoadAssetAtPath<Mesh>(Root + "/Meshes/" + name + ".asset");
+            int drifts = 0;
+            void Drift(Vector2 c, float reach, int bushes, int flowers, int grass)
+            {
+                for (int k = 0; k < bushes + flowers + grass; k++)
+                {
+                    Vector2 p = c + new Vector2(Range(rng, -reach, reach), Range(rng, -reach, reach));
+                    bool bush = k < bushes, flower = !bush && k < bushes + flowers;
+                    if (!Clear(p, bush ? .55f : .15f)) continue;
+                    Mesh m = bush ? Asset("Kenney bush " + (rng.NextDouble() < .5 ? "light " : "") + rng.Next(4)) : flower ? Asset("Kenney wildflower cluster " + rng.Next(5)) : Asset("Kenney grass patch " + rng.Next(2) + " " + rng.Next(6));
+                    green.Put(bush ? "Bushes" : "Flowers and grass", FoliageMat, m, p, Range(rng, 0f, 360f), bush);
+                }
+                drifts++;
+            }
+            foreach (ValeHouse h in ValeHouses)
+            {
+                Vector2 half = h.Half;
+                foreach (Vector2 corner in new[]{ new Vector2(-half.x - .9f, -half.y - .9f), new Vector2(half.x + .9f, -half.y - .9f), new Vector2(half.x + .9f, half.y + .9f), new Vector2(-half.x - .9f, half.y + .9f) })
+                    Drift(h.At + corner, 1.1f, 2, 4, 2);
+            }
+            foreach (ValeLevel level in ValeLevels)
+                for (int i = 0; i < level.edge.Length; i++)
+                {
+                    Vector2 a = level.edge[i], b = level.edge[(i + 1) % level.edge.Length];
+                    for (float t = .15f; t < 1f; t += 3.5f / Mathf.Max(Vector2.Distance(a, b), 3.5f))
+                    {
+                        Vector2 p = Vector2.Lerp(a, b, t), dir = (b - a).normalized, outward = new Vector2(dir.y, -dir.x);
+                        if (InPolygon(p + outward * .5f, level.edge)) outward = -outward;
+                        if (IntoValeGround(p.x, p.y) < 6f) continue;
+                        Drift(p + outward * 1.1f, .8f, 1, 3, 2);
+                    }
+                }
+            foreach (Rect r in new[]{ ValeGardenSE, ValeBedsSW, ValeFieldsNE })
+                for (float t = 0f; t < 1f; t += .25f)
+                {
+                    Drift(new Vector2(Mathf.Lerp(r.xMin, r.xMax, t), r.yMin - .9f), .6f, 0, 3, 2);
+                    Drift(new Vector2(r.xMax + .9f, Mathf.Lerp(r.yMin, r.yMax, t)), .6f, 1, 2, 1);
+                }
+            for (int k = 0; k < 10; k++) { float a = k * 36f * Mathf.Deg2Rad + .3f; Drift(new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (ValePlazaRadius + 1.2f), .5f, k % 3 == 0 ? 1 : 0, 3, 1); }
+            for (int k = 0; k < 40; k++) Drift(VW(Range(rng, -32f, 28f), Range(rng, -28f, 26f)), 1.4f, 1, 4, 3);
+            green.Finish();
+            keep.AddRange(green.footprints);
+            // Rocks to break for stone: a few on the far bank, the upland and by the east woods.
+            Transform rocks = Node("Rocks", Vector3.zero, group);
+            ParticleSystem chips = ValeRockChips(rocks);
+            int rockCount = 0;
+            foreach (var (u, v) in new[]{ (-30f, -1f), (-22f, -21f), (-26f, 18f), (-31f, 9f), (22f, -9f), (21f, 14f), (-8f, -22f), (15f, -18f) })
+            {
+                Vector2 p = VW(u + Range(rng, -1f, 1f), v + Range(rng, -1f, 1f));
+                if (!Clear(p, 1f)) continue;
+                var node = Node("Meadow rock", Flat3(p, ValeHeight(p.x, p.y)), rocks);
+                node.rotation = Quaternion.Euler(0f, Range(rng, 0f, 360f), 0f);
+                Mesh rock = Asset("Kenney meadow rock " + rockCount % 5);
+                if (rock) MeshObject("Rock", rock, Vector3.zero, Vector3.one, CraftMat, node);
+                var solid = node.gameObject.AddComponent<SphereCollider>(); solid.center = new Vector3(0f, .35f, 0f); solid.radius = .68f;
+                var resource = node.gameObject.AddComponent<BreakableRock>(); resource.chips = chips;
+                SetWorldId(resource, "rock", node.position);
+                rockCount++;
+            }
+            return "Green: " + count + " trees (" + orchard.Count + " apple trees in the orchard), " + drifts + " drifts of bushes, flowers and grass, " + rockCount + " rocks to break";
+        }
+        // Grey chips for every blow of the pickaxe, as the meadow rocks had.
+        static ParticleSystem ValeRockChips(Transform under)
+        {
+            var go = new GameObject("Rock chips"); go.transform.SetParent(under, false);
+            var chips = go.AddComponent<ParticleSystem>();
+            chips.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = chips.main;
+            main.loop = false; main.playOnAwake = false; main.maxParticles = 160; main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(.5f, .9f); main.startSpeed = 0f; main.gravityModifier = 1.4f;
+            main.startRotation3D = true; main.startRotationX = main.startRotationY = main.startRotationZ = new ParticleSystem.MinMaxCurve(0f, 6.28f);
+            var emission = chips.emission; emission.rateOverTime = 0f;
+            var shape = chips.shape; shape.enabled = false;
+            var look = go.GetComponent<ParticleSystemRenderer>();
+            look.renderMode = ParticleSystemRenderMode.Mesh; look.alignment = ParticleSystemRenderSpace.World;
+            look.mesh = SaveMesh("Rock chip", StoneChipMesh()); look.sharedMaterial = palette[CraftMat]; look.shadowCastingMode = ShadowCastingMode.Off;
+            return chips;
+        }
+
+        // ---- What plays, on the new map.
+        static string RebindValePlay(Transform root, VillagePlayer player, MeadowFarming field, List<Bounds> keep)
+        {
+            var notes = new List<string>();
+            // The ground under it all: the meadow's box, the world's size, drawn by the vale's own ground.
+            Transform meadow = field && field.meadow ? field.meadow.transform : parent.Find("Landscape/Village meadow");
+            if (meadow)
+            {
+                meadow.localPosition = new Vector3(ValeGround.center.x, -.45f, ValeGround.center.y); meadow.localRotation = Quaternion.identity;
+                meadow.localScale = new Vector3(ValeGround.width, .9f, ValeGround.height);
+                var box = meadow.GetComponent<BoxCollider>(); if (box) { box.center = Vector3.zero; box.size = Vector3.one; box.enabled = true; }
+                var look = meadow.GetComponent<MeshRenderer>(); if (look) look.enabled = false;
+                var ground = meadow.GetComponent<EnvironmentGround>() ?? meadow.gameObject.AddComponent<EnvironmentGround>();
+                ground.ownsGround = true; ground.extent = new Bounds(Flat3(ValeGround.center), new Vector3(ValeGround.width, 0f, ValeGround.height)); EditorUtility.SetDirty(ground);
+                // The village is left as built; the band round it inside the world's edge grows wild woods.
+                var area = meadow.GetComponent<EnvironmentArea>() ?? meadow.gameObject.AddComponent<EnvironmentArea>();
+                area.kind = EnvironmentAreaKind.Handmade; area.label = "vale village";
+                area.boxes = new[]{ new Bounds(Flat3(ValeCore.center), new Vector3(ValeCore.width, 10f, ValeCore.height)) };
+                EditorUtility.SetDirty(area);
+                notes.Add("ground " + ValeGround.width + " x " + ValeGround.height + " m");
+            }
+            var env = Object.FindAnyObjectByType<EnvironmentSystem>();
+            if (env)
+            {
+                env.streamedGround = false; env.streamedArea = ValeGround; env.chunkSize = 32;
+                env.Scan(); EnvironmentPreview.Clear(env); EditorUtility.SetDirty(env);
+                notes.Add("world " + env.worldBounds + ", " + (env.chunkMax.x - env.chunkMin.x + 1) + " x " + (env.chunkMax.y - env.chunkMin.y + 1) + " chunks of 32 m, woods in the band round the village");
+            }
+            // The farm: its well, and where it may not dig; the hammer, where it may not build.
+            if (field)
+            {
+                field.well = parent.Find("Village details/Village well");
+                field.protectedGround = keep.ToArray();
+                var plots = new List<FarmPlot>(); foreach (FarmPlot plot in field.plots) if (plot) plots.Add(plot);
+                field.plots = plots.ToArray();
+                EditorUtility.SetDirty(field);
+            }
+            var world = Object.FindAnyObjectByType<BuildWorld>();
+            if (world) { world.keepClear = keep.ToArray(); EditorUtility.SetDirty(world); }
+            // Footsteps: stone on the square and lanes, masonry on the steps and the stone bridge, wood on the footbridge and
+            // the home's floor.
+            var surfaces = Object.FindAnyObjectByType<VillageGround>();
+            if (surfaces)
+            {
+                var patches = new List<VillageGround.Patch>();
+                void Add(Surface surface, Vector3 centre, Vector2 half, float yaw = 0f) => patches.Add(new VillageGround.Patch { surface = surface, centre = centre, half = half, yaw = yaw });
+                Add(Surface.Stone, new Vector3(0f, .05f, 0f), new Vector2(ValePlazaRadius * .9f, ValePlazaRadius * .9f));
+                foreach (var (line, half) in ValeLanes)
+                    for (int i = 0; i + 3 < line.Count; i += 3)
+                    {
+                        Vector2 a = line[i], b = line[i + 3], dir = b - a;
+                        Add(Surface.Stone, Flat3((a + b) * .5f, .05f), new Vector2(half, dir.magnitude * .5f + .1f), Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg);
+                    }
+                for (int i = 0; i < ValeStepList.Count; i++)
+                {
+                    ValeStep(i, out Vector3 foot, out Vector3 top, out Vector3 down, out float width, out _);
+                    Add(Surface.Masonry, (foot + top) * .5f, new Vector2(width * .5f, Vector3.Distance(foot, top) * .5f), Mathf.Atan2(down.x, down.z) * Mathf.Rad2Deg);
+                }
+                for (int i = 0; i < ValeBridges.Length; i++)
+                {
+                    ValeBridge(i, out Vector3 c, out Vector3 across, out float length, out _);
+                    Add(ValeBridges[i].stone ? Surface.Masonry : Surface.Wood, c + Vector3.up * ValeBridges[i].crown, new Vector2(ValeBridges[i].width * .5f, length * .5f), Mathf.Atan2(across.x, across.z) * Mathf.Rad2Deg);
+                }
+                ValeHouse home = ValeHouses[0];
+                Add(Surface.Wood, ValeHouseBase(home) + Vector3.up * .05f, new Vector2(home.w * .5f - .2f, home.d * .5f - .2f));
+                surfaces.patches = patches.ToArray(); EditorUtility.SetDirty(surfaces);
+            }
+            // The wanderer starts on the square, by the well; the camera looks over the village from high up.
+            if (player) { player.transform.position = VP(-2.2f, -2.6f, .05f); player.transform.rotation = Quaternion.identity; EditorUtility.SetDirty(player.transform); }
+            var follow = Object.FindAnyObjectByType<VillageCamera>();
+            if (follow)
+            {
+                follow.offset = Quaternion.Euler(ValePitch, ValeYaw, 0f) * Vector3.back * 45f;
+                follow.zoom = ValeZoom; follow.ZoomTo(ValeZoom); follow.Snap(); EditorUtility.SetDirty(follow);
+                notes.Add("camera isometric: " + ValePitch + "° down, looking " + (360f + ValeYaw) + "°, " + ValeZoom + " m half-height");
+            }
+            // The villagers: one at the stall, one strolling the lanes to the far bank and back, one on a bench by the well.
+            foreach (VillageNpc npc in Object.FindObjectsByType<VillageNpc>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                foreach (Renderer r in npc.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
+                if (npc.name.Contains("Baker")) { npc.mode = VillageNpc.Mode.Stand; npc.transform.SetPositionAndRotation(Flat3(VW(6.6f, -3.1f)), Quaternion.Euler(0f, 180f, 0f)); }
+                else if (npc.name.Contains("Woodcutter"))
+                {
+                    npc.mode = VillageNpc.Mode.Stroll;
+                    // Along the lanes and straight over each bridge, end to end (cutting a corner took him over the
+                    // river's rails, up in the air).
+                    ValeBridgeEnds(0, out Vector2 s0, out Vector2 s1); if (Vector2.Distance(s0, Vector2.zero) > Vector2.Distance(s1, Vector2.zero)) (s0, s1) = (s1, s0);
+                    ValeBridgeEnds(1, out Vector2 f0, out Vector2 f1); if (Vector2.Distance(f0, Vector2.zero) > Vector2.Distance(f1, Vector2.zero)) (f0, f1) = (f1, f0);
+                    Vector3 G(Vector2 p) => Flat3(p, ValeHeight(p.x, p.y));
+                    Vector2 Out(Vector2 end, Vector2 other) => end + (end - other).normalized * .8f;
+                    npc.route = new[]{ G(VW(-2f, -4.6f)), G(VW(-3.3f, -4.4f)), G(VW(-5.6f, -7.3f)), G(Out(s0, s1)), Flat3((s0 + s1) * .5f, ValeBridges[0].crown), G(Out(s1, s0)),
+                        G(VW(-14f, -17.8f)), G(VW(-16.5f, -17.6f)), G(VW(-21.5f, -15f)), G(VW(-24.5f, -10.5f)), G(Out(f1, f0)), Flat3((f0 + f1) * .5f, ValeBridges[1].crown), G(Out(f0, f1)),
+                        G(VW(-16f, -4.6f)), G(VW(-11.5f, -4.4f)), G(VW(-7.6f, -3.3f)), G(VW(-5.2f, -1.6f)) };
+                    npc.transform.position = npc.route[0];
+                }
+                else
+                {
+                    npc.mode = VillageNpc.Mode.Sit;
+                    float rad = ValeEdgeSpots(2, ValePlazaRadius - 1.1f, 65f, 1.4f)[0]; Vector2 at = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * (ValePlazaRadius - 1.1f);
+                    npc.transform.SetPositionAndRotation(Flat3(at), Quaternion.Euler(0f, Mathf.Atan2(-at.x, -at.y) * Mathf.Rad2Deg, 0f));
+                }
+                EditorUtility.SetDirty(npc);
+            }
+            // The animals: the dog by the home, the cat on the square, the slime by the greenhouse, the wolf off in the woods,
+            // the eagle circling over the upland.
+            foreach (AmbientCreature c in Object.FindObjectsByType<AmbientCreature>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                foreach (Renderer r in c.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
+                Vector3 at = c.name.Contains("Dog") ? VP(2f, 7.5f) : c.name.Contains("Cat") ? VP(3f, 2.4f) : c.name.Contains("Slime") ? VP(-25f, -13f) : c.name.Contains("Wolf") ? VP(26f, 18f)
+                    : VP(-22f, 18f, 9f);
+                if (!c.flies) at.y = ValeHeight(at.x, at.z);
+                c.transform.position = at; EditorUtility.SetDirty(c.transform);
+            }
+            // The explore quest's three places: the home, the garden, the mill.
+            var hud = Object.FindAnyObjectByType<VillageHud>();
+            if (hud && hud.landmarks != null)
+            {
+                ValeHouse home = ValeHouses[0], mill = ValeHouses[3];
+                Vector3[] spots = { Flat3(home.At + new Vector2(home.doorX, -home.d * .5f - 2.5f)), Flat3(ValeGardenSE.center), Flat3(mill.Local(0f, -mill.d * .5f - 1.5f), ValeLevelAt(mill.At.x, mill.At.y)) };
+                for (int i = 0; i < hud.landmarks.Length && i < spots.Length; i++) if (hud.landmarks[i]) { hud.landmarks[i].position = spots[i]; EditorUtility.SetDirty(hud.landmarks[i]); }
+            }
+            // The lamps that brighten after dark: every light in the village.
+            var daylight = Object.FindAnyObjectByType<VillageDaylight>();
+            if (daylight)
+            {
+                var lamps = new List<Light>();
+                foreach (Light l in root.GetComponentsInChildren<Light>(true)) if (l.type == LightType.Point) lamps.Add(l);
+                daylight.lamps = lamps.ToArray(); daylight.sunbeams = null; daylight.bearing = ValeSunBearing; EditorUtility.SetDirty(daylight);
+                // The sun as the editor shows it: the mid-afternoon pose from the same bearing.
+                if (daylight.sun) { daylight.sun.transform.rotation = Quaternion.Euler(40f, ValeSunBearing, 0f); EditorUtility.SetDirty(daylight.sun.transform); }
+                notes.Add(lamps.Count + " lamps");
+            }
+            Physics.SyncTransforms();
+            return "Play: " + string.Join("; ", notes) + "; the farm's well and protected ground, the hammer's keep-clear, footsteps, spawn by the well, villagers, animals, the explore quest's places";
+        }
+    }
+}

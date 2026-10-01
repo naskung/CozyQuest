@@ -248,6 +248,57 @@ namespace CozyQuest.Editor
             Shot(main, "iso-wild", new Vector3(70f, 0f, 40f), Size(16f));
             File.WriteAllText("Library/CozyQuestIsoShots.result", "PASS: isometric shots saved to " + Folder + "/iso-*.png\n");
         }
+        /// <summary>The vale village from the game's camera (Library/CozyQuestValeShots.request): the whole of it framed as the
+        /// concept picture is, the square, each house, the fall and pool, the stone bridge, the market, the far bank, the upland,
+        /// to Library/CozyQuestShots/vale-*.png.</summary>
+        public static void Vale()
+        {
+            Camera main = Camera.main;
+            var player = Object.FindAnyObjectByType<VillagePlayer>();
+            if (!main || !player) { File.WriteAllText("Library/CozyQuestValeShots.result", "FAIL: no main camera or player in the open scene.\n"); return; }
+            Directory.CreateDirectory(Folder);
+            var follow = main.GetComponent<VillageCamera>();
+            Vector3 view = follow ? follow.offset : VillageBuilder.DioramaOffset;
+            Vector3 Size(float half) => view.normalized * (half / Mathf.Tan(VillageBuilder.DioramaFov * .5f * Mathf.Deg2Rad));
+            Vector3 P(float u, float v, float y = 0f) => Quaternion.Euler(0f, VillageBuilder.ValeYaw, 0f) * new Vector3(u, y, v);
+            focus = null;
+            Shot(main, "vale-whole", P(-3f, -3f), Size(21f));
+            Shot(main, "vale-play", player.transform.position, Size(14f));
+            Shot(main, "vale-square", P(0f, 1.5f), Size(8f));
+            Shot(main, "vale-home", P(-1f, 12f, 1f), Size(8f));
+            Shot(main, "vale-west", P(-14f, 3.5f, 1.4f), Size(8f));
+            Shot(main, "vale-east", P(14f, -1f), Size(8f));
+            Shot(main, "vale-falls", P(-21f, 8.5f, 1f), Size(8f));
+            Shot(main, "vale-bridge", P(-9.4f, -12.5f), Size(7f));
+            Shot(main, "vale-market", P(8f, -6f), Size(7f));
+            Shot(main, "vale-farbank", P(-25f, -12f), Size(9f));
+            Shot(main, "vale-close", player.transform.position + Vector3.up * .8f, Size(6f));
+            File.WriteAllText("Library/CozyQuestValeShots.result", "PASS: vale shots saved to " + Folder + "/vale-*.png\n");
+        }
+        /// <summary>A look at the east house's roof three ways: as it is, without the sun's shadows, and with the sun from the
+        /// other side (Library/CozyQuestRoofTest.request, Library/CozyQuestShots/roof-*.png). A mark that stays in all three
+        /// is in the roof itself; one that goes without shadows, or moves with the sun, is a shadow.</summary>
+        public static void RoofTest()
+        {
+            Camera main = Camera.main;
+            var daylight = Object.FindAnyObjectByType<VillageDaylight>();
+            Light sun = daylight ? daylight.sun : null;
+            if (!main || !sun) { File.WriteAllText("Library/CozyQuestRoofTest.result", "FAIL: no main camera or sun in the open scene.\n"); return; }
+            Directory.CreateDirectory(Folder);
+            var follow = main.GetComponent<VillageCamera>();
+            Vector3 view = follow ? follow.offset : VillageBuilder.DioramaOffset;
+            Vector3 size = view.normalized * (5f / Mathf.Tan(VillageBuilder.DioramaFov * .5f * Mathf.Deg2Rad));
+            Vector3 at = Quaternion.Euler(0f, VillageBuilder.ValeYaw, 0f) * new Vector3(14.5f, 4f, 0f);
+            focus = null;
+            Shot(main, "roof-as-is", at, size);
+            LightShadows shadows = sun.shadows; sun.shadows = LightShadows.None;
+            Shot(main, "roof-no-shadows", at, size);
+            sun.shadows = shadows;
+            Quaternion was = sun.transform.rotation; sun.transform.rotation = Quaternion.Euler(40f, 160f, 0f);
+            Shot(main, "roof-sun-160", at, size);
+            sun.transform.rotation = was;
+            File.WriteAllText("Library/CozyQuestRoofTest.result", "PASS: roof shots saved to " + Folder + "/roof-*.png (sun " + was.eulerAngles + ")\n");
+        }
         // Every model of the streamed world's kit in rows on a patch of meadow far below the map.
         static void KitRow(Camera main, Vector3 offset)
         {
