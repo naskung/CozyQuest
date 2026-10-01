@@ -61,27 +61,27 @@ MonoBehaviour:
   - {fileID: 4300000, guid: 8e2a1ad3659ab4c5caf46c579071d29e, type: 2}
   - {fileID: 4300000, guid: 2ee87b5db8f5d484abcb343281f23b9a, type: 2}
   berryBushes:
-  - {fileID: 4300000, guid: 7dd303abd700a41a39eec37079bc4767, type: 2}
-  - {fileID: 4300000, guid: e6bb39b5483b64210b01f81cd5136305, type: 2}
-  - {fileID: 4300000, guid: f238a230422c74f17999e9fd1bb0bb23, type: 2}
-  - {fileID: 4300000, guid: bd06815dbb5814dc6b3afc14c38c7adf, type: 2}
-  - {fileID: 4300000, guid: cfe7296a1a2b047d8a90cefc695ab6e2, type: 2}
-  - {fileID: 4300000, guid: 35f7c2fb3fd984d3c94451999d1775f9, type: 2}
-  - {fileID: 4300000, guid: 9f4752d1e4cc04619bf3c53b81822f9a, type: 2}
-  - {fileID: 4300000, guid: 5f89696fe5be7432689cd241e78fc465, type: 2}
-  - {fileID: 4300000, guid: 2a5c8d07037a64277b526d423cc98569, type: 2}
-  - {fileID: 4300000, guid: 56d8d071ec5254ee48da0e950ba4d788, type: 2}
+  - {fileID: 4300000, guid: 762e6501ff86e496f85cdb4c85b393c4, type: 2}
+  - {fileID: 4300000, guid: 393042ccce13d4e1c861f90f4c45274d, type: 2}
+  - {fileID: 4300000, guid: 64deb4420b00d488aa4540c014bbd167, type: 2}
+  - {fileID: 4300000, guid: 8f293b2e4953444678c8d7975ae3c72a, type: 2}
+  - {fileID: 4300000, guid: babdee45210d94773a65f2c850e2646e, type: 2}
+  - {fileID: 4300000, guid: 81f7faecfdae44d0eba6c8d5d716cc7b, type: 2}
+  - {fileID: 4300000, guid: 1617bf6992fc6481ba63adbab51ac1ab, type: 2}
+  - {fileID: 4300000, guid: 101e3966fed3648e3b6622f77a08e55c, type: 2}
+  - {fileID: 4300000, guid: 31e445556f02842588d655c39bdb8892, type: 2}
+  - {fileID: 4300000, guid: cfb0c7705cbca4f0fbbd72d959fd56b7, type: 2}
   berryBare:
-  - {fileID: 4300000, guid: 8803bd3e694c54c55a9150f130f2acaf, type: 2}
-  - {fileID: 4300000, guid: ad81b8f65c71d4b42a3d095c30d7d8d5, type: 2}
-  - {fileID: 4300000, guid: 5c98e0dba05364a9dabd30f7d814696c, type: 2}
-  - {fileID: 4300000, guid: ca0b84c01c85c45b8abab712c892e3ce, type: 2}
-  - {fileID: 4300000, guid: 9e6fad70447c2405b948eeb41b1cb9f5, type: 2}
-  - {fileID: 4300000, guid: b4c9e6401af1647738b956c3e505825c, type: 2}
-  - {fileID: 4300000, guid: a4ce7d2e4532a4ac497758d0fd3e0aea, type: 2}
-  - {fileID: 4300000, guid: 4ba779b54bdc8498ebaa4c3acd3dbf7c, type: 2}
-  - {fileID: 4300000, guid: 69f0c7b3f332542d487dda066f266dfd, type: 2}
-  - {fileID: 4300000, guid: a9610f6521abe4607ab1e2cc932e2075, type: 2}
+  - {fileID: 4300000, guid: cd4541a8dcb564ae6bb5ac879ef4e657, type: 2}
+  - {fileID: 4300000, guid: e456f0eae6f4c433db95bc6028e4b530, type: 2}
+  - {fileID: 4300000, guid: 9ac4f682445d146569fa42f81ceade5f, type: 2}
+  - {fileID: 4300000, guid: 4cf7396f77930496c82060817dca8f48, type: 2}
+  - {fileID: 4300000, guid: 5e882d490885d48bcaa7882437b9f6b5, type: 2}
+  - {fileID: 4300000, guid: 5e4a2bb87352942c189188c01d25d815, type: 2}
+  - {fileID: 4300000, guid: 61c2b97ce70fa4838b0902c68b0d43dd, type: 2}
+  - {fileID: 4300000, guid: d8855a7142b5844569d4af0361bf3e4e, type: 2}
+  - {fileID: 4300000, guid: 592efffcf437641249d6eb1c30e9b1de, type: 2}
+  - {fileID: 4300000, guid: f1cfb79facd374a099ac6e6308ccc22b, type: 2}
   grassTiles:
   - {fileID: 4300000, guid: b553adedc6bc74d20b9792fcf2d4fe76, type: 2}
   - {fileID: 4300000, guid: 4c2dbbf933d62434ca31cc03221c4315, type: 2}

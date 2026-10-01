@@ -197,6 +197,29 @@ namespace CozyQuest.Editor
             Report(StylizedModels, "Grass_Common_Short", "Grass_Common_Tall", "Grass_Wispy_Short", "Flower_3_Group", "Flower_4_Group", "Fern_1", "Clover_1", "Mushroom_Common", "Plant_1", "Rock_Medium_1");
             File.WriteAllText("Library/CozyQuestPieceProbe.result", sb.ToString());
         }
+        /// <summary>What in the scene still wears the old looks (Library/CozyQuestOldLooks.request): renderers by material and
+        /// by the kind of model they draw (Kenney's, the crafted crowns, the kits'), with a few names of each.</summary>
+        public static void OldLooks()
+        {
+            var byMaterial = new SortedDictionary<string, List<string>>();
+            foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (r is ParticleSystemRenderer) continue;
+                Mesh mesh = r.GetComponent<MeshFilter>() ? r.GetComponent<MeshFilter>().sharedMesh : r is SkinnedMeshRenderer sk ? sk.sharedMesh : null;
+                string meshName = mesh ? mesh.name : "-";
+                string kind = meshName.StartsWith("Kenney") ? "Kenney" : meshName.StartsWith("Kit") || meshName.StartsWith("Vale bank") ? "kit" : "ours";
+                foreach (Material m in r.sharedMaterials)
+                {
+                    if (!m) continue;
+                    string key = m.name + " | " + kind;
+                    if (!byMaterial.TryGetValue(key, out var list)) byMaterial[key] = list = new List<string>();
+                    list.Add(AuditName(r.transform) + " (" + meshName + ")");
+                }
+            }
+            var sb = new StringBuilder();
+            foreach (var pair in byMaterial) sb.AppendLine(pair.Value.Count.ToString().PadLeft(5) + "  " + pair.Key + ": " + string.Join("; ", pair.Value.Take(3)));
+            File.WriteAllText("Library/CozyQuestOldLooks.result", sb.ToString());
+        }
         static Bounds Encapsulated(Bounds a, Bounds b) { a.Encapsulate(b); return a; }
         static string AuditName(Transform t) => t.parent ? t.parent.name + "/" + t.name : t.name;
         static string Flat(Vector3 p) => "(" + p.x.ToString("F1") + ", " + p.z.ToString("F1") + ")";

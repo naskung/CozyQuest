@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -125,14 +126,12 @@ namespace CozyQuest.Editor
             Signpost(Flat3(ValeClearSpot("the signpost", VW(-5.6f, -4.6f), new Vector2(.6f, .6f))), "WILLOWMERE", group);
             return "Square: " + setts + " MegaKit flagstone clusters in rings and lanes, the roofed well, 8 lanterns, a signpost";
         }
-        // The well: a drum of dressed stone with a capstone rim, two posts and a crossbeam with a winch and a crank, a
-        // bucket on its rope, and a little gabled roof of tiles.
+        // The well: a drum of the Medieval Village MegaKit's uneven stone with a capstone rim, two posts and a crossbeam with a
+        // winch and a crank, the props kit's bucket on its rope, and the Medieval kit's round-tile roof over it (the storybook
+        // restyle; VillageBuilder.CraftKit.cs).
         static Mesh ValeWellMesh()
         {
-            var s = Crafted(9611); var tiles = new Sculpt { crease = 40f, vary = .06f, varySeed = 9611 }; var rng = new System.Random(9611);
-            // The drum: plain dressed stone, a little wider at the foot (no courses of little stones).
-            s.Lathe(new[]{ V(.7f, 0f), V(1.04f, 0f), V(1.02f, .1f), V(.98f, .78f), V(.7f, .78f) }, 18, (t, a) => Mix(ArtPalette.StoneWarm, ArtPalette.StonePale, .3f).Gloss(.08f));
-            s.Lathe(new[]{ V(.7f, .78f), V(1.08f, .78f), V(1.1f, .86f), V(1.04f, .92f), V(.72f, .92f), V(.7f, .86f) }, 16, (t, a) => ArtPalette.StonePale.Gloss(.1f));
+            var s = Crafted(9611);
             s.Lathe(new[]{ V(0f, .42f), V(.72f, .42f) }, 16, (t, a) => Hex("1F3A3E").Gloss(.8f));
             Color post = ArtPalette.OakDark.Gloss(.08f);
             foreach (float x in new[]{ -.98f, .98f }) Timber(s, new Vector3(x, .3f, 0f), new Vector3(x, 2.45f, 0f), .17f, post);
@@ -141,22 +140,59 @@ namespace CozyQuest.Editor
             Timber(s, new Vector3(1.1f, 1.62f, 0f), new Vector3(1.32f, 1.62f, 0f), .06f, ArtPalette.IronDark.Gloss(.4f));
             Timber(s, new Vector3(1.32f, 1.62f, 0f), new Vector3(1.32f, 1.38f, 0f), .06f, ArtPalette.IronDark.Gloss(.4f));
             Timber(s, new Vector3(.1f, 1.55f, 0f), new Vector3(.1f, 1.05f, 0f), .025f, Hex("CDB58A").Gloss(.05f));
-            s.At(Matrix4x4.Translate(new Vector3(.1f, .8f, 0f)));
-            s.Lathe(new[]{ V(0f, 0f), V(.16f, 0f), V(.19f, .26f), V(.2f, .3f), V(0f, .3f) }, 8, (t, a) => ArtPalette.Oak.Gloss(.1f));
-            s.At(Matrix4x4.identity);
-            foreach (float side in new[]{ -1f, 1f })
-            {
-                var frame = Matrix4x4.TRS(new Vector3(0f, 2.15f, side * 1.2f), Quaternion.Euler(0f, side > 0 ? 180f : 0f, 0f) * Quaternion.Euler(-36f, 0f, 0f), Vector3.one);
-                TileSlope(tiles, frame, 2.6f, 1.5f, rng, true, .44f, .36f);
-                Timber(s, new Vector3(-1.3f, 2.12f, side * 1.2f), new Vector3(1.3f, 2.12f, side * 1.2f), .1f, ArtPalette.RoofTrim.Gloss(.08f));
-            }
-            tiles.Tube(new[]{ new Vector3(-1.35f, 3.05f, 0f), new Vector3(1.35f, 3.05f, 0f) }, t => .1f, 8, t => Mix(ArtPalette.RoofRed, ArtPalette.RoofTrim, .4f).Gloss(.12f));
-            foreach (float x in new[]{ -1.3f, 1.3f }) { Vector3 l = new Vector3(x, 2.2f, -1.15f), rr = new Vector3(x, 2.2f, 1.15f), p = new Vector3(x, 3f, 0f); s.Facet(l, p, rr, ArtPalette.OakDark.Gloss(.06f)); s.Facet(l, rr, p, ArtPalette.OakDark.Gloss(.06f)); }
-            Mesh a = s.Build("Vale well"), b = tiles.Build("Vale well tiles");
+            Mesh wood = s.Build("Vale well wood");
+            Mesh drum = KitDrum(.7f, 1.04f, .98f, .78f, 1.1f, .92f, CraftUneven);
+            Mesh bucket = CraftKitMesh("Vale well bucket", PropModels, "Bucket_Wooden_1", Matrix4x4.TRS(new Vector3(.1f, .78f, 0f), Quaternion.identity, Vector3.one * .9f));
+            // The roof: the kit's whole roof for a 4 m square, about half its size, on the posts' tops, its ridge along the
+            // crossbeam.
+            Mesh roof = CraftKitMesh("Vale well roof", MedievalModels, "Roof_RoundTiles_4x4", Matrix4x4.TRS(new Vector3(0f, 2.38f, 0f), Quaternion.Euler(0f, 90f, 0f), new Vector3(.54f, .42f, .64f)));
             var mesh = new Mesh { name = "Vale well", indexFormat = IndexFormat.UInt32 };
-            mesh.CombineMeshes(new[]{ new CombineInstance { mesh = a, transform = Matrix4x4.identity }, new CombineInstance { mesh = b, transform = Matrix4x4.identity } }, true, false);
+            mesh.CombineMeshes(new[]{ wood, drum, bucket, roof }.Select(m => new CombineInstance { mesh = m, transform = Matrix4x4.identity }).ToArray(), true, true);
             mesh.RecalculateBounds();
-            Object.DestroyImmediate(a); Object.DestroyImmediate(b);
+            foreach (Mesh m in new[]{ wood, drum, bucket, roof }) Object.DestroyImmediate(m);
+            return mesh;
+        }
+        /// <summary>A round drum of a kit texture (the craft material's slice <paramref name="slice"/>): its wall from radius
+        /// <paramref name="foot"/> at the ground in to <paramref name="top"/> at <paramref name="height"/>, a flat rim out to
+        /// <paramref name="rim"/> up to <paramref name="rimTop"/>, and its inside wall at <paramref name="inner"/>; the texture
+        /// laid 1.6 m to a repeat round it.</summary>
+        static Mesh KitDrum(float inner, float foot, float top, float height, float rim, float rimTop, int slice)
+        {
+            CraftLayers();
+            var points = new List<Vector3>(); var normals = new List<Vector3>(); var uv1 = new List<Vector4>(); var tris = new List<int>();
+            const int sides = 24;
+            void Band((float r, float y)[] ring, bool outward)
+            {
+                for (int k = 0; k + 1 < ring.Length; k++)
+                {
+                    int start = points.Count;
+                    for (int i = 0; i <= sides; i++)
+                    {
+                        float a = i * Mathf.PI * 2f / sides; var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                        foreach (var (r, y) in new[]{ ring[k], ring[k + 1] })
+                        {
+                            points.Add(dir * r + Vector3.up * y);
+                            Vector3 n = Mathf.Abs(ring[k].y - ring[k + 1].y) < .01f ? Vector3.up : dir * (outward ? 1f : -1f);
+                            normals.Add(n);
+                            uv1.Add(new Vector4(slice, a * Mathf.Max(r, .3f) / 1.6f, (Mathf.Abs(ring[k].y - ring[k + 1].y) < .01f ? r : y) / 1.6f, 0f));
+                        }
+                        if (i < sides)
+                        {
+                            int b = start + i * 2;
+                            if (outward) tris.AddRange(new[]{ b, b + 1, b + 2, b + 2, b + 1, b + 3 });
+                            else tris.AddRange(new[]{ b, b + 2, b + 1, b + 2, b + 3, b + 1 });
+                        }
+                    }
+                }
+            }
+            Band(new[]{ (foot, 0f), (top, height) }, true);
+            Band(new[]{ (rim, height), (rim, rimTop) }, true);
+            Band(new[]{ (inner, rimTop), (rim, rimTop) }, false);      // flat: wound the other way to face up
+            Band(new[]{ (inner, .42f), (inner, rimTop) }, false);
+            var mesh = new Mesh { name = "Kit drum" };
+            var colours = new Color32[points.Count]; for (int i = 0; i < colours.Length; i++) colours[i] = new Color32(255, 255, 255, 20);
+            mesh.SetVertices(points); mesh.SetNormals(normals); mesh.SetColors(colours); mesh.SetUVs(0, new Vector2[points.Count]); mesh.SetUVs(1, uv1); mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
             return mesh;
         }
 
@@ -578,8 +614,13 @@ namespace CozyQuest.Editor
                 if (!Clear(p, 1f)) continue;
                 var node = Node("Meadow rock", Flat3(p, ValeHeight(p.x, p.y)), rocks);
                 node.rotation = Quaternion.Euler(0f, Range(rng, 0f, 360f), 0f);
-                Mesh rock = Asset("Kenney meadow rock " + rockCount % 5);
-                if (rock) MeshObject("Rock", rock, Vector3.zero, Vector3.one, CraftMat, node);
+                // The nature kit's rock (VillageBuilder.ValeStone.cs), about the old one's size.
+                Mesh rock = KitModelMesh(StylizedModels, "Rock_Medium_" + (rockCount % 3 + 1), 1f, true, out _);
+                var look = new GameObject("Rock", typeof(MeshFilter), typeof(MeshRenderer));
+                look.transform.SetParent(node, false); look.transform.localPosition = Vector3.down * .12f;
+                look.transform.localScale = Vector3.one * (1.35f / Mathf.Max(rock.bounds.size.x, rock.bounds.size.z));
+                look.GetComponent<MeshFilter>().sharedMesh = rock;
+                look.GetComponent<MeshRenderer>().sharedMaterial = KitMaterialAt("Kit rock", StylizedTextures + "Rocks_Diffuse.png", null, Color.white, 0f, false, .06f);
                 var solid = node.gameObject.AddComponent<SphereCollider>(); solid.center = new Vector3(0f, .35f, 0f); solid.radius = .68f;
                 var resource = node.gameObject.AddComponent<BreakableRock>(); resource.chips = chips;
                 SetWorldId(resource, "rock", node.position);

@@ -3,7 +3,7 @@
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
 - Last updated: 2026-10-01
-- Last updated by: Claude Code (storybook restyle step 3: kit houses with doors and cutaway, kit trees, props, painted detail)
+- Last updated by: Claude Code (every model to the storybook theme: woods, furniture, build pieces, stone, stairs, well, folk)
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M3 — Economy and player-settled homesteads** (implemented and validated 2026-09-25)
@@ -147,6 +147,28 @@ and Universal Base Characters are textured but adult-proportioned).
 - [x] **Crops and fruit**: already hand-modelled in the storybook way (veined, graded leaves; rounded produce) and in
       the craft material with its painted detail; looked at close up (`Library/CozyQuestShowcase.request`).
 - The hand tools stay in the KayKit adventurers' look on purpose (they are held by the KayKit characters).
+- [x] **The last old stone** (`Library/CozyQuestOldLooks.request` lists what in the scene still wears an old look): the
+      terrace walls, the upland stream's walls and the home's plinth are painted stone faces (`StoneFaces`: a sheet a little
+      out from each run, bulging by a slow noise, leaning back and rounding over at the top, in the nature kit's
+      Rocks_Diffuse, 2.4 m to a repeat) in place of Kenney's fluted cliff pieces (they read as brown planks); every boulder
+      (the fall's lip and foot, the spring, the river's end, the wall feet, the stairs) and the five rocks to break are the
+      kit's `Rock_Medium` rocks. `CliffRun` and `Boulder` keep their callers: what they lay is drawn by `ValeRock`.
+- [x] **The terrace walls again** (Manas, with a picture: "looks like something cut and pasted on; not pretty, make it fit
+      the scene"): the nature kit's rock texture (its moss dark blobs read as holes on a flat sheet with ruled edges) gave
+      way to the Medieval kit's fieldstone in mortar with its normal map (`Kit stone wall`, the west house's ground storey's
+      stone, a shade greener), the face nearly flat and leaning back like a dry-stone wall, a course of capstones standing a
+      hand out over its top and running back into the bank, and the nature kit's grass growing along its foot and hanging
+      over its capstones, with ferns, flowers and rocks at its feet here and there (`KitScatter`, "Wall plants").
+      Then (Manas: "looks like paper" where a wall ends) each run is a solid block: its face, the capstones' underside,
+      front and top (0.55 m deep, as deep as the wall), its back in the bank, and both ends closed (`StoneFaces`).
+- [x] **Stairs and well**: the four flights between the terraces are the Medieval kit's stone stairs
+      (`Stairs_Exterior_Straight`) stretched to each flight (its colliders as before); the well's drum is the kit's uneven
+      stone (`KitDrum`), its roof the kit's round-tile roof at about half size, its bucket the props kit's.
+- [x] Checked in play (2026-10-01, summer 15:00 and spring 9:00): the square, the houses, the stone walls and stairs, the
+      woods and a berry bush; BlazeProbe 0 broken points. Still hand-modelled (painted detail only): the market stall's
+      frame, the greenhouse, the street lamps, the signpost, the crops and the hand tools (kept in the KayKit look).
+- [x] **Berry bushes** in the woods: the nature kit's bush leaves in each kind's green, the size of its old bush, round its
+      own berries, stems and flowers (still picked as before).
 
 ## Every house in the vale is walked into — 2026-10-01
 
@@ -2323,6 +2345,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-10-01 | Claude Code | Every model to the storybook theme: the streamed woods (trees, bushes, rocks, mushrooms, fern, berry-bush leaves) from the Stylized Nature MegaKit through one texture array (`Shaders/WildKit.shader`); 34 pieces of furniture and 10 new "storybook" build pieces from the Fantasy Props and Medieval Village MegaKits drawn in the craft material from its texture array (`_KitLayers`); the vale's rock faces as painted stone and its boulders as kit rocks; kit stone stairs and a kit well; a painted mottle and warm rim on the characters and animals. Checked in play. |
 | 2026-10-01 | Claude Code | Storybook restyle step 3: the vale's houses from the Medieval Village MegaKit (doors that open with {Use}; roof, upper storey and camera-side walls hidden at once while the wanderer is inside, `HouseCutaway`), trees, bushes, flowers and grass from the Stylized Nature MegaKit, props, fences and furniture from the Fantasy Props and Medieval kits (all CC0), painted detail on the hand-modelled props, stone and ground, textured flagstones, a greener vale. |
 | 2026-10-01 | Claude Code | Every vale house is walked into: doorways, floors and door ramps on plinths, wall colliders, lamps, and furniture for each (kitchen, weaving room, mill store, the home). |
 | 2026-10-01 | Claude Code | The vale tidied: blockers made SolidBody so villagers no longer walk on the river's rails; the woodcutter keeps to the lanes and bridges; the mill turned to the stream with its wheel in the water; every prop and lantern placed clear of houses, fences, steps, level edges, the river and each other (ValePlacing); furrowed gardens; softer lane halos; ferns and rocks at the walls' feet; river rock faces set into the water. |

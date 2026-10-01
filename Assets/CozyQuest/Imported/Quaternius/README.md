@@ -28,6 +28,8 @@ the pack's `License_Standard.txt`, kept here. Credit (optional): Stylized Nature
 | `Textures/` | `PathRocks_Diffuse.png`, `Rocks_Diffuse.png` (the pack's painted textures) | read by the builder to colour each point of the stones |
 | `Textures/` | `Bark_NormalTree.png` and its `_Normal`, `Leaves_NormalTree.png`, `Leaf_Pine.png`, `Leaves_TwistedTree.png` (white leaf masks), `Flowers.png` | the trees' and bushes' bark, leaves (tinted per tree) and flowers |
 | `Textures/` | `Grass.png` (a strip of greens), `Leaves.png` (the plants' leaves), `Mushrooms.png` | the flowers', grass's and plants' colours |
+| (in use) | `Rock_Medium_1`–`3`, `Rocks_Diffuse.png` | the vale's boulders, rocks to break and bank stones; `Rocks_Diffuse` also paints the terrace walls (`Editor/VillageBuilder.ValeStone.cs`) |
+| (in use) | the trees, bushes, rocks, mushrooms and fern | the streamed woods round the vale, from one texture array (`Editor/VillageBuilder.WildKit.cs`, `World/Nature layers.asset`) |
 
 `Editor/VillageBuilder.ValeStone.cs` lays the stones and colours every point from `PathRocks_Diffuse.png` (read straight
 from the file), so they are drawn in the game's own craft material. `Editor/VillageBuilder.ValeTrees.cs` splits each tree

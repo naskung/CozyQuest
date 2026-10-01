@@ -395,12 +395,13 @@ namespace CozyQuest.Editor
             return best;
         }
 
-        // ---- Rock faces where a level stands above the ground beside it (Kenney's cliff pieces, VillageBuilder.ValeStone.cs):
-        // from the lower ground up to the top, a lip of grass over the edge, ferns and grass hanging over it here and there.
-        // Steps break through them.
+        // ---- Stone walls where a level stands above the ground beside it (fieldstone with capstones, VillageBuilder.ValeStone.cs):
+        // from the lower ground up to the top; the nature kit's grass along their foot and hanging over their capstones, ferns,
+        // flowers and rocks at their feet here and there. Steps break through them.
         static string BuildValeWalls(Transform root)
         {
-            var plants = Crafted(9157); var rng = new System.Random(9151); var footRocks = new List<Facet>();
+            var rng = new System.Random(9151); var footRocks = new List<Facet>();
+            var wallPlants = new List<(string model, float scale, Vector3 at, float yaw, float tilt)>();
             int runs = 0, pieces = 0;
             foreach (ValeLevel level in ValeLevels)
             {
@@ -430,32 +431,26 @@ namespace CozyQuest.Editor
                         if (!ValeOnSteps(foot2, .4f) && ValeLaneDistance(foot2.x, foot2.y) > .3f)
                         {
                             if (roll < .16) Boulder(footRocks, roll < .06 ? ValeBoulderShapes : ValeSmallRockShapes, Flat3(foot2, ValeHeight(foot2.x, foot2.y)), Range(rng, .55f, .95f), Range(rng, 0f, 360f), rng);
-                            else if (roll < .5)
-                            {
-                                Vector3 at = Flat3(foot2, ValeHeight(foot2.x, foot2.y));
-                                for (int g = 0, leaves = rng.Next(5, 8); g < leaves; g++)
-                                {
-                                    float turn = g * Mathf.PI * 2f / leaves + Range(rng, -.3f, .3f), len = Range(rng, .32f, .55f);
-                                    Vector3 way = new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn));
-                                    plants.Leaf(Curve(at, at + way * len * .35f + Vector3.up * len * .55f, at + way * len + Vector3.up * len * .2f, 4), way, t => .045f * (1f - t * .75f), .1f,
-                                        (t, w) => Mix(ArtPalette.GrassDeep, ArtPalette.GrassLight, t * .8f));
-                                }
-                            }
+                            else if (roll < .5) wallPlants.Add((roll < .36 ? "Fern_1" : "Flower_3_Group", roll < .36 ? .12f : .26f, Flat3(foot2, ValeHeight(foot2.x, foot2.y) - .02f), Range(rng, 0f, 360f), 0f));
                         }
-                        if (rng.NextDouble() < .45)
-                            for (int g = 0; g < 3; g++)
-                            {
-                                Vector3 at = Flat3(mid + dir * Range(rng, -.6f, .6f) + outward * .52f, top + .03f);
-                                Vector3 hang = Flat3(outward);
-                                float len = Range(rng, .2f, .42f);
-                                plants.Leaf(Curve(at, at + hang * len * .5f + Vector3.up * .05f, at + hang * len * .8f - Vector3.up * len * .6f, 4), hang, t => .026f * (1f - t * .8f), .1f,
-                                    (t, w) => Mix(ArtPalette.GrassDeep, ArtPalette.GrassLight, t));
-                            }
+                        // The nature kit's grass along the wall's foot (so it grows out of the ground, not stands on it), and
+                        // hanging over its capstones here and there.
+                        for (float t = .15f; t < 1f; t += .35f)
+                        {
+                            Vector2 at = Vector2.Lerp(p, q, t + Range(rng, -.1f, .1f)) + outward * Range(rng, .45f, .62f);
+                            if (ValeOnSteps(at, .3f) || ValeLaneDistance(at.x, at.y) < .25f || rng.NextDouble() < .25) continue;
+                            wallPlants.Add((rng.NextDouble() < .6 ? "Grass_Common_Short" : "Grass_Wispy_Short", Range(rng, .34f, .46f), Flat3(at, ValeHeight(at.x, at.y) - .03f), Range(rng, 0f, 360f), 0f));
+                        }
+                        if (rng.NextDouble() < .55)
+                        {
+                            Vector2 at = mid + dir * Range(rng, -.5f, .5f) + outward * .5f;
+                            wallPlants.Add(("Grass_Wispy_Short", Range(rng, .4f, .5f), Flat3(at, top + .02f), Mathf.Atan2(outward.x, outward.y) * Mathf.Rad2Deg, 28f));
+                        }
                     }
                 }
                 ValeRock(level.name + " rock face", face, root, 9160 + runs);
             }
-            NoShadow(MeshObject("Wall grass", SaveMesh("Vale wall grass", plants.Build("Vale wall grass")), Vector3.zero, Vector3.one, FoliageMat, root));
+            KitScatter("Wall plants", wallPlants, root);
             ValeRock("Stones at the wall feet", footRocks, root, 9171, true);
             // What the wanderer walks on up there: each level's top, and its sides straight down to below the ground.
             Transform solids = Node("Raised ground", Vector3.zero, root);
@@ -465,7 +460,7 @@ namespace CozyQuest.Editor
                 node.gameObject.AddComponent<MeshCollider>().sharedMesh = SaveMesh("Vale " + level.name + " solid", ValeLevelSolid(level));
                 node.gameObject.AddComponent<RaisedGround>();
             }
-            return "Walls: " + runs + " runs of rock face (" + pieces + " Kenney cliff pieces) round " + ValeLevels.Length + " levels";
+            return "Walls: " + runs + " runs of rock face (" + pieces + " stretches of painted stone) round " + ValeLevels.Length + " levels";
         }
         // A level as something to stand on: its top on a half-metre grid (following its ease at the world's edge), and a
         // skirt down every side, its channel and pool cut out.
@@ -524,27 +519,27 @@ namespace CozyQuest.Editor
         static string BuildValeSteps(Transform root, List<Bounds> keep)
         {
             Transform group = Node("Stone steps", Vector3.zero, root);
-            var s = Crafted(9203); var rng = new System.Random(9203); var stepRocks = new List<Facet>();
+            var rng = new System.Random(9203); var stepRocks = new List<Facet>();
+            var flights = new List<CombineInstance>();
+            // How big the kit's stairs are, and whether they climb towards -z (to be turned round).
+            Mesh probe = CraftKitMesh("probe", MedievalModels, "Stairs_Exterior_Straight", Matrix4x4.identity);
+            Vector3 stairSize = probe.bounds.size;
+            float frontY = 0f, backY = 0f; int front = 0, back = 0;
+            foreach (Vector3 v in probe.vertices) { if (v.z > probe.bounds.center.z) { backY += v.y; back++; } else { frontY += v.y; front++; } }
+            bool stairClimbsBack = front > 0 && back > 0 && frontY / front > backY / back;
+            Object.DestroyImmediate(probe);
             for (int i = 0; i < ValeStepList.Count; i++)
             {
                 ValeStep(i, out Vector3 foot, out Vector3 top, out Vector3 down, out float width, out int treads);
                 Vector3 up = -down; float run = Vector3.Distance(new Vector3(foot.x, 0f, foot.z), new Vector3(top.x, 0f, top.z));
                 Quaternion turn = Quaternion.LookRotation(up);
-                for (int k = 0; k < treads; k++)
-                {
-                    float y = Mathf.Lerp(foot.y, top.y, (k + 1) / (float)treads), from = run * k / treads, to = run * (k + 1) / treads + .05f;
-                    if (k == treads - 1) to += .45f;
-                    Vector3 centre = new Vector3(foot.x, 0f, foot.z) + up * (from + to) * .5f;
-                    Color tread = Mix(ArtPalette.StoneWarm, ArtPalette.StonePale, Range(rng, .15f, .5f)).Gloss(.12f);
-                    Color fill = Shade(Mix(ArtPalette.StoneDark, ArtPalette.StoneCool, Range(rng, .3f, .6f)), Range(rng, .78f, .9f)).Gloss(.08f);
-                    float body = y - foot.y;
-                    s.At(Matrix4x4.TRS(new Vector3(centre.x, foot.y + (body - .1f) * .5f, centre.z), turn * Quaternion.Euler(0f, Range(rng, -1.5f, 1.5f), 0f), Vector3.one));
-                    s.Pillow(Vector3.zero, new Vector3(width * .5f + .15f, Mathf.Max(.04f, (body - .1f) * .5f + .01f), (to - from) * .5f), 6f, 12, 8, d => Shade(fill, .9f));
-                    s.At(Matrix4x4.TRS(new Vector3(centre.x, y - .055f, centre.z), turn * Quaternion.Euler(0f, Range(rng, -1.5f, 1.5f), 0f), Vector3.one));
-                    s.Pillow(Vector3.zero, new Vector3(width * .5f + .12f, .055f, (to - from) * .5f + .03f), 7f, 14, 6, d => d.y > .5f ? (rng.NextDouble() < .1 ? ArtPalette.StoneMoss.Gloss(.03f) : tread) : Shade(tread, .86f));
-                }
-                s.At(Matrix4x4.identity);
-                // A Kenney rock or two at each side, in place of a row of little stones up it.
+                // The Medieval Village MegaKit's stone stairs (VillageBuilder.CraftKit.cs), stretched to the flight: as wide,
+                // as high and as long, climbing the way it climbs.
+                Matrix4x4 place = Matrix4x4.TRS(new Vector3((foot.x + top.x) * .5f, foot.y - .02f, (foot.z + top.z) * .5f), turn, Vector3.one)
+                    * Matrix4x4.Scale(new Vector3((width + .3f) / stairSize.x, (top.y - foot.y + .04f) / stairSize.y, (run + .3f) / stairSize.z))
+                    * Matrix4x4.Rotate(Quaternion.Euler(0f, stairClimbsBack ? 180f : 0f, 0f));
+                flights.Add(new CombineInstance { mesh = CraftKitMesh("Vale stairs " + i, MedievalModels, "Stairs_Exterior_Straight", place), transform = Matrix4x4.identity });
+                // A rock or two at each side, in place of a row of little stones up it.
                 Vector3 side = Vector3.Cross(Vector3.up, up);
                 foreach (float sign in new[]{ -1f, 1f })
                     foreach (float along in treads >= 4 ? new[]{ .12f, .62f } : new[]{ .2f })
@@ -568,7 +563,10 @@ namespace CozyQuest.Editor
                 b.size = new Vector3(b.size.x, 6f, b.size.z);
                 keep.Add(b);
             }
-            MeshObject("Stone steps", SaveMesh("Vale steps", s.Build("Vale steps")), Vector3.zero, Vector3.one, CraftMat, group);
+            var stairs = new Mesh { name = "Vale steps", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            stairs.CombineMeshes(flights.ToArray(), true, true);
+            foreach (CombineInstance c in flights) Object.DestroyImmediate(c.mesh);
+            MeshObject("Stone steps", SaveMesh("Vale steps", stairs), Vector3.zero, Vector3.one, CraftMat, group);
             ValeRock("Boulders beside the stairs", stepRocks, group, 9204, true);
             return "Steps: " + ValeStepList.Count + " flights";
         }

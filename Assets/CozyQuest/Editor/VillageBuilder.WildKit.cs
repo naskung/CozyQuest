@@ -98,7 +98,7 @@ namespace CozyQuest.Editor
         /// <summary>A kit model for the streamed world as one mesh: uv0 its own, uv1 (slice, lean, season, leaf), its colours
         /// the tint (and for leaves the crown's shade, its normals out from the crown as the vale's trees have them). It
         /// leans in the wind up to <paramref name="leanTop"/> metres at its top.</summary>
-        static Mesh WildKitMesh(string asset, string model, float height, System.Func<string, WildLook> look, float leanTop, bool sizeByWidth = false)
+        static Mesh WildKitMesh(string asset, string model, float height, System.Func<string, WildLook> look, float leanTop, bool sizeByWidth = false, Vector3? fit = null, bool save = true)
         {
             KitPiece piece = RawKitPiece(model, StylizedModels);
             float scale = height / Mathf.Max(sizeByWidth ? Mathf.Max(piece.bounds.size.x, piece.bounds.size.z) : piece.bounds.max.y, .01f);
@@ -127,6 +127,14 @@ namespace CozyQuest.Editor
                     }
                 }
             }
+            // Stretched to a size, where asked (a berry bush the size of the one it stands in for).
+            if (fit.HasValue && points.Count > 0)
+            {
+                var span = new Bounds(points[0], Vector3.zero);
+                foreach (Vector3 p in points) span.Encapsulate(p);
+                Vector3 k = new Vector3(fit.Value.x / Mathf.Max(span.size.x, .01f), fit.Value.y / Mathf.Max(span.size.y, .01f), fit.Value.z / Mathf.Max(span.size.z, .01f));
+                for (int i = 0; i < points.Count; i++) points[i] = Vector3.Scale(points[i], k);
+            }
             // Its foot on the origin over its trunk (or its middle, for a bush or a rock).
             float minY = float.MaxValue, maxY = float.MinValue; Vector3 sum = Vector3.zero; int low = 0;
             foreach (Vector3 p in points) { minY = Mathf.Min(minY, p.y); maxY = Mathf.Max(maxY, p.y); }
@@ -152,7 +160,7 @@ namespace CozyQuest.Editor
             var made = new Mesh { name = asset, indexFormat = points.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             made.SetVertices(points); made.SetNormals(normals); made.SetUVs(0, uvs); made.SetUVs(1, data); made.SetColors(colours); made.SetTriangles(tris, 0);
             made.RecalculateBounds();
-            return SaveMesh(asset, made);
+            return save ? SaveMesh(asset, made) : made;
         }
 
         static WildLook Leaves(int layer, Color tint, float season = .5f) => new WildLook { layer = layer, tint = tint, leaf = true, season = season };
@@ -211,7 +219,8 @@ namespace CozyQuest.Editor
         }
 
         /// <summary>Gives the streamed world's chunk kit the nature kit's trees, stump, bushes, rocks and woodland floor, and the
-        /// Wild kit material for its flora and its stone. Its grass, flowers, tufts, pebbles, logs and berry bushes stay.</summary>
+        /// Wild kit material for its flora and its stone; the berry bushes the kit's leaves round their own berries. Its grass,
+        /// flowers, tufts, pebbles and logs stay.</summary>
         static string StorybookWildKit(ChunkKit kit)
         {
             if (!kit) return "Wild kit: no chunk kit";
@@ -257,6 +266,28 @@ namespace CozyQuest.Editor
                 kit.details[2] = WildKitMesh("Wild kit red mushrooms", "Mushroom_Common", .42f, _ => Solid(SliceMushrooms, Color.white), .02f);
                 kit.details[3] = WildKitMesh("Wild kit pale mushrooms", "Mushroom_Common", .36f, _ => Solid(SliceMushrooms, Hex("F2E2C8")), .02f);
                 kit.details[5] = WildKitMesh("Wild kit fern", "Fern_1", 1.3f, _ => Leaves(SlicePlants, Color.white), .05f, true);
+            }
+            // The berry bushes: the kit's bush leaves in each kind's green, the size of its old bush, with its own berries, stems
+            // and flowers as before (they draw from the white slice by their colours).
+            int kinds = Berries.All.Length;
+            if (kit.berryBushes == null || kit.berryBushes.Length != kinds) { kit.berryBushes = new Mesh[kinds]; kit.berryBare = new Mesh[kinds]; }
+            for (int i = 0; i < kinds && i < BerryLooks.Length; i++)
+            {
+                BerryLook b = BerryLooks[i];
+                Color leaf = Hex(b.leaf);
+                Mesh leaves = WildKitMesh("berry leaves", "Bush_Common", b.height, _ => Leaves(SliceBushLeaves, leaf), .06f, false, new Vector3(b.width * 1.1f, b.height * 1.05f, b.width * 1.1f), false);
+                foreach (bool laden in new[]{ true, false })
+                {
+                    berryKitLeaves = true;
+                    Mesh rest = BerryBushMesh(i, laden);
+                    berryKitLeaves = false;
+                    var whole = new Mesh { name = "Wild kit berry bush " + Berries.All[i].id + (laden ? "" : " bare"), indexFormat = IndexFormat.UInt32 };
+                    whole.CombineMeshes(new[]{ new CombineInstance { mesh = leaves, transform = Matrix4x4.identity }, new CombineInstance { mesh = rest, transform = Matrix4x4.identity } }, true, true);
+                    Object.DestroyImmediate(rest);
+                    Mesh saved = SaveMesh(whole.name, whole);
+                    if (laden) kit.berryBushes[i] = saved; else kit.berryBare[i] = saved;
+                }
+                Object.DestroyImmediate(leaves);
             }
             kit.flora = wild; kit.stone = wild;
             EditorUtility.SetDirty(kit);

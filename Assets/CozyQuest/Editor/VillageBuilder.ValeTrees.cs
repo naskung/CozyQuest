@@ -145,6 +145,44 @@ namespace CozyQuest.Editor
             return key;
         }
         static readonly Dictionary<string, Mesh> kitPlants = new Dictionary<string, Mesh>();
+        /// <summary>The nature kit's plants put down where given (each turned, and tipped forward by its tilt in degrees, as
+        /// grass hangs over a wall's edge), one object a model in its textures, casting no shadow.</summary>
+        static void KitScatter(string name, List<(string model, float scale, Vector3 at, float yaw, float tilt)> items, Transform parent)
+        {
+            var byModel = new Dictionary<string, List<CombineInstance>>();
+            var models = new Dictionary<string, (Mesh mesh, string[] materials)>();
+            foreach (var (model, scale, at, yaw, tilt) in items)
+            {
+                if (!byModel.TryGetValue(model, out var list))
+                {
+                    byModel[model] = list = new List<CombineInstance>();
+                    Mesh made = KitModelMesh(StylizedModels, model, 1f, false, out string[] names);
+                    models[model] = (made, names);
+                }
+                list.Add(new CombineInstance { mesh = models[model].mesh, transform = Matrix4x4.TRS(at, Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(tilt, 0f, 0f), Vector3.one * scale) });
+            }
+            Transform group = Node(name, Vector3.zero, parent);
+            foreach (var pair in byModel)
+            {
+                string[] materials = models[pair.Key].materials;
+                var subs = new CombineInstance[materials.Length];
+                for (int s = 0; s < materials.Length; s++)
+                {
+                    var parts = new List<CombineInstance>();
+                    foreach (CombineInstance c in pair.Value) parts.Add(new CombineInstance { mesh = c.mesh, subMeshIndex = s, transform = c.transform });
+                    var sub = new Mesh { indexFormat = IndexFormat.UInt32 };
+                    sub.CombineMeshes(parts.ToArray(), true, true);
+                    subs[s] = new CombineInstance { mesh = sub, transform = Matrix4x4.identity };
+                }
+                var whole = new Mesh { name = "Vale " + name + " " + pair.Key, indexFormat = IndexFormat.UInt32 };
+                whole.CombineMeshes(subs, false, false);
+                foreach (CombineInstance c in subs) Object.DestroyImmediate(c.mesh);
+                var go = new GameObject(pair.Key, typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(group, false);
+                go.GetComponent<MeshFilter>().sharedMesh = SaveMesh(whole.name, whole);
+                var r = go.GetComponent<MeshRenderer>(); r.sharedMaterials = System.Array.ConvertAll(materials, KitPlantMaterial); r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+        }
         // The plants of the drifts by the houses, walls, fences and lanes, and the size each is grown to.
         static readonly (string name, float scale)[] KitFlowerKinds = { ("Flower_3_Group", .3f), ("Flower_4_Group", .26f), ("Flower_3_Single", .3f), ("Flower_4_Single", .28f), ("Clover_1", .38f) };
         static readonly (string name, float scale)[] KitGrassKinds = { ("Grass_Common_Short", .38f), ("Grass_Wispy_Short", .45f), ("Grass_Common_Tall", .3f), ("Plant_1", .45f) };

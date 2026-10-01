@@ -508,6 +508,9 @@ namespace CozyQuest.Editor
         }
         // One bush: woody stems for the tall ones, leafy lobes, and (laden) its berries on the outside of the leaves. The
         // leaves are the same laden or bare: the berries come from a random of their own.
+        /// <summary>Leaves the leafy lobes out (their places still set where the berries go): the streamed world's berry bushes
+        /// take the nature kit's leaves (VillageBuilder.WildKit.cs).</summary>
+        static bool berryKitLeaves;
         static Mesh BerryBushMesh(int kind, bool laden)
         {
             BerryLook look = BerryLooks[kind];
@@ -528,7 +531,7 @@ namespace CozyQuest.Editor
                 var centre = new Vector3(Mathf.Cos(around) * reach, Range(rng, .5f, .78f) * h, Mathf.Sin(around) * reach);
                 var size = new Vector3(.4f * w, .42f * h, .4f * w) * Range(rng, .8f, 1.12f);
                 lobes.Add((centre, size));
-                s.Blob(centre, size, 10, 6, rng, d => Mix(dark, Mix(body, tip, Mathf.Clamp01(d.y)), Mathf.Clamp01(d.y * .7f + .6f)), .12f);
+                if (!berryKitLeaves) s.Blob(centre, size, 10, 6, rng, d => Mix(dark, Mix(body, tip, Mathf.Clamp01(d.y)), Mathf.Clamp01(d.y * .7f + .6f)), .12f);
             }
             // A bramble's canes arch out over its leaves.
             if (kind == 2)

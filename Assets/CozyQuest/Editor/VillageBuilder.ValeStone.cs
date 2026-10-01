@@ -61,6 +61,14 @@ namespace CozyQuest.Editor
         {
             float length = Vector2.Distance(a, b), height = top - foot;
             if (length < .05f || height < .05f) return 0;
+            // The storybook restyle (2026-10-01): a painted stone face (StoneFaces), drawn by ValeRock with the list it was
+            // laid into, in place of Kenney's fluted pieces (which read as brown planks).
+            if (paintedStone)
+            {
+                if (!stoneRuns.TryGetValue(into, out var runs)) stoneRuns[into] = runs = new List<(Vector2, Vector2, float, float, Vector2, float)>();
+                runs.Add((a, b, foot, top, face.normalized, outset));
+                return Mathf.Max(1, Mathf.RoundToInt(length / piece));
+            }
             Vector2 along = (b - a) / length;
             face = face.normalized;
             int n = Mathf.Max(1, Mathf.RoundToInt(length / piece));
@@ -100,9 +108,129 @@ namespace CozyQuest.Editor
         /// <summary>Rock faces (or boulders) as one object in the craft material, saved as the mesh "Vale <name>".</summary>
         static GameObject ValeRock(string name, List<Facet> facets, Transform parent, int seed, bool mossy = false)
         {
-            if (facets.Count == 0) return null;
+            GameObject made = null;
+            if (stoneRuns.TryGetValue(facets, out var runs)) { made = StoneFaces(name, runs, parent, seed); stoneRuns.Remove(facets); }
+            if (stoneBoulders.TryGetValue(facets, out var rocks)) { GameObject b = KitBoulders(name, rocks, parent); made = made ? made : b; stoneBoulders.Remove(facets); }
+            if (facets.Count == 0) return made;
             NatureLook look = ValeRockLook(seed); look.mossy = mossy;
             return MeshObject(name, NatureMesh("Vale " + name, facets, look), Vector3.zero, Vector3.one, ValeStoneMat(), parent);
+        }
+
+        // ---- Painted stone (the storybook restyle, Manas 2026-10-01: "every model to the new theme"): the vale's rock faces as
+        // gently uneven faces of the Stylized Nature MegaKit's painted rocks (Rocks_Diffuse, blue-grey stone with moss), and its
+        // boulders the kit's own rocks, in the Storybook kit shader.
+        static bool paintedStone = true;
+        static readonly Dictionary<List<Facet>, List<(Vector2 a, Vector2 b, float foot, float top, Vector2 face, float outset)>> stoneRuns =
+            new Dictionary<List<Facet>, List<(Vector2, Vector2, float, float, Vector2, float)>>();
+        static readonly Dictionary<List<Facet>, List<(Vector3 at, float across, float yaw, bool tall, int kind)>> stoneBoulders =
+            new Dictionary<List<Facet>, List<(Vector3, float, float, bool, int)>>();
+        /// <summary>The walls' stone: the Medieval Village MegaKit's fieldstone in mortar (the west house's ground storey), with
+        /// its normal map, a shade greener and darker so it sits in the grass (Manas: the nature kit's painted rock, its moss
+        /// dark blobs on a flat sheet, "looked cut out and pasted on").</summary>
+        static Material PaintedRock()
+        {
+            Material m = KitMaterialAt("Kit stone wall", MedievalTextures + "T_UnevenBrick_BaseColor.png", MedievalTextures + "Normals/T_UnevenBrick_Normal.png", Hex("D9DCCB"), 0f, false, .06f);
+            m.SetFloat("_Wrap", .45f); m.SetFloat("_Rim", .1f); m.SetFloat("_SeeThrough", 1f); m.SetFloat("_BumpScale", 1.1f);
+            return m;
+        }
+        /// <summary>Stone walls along lines, each a solid block of the kit's fieldstone (Manas: a sheet "looks like paper" where
+        /// a wall ends): its face from its foot to under its top a little out from the line, a few centimetres past each end
+        /// (so turns close), nearly flat and leaning back a little; a course of capstones standing a hand out over it; its top
+        /// as deep as the wall, its back in the bank and both its ends closed. The stone 2 m to a repeat.</summary>
+        static GameObject StoneFaces(string name, List<(Vector2 a, Vector2 b, float foot, float top, Vector2 face, float outset)> runs, Transform parent, int seed)
+        {
+            var points = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>();
+            const float thick = .55f, capOut = .07f, capFoot = .2f, capTop = .06f;
+            // A flat four-sided face of its own points, wound to look along `outward`.
+            void Quad(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Vector2 u0, Vector2 u1, Vector2 u2, Vector2 u3, Vector3 outward)
+            {
+                int k = points.Count;
+                points.Add(p0); points.Add(p1); points.Add(p2); points.Add(p3); uvs.Add(u0); uvs.Add(u1); uvs.Add(u2); uvs.Add(u3);
+                if (Vector3.Dot(Vector3.Cross(p1 - p0, p2 - p0), outward) >= 0f) tris.AddRange(new[]{ k, k + 1, k + 2, k, k + 2, k + 3 });
+                else tris.AddRange(new[]{ k, k + 2, k + 1, k, k + 3, k + 2 });
+            }
+            foreach (var (a0, b0, foot, top, face, outset) in runs)
+            {
+                float length = Vector2.Distance(a0, b0);
+                Vector2 dir = (b0 - a0) / length, a = a0 - dir * .12f, b = b0 + dir * .12f;
+                length += .24f;
+                float lean = -.08f * (top - foot), under = top - capFoot;
+                Vector3 Flat(Vector2 p, float y) => new Vector3(p.x, y, p.y);
+                float U(Vector2 p) => (p.x * dir.x + p.y * dir.y) / 2f;
+                // The face.
+                int nu = Mathf.Max(2, Mathf.CeilToInt(length / .45f)), nv = Mathf.Max(2, Mathf.CeilToInt((under - foot) / .4f));
+                int start = points.Count;
+                for (int j = 0; j <= nv; j++)
+                    for (int i = 0; i <= nu; i++)
+                    {
+                        float t = i / (float)nu, h = j / (float)nv, y = Mathf.Lerp(foot, under, h);
+                        Vector2 p = Vector2.Lerp(a, b, t) + face * outset;
+                        // A built wall: nearly flat, bellying a little here and there (not at its ends and top, where it
+                        // meets the ends and the capstones), leaning back as dry-stone walls do.
+                        float edge = Mathf.Min(1f, Mathf.Min(t, 1f - t) * 8f) * (j == nv ? 0f : 1f);
+                        float bulge = (Mathf.PerlinNoise(p.x * .9f + seed * .01f, y * 1.1f + p.y * .7f) - .5f) * .08f * edge;
+                        Vector2 at = p + face * (bulge + lean * h);
+                        points.Add(Flat(at, y));
+                        uvs.Add(new Vector2(U(p), y / 2f));
+                    }
+                Vector3 along = new Vector3(dir.x, 0f, dir.y), outward = new Vector3(face.x, 0f, face.y);
+                bool flip = Vector3.Dot(Vector3.Cross(Vector3.up, along), outward) < 0f;
+                for (int j = 0; j < nv; j++)
+                    for (int i = 0; i < nu; i++)
+                    {
+                        int p00 = start + j * (nu + 1) + i, p10 = p00 + 1, p01 = p00 + nu + 1, p11 = p01 + 1;
+                        if (!flip) tris.AddRange(new[]{ p00, p01, p10, p10, p01, p11 });
+                        else tris.AddRange(new[]{ p00, p10, p01, p10, p11, p01 });
+                    }
+                // The block round it: where its face, its capstones and its back stand from the line, at each end.
+                Vector2 A = a + face * outset, B = b + face * outset;
+                Vector2 faceA = A + face * lean, faceB = B + face * lean, capA = A + face * (lean + capOut), capB = B + face * (lean + capOut);
+                Vector2 backA = A + face * (lean - thick), backB = B + face * (lean - thick), footBackA = A - face * thick, footBackB = B - face * thick;
+                float high = top + capTop;
+                // The capstones: their underside, their front and their top (as deep as the wall), and the back into the bank.
+                Quad(Flat(faceA, under), Flat(faceB, under), Flat(capB, under), Flat(capA, under), new Vector2(U(A), 0f), new Vector2(U(B), 0f), new Vector2(U(B), capOut / 2f), new Vector2(U(A), capOut / 2f), Vector3.down);
+                Quad(Flat(capA, under), Flat(capB, under), Flat(capB, high), Flat(capA, high), new Vector2(U(A), under / 2f), new Vector2(U(B), under / 2f), new Vector2(U(B), high / 2f), new Vector2(U(A), high / 2f), outward);
+                Quad(Flat(capA, high), Flat(capB, high), Flat(backB, high), Flat(backA, high), new Vector2(U(A), .3f), new Vector2(U(B), .3f), new Vector2(U(B), .3f + (thick + capOut) / 2f), new Vector2(U(A), .3f + (thick + capOut) / 2f), Vector3.up);
+                Quad(Flat(backA, high), Flat(backB, high), Flat(footBackB, foot), Flat(footBackA, foot), new Vector2(U(A), high / 2f), new Vector2(U(B), high / 2f), new Vector2(U(B), foot / 2f), new Vector2(U(A), foot / 2f), -outward);
+                // Both ends closed: the wall's thickness from its foot to under the capstones, and the capstones' over it.
+                foreach (var (end, cap, back, footBack, sign) in new[]{ (A, capA, backA, footBackA, -1f), (B, capB, backB, footBackB, 1f) })
+                {
+                    Vector3 outEnd = along * sign;
+                    Vector2 faceTop = end + face * lean;
+                    float d = thick / 2f;
+                    Quad(Flat(end, foot), Flat(faceTop, under), Flat(back + (footBack - back) * 0f, under), Flat(footBack, foot), new Vector2(0f, foot / 2f), new Vector2(0f, under / 2f), new Vector2(d, under / 2f), new Vector2(d, foot / 2f), outEnd);
+                    Quad(Flat(cap, under), Flat(cap, high), Flat(back, high), Flat(back, under), new Vector2(0f, under / 2f), new Vector2(0f, high / 2f), new Vector2(d, high / 2f), new Vector2(d, under / 2f), outEnd);
+                }
+            }
+            var mesh = new Mesh { name = "Vale " + name, indexFormat = points.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            mesh.SetVertices(points); mesh.SetUVs(0, uvs); mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(parent, false);
+            go.GetComponent<MeshFilter>().sharedMesh = SaveMesh("Vale " + name, mesh);
+            go.GetComponent<MeshRenderer>().sharedMaterial = PaintedRock();
+            return go;
+        }
+        /// <summary>Boulders as the nature kit's rocks (three shapes), each about as wide as asked, its foot sunk a little; a
+        /// tall one stood up half as high again. One object in the kit's rock texture.</summary>
+        static GameObject KitBoulders(string name, List<(Vector3 at, float across, float yaw, bool tall, int kind)> rocks, Transform parent)
+        {
+            var parts = new List<CombineInstance>();
+            foreach (var (at, across, yaw, tall, kind) in rocks)
+            {
+                Mesh rock = KitModelMesh(StylizedModels, "Rock_Medium_" + (kind + 1), 1f, true, out _);
+                float k = across / Mathf.Max(rock.bounds.size.x, rock.bounds.size.z);
+                Vector3 size = new Vector3(k, k * (tall ? 1.5f : 1f), k);
+                parts.Add(new CombineInstance { mesh = rock, transform = Matrix4x4.TRS(at - Vector3.up * across * .12f, Quaternion.Euler(0f, yaw, 0f), size) });
+            }
+            var whole = new Mesh { name = "Vale " + name + " (kit)", indexFormat = IndexFormat.UInt32 };
+            whole.CombineMeshes(parts.ToArray(), true, true);
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(parent, false);
+            go.GetComponent<MeshFilter>().sharedMesh = SaveMesh("Vale " + name + " (kit)", whole);
+            Material rockLook = KitMaterialAt("Kit rock", StylizedTextures + "Rocks_Diffuse.png", null, Color.white, 0f, false, .06f);
+            go.GetComponent<MeshRenderer>().sharedMaterial = rockLook;
+            return go;
         }
         const string StoneMat = "Storybook stone";
         /// <summary>Storybook craft as it is, but its painted detail stone on everything but the green (the grass lips keep
@@ -131,6 +259,12 @@ namespace CozyQuest.Editor
         /// <paramref name="across"/> metres across, turned to <paramref name="yaw"/>.</summary>
         static void Boulder(List<Facet> into, string[] shapes, Vector3 at, float across, float yaw, System.Random rng)
         {
+            if (paintedStone)
+            {
+                if (!stoneBoulders.TryGetValue(into, out var list)) stoneBoulders[into] = list = new List<(Vector3, float, float, bool, int)>();
+                list.Add((at, across, yaw, shapes == ValeTallRockShapes, rng.Next(3)));
+                return;
+            }
             List<Facet> rock = Model(shapes[rng.Next(shapes.Length)], 0f, across);
             into.AddRange(Moved(rock, Matrix4x4.TRS(at - Vector3.up * across * .08f, Quaternion.Euler(0f, yaw, 0f), Vector3.one)));
         }
