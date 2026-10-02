@@ -2,8 +2,8 @@
 
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
-- Last updated: 2026-10-01
-- Last updated by: Claude Code (the vale's townsfolk living their days, benches, doors; the dog and cat facing and sized right)
+- Last updated: 2026-10-02
+- Last updated by: Claude Code (the vale's townsfolk on a walk grid with A*: never through anything or over water; a mill footbridge; the dog and cat)
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M3 — Economy and player-settled homesteads** (implemented and validated 2026-09-25)
@@ -54,11 +54,12 @@
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
 
-## The vale's people live their days; the dog and cat walk right — 2026-10-01
+## The vale's people live their days, and never walk through anything; the dog and cat — 2026-10-01/02
 
 Manas (Thai, with a picture of a villager with a bench through them and a tiny cat): "why do they sit through the wood?
 Make the villagers lively, going about their day as if they had a mind of their own; the dog and cat walk oddly and are
-abnormally small."
+abnormally small." Then (urgent): "NPCs must not walk through anything, nor along ways no one could walk; I just saw one
+walk straight through the water."
 
 - [x] **The picture**: the vale's three old villagers (`VillageNpc`) were put on spots fixed before the square had its
       benches, so one sat on the paving with a bench through them. They are put away (inactive) by the vale build.
@@ -69,21 +70,45 @@ abnormally small."
       bridge, the garden's gate, the market, the fields' steps), Finn the child plays on the square. Out of their doors in
       the morning, home or on a bench at noon, round the well together of an evening, home to bed; each part with its
       chance and jitter, so no two days are alike. 32 places (doors, yards, stall, field, garden, greenhouse, woodpile, pool,
-      river bank, two seats on each bench, a ring round the well, the square, the strolls); their paths are 470 nodes
-      (the lanes every 1.6 m, round the square, a 3 m grid over the open grass, each stair's foot and top, along each
-      bridge) linked where one can walk straight (no water, no step over 0.3 m, nothing solid), laid after the build's
-      colliders; every place is reached.
-- [x] **On the benches**: sat across the bench (its long side to the well, or away from the home's wall), on its seat.
+      river bank, two seats on each bench, a ring round the well, the square, the strolls).
+- [x] **Never through anything, never over water** (`Scripts/Town/TownLife.cs`). The water walk came from the routing's
+      shortcuts: with no way along the old path graph (the mill was cut off by the upland stream), or within 2.5 m of a
+      place, they walked straight there, checked only against colliders (water has none). Now the vale build lays the
+      ground as the people know it, **`TownLife.walk`**: a 0.5 m grid over the whole vale (168 x 160 cells), each cell
+      either no one's (the river's channel and the pool, except under a bridge's deck; anything solid from a kerb's height
+      to the head, with a body's room round it) or the height of what is stood on there (the ground, a stair rising along
+      its flight, a bridge's deck rising to its crown), laid after the build's colliders. The way is found over it with
+      **A\*** (eight ways round, no corner cut, no rise of more than a stair's between cells, inside the village only), from
+      the free cells within 1.5 m they can step to straight, to the free cells within 1.5 m of the place that step straight
+      into it (those in front first: a bench is sat on from its front); then straightened (the farthest of the next cells
+      walked to straight) so no grid corners are walked. Every straight walk (`TownLife.Straight`: the shortcut, the
+      straightening, a child's running about, the dog and cat) keeps to dry cells, never climbs or drops more than a kerb
+      between quarter-metre steps and goes through nothing solid; only what one stands up from or sits down on (a bench,
+      within a metre) is left out. With no way at all they stay put, never cut across; mid-walk (on a bridge, a stair) they
+      finish the step they are on first. The build checks every place from every other and from the square (1,024 ways,
+      longest 77 m) and draws the ground and the ways (`Library/CozyQuestValeFolk*.png`).
+- [x] **A footbridge over the upland stream** (`ValeBridges`, "Mill footbridge", a metre above the fall): the watermill was
+      cut off from the village by the stream (no one could get home there but through the water). Bridges on the upland
+      stand at its height. The boulders beside the upland stairs' foot that closed the way between the west house and the
+      pool are left out (no boulder by a stair's foot within 1.1 m of a house or 1.4 m of the pool).
+- [x] **On the benches**: sat across the bench, facing whichever long side looks to the well (or away from the home's
+      wall); its two seats where a step forward off it is onto open ground (two benches' ends stand against the stall, a
+      bush and the home's planter).
 - [x] **Livelier**: they open their house door going in and out and it shuts behind them (heard from the door); standing
       at work they look about them now and then; chatting, they turn to whoever they are chatting with and now and then one
       says something (heard when the wanderer is within 9 m and nobody else is speaking); greeting the wanderer, they stop,
       turn to them and wave.
 - [x] **The dog and cat** (`Scripts/AmbientCreature.cs`): they walked sideways: the Quaternius rigs have no bone called a
       head (what the import turned them by), so every walking animal (dog, cat, wolf) is turned by its legs' IK targets to
-      face the way it walks. Sized against the wanderer (the dog's head at half their height, the cat's at a third,
-      measured from the baked skinned mesh). Each turns before it sets off, eases in and out of its pace, and its walk plays
-      as fast as it goes (its speed measured from the clip: how fast a planted foot slides back), so its feet keep to the
-      ground; the dog tags along after the wanderer within 7 m and trots home, the cat keeps out of reach.
+      face the way it walks. Sized by the height of the head (the top of the front half of its bones; a skinned renderer's
+      bounds in the editor are about twice the animal, and the cat's tail stands higher than its head): the dog's head at
+      0.42 of the wanderer's height, the cat's at a quarter. Each turns before it sets off, eases in and out of its pace,
+      and its walk plays as fast as it goes (its speed measured from the clip: how fast a planted foot slides back), so its
+      feet keep to the ground; never into water or through anything (the ground's grid); the dog tags along after the
+      wanderer within 7 m where it can walk straight to them, the cat keeps out of reach.
+- [x] Checked in play (summer, 10:30–16:40): Gus walked from the pool up the upland stairs and over the new footbridge
+      home to the mill at 11:00, Cedric after him from the woodpile; Lina home at noon, Abel strolling and then sat on the
+      bench by the stall; nobody in the water.
 
 ## Towards a "detailed stylized 3D storybook fantasy village" — 2026-10-01
 
@@ -2380,6 +2405,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-10-02 | Claude Code | Nobody walks through anything or over water: the vale's ground as a 0.5 m grid (`TownLife.walk`: water, solid, or the height stood on, stairs and bridge decks included) and A* over it for the townsfolk, every straight walk checked against it (townsfolk, dog, cat); a footbridge over the upland stream to the watermill; bench seats where one can step off; every place checked reachable from every other. The dog and cat sized by their heads. |
 | 2026-10-01 | Claude Code | The vale's people: seven townsfolk living their days by the clock on the vale's own paths and places (`VillageBuilder.ValeFolk.cs`), sitting across the benches, opening their doors, looking about, chatting face to face and greeting the wanderer; the old villagers put away. The dog, cat and wolf turned to walk forwards (they walked sideways), the dog and cat sized against the wanderer, their walks played as fast as they go; the dog follows the wanderer, the cat keeps away. |
 | 2026-10-01 | Claude Code | Every model to the storybook theme: the streamed woods (trees, bushes, rocks, mushrooms, fern, berry-bush leaves) from the Stylized Nature MegaKit through one texture array (`Shaders/WildKit.shader`); 34 pieces of furniture and 10 new "storybook" build pieces from the Fantasy Props and Medieval Village MegaKits drawn in the craft material from its texture array (`_KitLayers`); the vale's rock faces as painted stone and its boulders as kit rocks; kit stone stairs and a kit well; a painted mottle and warm rim on the characters and animals. Checked in play. |
 | 2026-10-01 | Claude Code | Storybook restyle step 3: the vale's houses from the Medieval Village MegaKit (doors that open with {Use}; roof, upper storey and camera-side walls hidden at once while the wanderer is inside, `HouseCutaway`), trees, bushes, flowers and grass from the Stylized Nature MegaKit, props, fences and furniture from the Fantasy Props and Medieval kits (all CC0), painted detail on the hand-modelled props, stone and ground, textured flagstones, a greener vale. |

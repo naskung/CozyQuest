@@ -151,24 +151,6 @@ namespace CozyQuest.Editor
                     if (fromName != "the square") continue;
                     var whole = new List<Vector3> { from }; whole.AddRange(path); routes.Add(whole);
                 }
-            // Why a place cannot be left: what stands in the way of each step off it.
-            var stuck = new System.Text.StringBuilder();
-            foreach (string name in new string[0])
-            {
-                TownSpot s = spots.Find(x => x.name == name);
-                stuck.Append(name + " " + s.at.ToString("F2") + " yaw " + s.yaw.ToString("0") + ":");
-                for (int k = 0; k < 8; k++)
-                {
-                    Vector3 to = s.at + Quaternion.Euler(0f, k * 45f, 0f) * Vector3.forward * 1.2f;
-                    string why = life.Walkable(to) ? "" : " (blocked cell)";
-                    Vector3 way = to - s.at; way.y = 0f;
-                    foreach (RaycastHit hit in Physics.CapsuleCastAll(s.at + Vector3.up * .55f, s.at + Vector3.up * 1.35f, .25f, way.normalized, way.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                        if (hit.distance > 0f) why += " " + hit.collider.name + (hit.collider.transform.parent ? "@" + hit.collider.transform.parent.name : "") + " at " + hit.distance.ToString("0.00");
-                    stuck.Append(" [" + (k * 45) + "°: " + (life.Straight(s.at, to) ? "ok" : "no") + why + "]");
-                }
-                stuck.Append("\n");
-            }
-            System.IO.File.WriteAllText("Library/CozyQuestValeFolkProbe.txt", stuck.ToString());
             ValeFolkMap(life, routes, spots, ValeCore, 6, "Library/CozyQuestValeFolkMap.png");
             ValeFolkMap(life, routes, spots, Rect.MinMaxRect(-35f, -24f, -2f, 6f), 20, "Library/CozyQuestValeFolkWest.png");
             ValeFolkMap(life, routes, spots, Rect.MinMaxRect(-8f, -8f, 8f, 8f), 30, "Library/CozyQuestValeFolkSquare.png");
@@ -259,7 +241,7 @@ namespace CozyQuest.Editor
             Object.DestroyImmediate(tex);
         }
         // ---- The vale's dog and cat (Manas, 2026-10-01: they "walk strangely" and are "abnormally small"): sized against the
-        // wanderer (a dog's head at about half their height, a cat's at a third), their walk measured from the clip itself —
+        // wanderer (a dog's head at 0.42 of their height, a cat's at a quarter), their walk measured from the clip itself —
         // how fast a planted foot slides back under the body — so it plays as fast as they go and their feet stay put. The
         // dog tags along after the wanderer; the cat keeps its distance.
         static string ValeAnimals(VillagePlayer player)
@@ -281,9 +263,11 @@ namespace CozyQuest.Editor
                 }
                 bool dog = c.name.Contains("Dog"), cat = c.name.Contains("Cat");
                 if (!dog && !cat) { UnityEditor.EditorUtility.SetDirty(model); continue; }
-                float was = CreatureHeight(c);
-                if (was > .01f) model.localScale *= tall * (dog ? .5f : .3f) / was;
-                float now = CreatureHeight(c);
+                // By the height of its head (the top of its front half), not its bounds: a cat's tail held up stood
+                // twice as tall as its head, so it was sized by its tail and looked a kitten.
+                float was = HeadHeight(c);
+                if (was > .01f) model.localScale *= tall * (dog ? .42f : .25f) / was;
+                float now = HeadHeight(c);
                 c.pace = dog ? 1f : .6f; c.roam = dog ? 2.6f : 1.6f;
                 c.follows = dog; c.shy = cat;
                 c.rest = dog ? new Vector2(2f, 6f) : new Vector2(4f, 10f);
@@ -300,7 +284,7 @@ namespace CozyQuest.Editor
                 // An amble with the clip played a little quick; a dog after the wanderer hurries to nearly twice that.
                 if (c.stride != c.pace) c.pace = c.stride * (dog ? 1.7f : 1.6f);
                 UnityEditor.EditorUtility.SetDirty(c); UnityEditor.EditorUtility.SetDirty(model);
-                notes.Add(c.name + " " + was.ToString("0.00") + " → " + now.ToString("0.00") + " m tall, its walk " + stride.ToString("0.00") + " m/s");
+                notes.Add(c.name + "'s head " + was.ToString("0.00") + " → " + now.ToString("0.00") + " m up (" + CreatureHeight(c).ToString("0.00") + " m tall to its tail's tip), its walk " + stride.ToString("0.00") + " m/s");
             }
             return "Animals (beside a " + tall.ToString("0.00") + " m wanderer): " + string.Join("; ", notes);
         }
@@ -316,6 +300,20 @@ namespace CozyQuest.Editor
             if (fronts == 0 || backs == 0) return Vector3.zero;
             Vector3 way = front / fronts - back / backs; way.y = 0f;
             return way.sqrMagnitude > 1e-4f ? way.normalized : Vector3.zero;
+        }
+        /// <summary>How high its head is as posed now: the highest of its bones in its front half.</summary>
+        static float HeadHeight(AmbientCreature c)
+        {
+            Vector3 front = CreatureFront(c);
+            var bones = new List<Vector3>();
+            foreach (Transform t in c.animator.GetComponentsInChildren<Transform>(true)) if (t != c.animator.transform && !t.GetComponent<Renderer>()) bones.Add(c.transform.InverseTransformPoint(t.position));
+            if (bones.Count == 0 || front.sqrMagnitude < .5f) return CreatureHeight(c);
+            Vector3 middle = Vector3.zero; float low = float.MaxValue;
+            foreach (Vector3 b in bones) { middle += b; low = Mathf.Min(low, b.y); }
+            middle /= bones.Count;
+            float head = float.MinValue;
+            foreach (Vector3 b in bones) if (Vector3.Dot(new Vector3(b.x - middle.x, 0f, b.z - middle.z), front) > 0f) head = Mathf.Max(head, b.y);
+            return head > low ? head - Mathf.Min(low, 0f) : CreatureHeight(c);
         }
         /// <summary>How tall it stands as posed now (its renderers' bounds, which follow its scale).</summary>
         static float CreatureHeight(AmbientCreature c) => StandingHeight(c, false);
