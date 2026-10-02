@@ -409,11 +409,18 @@ namespace CozyQuest.Editor
                 string name = house.name.ToLowerInvariant().Replace(' ', '-');
                 Vector3 at = house.transform.position + Vector3.up * 2f;
                 Shot(main, "house-" + name + "-shut", at, size);
-                foreach (Renderer r in house.shell) r.enabled = false;
-                Shot(main, "house-" + name + "-open", at, size);
-                foreach (Renderer r in house.shell) r.enabled = true;
+                // Opened as for each floor (a house of one storey: as for its one room).
+                var floors = house.levels != null && house.levels.Length > 0 ? house.levels : new[]{ new HouseCutaway.Level { hidden = house.shell } };
+                for (int i = 0; i < floors.Length; i++)
+                {
+                    foreach (Renderer r in floors[i].hidden) if (r) r.enabled = false;
+                    if (floors[i].shown != null) foreach (Renderer r in floors[i].shown) if (r) r.enabled = true;
+                    Shot(main, "house-" + name + "-open" + (floors.Length > 1 ? "-floor" + i : ""), at + Vector3.up * (i * 2.5f), size);
+                    foreach (Renderer r in floors[i].hidden) if (r) r.enabled = true;
+                    if (floors[i].shown != null) foreach (Renderer r in floors[i].shown) if (r) r.enabled = false;
+                }
                 var door = house.GetComponentInChildren<HingedDoor>();
-                report.AppendLine(house.name + ": " + house.shell.Length + " parts go, door " + (door ? "at " + door.transform.position.ToString("F2") : "none"));
+                report.AppendLine(house.name + ": " + floors.Length + " floors (" + string.Join(", ", System.Array.ConvertAll(floors, f => f.hidden.Length + " parts go")) + "), door " + (door ? "at " + door.transform.position.ToString("F2") : "none"));
             }
             File.WriteAllText("Library/CozyQuestHouseShots.result", "PASS: house shots saved to " + Folder + "/house-*.png\n" + report);
         }

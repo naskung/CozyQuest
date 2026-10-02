@@ -3,7 +3,7 @@
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
 - Last updated: 2026-10-02
-- Last updated by: Claude Code (the vale's townsfolk on a walk grid with A*: never through anything or over water; a mill footbridge; the dog and cat)
+- Last updated by: Claude Code (two-storey houses with stairs and an upstairs; the house opens by floor)
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M3 — Economy and player-settled homesteads** (implemented and validated 2026-09-25)
@@ -53,6 +53,34 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## Two-storey houses have an upstairs — 2026-10-02
+
+Manas (Thai): "some houses are two storeys on the outside, so why is there only one floor when you go in?" The home and
+the west house were built with an upper storey that was only ever a shell (no stairs, no floor to stand on).
+
+- [x] **Stairs and an upper floor** (`VillageBuilder.ValeKit.cs`, `ValeStairTop`): the Medieval Village MegaKit's wooden
+      `Stair_Interior_Solid` (a storey high, 4.7 m) up along the back wall from west to east, ending on an edge of the
+      2 m floor grid with a landing beyond it and room at its foot; the two back-row floor cells before its top are the
+      stairwell, trimmed (`HoleCover_Straight`) and railed (`Balcony_Simple_Straight`) along its front and west end. Walked
+      up on a ramp (RaisedGround), solid beneath in steps (walked round, never under); the upper floor stood on round the
+      well (a box to each 2 m cell), rails in the way (`VillageBuilder.ValeHouses.cs`). Checked in play: up and down the
+      home's stairs (0.83 → 3.97 m) and the west house's (1.95 → 5.05 m).
+- [x] **The house opens by the floor you are on** (`Scripts/HouseCutaway.cs`, `levels`): downstairs (feet under 1.8 m
+      over the floor) everything above and the ground-floor walls facing the camera go, as before; upstairs only the roof
+      and the upper walls facing the camera, so the bedroom and the stairwell are seen with the storey below it whole. The
+      kit house is now in parts for it: ground walls staying / facing the camera, upper walls staying / facing the
+      camera, the upper floor with its rails, the roof (with the top ceiling and chimney), the stairs. One-storey houses
+      open as before. `Library/CozyQuestHouseShots.request` shoots each floor (`house-*-open-floor0/1.png`).
+- [x] **Furnished round the stairs**: the home is a living room below (table, fireplace, sofa, bookshelf) and a bedroom
+      above (the bed, slept in with {Use}, a bedside table, the kit's cabinet for a wardrobe, a chest, a chair, a rug,
+      a lamp); the west house a kitchen below (range and prep table along the front now) and a bedroom above. The
+      catalogue's wardrobe is drawn as the props kit's `Cabinet` indoors (it read as a chimney through the floor).
+- [x] **The door is seen from inside** (Manas, 2026-10-02: "inside, I can't find the door"): the door's leaf no longer
+      goes with the wall it hangs in, and the kit's `DoorFrame_Round_WoodDark` stands in for that wall while it is gone
+      (`HouseCutaway.Level.shown`: there only while the wanderer is on that floor), in every house.
+- [x] **Not through a floor** (`Scripts/PlayerInteractor.cs`): {Use} only reaches from just below the feet to a little
+      over the head, so the bed upstairs is not slept in from the room below it (it was).
 
 ## The vale's people live their days, and never walk through anything; the dog and cat — 2026-10-01/02
 
@@ -2405,6 +2433,8 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-10-02 | Claude Code | Inside a house its door stays in sight: the leaf stays and a kit door frame stands in for the wall gone (`HouseCutaway.Level.shown`). |
+| 2026-10-02 | Claude Code | Two-storey houses have an upstairs: the kit's interior stairs along the back wall, a stairwell with rails, an upper floor stood on, the house opened by the floor the wanderer is on (`HouseCutaway.levels`); the home's bedroom (and its bed) upstairs, the west house's too; {Use} never reaches through a floor. |
 | 2026-10-02 | Claude Code | Nobody walks through anything or over water: the vale's ground as a 0.5 m grid (`TownLife.walk`: water, solid, or the height stood on, stairs and bridge decks included) and A* over it for the townsfolk, every straight walk checked against it (townsfolk, dog, cat); a footbridge over the upland stream to the watermill; bench seats where one can step off; every place checked reachable from every other. The dog and cat sized by their heads. |
 | 2026-10-01 | Claude Code | The vale's people: seven townsfolk living their days by the clock on the vale's own paths and places (`VillageBuilder.ValeFolk.cs`), sitting across the benches, opening their doors, looking about, chatting face to face and greeting the wanderer; the old villagers put away. The dog, cat and wolf turned to walk forwards (they walked sideways), the dog and cat sized against the wanderer, their walks played as fast as they go; the dog follows the wanderer, the cat keeps away. |
 | 2026-10-01 | Claude Code | Every model to the storybook theme: the streamed woods (trees, bushes, rocks, mushrooms, fern, berry-bush leaves) from the Stylized Nature MegaKit through one texture array (`Shaders/WildKit.shader`); 34 pieces of furniture and 10 new "storybook" build pieces from the Fantasy Props and Medieval Village MegaKits drawn in the craft material from its texture array (`_KitLayers`); the vale's rock faces as painted stone and its boulders as kit rocks; kit stone stairs and a kit well; a painted mottle and warm rim on the characters and animals. Checked in play. |

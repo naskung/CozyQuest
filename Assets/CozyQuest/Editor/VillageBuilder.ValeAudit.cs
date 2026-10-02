@@ -191,10 +191,27 @@ namespace CozyQuest.Editor
                 }
             }
             Report(MedievalModels, "Prop_WoodenFence_Single", "Prop_WoodenFence_Extension1", "Prop_WoodenFence_Extension2", "Prop_Wagon", "Prop_Crate", "Door_1_Round", "Wall_Plaster_Door_Round", "DoorFrame_Round_WoodDark",
-                "Prop_ExteriorBorder_Straight1", "Prop_Support", "Roof_RoundTile_2x1", "Stairs_Exterior_Straight");
+                "Prop_ExteriorBorder_Straight1", "Prop_Support", "Roof_RoundTile_2x1", "Stairs_Exterior_Straight", "Stair_Interior_Rails", "Stair_Interior_Solid", "Stair_Interior_Simple",
+                "Stair_Interior_SolidExtended", "HoleCover_Straight", "HoleCover_StraightHalf", "HoleCover_90Stairs", "HoleCover_90Angle", "Balcony_Simple_Straight", "Floor_WoodLight", "Floor_WoodDark_Half1", "Wall_Plaster_Straight");
             Report(MegaKitImport.PropsFolder + "Models/", "Barrel", "Barrel_Apples", "Barrel_Holder", "Crate_Wooden", "FarmCrate_Apple", "FarmCrate_Carrot", "FarmCrate_Empty", "Bench", "Stall_Empty", "Stall_Cart_Empty",
                 "Lantern_Wall", "Torch_Metal", "Bucket_Wooden_1", "Pot_1", "Table_Large", "Bed_Twin1", "Chair_1", "Stool", "Cabinet", "Bookcase_2", "Chest_Wood", "Workbench", "Cauldron", "Banner_1", "Shelf_Simple", "Nightstand_Shelf", "Anvil", "Bag", "Vase_2");
             Report(StylizedModels, "Grass_Common_Short", "Grass_Common_Tall", "Grass_Wispy_Short", "Flower_3_Group", "Flower_4_Group", "Fern_1", "Clover_1", "Mushroom_Common", "Plant_1", "Rock_Medium_1");
+            // The interior stairs' profile: the highest point in each half metre along their length (which end is the top).
+            foreach (string name in new[]{ "Stair_Interior_Solid", "Stair_Interior_Rails" })
+            {
+                KitPiece piece = RawKitPiece(name);
+                var high = new SortedDictionary<int, float>();
+                foreach (var part in piece.parts)
+                    foreach (Vector3 v in part.mesh.vertices)
+                    {
+                        Vector3 p = part.to.MultiplyPoint3x4(v);
+                        int slot = Mathf.FloorToInt(p.z / .5f);
+                        high[slot] = high.TryGetValue(slot, out float y) ? Mathf.Max(y, p.y) : p.y;
+                    }
+                sb.Append(name + " profile (z: top):");
+                foreach (var kv in high) sb.Append(" " + (kv.Key * .5f).ToString("0.0") + ": " + kv.Value.ToString("0.00"));
+                sb.AppendLine();
+            }
             File.WriteAllText("Library/CozyQuestPieceProbe.result", sb.ToString());
         }
         /// <summary>What in the scene still wears the old looks (Library/CozyQuestOldLooks.request): renderers by material and

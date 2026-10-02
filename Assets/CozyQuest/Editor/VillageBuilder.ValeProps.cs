@@ -27,7 +27,7 @@ namespace CozyQuest.Editor
         {
             { "dining_table", "Table_Large" }, { "dining_chair", "Chair_1" }, { "bookshelf", "Bookcase_2" }, { "bedside_table", "Nightstand_Shelf" },
             { "pantry_cabinet", "Cabinet" }, { "prep_table", "Workbench_Drawers" }, { "large_chest", "Chest_Wood" }, { "seed_chest", "Chest_Wood" },
-            { "delivery_crate", "Crate_Wooden" }, { "simple_workbench", "Workbench" },
+            { "delivery_crate", "Crate_Wooden" }, { "simple_workbench", "Workbench" }, { "wardrobe", "Cabinet" },
         };
 
         static readonly Dictionary<string, (Mesh mesh, string[] materials)> kitProps = new Dictionary<string, (Mesh, string[])>();

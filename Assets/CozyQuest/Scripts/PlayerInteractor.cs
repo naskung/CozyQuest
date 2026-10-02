@@ -85,6 +85,10 @@ namespace CozyQuest
             {
                 var candidate = nearby[i].GetComponentInParent(typeof(IInteractable)) as IInteractable;
                 if (candidate == null || !candidate.CanInteract(player)) continue;
+                // Not through a floor or a ceiling: what is reached is from just below the feet to a little over the head
+                // (the bed upstairs is not slept in from the room below).
+                float rise = nearby[i].ClosestPoint(transform.position + Vector3.up).y - transform.position.y;
+                if (rise < -.6f || rise > 2.2f) continue;
                 float distance = (nearby[i].ClosestPoint(transform.position) - transform.position).sqrMagnitude;
                 if (distance < closestDistance) { closest = candidate; closestDistance = distance; }
             }

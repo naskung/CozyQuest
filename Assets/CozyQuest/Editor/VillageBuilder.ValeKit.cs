@@ -217,18 +217,40 @@ namespace CozyQuest.Editor
             return KitMaterial("Kit wood", "T_WoodTrim_BaseColor", "T_WoodTrim_Normal", Color.white);
         }
 
-        /// <summary>A kit house in its parts (Manas, 2026-10-01: "walking in, the roof should go; open the door with E"): what
-        /// always stands (the ground floor, the walls away from the camera), what goes while the wanderer is inside
-        /// (HouseCutaway: the walls facing the camera, and the storeys above with the roof), and the door's leaf, in its own
-        /// frame with the hinge at its origin.</summary>
+        /// <summary>A kit house in its parts (Manas, 2026-10-01: "walking in, the roof should go; open the door with E"; then
+        /// "some houses are two storeys outside, so why is there only one floor inside?"): what always stands (the ground
+        /// floor, the walls away from the camera, the stairs), what goes while the wanderer is inside (HouseCutaway): the
+        /// ground storey's walls facing the camera, the upper storey's walls (those facing the camera apart), its floor with
+        /// the stairwell's rails, and the roof; and the door's leaf, in its own frame with the hinge at its origin.</summary>
         sealed class KitHouseParts
         {
-            public readonly KitBuilder stays = new KitBuilder(), front = new KitBuilder(), upper = new KitBuilder(), leaf = new KitBuilder();
+            public readonly KitBuilder stays = new KitBuilder(), front = new KitBuilder(), upper = new KitBuilder(), upperFront = new KitBuilder(),
+                upperFloor = new KitBuilder(), roof = new KitBuilder(), stairs = new KitBuilder(), leaf = new KitBuilder(), doorway = new KitBuilder();
             public Vector3 chimneyTop, hinge;
             public float doorYaw;
             public Bounds leafBounds;
             public bool doorInFront;
         }
+        /// <summary>A two-storey house's stairs, in its frame: up along the back wall from west to east, to an edge of the
+        /// 2 m floor grid (top) far enough east that there is a landing beyond it and room at the foot to step on; the
+        /// stairwell is the two back-row floor cells before the top. NaN: a storey only, or no room.</summary>
+        static float ValeStairTop(ValeHouse h)
+        {
+            if (h.storeys < 2) return float.NaN;
+            int nx = Mathf.Max(2, Mathf.RoundToInt(h.w / KitCell));
+            float hw = nx * KitCell * .5f;
+            for (int i = nx; i >= 0; i--)
+            {
+                float b = -hw + i * KitCell;
+                if (b <= hw - KitCell && b - StairRun - .8f >= -hw + .3f) return b;
+            }
+            return float.NaN;
+        }
+        /// <summary>The kit's interior stairs: how far they run (their foot to their top) and how far their foot reaches back
+        /// past their origin; they climb one storey toward their -z.</summary>
+        const float StairRun = 4.71f, StairFoot = .35f, StairWidth = 1.77f;
+        /// <summary>The middle of the stairs across (z, in the house's frame): against the back wall's inside.</summary>
+        static float ValeStairZ(ValeHouse h) => Mathf.Max(2, Mathf.RoundToInt(h.d / KitCell)) * KitCell * .5f - .34f - StairWidth * .5f;
 
         /// <summary>A house put together from the kit, in its own frame (front to -z, standing on its plinth's top at y = plinth
         /// over the middle of its footprint), split by what the wanderer sees from toCamera (in the house's frame, level).</summary>
@@ -239,14 +261,37 @@ namespace CozyQuest.Editor
             float W = nx * KitCell, D = nz * KitCell, hw = W * .5f, hd = D * .5f, y0 = h.plinth;
             bool brickGround = h.stoneGround || h.boards, timberUpper = h.storeys > 1;
             int doorCell = Mathf.Clamp(Mathf.RoundToInt((h.doorX + hw - 1f) / KitCell), 0, nx - 1);
-            // Which part a piece belongs to: above the ground storey, the upper part; on it, by which way it faces.
-            KitBuilder Part(Vector3 outward, int storey) => storey > 0 ? house.upper : Vector3.Dot(outward, toCamera) > .25f ? house.front : house.stays;
+            // Which part a piece belongs to: by its storey and which way it faces.
+            KitBuilder Part(Vector3 outward, int storey) => Vector3.Dot(outward, toCamera) > .25f ? (storey > 0 ? house.upperFront : house.front) : storey > 0 ? house.upper : house.stays;
             Vector3 Out(float yaw) => Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
-            // Floors: one to every storey, and the ceiling of the top one.
+            // The stairs and their well (a two-storey house): the back row's two cells before the stairs' top are open.
+            float stairTop = ValeStairTop(h);
+            bool Well(float x, int k) => !float.IsNaN(stairTop) && k == nz - 1 && x > stairTop - 2f * KitCell && x < stairTop;
+            // Floors: one to every storey (the upper ones round the stairwell), and the ceiling of the top one.
             for (int st = 0; st <= h.storeys; st++)
                 for (int i = 0; i < nx; i++)
                     for (int k = 0; k < nz; k++)
-                        (st == 0 ? house.stays : house.upper).Add("Floor_WoodLight", new Vector3(-hw + 1f + i * KitCell, y0 + st * KitStorey + (st == 0 ? .005f : 0f), -hd + 1f + k * KitCell), 0f);
+                    {
+                        float x = -hw + 1f + i * KitCell;
+                        if (st > 0 && st < h.storeys && Well(x, k)) continue;
+                        (st == 0 ? house.stays : st == h.storeys ? house.roof : house.upperFloor).Add("Floor_WoodLight", new Vector3(x, y0 + st * KitStorey + (st == 0 ? .005f : 0f), -hd + 1f + k * KitCell), 0f);
+                    }
+            if (!float.IsNaN(stairTop))
+            {
+                // The kit's wooden stairs, a storey high, up along the back wall to the stairwell's east edge.
+                Bounds sb = MedievalPart("Stair_Interior_Solid").bounds;
+                float sy = KitStorey / Mathf.Max(sb.size.y, .1f);
+                house.stairs.Add("Stair_Interior_Solid", Matrix4x4.TRS(new Vector3(stairTop - (StairRun - StairFoot), y0, ValeStairZ(h)), Quaternion.Euler(0f, -90f, 0f), new Vector3(1f, sy, 1f)));
+                // Round the well upstairs: its edge trimmed, and rails along its open sides (the front and the west end).
+                float yu = y0 + KitStorey, zb = hd - 1f;
+                foreach (float x in new[]{ stairTop - 3f, stairTop - 1f })
+                {
+                    house.upperFloor.Add("HoleCover_Straight", new Vector3(x, yu, zb), 0f);
+                    house.upperFloor.Add("Balcony_Simple_Straight", new Vector3(x, yu, zb - 2f), 0f);
+                }
+                house.upperFloor.Add("HoleCover_Straight", new Vector3(stairTop - 3f, yu, zb), 90f);
+                house.upperFloor.Add("Balcony_Simple_Straight", new Vector3(stairTop - 5f, yu, zb), 90f);
+            }
             // Walls, storey by storey: the front (-z), the back, the west (-x) and east sides, their outsides outward.
             for (int st = 0; st < h.storeys; st++)
             {
@@ -276,6 +321,9 @@ namespace CozyQuest.Editor
                         house.hinge = at + Quaternion.Euler(0f, yaw, 0f) * new Vector3(-b.size.x * .5f, 0f, b.center.z);
                         house.doorYaw = yaw;
                         house.doorInFront = kit == house.front;
+                        // Its frame on its own, standing in for the wall round it while that wall is gone (inside), so the way
+                        // out is seen.
+                        house.doorway.Add("DoorFrame_Round_WoodDark", at, yaw);
                     }
                 }
                 for (int i = 0; i < nx; i++)
@@ -298,14 +346,14 @@ namespace CozyQuest.Editor
             int along = Mathf.RoundToInt(W), across = Mathf.RoundToInt(D);
             string roof = "Roof_RoundTiles_" + across + "x" + along;
             if (!AssetDatabase.LoadAssetAtPath<GameObject>(MedievalModels + roof + ".fbx")) roof = "Roof_RoundTiles_6x8";
-            house.upper.Add(roof, new Vector3(0f, top, 0f), 90f);
+            house.roof.Add(roof, new Vector3(0f, top, 0f), 90f);
             string gable = "Roof_Front_Brick" + across;
             if (!AssetDatabase.LoadAssetAtPath<GameObject>(MedievalModels + gable + ".fbx")) gable = "Roof_Front_Brick4";
-            house.upper.Add(gable, new Vector3(-hw, top, 0f), -90f);
-            house.upper.Add(gable, new Vector3(hw, top, 0f), 90f);
+            house.roof.Add(gable, new Vector3(-hw, top, 0f), -90f);
+            house.roof.Add(gable, new Vector3(hw, top, 0f), 90f);
             // The chimney up through the back slope, and vines over a few walls (with the wall they hang on).
             Vector3 chimney = new Vector3(Mathf.Clamp(h.chimneyX, -hw + 1f, hw - 1f), top + D * .42f, hd * .45f);    // its top clear of the ridge
-            house.upper.Add("Prop_Chimney", chimney, 0f);
+            house.roof.Add("Prop_Chimney", chimney, 0f);
             house.chimneyTop = chimney + Vector3.up * 3.1f;
             string[] vines = { "Prop_Vine1", "Prop_Vine2", "Prop_Vine4", "Prop_Vine5", "Prop_Vine6", "Prop_Vine9" };
             int vineCount = h.vines ? 3 + rng.Next(3) : 1;

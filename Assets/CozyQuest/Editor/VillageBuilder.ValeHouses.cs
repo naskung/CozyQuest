@@ -111,8 +111,10 @@ namespace CozyQuest.Editor
                 go.transform.SetParent(group, false);
                 go.transform.SetPositionAndRotation(at, turn);
                 var shell = new List<Renderer>();
+                List<Renderer> made = null;
                 void Dress(GameObject part, KitBuilder parts, string asset, bool goes)
                 {
+                    made = new List<Renderer> { part.GetComponent<MeshRenderer>() };
                     Mesh mesh = SaveMesh(asset, parts.Build(asset + " (kit)", out string[] kitMaterials));
                     vertices += mesh.vertexCount;
                     part.GetComponent<MeshFilter>().sharedMesh = mesh;
@@ -127,15 +129,59 @@ namespace CozyQuest.Editor
                     lit.transform.SetParent(part.transform, false);
                     lit.GetComponent<MeshFilter>().sharedMesh = SaveMesh(asset + " lit windows", litWindows);
                     var glowing = lit.GetComponent<MeshRenderer>(); glowing.sharedMaterial = glow; glowing.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    made.Add(glowing);
                     if (goes) shell.Add(glowing);
                 }
                 Dress(go, kit.stays, h.id, false);
-                foreach (var (name, parts, asset) in new[]{ ("Walls facing the camera", kit.front, h.id + " front"), ("Upper storey and roof", kit.upper, h.id + " upper") })
+                // What goes, and when (HouseCutaway): downstairs everything above and in front goes; upstairs only the roof
+                // and the upper walls facing the camera.
+                var below = new List<Renderer>(); var above = new List<Renderer>(); var doorway = new List<Renderer>();
+                foreach (var (name, parts, asset, low, high) in new[]{ ("Walls facing the camera", kit.front, h.id + " front", true, false),
+                    ("Upper storey", kit.upper, h.id + " upper", true, false), ("Upper storey facing the camera", kit.upperFront, h.id + " upper front", true, true),
+                    ("Upper floor", kit.upperFloor, h.id + " upper floor", true, false), ("Roof", kit.roof, h.id + " roof", true, true) })
                 {
                     if (parts.pieces == 0) continue;
                     var part = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
                     part.transform.SetParent(go.transform, false);
                     Dress(part, parts, asset, true);
+                    if (low) below.AddRange(made);
+                    if (high) above.AddRange(made);
+                }
+                // The stairs up (a two-storey house): walked up on a ramp, solid beneath; the upper floor stood on round the
+                // stairwell, with rails along the well's open sides.
+                float stairTop = ValeStairTop(h);
+                if (!float.IsNaN(stairTop))
+                {
+                    var steps = new GameObject("Indoor steps", typeof(MeshFilter), typeof(MeshRenderer));
+                    steps.transform.SetParent(go.transform, false);
+                    Dress(steps, kit.stairs, h.id + " stairs", false);
+                    float y0 = h.plinth, yu = h.plinth + KitStorey, sz = ValeStairZ(h), foot = stairTop - StairRun;
+                    Vector3 low = new Vector3(foot, y0, sz), high = new Vector3(stairTop - .15f, yu, sz);
+                    var ramp = Node("Indoor steps ramp", (low + high) * .5f, go.transform);
+                    ramp.localRotation = Quaternion.LookRotation(high - low, Vector3.up);
+                    var rb = ramp.gameObject.AddComponent<BoxCollider>(); rb.size = new Vector3(StairWidth - .25f, .3f, (high - low).magnitude + .1f); rb.center = new Vector3(0f, -.15f, 0f);
+                    ramp.gameObject.AddComponent<RaisedGround>();
+                    // Beneath it, solid in steps (walked round downstairs, never under).
+                    for (float x = foot + .6f; x < stairTop - .1f; x += .5f)
+                    {
+                        float under = Mathf.Lerp(y0, yu, (x - foot) / (stairTop - .15f - foot)) - .35f;
+                        if (under - y0 < .15f) continue;
+                        var block = Node("Under the stairs", new Vector3(x + .25f, (y0 + under) * .5f, sz), go.transform);
+                        block.gameObject.AddComponent<BoxCollider>().size = new Vector3(.5f, under - y0, StairWidth - .1f);
+                    }
+                    int nxu = Mathf.Max(2, Mathf.RoundToInt(h.w / KitCell)), nzu = Mathf.Max(2, Mathf.RoundToInt(h.d / KitCell));
+                    float hwu = nxu * KitCell * .5f, hdu = nzu * KitCell * .5f;
+                    for (int i = 0; i < nxu; i++)
+                        for (int k = 0; k < nzu; k++)
+                        {
+                            float x = -hwu + 1f + i * KitCell;
+                            if (k == nzu - 1 && x > stairTop - 2f * KitCell && x < stairTop) continue;
+                            var floor = Node("Upper floor", new Vector3(x, yu - .1f, -hdu + 1f + k * KitCell), go.transform);
+                            floor.gameObject.AddComponent<BoxCollider>().size = new Vector3(KitCell, .2f, KitCell);
+                            floor.gameObject.AddComponent<RaisedGround>();
+                        }
+                    Node("Stairwell rail", new Vector3(stairTop - KitCell, yu + .55f, hdu - KitCell), go.transform).gameObject.AddComponent<BoxCollider>().size = new Vector3(2f * KitCell, 1.1f, .15f);
+                    Node("Stairwell rail", new Vector3(stairTop - 2f * KitCell, yu + .55f, hdu - KitCell * .5f), go.transform).gameObject.AddComponent<BoxCollider>().size = new Vector3(.15f, 1.1f, KitCell);
                 }
                 // The door: {Use} opens and shuts it (HingedDoor); shut, it stands in the way.
                 if (kit.leaf.pieces > 0)
@@ -146,7 +192,17 @@ namespace CozyQuest.Editor
                     Transform swing = Node("Door leaf", Vector3.zero, door);
                     var leaf = new GameObject("Door", typeof(MeshFilter), typeof(MeshRenderer));
                     leaf.transform.SetParent(swing, false);
-                    Dress(leaf, kit.leaf, h.id + " door", kit.doorInFront);
+                    // The door itself stays while the wanderer is inside (Manas, 2026-10-02: "inside I can't find the door"),
+                    // and its frame stands in for the wall round it.
+                    Dress(leaf, kit.leaf, h.id + " door", false);
+                    if (kit.doorInFront && kit.doorway.pieces > 0)
+                    {
+                        var frame = new GameObject("Doorway seen from inside", typeof(MeshFilter), typeof(MeshRenderer));
+                        frame.transform.SetParent(go.transform, false);
+                        Dress(frame, kit.doorway, h.id + " doorway", false);
+                        foreach (Renderer r in made) r.enabled = false;
+                        doorway.AddRange(made);
+                    }
                     var shut = leaf.AddComponent<BoxCollider>(); shut.center = kit.leafBounds.center;
                     shut.size = new Vector3(kit.leafBounds.size.x, kit.leafBounds.size.y, Mathf.Max(kit.leafBounds.size.z, .12f));
                     var hinged = door.gameObject.AddComponent<HingedDoor>();
@@ -155,18 +211,27 @@ namespace CozyQuest.Editor
                     Quaternion facing = Quaternion.Euler(0f, kit.doorYaw, 0f);
                     Vector3 lamp = kit.hinge + facing * new Vector3(kit.leafBounds.size.x + .55f, 1.75f, .78f);
                     GameObject lantern = KitPropObject("Lantern_Wall", go.transform, lamp, kit.doorYaw, .8f);
-                    if (kit.doorInFront) shell.Add(lantern.GetComponent<MeshRenderer>());
+                    if (kit.doorInFront) { shell.Add(lantern.GetComponent<MeshRenderer>()); below.Add(lantern.GetComponent<MeshRenderer>()); }
                     Glow(h.id + " door lamp", lamp + facing * new Vector3(0f, .1f, .35f), go.transform, 4.5f, .55f);
                 }
                 int nx = Mathf.Max(2, Mathf.RoundToInt(h.w / KitCell)), nz = Mathf.Max(2, Mathf.RoundToInt(h.d / KitCell));
-                var cutaway = go.AddComponent<HouseCutaway>();
-                cutaway.shell = shell.ToArray();
-                cutaway.room = new Bounds(new Vector3(0f, h.plinth + 1.25f, 0f), new Vector3(nx * KitCell - .5f, 3.1f, nz * KitCell - .5f));
                 // Its stone base and the steps up to its door, where it stands raised.
                 if (h.plinth > .1f) MeshObject("Base and steps", SaveMesh(h.id + " base", ValeKitBase(h)), Vector3.zero, Vector3.one, CraftMat, go.transform);
                 ChimneySmoke.Make(smoke, go.transform.TransformPoint(kit.chimneyTop), puff, ChimneySmoke.Fire.Home, (h.seed % 100) / 100f);
                 float top = h.plinth + h.storey * h.storeys;
-                ValeInside(h, go.transform, top);
+                below.AddRange(ValeInside(h, go.transform, top));
+                // Downstairs (feet below 1.8 m over the floor) the house opens to its ground floor; upstairs (on the stairs'
+                // upper half and above) to its upper floor.
+                var cutaway = go.AddComponent<HouseCutaway>();
+                cutaway.shell = shell.ToArray();
+                cutaway.room = new Bounds(new Vector3(0f, h.plinth + 1.25f, 0f), new Vector3(nx * KitCell - .5f, 3.1f, nz * KitCell - .5f));
+                cutaway.levels = !float.IsNaN(stairTop)
+                    ? new[]
+                    {
+                        new HouseCutaway.Level { room = new Bounds(new Vector3(0f, h.plinth + .65f, 0f), new Vector3(nx * KitCell - .4f, 2.3f, nz * KitCell - .4f)), hidden = below.ToArray(), shown = doorway.ToArray() },
+                        new HouseCutaway.Level { room = new Bounds(new Vector3(0f, h.plinth + 3.5f, 0f), new Vector3(nx * KitCell - .4f, 3.4f, nz * KitCell - .4f)), hidden = above.ToArray(), shown = new Renderer[0] },
+                    }
+                    : new[]{ new HouseCutaway.Level { room = cutaway.room, hidden = shell.ToArray(), shown = doorway.ToArray() } };
                 Vector2 half = h.Half;
                 keep.Add(new Bounds(at + Vector3.up * 2f, new Vector3(half.x * 2f + 3f, 8f, half.y * 2f + 3f)));
             }
@@ -192,10 +257,12 @@ namespace CozyQuest.Editor
 
         // ---- A house's inside (every house is walked into): a doorway in its front wall, floorboards and a ceiling (in the
         // mesh), walls to walk round, a floor to stand on and a ramp up the door's steps where it stands on a plinth, a warm
-        // lamp, and furniture from the catalogue for what it is: the home (its bed is slept in, {Use}), the west house's
-        // kitchen, the east house's weaving room, the mill's store.
-        static void ValeInside(ValeHouse h, Transform house, float top)
+        // lamp, and furniture from the catalogue for what it is: the home (its living room below, its bedroom up the stairs,
+        // the bed slept in with {Use}), the west house's kitchen (a bedroom above), the east house's weaving room, the mill's
+        // store. Returns what stands upstairs (hidden while the wanderer is downstairs).
+        static List<Renderer> ValeInside(ValeHouse h, Transform house, float top)
         {
+            var upstairs = new List<Renderer>();
             Transform inside = Node(h.home ? "Home inside" : h.id + " inside", Vector3.zero, house);
             float hw = h.w * .5f, hd = h.d * .5f, door = h.doorX, gap = .75f;
             void Wall(string name, Vector3 centre, Vector3 size) { var box = Node(name, centre, inside).gameObject.AddComponent<BoxCollider>(); box.size = size; }
@@ -224,30 +291,45 @@ namespace CozyQuest.Editor
             var furniture = AssetDatabase.LoadAssetAtPath<FurnitureCatalog>(FurnitureCatalogPath);
             void Put(string id, Vector3 local, float yaw, bool solid = true)
             {
+                GameObject made;
                 // The props kit's painted one where it has one (VillageBuilder.ValeProps.cs).
                 if (KitForInside.TryGetValue(id, out string kit))
                 {
-                    GameObject made = KitPropObject(kit, inside, local, yaw + 180f);
+                    made = KitPropObject(kit, inside, local, yaw + 180f);
                     if (solid) { Bounds size = made.GetComponent<MeshFilter>().sharedMesh.bounds; var box = made.AddComponent<BoxCollider>(); box.center = size.center; box.size = size.size; }
-                    return;
                 }
-                FurnitureCatalog.Entry e = furniture ? furniture.Find(id) : null;
-                if (e == null || !e.mesh) return;
-                var go = MeshObject(id, e.mesh, local, Vector3.one, CraftMat, inside);
-                go.transform.localRotation = Quaternion.Euler(0f, yaw + 180f, 0f);
-                if (solid) { var b = go.AddComponent<BoxCollider>(); b.center = e.mesh.bounds.center; b.size = e.mesh.bounds.size; }
+                else
+                {
+                    FurnitureCatalog.Entry e = furniture ? furniture.Find(id) : null;
+                    if (e == null || !e.mesh) return;
+                    made = MeshObject(id, e.mesh, local, Vector3.one, CraftMat, inside);
+                    made.transform.localRotation = Quaternion.Euler(0f, yaw + 180f, 0f);
+                    if (solid) { var b = made.AddComponent<BoxCollider>(); b.center = e.mesh.bounds.center; b.size = e.mesh.bounds.size; }
+                }
+                if (local.y > floor + 1f) upstairs.AddRange(made.GetComponentsInChildren<Renderer>());
             }
             Vector3 At(float x, float z) => new Vector3(x, floor, z);
+            // Upstairs (a two-storey house): on the upper floor, round the stairwell at the back.
+            float up = floor - .02f + KitStorey;
+            Vector3 Up(float x, float z) => new Vector3(x, up, z);
             if (h.home)
             {
-                Put("cloth_rug", At(.4f, -.2f), 0f, false);
-                Put("dining_table", At(1.9f, .4f), 0f);
-                Put("dining_chair", At(1.9f, -.5f), 0f, false);
-                Put("indoor_fireplace", At(hw - .7f, 1.4f), 270f);
-                Put("bookshelf", At(-.6f, hd - .45f), 180f);
-                Put("bedside_table", At(-2.3f, hd - .45f), 180f);
-                // The bed (the props kit's), its head to the back wall at the west end; {Use} sleeps in it.
-                var bed = KitPropObject("Bed_Twin1", inside, At(-hw + 1.2f, hd - 1.35f), 0f);
+                // Below, the living room round the stairs along the back wall: the table, the fire, a sofa and the books.
+                Put("cloth_rug", At(.4f, -.6f), 0f, false);
+                Put("dining_table", At(1.9f, -.5f), 0f);
+                Put("dining_chair", At(1.9f, -1.4f), 0f, false);
+                Put("indoor_fireplace", At(hw - .7f, -.2f), 270f);
+                Put("sofa", At(-hw + .55f, -1.2f), 90f);
+                Put("bookshelf", At(-hw + .45f, .9f), 90f);
+                // Above, the bedroom: the bed (the props kit's) at the west end, its head to the back wall; {Use} sleeps in it.
+                Put("bedside_table", Up(-2.4f, hd - .45f), 180f);
+                Put("cloth_rug", Up(-.6f, -.9f), 0f, false);
+                Put("wardrobe", Up(hw - 1f, -hd + .5f), 0f);
+                Put("large_chest", Up(-hw + .55f, -1.4f), 90f);
+                Put("reading_chair", Up(1.6f, -1.6f), 0f, false);
+                Glow(h.id + " upstairs lamp", new Vector3(-.5f, up + 2.2f, -.5f), inside, 6f, .8f);
+                var bed = KitPropObject("Bed_Twin1", inside, Up(-hw + 1.2f, hd - 1.35f), 0f);
+                upstairs.AddRange(bed.GetComponentsInChildren<Renderer>());
                 bed.name = "Home bed";
                 Bounds bedSize = bed.GetComponent<MeshFilter>().sharedMesh.bounds;
                 var solid = bed.AddComponent<BoxCollider>(); solid.center = bedSize.center; solid.size = bedSize.size;
@@ -259,15 +341,26 @@ namespace CozyQuest.Editor
             }
             else if (h.id == "West house")
             {
-                // A kitchen: a range and a prep table along the back, a pantry, a table for two by the window.
-                Put("iron_range", At(-hw + 1.3f, hd - .5f), 180f);
-                Put("prep_table", At(-hw + 2.9f, hd - .5f), 180f);
+                // Below, a kitchen round the stairs along the back wall: a range and a prep table along the front, a
+                // pantry, a drying rack under the landing, a table for two.
+                Put("iron_range", At(-hw + .65f, -hd + .55f), 0f);
+                Put("prep_table", At(-1.6f, -hd + .5f), 0f);
                 Put("pantry_cabinet", At(-hw + .45f, -.4f), 90f);
                 Put("drying_rack", At(hw - .5f, hd - 1.2f), 270f);
-                Put("cloth_rug", At(2.5f, .2f), 0f, false);
-                Put("dining_table", At(2.5f, .3f), 0f);
-                Put("dining_chair", At(2.5f, -.6f), 0f, false);
-                Put("dining_chair", At(2.5f, 1.2f), 180f, false);
+                Put("cloth_rug", At(2.4f, -.4f), 0f, false);
+                Put("dining_table", At(2.4f, -.4f), 0f);
+                Put("dining_chair", At(2.4f, -1.3f), 0f, false);
+                Put("dining_chair", At(2.4f, .5f), 180f, false);
+                // Above, a bedroom: a bed at the west end, its head to the back wall, a wardrobe, a chest, a chair.
+                var bed = KitPropObject("Bed_Twin1", inside, Up(-hw + 1.1f, hd - 1.35f), 0f);
+                Bounds bedSize = bed.GetComponent<MeshFilter>().sharedMesh.bounds;
+                var bedBox = bed.AddComponent<BoxCollider>(); bedBox.center = bedSize.center; bedBox.size = bedSize.size;
+                upstairs.AddRange(bed.GetComponentsInChildren<Renderer>());
+                Put("cloth_rug", Up(.2f, -1f), 0f, false);
+                Put("wardrobe", Up(hw - 1f, -hd + .5f), 0f);
+                Put("large_chest", Up(-hw + .55f, -1.4f), 90f);
+                Put("reading_chair", Up(2.6f, -.6f), 270f, false);
+                Glow(h.id + " upstairs lamp", new Vector3(0f, up + 2.2f, -.5f), inside, 6f, .8f);
             }
             else if (h.id == "East house")
             {
@@ -290,6 +383,7 @@ namespace CozyQuest.Editor
             }
             // A warm lamp inside, brighter of an evening (VillageDaylight).
             Glow(h.id + " lamp", new Vector3(.3f, h.plinth + 2.2f, .3f), inside, 6f, .9f);
+            return upstairs;
         }
 
         // ---- A house as one mesh, in its own space: front to -z, standing on y 0 at the middle of its footprint. For the
