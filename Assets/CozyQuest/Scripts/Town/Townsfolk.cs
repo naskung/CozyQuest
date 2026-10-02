@@ -43,6 +43,13 @@ namespace CozyQuest
         float lastClock = -1f, nextGesture, idleUntil, carry, faceUntil, greetAfter, goalYaw;
         Vector3 roamGoal;
         Transform listener;
+        // The door they go in or come out by: opened as they pass, shut behind them.
+        HingedDoor doorHeld;
+        float doorShutAt;
+        static HingedDoor[] doors;
+        // Where they look while they stand at something (about them now and then), and when they next say something to
+        // whoever they are chatting with.
+        float lookYaw, lookUntil, chatAfter;
 
         public string Name => Lang.T("npc." + id);
         public string JobName => Lang.T("job." + job);
@@ -139,15 +146,25 @@ namespace CozyQuest
             Planned p = plan[index];
             // The same place and doing, carried on over midnight when the plan is drawn again.
             if (p.spot == atSpot && p.act == atAct) return;
+            bool leaving = indoors;
             atSpot = p.spot; atAct = p.act;
             Show(true);
+            if (leaving) OpenDoor(transform.position);
             Pose(Upright);
             GoTo(p.spot);
         }
         void GoTo(int spot)
         {
-            TownLife.Active.Route(transform.position, spot, route);
-            goalYaw = SpotAt(spot).yaw;
+            // Mid-walk (on a bridge, on the stairs), on first to the point they were stepping to (it was reached straight from
+            // where they were), and on from there.
+            bool mid = walking && leg < route.Count;
+            Vector3 from = mid ? route[leg] : transform.position;
+            bool way = TownLife.Active.Route(from, spot, route) >= 0f;
+            // No way there along the paths: they stop there (never straight over water or through a wall), facing as they
+            // were, and try again when the next part of the day begins.
+            if (!way) { route.Clear(); if (mid) route.Add(from); }
+            else if (mid && (route.Count == 0 || (route[0] - from).sqrMagnitude > .0025f)) route.Insert(0, from);
+            goalYaw = way ? SpotAt(spot).yaw : transform.eulerAngles.y;
             leg = 0; walking = route.Count > 0; roaming = false;
             if (!walking) Arrive();
         }
@@ -155,7 +172,21 @@ namespace CozyQuest
         {
             walking = false;
             transform.rotation = Quaternion.Euler(0f, goalYaw, 0f);
+            if (atAct == TownActivity.Inside) OpenDoor(transform.position);
             Settle(atAct);
+        }
+        /// <summary>The house door by them, if there is one, opened for a moment as they go in or come out.</summary>
+        void OpenDoor(Vector3 at)
+        {
+            if (doors == null || System.Array.Exists(doors, d => !d)) doors = FindObjectsByType<HingedDoor>(FindObjectsSortMode.None);
+            HingedDoor nearest = null; float best = 3.2f * 3.2f;
+            foreach (HingedDoor door in doors)
+            {
+                float d = (door.transform.position - at).sqrMagnitude;
+                if (d < best) { best = d; nearest = door; }
+            }
+            if (!nearest) return;
+            if (!nearest.IsOpen) { nearest.SetOpen(true); doorHeld = nearest; doorShutAt = Time.time + 1.6f; }
         }
         void Settle(TownActivity act)
         {
@@ -167,6 +198,7 @@ namespace CozyQuest
             });
             nextGesture = Time.time + Random.Range(2f, 6f);
             idleUntil = Time.time + Random.Range(2f, 6f);
+            lookYaw = transform.eulerAngles.y; lookUntil = Time.time + Random.Range(3f, 7f);
             roaming = false;
         }
 
@@ -174,6 +206,7 @@ namespace CozyQuest
         void Tick(float dt)
         {
             float speed = 0f;
+            if (doorHeld && Time.time > doorShutAt) { doorHeld.SetOpen(false); doorHeld = null; }
             if (!indoors && Time.time < faceUntil && listener && pose == Upright)
             {
                 // Turned to whoever is talking to them, for a moment.
@@ -230,7 +263,8 @@ namespace CozyQuest
                         {
                             Vector2 r = Random.insideUnitCircle * Mathf.Max(s.roam, .5f);
                             roamGoal = s.at + new Vector3(r.x, 0f, r.y);
-                            roaming = Solidity.Clear(transform.position, roamGoal, .25f, height) && Solidity.Room(roamGoal, .25f, height);
+                            roaming = TownLife.Active.Straight(transform.position, roamGoal, false, .25f, height) && TownLife.Active.Walkable(roamGoal)
+                                && Solidity.Room(roamGoal, .25f, height);
                         }
                         if (!roaming) idleUntil = Time.time + Random.Range(.5f, 1.5f);
                     }
@@ -238,12 +272,47 @@ namespace CozyQuest
                 case TownActivity.Patrol:
                     if (Time.time > idleUntil && rounds.Length > 0) { patrolAt = (patrolAt + 1) % rounds.Length; GoTo(rounds[patrolAt]); }
                     break;
-                case TownActivity.Tend: Sometimes(Wave, 5f, 10f); break;
-                case TownActivity.Chat: Sometimes(Random.value < .6f ? Wave : Cheer, 5f, 11f); break;
-                case TownActivity.Stand: Sometimes(Wave, 10f, 20f); break;
+                case TownActivity.Tend: LookAbout(40f); Sometimes(Wave, 5f, 10f); break;
+                case TownActivity.Chat: Converse(); Sometimes(Random.value < .6f ? Wave : Cheer, 5f, 11f); break;
+                case TownActivity.Stand: LookAbout(70f); Sometimes(Wave, 10f, 20f); break;
                 case TownActivity.Fish: Sometimes(Use, 8f, 15f); break;
             }
         }
+        // Standing at something, they look about them now and then and back to it.
+        void LookAbout(float most)
+        {
+            if (Time.time > lookUntil)
+            {
+                lookUntil = Time.time + Random.Range(3f, 8f);
+                lookYaw = SpotAt(atSpot).yaw + (Random.value < .45f ? 0f : Random.Range(-most, most));
+            }
+            Turn(lookYaw);
+        }
+        // Chatting: turned to the nearest other chatting close by (or the way the spot faces, alone), and now and then one
+        // of them says something, heard when the wanderer is near enough and nobody else is speaking.
+        void Converse()
+        {
+            Townsfolk partner = null; float best = 3.8f * 3.8f;
+            foreach (Townsfolk other in All)
+            {
+                if (other == this || other.indoors || other.walking || other.atAct != TownActivity.Chat) continue;
+                float d = (other.transform.position - transform.position).sqrMagnitude;
+                if (d < best) { best = d; partner = other; }
+            }
+            if (!partner) { Turn(SpotAt(atSpot).yaw); return; }
+            Vector3 to = partner.transform.position - transform.position;
+            Turn(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
+            if (chatAfter == 0f) chatAfter = Time.time + Random.Range(3f, 12f);
+            VillagePlayer player = TownLife.Active ? TownLife.Active.player : null;
+            if (Time.time < chatAfter || TownBubble.Busy || !player) return;
+            chatAfter = Time.time + Random.Range(10f, 22f);
+            if ((player.transform.position - transform.position).sqrMagnitude > 9f * 9f) return;
+            TownBubble.Show(this, Line(), 3.5f);
+            Gesture(Random.value < .5f ? Wave : Use);
+            partner.chatAfter = Mathf.Max(partner.chatAfter, Time.time + 4f);
+        }
+        void Turn(float yaw) =>
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0f, yaw, 0f), 1f - Mathf.Exp(-4f * Time.deltaTime));
         // A gesture now and then, while standing.
         void Sometimes(int gesture, float least, float most)
         {
@@ -317,7 +386,13 @@ namespace CozyQuest
             Vector3 to = player.transform.position - transform.position;
             if (to.sqrMagnitude > 2.4f * 2.4f) return;
             greetAfter = Time.time + Random.Range(90f, 180f);
-            if (Random.value < .6f) TownBubble.Show(this, Lang.T("town.say.hello"), 2.5f);
+            if (Random.value < .6f)
+            {
+                // A moment's stop, turned to them, and a hello.
+                TownBubble.Show(this, Lang.T("town.say.hello"), 2.5f);
+                listener = player.transform; faceUntil = Time.time + 1.8f;
+                Gesture(Wave);
+            }
         }
 
         /// <summary>A stable number from a name (the same on every machine and every run).</summary>

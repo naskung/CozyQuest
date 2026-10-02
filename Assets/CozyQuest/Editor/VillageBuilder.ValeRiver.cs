@@ -46,6 +46,9 @@ namespace CozyQuest.Editor
         {
             ("Stone bridge", -9.4f, -12.55f, 2.5f, .6f, true),
             ("Footbridge", -20.4f, -6.95f, 1.6f, .28f, false),
+            // Over the upland stream a metre above the fall, from the watermill's door to the steps down to the west terrace
+            // (Manas, 2026-10-01: the mill's folk had no way home but through the water).
+            ("Mill footbridge", -20.4f, 11.9f, 1.7f, .22f, false),
         };
         static void ValeBridge(int index, out Vector3 centre, out Vector3 across, out float length, out float along)
         {
@@ -54,7 +57,8 @@ namespace CozyQuest.Editor
             FromLine(c, ValeRiverLine, out along);
             int i = Mathf.Clamp(Mathf.RoundToInt(along * (ValeRiverLine.Count - 1)), 0, ValeRiverLine.Count - 1);
             Vector2 side = Across(ValeRiverLine, i);
-            centre = Flat3(c); across = Flat3(side).normalized; length = (ValeRiverWall(along) + 1.1f) * 2f;
+            // On the upland its banks are the upland's height.
+            centre = Flat3(c, along < ValeFallAlong ? ValeLevels[0].height : 0f); across = Flat3(side).normalized; length = (ValeRiverWall(along) + 1.1f) * 2f;
         }
         /// <summary>The bridge's two ends, on the banks.</summary>
         static void ValeBridgeEnds(int index, out Vector2 a, out Vector2 b)

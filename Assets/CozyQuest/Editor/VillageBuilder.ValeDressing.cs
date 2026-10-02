@@ -234,6 +234,7 @@ namespace CozyQuest.Editor
                 at = ValeClearSpot(cluster + " " + mesh.name, at + new Vector2(off.x, off.z), size) - new Vector2(off.x, off.z);
                 Vector3 p = Flat3(at, ValeHeight(at.x, at.y) + lift);
                 c.pieces.Add(new TownModels.Piece { mesh = mesh, at = p, yaw = yaw });
+                valePlaced.Add((cluster, mesh.name, p, yaw, mesh.bounds));
                 if (solid)
                 {
                     Bounds local = mesh.bounds; var b = new Bounds(p + Quaternion.Euler(0f, yaw, 0f) * local.center, Vector3.zero);
@@ -294,6 +295,7 @@ namespace CozyQuest.Editor
             // ---- The market: the seed stall (its order board hangs on it), produce crates and baskets round it, a covered
             // cart, a flower cart, barrels, bunting strung to a lantern.
             Vector2 stallAt = VW(6.6f, -4.4f);
+            valeStallAt = stallAt;
             CraftedMarketStall(Flat3(stallAt), details);
             ValeTake(stallAt, new Vector2(3.4f, 2.2f));
             BuildWellAndStall(Object.FindAnyObjectByType<VillageHud>());
@@ -338,16 +340,16 @@ namespace CozyQuest.Editor
             // ---- The south-east garden: a split-rail fence round it with a gate gap toward the lane, its soil open for the
             // hoe; a wheelbarrow, a compost bin and a scarecrow by it.
             Transform fences = Node("Fences", Vector3.zero, group);
-            // The gate where the lane from the market arrives (it was in the middle of the side, a few metres off the lane).
-            Vector2 laneEnd = ValeLanes[3].line[ValeLanes[3].line.Count - 1];
-            ValeFenceRect(ValeGardenSE, fences, new Vector2(ValeGardenSE.xMin, Mathf.Clamp(laneEnd.y, ValeGardenSE.yMin + 1f, ValeGardenSE.yMax - 1f)));
+            var gates = ValeFenceGates();
+            ValeFenceRect(ValeGardenSE, fences, gates[0].gate);
             props.Furnishing("Garden", "wheelbarrow", new Vector2(ValeGardenSE.xMin - 1.1f, ValeGardenSE.yMin + .8f), 120f);
             props.Furnishing("Garden", "compost_bin", new Vector2(ValeGardenSE.xMax + .9f, ValeGardenSE.yMax - 1f), 270f);
             props.Furnishing("Garden", "scarecrow", new Vector2(ValeGardenSE.xMax - 1f, ValeGardenSE.yMax + .9f), 180f);
             props.Furnishing("Garden", "harvest_basket", new Vector2(ValeGardenSE.xMin - .9f, ValeGardenSE.yMax - .6f), 90f);
             // ---- The far bank: beds in a low fence, the greenhouse, an orchard (BuildValeNature).
-            ValeFenceRect(ValeBedsSW, fences, new Vector2(ValeBedsSW.xMax, ValeBedsSW.center.y));
+            ValeFenceRect(ValeBedsSW, fences, gates[1].gate);
             Vector2 glassAt = ValeClearSpot("the greenhouse", VW(-27f, -9.6f), new Vector2(5.4f, 3.8f), true);
+            valeGlassAt = glassAt;
             Transform glass = Node("Greenhouse", Flat3(glassAt), group);
             MeshObject("Greenhouse", SaveMesh("Vale greenhouse", ValeGreenhouseMesh()), Vector3.zero, Vector3.one, CraftMat, glass);
             var glassBox = glass.gameObject.AddComponent<BoxCollider>(); glassBox.center = new Vector3(0f, 1.3f, 0f); glassBox.size = new Vector3(5f, 2.6f, 3.4f);
@@ -358,7 +360,7 @@ namespace CozyQuest.Editor
             float fieldsY = ValeLevelAt(ValeFieldsNE.center.x, ValeFieldsNE.center.y);
             var fields = NoShadow(MeshObject("Terrace field", SaveMesh("Vale terrace field", Field(new Rect(ValeFieldsNE.x, ValeFieldsNE.y, ValeFieldsNE.width, ValeFieldsNE.height), 9711)), new Vector3(0f, fieldsY, 0f), Vector3.one, CraftMat, group));
             _ = fields;
-            ValeFenceRect(ValeFieldsNE, fences, new Vector2(ValeFieldsNE.center.x, ValeFieldsNE.yMin));
+            ValeFenceRect(ValeFieldsNE, fences, gates[2].gate);
             // ---- The watermill's wheel in the upland stream, turning.
             // In the stream beside the mill's east wall, its plane along the water, the paddles dipping into it, on an axle from
             // the wall.
@@ -393,6 +395,19 @@ namespace CozyQuest.Editor
                 if (free) spots.Add(a);
             }
             return spots;
+        }
+        /// <summary>The fenced garden, beds and field, each with its gateway (a 1.6 m gap in the fence) and the way in through
+        /// it: the garden's where the lane from the market arrives, the beds' toward the river, the field's facing the steps
+        /// up from the lane.</summary>
+        static (Rect rect, Vector2 gate, Vector2 inward)[] ValeFenceGates()
+        {
+            Vector2 laneEnd = ValeLanes[3].line[ValeLanes[3].line.Count - 1];
+            return new[]
+            {
+                (ValeGardenSE, new Vector2(ValeGardenSE.xMin, Mathf.Clamp(laneEnd.y, ValeGardenSE.yMin + 1f, ValeGardenSE.yMax - 1f)), Vector2.right),
+                (ValeBedsSW, new Vector2(ValeBedsSW.xMax, ValeBedsSW.center.y), Vector2.left),
+                (ValeFieldsNE, new Vector2(ValeFieldsNE.center.x, ValeFieldsNE.yMin), Vector2.up),
+            };
         }
         // A split-rail fence round a rect, but a gap of a gateway at one point on its edge.
         static void ValeFenceRect(Rect r, Transform parent, Vector2 gate)

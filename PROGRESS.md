@@ -3,7 +3,7 @@
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
 - Last updated: 2026-10-01
-- Last updated by: Claude Code (every model to the storybook theme: woods, furniture, build pieces, stone, stairs, well, folk)
+- Last updated by: Claude Code (the vale's townsfolk living their days, benches, doors; the dog and cat facing and sized right)
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M3 — Economy and player-settled homesteads** (implemented and validated 2026-09-25)
@@ -53,6 +53,37 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## The vale's people live their days; the dog and cat walk right — 2026-10-01
+
+Manas (Thai, with a picture of a villager with a bench through them and a tiny cat): "why do they sit through the wood?
+Make the villagers lively, going about their day as if they had a mind of their own; the dog and cat walk oddly and are
+abnormally small."
+
+- [x] **The picture**: the vale's three old villagers (`VillageNpc`) were put on spots fixed before the square had its
+      benches, so one sat on the paving with a bench through them. They are put away (inactive) by the vale build.
+- [x] **Seven townsfolk living their days in the vale** (`Editor/VillageBuilder.ValeFolk.cs`, the town's `Townsfolk` and
+      `TownLife`, their names, jobs and lines already in every language): Lina the fruit seller keeps the market stall,
+      Otto the farmer digs the terrace field, Fern the gardener the garden and the greenhouse, Cedric the carpenter chops
+      at the woodpile, Gus the fisher fishes the pool and the river, Abel the elder reads on the benches and strolls (the
+      bridge, the garden's gate, the market, the fields' steps), Finn the child plays on the square. Out of their doors in
+      the morning, home or on a bench at noon, round the well together of an evening, home to bed; each part with its
+      chance and jitter, so no two days are alike. 32 places (doors, yards, stall, field, garden, greenhouse, woodpile, pool,
+      river bank, two seats on each bench, a ring round the well, the square, the strolls); their paths are 470 nodes
+      (the lanes every 1.6 m, round the square, a 3 m grid over the open grass, each stair's foot and top, along each
+      bridge) linked where one can walk straight (no water, no step over 0.3 m, nothing solid), laid after the build's
+      colliders; every place is reached.
+- [x] **On the benches**: sat across the bench (its long side to the well, or away from the home's wall), on its seat.
+- [x] **Livelier**: they open their house door going in and out and it shuts behind them (heard from the door); standing
+      at work they look about them now and then; chatting, they turn to whoever they are chatting with and now and then one
+      says something (heard when the wanderer is within 9 m and nobody else is speaking); greeting the wanderer, they stop,
+      turn to them and wave.
+- [x] **The dog and cat** (`Scripts/AmbientCreature.cs`): they walked sideways: the Quaternius rigs have no bone called a
+      head (what the import turned them by), so every walking animal (dog, cat, wolf) is turned by its legs' IK targets to
+      face the way it walks. Sized against the wanderer (the dog's head at half their height, the cat's at a third,
+      measured from the baked skinned mesh). Each turns before it sets off, eases in and out of its pace, and its walk plays
+      as fast as it goes (its speed measured from the clip: how fast a planted foot slides back), so its feet keep to the
+      ground; the dog tags along after the wanderer within 7 m and trots home, the cat keeps out of reach.
 
 ## Towards a "detailed stylized 3D storybook fantasy village" — 2026-10-01
 
@@ -2349,6 +2380,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-10-01 | Claude Code | The vale's people: seven townsfolk living their days by the clock on the vale's own paths and places (`VillageBuilder.ValeFolk.cs`), sitting across the benches, opening their doors, looking about, chatting face to face and greeting the wanderer; the old villagers put away. The dog, cat and wolf turned to walk forwards (they walked sideways), the dog and cat sized against the wanderer, their walks played as fast as they go; the dog follows the wanderer, the cat keeps away. |
 | 2026-10-01 | Claude Code | Every model to the storybook theme: the streamed woods (trees, bushes, rocks, mushrooms, fern, berry-bush leaves) from the Stylized Nature MegaKit through one texture array (`Shaders/WildKit.shader`); 34 pieces of furniture and 10 new "storybook" build pieces from the Fantasy Props and Medieval Village MegaKits drawn in the craft material from its texture array (`_KitLayers`); the vale's rock faces as painted stone and its boulders as kit rocks; kit stone stairs and a kit well; a painted mottle and warm rim on the characters and animals. Checked in play. |
 | 2026-10-01 | Claude Code | Storybook restyle step 3: the vale's houses from the Medieval Village MegaKit (doors that open with {Use}; roof, upper storey and camera-side walls hidden at once while the wanderer is inside, `HouseCutaway`), trees, bushes, flowers and grass from the Stylized Nature MegaKit, props, fences and furniture from the Fantasy Props and Medieval kits (all CC0), painted detail on the hand-modelled props, stone and ground, textured flagstones, a greener vale. |
 | 2026-10-01 | Claude Code | Every vale house is walked into: doorways, floors and door ramps on plinths, wall colliders, lamps, and furniture for each (kitchen, weaving room, mill store, the home). |

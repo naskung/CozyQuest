@@ -12,6 +12,10 @@ namespace CozyQuest.Editor
     {
         /// <summary>What already stands on the ground, as boxes in the world (x, z). Reset each build.</summary>
         static readonly List<Rect> valeTaken = new List<Rect>();
+        /// <summary>Where the props were put in the end (ValeProps.Put, after moving them clear): what, where, turned how, how
+        /// big; for the townsfolk's places (a bench's seats, a woodpile's chopping spot).</summary>
+        static readonly List<(string cluster, string mesh, Vector3 at, float yaw, Bounds size)> valePlaced = new List<(string, string, Vector3, float, Bounds)>();
+        static Vector2 valeStallAt, valeGlassAt;
         static readonly List<string> valeMoved = new List<string>();
         static Rect[] ValeFenced => new[]{ ValeGardenSE, ValeBedsSW, ValeFieldsNE };
 

@@ -233,7 +233,7 @@ namespace CozyQuest.Editor
             foreach (string name in new[]{ "Meadow weave", "Grass", "Grass light", "Moss", FoliageMat, CraftMat })
                 if (!palette.ContainsKey(name) || !palette[name]) palette[name] = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/" + name + ".mat");
             valeLevels = null; valeRiverLine = null; valeSteps = null; valeFallAlong = -1f; valeLanes = null; natureMeshes.Clear();
-            valeTaken.Clear(); valeMoved.Clear(); valeHouses = null;
+            valeTaken.Clear(); valeMoved.Clear(); valePlaced.Clear(); valeHouses = null;
             var report = new StringBuilder();
             var player = Object.FindAnyObjectByType<VillagePlayer>();
             var belt = player ? player.GetComponent<PlayerToolbelt>() : null;
@@ -260,8 +260,15 @@ namespace CozyQuest.Editor
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
             // What stands at body height is solid (props, walls), and the scene is saved again.
             string solid = MakeSolid();
-            EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
             report.AppendLine("Solid: " + solid.Substring(0, Mathf.Min(solid.Length, 400)));
+            // The people's paths go round what is solid, so they are laid once it is.
+            try
+            {
+                report.AppendLine(BuildValeFolk(parent.Find(ValeGroup), player));
+                report.AppendLine(ValeAnimals(player));
+            }
+            catch (System.Exception e) { Fail(e.ToString()); return; }
+            EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
             File.WriteAllText("Library/CozyQuestVale.txt", report.ToString());
             File.WriteAllText("Library/CozyQuestVale.result", "PASS: " + report + "\n");
             Debug.Log("CozyQuest: the vale village is built.\n" + report);
@@ -546,6 +553,9 @@ namespace CozyQuest.Editor
                     {
                         Vector3 at = new Vector3(foot.x, 0f, foot.z) + up * (run * along) + side * sign * (width * .5f + .42f);
                         at.y = Mathf.Lerp(foot.y, top.y, along);
+                        // None where it would close the way past the stairs' foot (the upland's flight comes down between the
+                        // west house and the pool, Manas 2026-10-01: the folk could not get by).
+                        if (ValeUnderHouse(at.x, at.z, 1.1f) || Vector2.Distance(new Vector2(at.x, at.z), ValePoolAt) < ValePoolRadius + 1.4f) continue;
                         Boulder(stepRocks, along < .3f ? ValeBoulderShapes : ValeSmallRockShapes, at, Range(rng, .6f, .85f), Range(rng, 0f, 360f), rng);
                     }
                 Vector3 low = foot + Vector3.up * (top.y - foot.y) * .5f / treads, high = top - up * run * .5f / treads;

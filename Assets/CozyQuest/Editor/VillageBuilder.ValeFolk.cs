@@ -1,0 +1,401 @@
+using System.Collections.Generic;
+using UnityEngine;
+using A = CozyQuest.TownActivity;
+
+namespace CozyQuest.Editor
+{
+    // ---- The vale's people living their days (Manas, 2026-10-01: "make the villagers lively, going about their day as if
+    // they had a mind of their own"): the town's Townsfolk and TownLife (VillageBuilder.Townsfolk.cs), given the vale's paths
+    // and places. Seven of the town's people move in: the fruit seller keeps the market stall, the farmer works the terrace
+    // field, the gardener the garden and the greenhouse, the carpenter chops at the woodpile, the fisher fishes the pool and
+    // the river, the elder reads on the benches and strolls, the child plays on the square. Each is out of their door in the
+    // morning (opening it), at work, home or on a bench at noon, by the well with the others of an evening, and home to bed;
+    // {Use} beside one and they turn and talk. The vale's three old villagers (VillageNpc) are put away.
+    public static partial class VillageBuilder
+    {
+        static string BuildValeFolk(Transform root, VillagePlayer player)
+        {
+            foreach (VillageNpc old in Object.FindObjectsByType<VillageNpc>(FindObjectsInactive.Include, FindObjectsSortMode.None)) old.gameObject.SetActive(false);
+            Physics.SyncTransforms();
+            Transform group = Node("Vale life", Vector3.zero, root);
+            var life = group.gameObject.AddComponent<TownLife>();
+            life.player = player;
+
+            // First the ground as the people know it (Manas, 2026-10-01: "they must not walk through anything, nor where no
+            // one could; one just walked straight through the water"): BakeValeWalk.
+            string ground = BakeValeWalk(life);
+
+            // ---- The places.
+            var spots = new List<TownSpot>();
+            void Spot(string name, Vector3 at, float yaw, float roam = 0f) => spots.Add(new TownSpot { name = name, at = at, yaw = yaw, node = -1, roam = roam });
+            Vector3 Ground(Vector2 p) => Flat3(p, ValeHeight(p.x, p.y));
+            float Facing(Vector2 way) => Mathf.Atan2(way.x, way.y) * Mathf.Rad2Deg;
+            // Somewhere round a thing, this far from it, to stand at it: dry, room to stand, on the given level with the
+            // ground round it level too (not on a wall's edge), as near the preferred side as can be.
+            Vector2 StandBy(Vector2 centre, float distance, Vector2 prefer, float level)
+            {
+                Vector2 best = centre + prefer.normalized * distance; float least = float.MaxValue;
+                for (int k = 0; k < 36; k++)
+                {
+                    float a = k * 10f * Mathf.Deg2Rad;
+                    Vector2 dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a)), q = centre + dir * distance;
+                    Vector3 foot = Ground(q);
+                    if (Mathf.Abs(foot.y - level) > .2f || !life.Walkable(foot) || !Solidity.Room(foot, .3f, 1.5f)) continue;
+                    bool flat = true;
+                    for (int r = 0; r < 8 && flat; r++)
+                    {
+                        Vector2 round = q + new Vector2(Mathf.Cos(r * Mathf.PI / 4f), Mathf.Sin(r * Mathf.PI / 4f)) * .8f;
+                        flat = Mathf.Abs(ValeHeight(round.x, round.y) - level) < .2f && life.Walkable(Ground(round));
+                    }
+                    if (!flat) continue;
+                    float off = Vector2.Angle(dir, prefer);
+                    if (off < least) { least = off; best = q; }
+                }
+                return best;
+            }
+            // Each house's door (at the foot of its steps; going "inside" there is going home) and its yard before it.
+            foreach (ValeHouse h in ValeHouses)
+            {
+                if (h.home) continue;
+                string key = h.id == "West house" ? "west" : h.id == "East house" ? "east" : "mill";
+                Vector2 door = h.Local(h.doorX, -h.d * .5f - (h.plinth > .1f ? 1.35f : .8f)), yard = h.Local(h.doorX + .4f, -h.d * .5f - 2.6f);
+                float outward = h.yaw + 180f;
+                Spot("door:" + key, Ground(door), outward);
+                Spot("yard:" + key, Ground(yard), outward);
+            }
+            // The market stall: the seller beside its counter, looking out over the square.
+            Spot("stall", Ground(valeStallAt + new Vector2(1.9f, -1.2f)), 200f);
+            // The terrace field and the garden, inside their fences; the greenhouse's door.
+            Vector2 F(Rect r, float u, float v) => new Vector2(Mathf.Lerp(r.xMin, r.xMax, u), Mathf.Lerp(r.yMin, r.yMax, v));
+            Spot("field a", Ground(F(ValeFieldsNE, .3f, .4f)), 90f); Spot("field b", Ground(F(ValeFieldsNE, .65f, .65f)), 270f);
+            Spot("garden a", Ground(F(ValeGardenSE, .35f, .4f)), 0f); Spot("garden b", Ground(F(ValeGardenSE, .65f, .7f)), 180f);
+            Spot("greenhouse", Ground(valeGlassAt + new Vector2(0f, -2.4f)), 0f);
+            // The woodpile by the west house, and somewhere to stand to chop at it.
+            Vector3 woodpile = Ground(ValeHouses[1].Local(0f, -ValeHouses[1].d * .5f - 2.4f));
+            foreach (var placed in valePlaced) if (placed.mesh.Contains("woodpile")) woodpile = placed.at;
+            Vector2 pile = new Vector2(woodpile.x, woodpile.z), chop = StandBy(pile, 1.15f, pile - ValeHouses[1].At, woodpile.y);
+            Spot("woodpile", Ground(chop), Facing(pile - chop));
+            // The pool's edge (on the village's side of it) and the river's bank below the stone bridge.
+            Vector2 toVillage = (Vector2.zero - ValePoolAt).normalized;
+            Vector2 poolEdge = StandBy(ValePoolAt, ValePoolRadius + .8f, (Vector2)(Quaternion.Euler(0f, 0f, 25f) * toVillage), ValeLevels[1].height);
+            Spot("pool", Ground(poolEdge), Facing(ValePoolAt - poolEdge));
+            ValeBridgeEnds(0, out Vector2 s0, out Vector2 s1); if (Vector2.Distance(s0, Vector2.zero) > Vector2.Distance(s1, Vector2.zero)) (s0, s1) = (s1, s0);
+            Vector2 across = (s1 - s0).normalized, bank = s0 + new Vector2(across.y, -across.x) * 3.2f - across * .3f;
+            Spot("river", Ground(bank), Facing(across));
+            // The benches round the well and the home's (two seats each, facing the well, or away from the home's wall).
+            int benches = 0;
+            foreach (var placed in valePlaced)
+            {
+                if (!placed.mesh.Contains("Bench")) continue;
+                bool square = placed.cluster.StartsWith("Square");
+                string name = square ? "bench sq" + (++benches) : "bench home";
+                Vector3 right = Quaternion.Euler(0f, placed.yaw, 0f) * Vector3.right;
+                Vector2 middle = new Vector2(placed.at.x, placed.at.z);
+                // Sat across it, facing whichever of its two long sides looks to the well (or away from the home's wall).
+                Vector2 want = square ? -middle : middle - ValeHouses[0].At;
+                float yaw = placed.yaw;
+                if (Vector2.Dot(new Vector2(Mathf.Sin(yaw * Mathf.Deg2Rad), Mathf.Cos(yaw * Mathf.Deg2Rad)), want) < 0f) yaw += 180f;
+                // Two seats along it, each where a step forward off it is onto open ground (a bench's end may stand against
+                // the stall or a bush), as near a third of the way in from each end as can be and a body's width apart.
+                Vector3 forward = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+                var free = new List<float>();
+                for (float o = -1.1f; o <= 1.11f; o += .1f)
+                {
+                    Vector3 seat = placed.at + right * o, step = seat + forward * .8f;
+                    if (life.Walkable(step) && life.Straight(seat, step)) free.Add(o);
+                }
+                float sa = -.6f, sb = .6f;
+                if (free.Count > 0)
+                {
+                    free.Sort((x, y) => Mathf.Abs(x + .6f).CompareTo(Mathf.Abs(y + .6f))); sa = free[0];
+                    float bAt = sa; float best = float.MaxValue;
+                    foreach (float o in free) if (Mathf.Abs(o - sa) >= .6f && Mathf.Abs(o - .6f) < best) { best = Mathf.Abs(o - .6f); bAt = o; }
+                    if (bAt == sa) foreach (float o in free) if (Mathf.Abs(o - sa) > Mathf.Abs(bAt - sa)) bAt = o;
+                    sb = bAt;
+                }
+                Spot(name + "a", placed.at + right * Mathf.Min(sa, sb), yaw);
+                Spot(name + "b", placed.at + right * Mathf.Max(sa, sb), yaw);
+            }
+            // A ring of friends round the well, and the square to play on.
+            for (int k = 0; k < 6; k++)
+            {
+                float a = (k * 60f + 15f) * Mathf.Deg2Rad;
+                Vector2 at = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 2.4f;
+                Spot("ring " + (k + 1), Ground(at), Facing(-at));
+            }
+            Spot("square play", Ground(new Vector2(2.6f, -2.4f)), 0f, 2.6f);
+            // The elder's stroll: by the stone bridge, the garden's gate, the market, the fields' steps.
+            Spot("stroll 1", Ground(s0 - across * 1.4f), Facing(across));
+            Spot("stroll 2", Ground(new Vector2(ValeGardenSE.xMin - 1.3f, ValeGardenSE.center.y)), 90f);
+            Spot("stroll 3", Ground(valeStallAt + new Vector2(-2.4f, -2.2f)), 180f);
+            ValeStep(1, out Vector3 fieldFoot, out _, out Vector3 fieldDown, out _, out _);
+            Spot("stroll 4", fieldFoot + fieldDown * .9f, Facing(new Vector2(-fieldDown.x, -fieldDown.z)));
+
+            // ---- No paths of nodes: the way is found over the ground's cells (TownLife.GridRoute).
+            life.nodes = new Vector3[0]; life.links = new int[0];
+            life.spots = spots.ToArray();
+            UnityEditor.EditorUtility.SetDirty(life);
+            int people = BuildTownsfolk(life, group, ValeFolkCast);
+            // Every place walked to from every other place and from the square, as they will walk it (drawn: from the square).
+            var routes = new List<List<Vector3>>(); var cut = new List<string>();
+            var froms = new List<(string name, Vector3 at)> { ("the square", Ground(new Vector2(0f, -3.6f))) };
+            foreach (TownSpot s in spots) froms.Add((s.name, s.at));
+            float longest = 0f;
+            for (int i = 0; i < spots.Count; i++)
+                foreach (var (fromName, from) in froms)
+                {
+                    var path = new List<Vector3>();
+                    float length = life.Route(from, i, path);
+                    if (length < 0f) { cut.Add(fromName + " to " + spots[i].name); continue; }
+                    longest = Mathf.Max(longest, length);
+                    if (fromName != "the square") continue;
+                    var whole = new List<Vector3> { from }; whole.AddRange(path); routes.Add(whole);
+                }
+            // Why a place cannot be left: what stands in the way of each step off it.
+            var stuck = new System.Text.StringBuilder();
+            foreach (string name in new string[0])
+            {
+                TownSpot s = spots.Find(x => x.name == name);
+                stuck.Append(name + " " + s.at.ToString("F2") + " yaw " + s.yaw.ToString("0") + ":");
+                for (int k = 0; k < 8; k++)
+                {
+                    Vector3 to = s.at + Quaternion.Euler(0f, k * 45f, 0f) * Vector3.forward * 1.2f;
+                    string why = life.Walkable(to) ? "" : " (blocked cell)";
+                    Vector3 way = to - s.at; way.y = 0f;
+                    foreach (RaycastHit hit in Physics.CapsuleCastAll(s.at + Vector3.up * .55f, s.at + Vector3.up * 1.35f, .25f, way.normalized, way.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                        if (hit.distance > 0f) why += " " + hit.collider.name + (hit.collider.transform.parent ? "@" + hit.collider.transform.parent.name : "") + " at " + hit.distance.ToString("0.00");
+                    stuck.Append(" [" + (k * 45) + "°: " + (life.Straight(s.at, to) ? "ok" : "no") + why + "]");
+                }
+                stuck.Append("\n");
+            }
+            System.IO.File.WriteAllText("Library/CozyQuestValeFolkProbe.txt", stuck.ToString());
+            ValeFolkMap(life, routes, spots, ValeCore, 6, "Library/CozyQuestValeFolkMap.png");
+            ValeFolkMap(life, routes, spots, Rect.MinMaxRect(-35f, -24f, -2f, 6f), 20, "Library/CozyQuestValeFolkWest.png");
+            ValeFolkMap(life, routes, spots, Rect.MinMaxRect(-8f, -8f, 8f, 8f), 30, "Library/CozyQuestValeFolkSquare.png");
+            return "Folk: " + people + " townsfolk living their days, " + spots.Count + " places; " + ground + "; "
+                +  (cut.Count == 0 ? "every place walked to from every other and from the square (longest " + longest.ToString("0") + " m)" : "NO WAY: " + string.Join(", ", cut));
+        }
+        /// <summary>The vale's ground as the people know it (TownLife.walk): a half-metre grid over the whole vale, each cell
+        /// either no one's (the river's channel wall to wall and the pool, except under a bridge's deck; anything solid from
+        /// a kerb's height to the head, with a body's room round its middle) or the height of what is stood on there: the
+        /// ground, a stair (rising along its flight), a bridge's deck (rising to its crown). Laid once what is solid is.</summary>
+        static string BakeValeWalk(TownLife life)
+        {
+            Rect area = ValeGround;
+            life.walkCell = .5f; life.walkBase = -2f; life.walkStep = .03f; life.walkCorner = area.min;
+            life.walkWidth = Mathf.CeilToInt(area.width / life.walkCell); life.walkDepth = Mathf.CeilToInt(area.height / life.walkCell);
+            life.walkWithin = ValeCore;
+            var flights = new List<(Vector2 top, Vector2 down, float run, float width, float high, float low)>();
+            for (int i = 0; i < ValeStepList.Count; i++)
+            {
+                ValeStep(i, out Vector3 foot, out Vector3 top, out Vector3 down, out float width, out _);
+                Vector2 t = new Vector2(top.x, top.z), f = new Vector2(foot.x, foot.z);
+                flights.Add((t, (f - t).normalized, Vector2.Distance(t, f), width, top.y, foot.y));
+            }
+            var decks = new List<(Vector2 centre, Vector2 across, float half, float width, float baseY, float crown)>();
+            for (int i = 0; i < ValeBridges.Length; i++)
+            {
+                ValeBridge(i, out Vector3 c, out Vector3 across, out float length, out _);
+                decks.Add((new Vector2(c.x, c.z), new Vector2(across.x, across.z).normalized, length * .5f, ValeBridges[i].width, c.y, ValeBridges[i].crown));
+            }
+            var walk = new byte[life.walkWidth * life.walkDepth];
+            int wet = 0, solid = 0, onSteps = 0, onDecks = 0;
+            for (int z = 0; z < life.walkDepth; z++)
+                for (int x = 0; x < life.walkWidth; x++)
+                {
+                    Vector2 p = area.min + new Vector2(x + .5f, z + .5f) * life.walkCell;
+                    float h = ValeHeight(p.x, p.y);
+                    bool deck = false;
+                    foreach (var f in flights)
+                    {
+                        Vector2 rel = p - f.top;
+                        float along = Vector2.Dot(rel, f.down), side = Mathf.Abs(Vector2.Dot(rel, new Vector2(f.down.y, -f.down.x)));
+                        if (along >= -.1f && along <= f.run + .1f && side <= f.width * .5f) { h = Mathf.Lerp(f.high, f.low, Mathf.Clamp01(along / f.run)); onSteps++; }
+                    }
+                    foreach (var d in decks)
+                    {
+                        Vector2 rel = p - d.centre;
+                        float along = Vector2.Dot(rel, d.across), side = Mathf.Abs(Vector2.Dot(rel, new Vector2(d.across.y, -d.across.x)));
+                        if (Mathf.Abs(along) <= d.half && side <= d.width * .5f - .05f) { h = d.baseY + d.crown * (1f - (along / d.half) * (along / d.half)); deck = true; onDecks++; }
+                    }
+                    if (!deck && (FromLine(p, ValeRiverLine, out float on) < ValeRiverWall(on) + .1f || Vector2.Distance(p, ValePoolAt) < ValePoolRadius + .25f)) { wet++; continue; }
+                    if (!Solidity.Room(new Vector3(p.x, h, p.y), .25f, 1.5f)) { solid++; continue; }
+                    walk[z * life.walkWidth + x] = (byte)Mathf.Clamp(1 + Mathf.RoundToInt((h - life.walkBase) / life.walkStep), 1, 255);
+                }
+            life.walk = walk;
+            return "the ground " + life.walkWidth + " x " + life.walkDepth + " cells of 0.5 m: " + wet + " water, " + solid + " solid, " + onSteps + " on stairs, " + onDecks + " on bridges";
+        }
+        /// <summary>The people's ground drawn from above (north up): cells no one may stand in dark red, the river and pool
+        /// blue, the ground grey by its height, every way walked yellow, places in orange.</summary>
+        static void ValeFolkMap(TownLife life, List<List<Vector3>> routes, List<TownSpot> spots, Rect area, int Px, string file)
+        {
+            int w = Mathf.CeilToInt(area.width * Px), h = Mathf.CeilToInt(area.height * Px);
+            var pixels = new Color32[w * h];
+            Vector2Int P(Vector3 at) => new Vector2Int(Mathf.RoundToInt((at.x - area.xMin) * Px), Mathf.RoundToInt((at.z - area.yMin) * Px));
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    var at = new Vector3(area.xMin + (x + .5f) / Px, 0f, area.yMin + (y + .5f) / Px);
+                    int code = life.Cell(at);
+                    var flat = new Vector2(at.x, at.z);
+                    bool water = FromLine(flat, ValeRiverLine, out float on) < ValeRiverWall(on) || Vector2.Distance(flat, ValePoolAt) < ValePoolRadius;
+                    float g = code > 0 ? life.walkBase + (code - 1) * life.walkStep : 0f;
+                    byte grey = (byte)Mathf.Clamp(150 + g * 25f, 0, 255);
+                    pixels[y * w + x] = code > 0 ? new Color32(grey, grey, grey, 255) : water ? new Color32(60, 110, 200, 255) : new Color32(120, 30, 30, 255);
+                }
+            void Put(int px, int py, Color32 col) { if (px >= 0 && py >= 0 && px < w && py < h) pixels[py * w + px] = col; }
+            foreach (var route in routes)
+                for (int i = 0; i + 1 < route.Count; i++)
+                {
+                    Vector2Int a = P(route[i]), b = P(route[i + 1]);
+                    int n = Mathf.Max(Mathf.Abs(b.x - a.x), Mathf.Abs(b.y - a.y), 1);
+                    for (int k = 0; k <= n; k++) Put(Mathf.RoundToInt(Mathf.Lerp(a.x, b.x, k / (float)n)), Mathf.RoundToInt(Mathf.Lerp(a.y, b.y, k / (float)n)), new Color32(240, 220, 60, 255));
+                }
+            int r = Mathf.Max(2, Px / 5);
+            foreach (TownSpot s in spots) { Vector2Int c = P(s.at); for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++) Put(c.x + dx, c.y + dy, new Color32(255, 120, 0, 255)); }
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.SetPixels32(pixels); tex.Apply();
+            System.IO.File.WriteAllBytes(file, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+        }
+        // ---- The vale's dog and cat (Manas, 2026-10-01: they "walk strangely" and are "abnormally small"): sized against the
+        // wanderer (a dog's head at about half their height, a cat's at a third), their walk measured from the clip itself —
+        // how fast a planted foot slides back under the body — so it plays as fast as they go and their feet stay put. The
+        // dog tags along after the wanderer; the cat keeps its distance.
+        static string ValeAnimals(VillagePlayer player)
+        {
+            float tall = player ? StandingHeight(player, true) : 0f;
+            if (tall < .5f) tall = 1.2f;
+            var notes = new List<string>();
+            foreach (AmbientCreature c in Object.FindObjectsByType<AmbientCreature>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (c.flies || !c.animator) continue;
+                Transform model = c.animator.transform;
+                // Facing the way it walks: these rigs have no bone called a head (what the import turned them by), so they
+                // walked sideways; their legs' IK targets say which end is the front.
+                Vector3 front = CreatureFront(c);
+                if (front.sqrMagnitude > .5f && Vector3.Angle(front, Vector3.forward) > 2f)
+                {
+                    notes.Add(c.name + " turned " + Vector3.SignedAngle(front, Vector3.forward, Vector3.up).ToString("0") + "° to walk forwards");
+                    model.localRotation = Quaternion.FromToRotation(front, Vector3.forward) * model.localRotation;
+                }
+                bool dog = c.name.Contains("Dog"), cat = c.name.Contains("Cat");
+                if (!dog && !cat) { UnityEditor.EditorUtility.SetDirty(model); continue; }
+                float was = CreatureHeight(c);
+                if (was > .01f) model.localScale *= tall * (dog ? .5f : .3f) / was;
+                float now = CreatureHeight(c);
+                c.pace = dog ? 1f : .6f; c.roam = dog ? 2.6f : 1.6f;
+                c.follows = dog; c.shy = cat;
+                c.rest = dog ? new Vector2(2f, 6f) : new Vector2(4f, 10f);
+                AnimationClip walk = null, idle = null;
+                if (c.animator.runtimeAnimatorController is UnityEditor.Animations.AnimatorController controller)
+                    foreach (var s in controller.layers[0].stateMachine.states)
+                    {
+                        if (s.state.name == "Moving") walk = s.state.motion as AnimationClip;
+                        if (s.state.name == "Idle") idle = s.state.motion as AnimationClip;
+                    }
+                float stride = WalkSpeed(c, walk);
+                if (idle) idle.SampleAnimation(model.gameObject, 0f);
+                c.stride = stride > .05f && stride < 3f ? stride : c.pace;
+                // An amble with the clip played a little quick; a dog after the wanderer hurries to nearly twice that.
+                if (c.stride != c.pace) c.pace = c.stride * (dog ? 1.7f : 1.6f);
+                UnityEditor.EditorUtility.SetDirty(c); UnityEditor.EditorUtility.SetDirty(model);
+                notes.Add(c.name + " " + was.ToString("0.00") + " → " + now.ToString("0.00") + " m tall, its walk " + stride.ToString("0.00") + " m/s");
+            }
+            return "Animals (beside a " + tall.ToString("0.00") + " m wanderer): " + string.Join("; ", notes);
+        }
+        /// <summary>Which way the animal's front is, flat, from its frame: from its back legs' IK targets to its front legs'.</summary>
+        static Vector3 CreatureFront(AmbientCreature c)
+        {
+            Vector3 front = Vector3.zero, back = Vector3.zero; int fronts = 0, backs = 0;
+            foreach (Transform t in c.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name.StartsWith("IKFront")) { front += c.transform.InverseTransformPoint(t.position); fronts++; }
+                else if (t.name.StartsWith("IKBack")) { back += c.transform.InverseTransformPoint(t.position); backs++; }
+            }
+            if (fronts == 0 || backs == 0) return Vector3.zero;
+            Vector3 way = front / fronts - back / backs; way.y = 0f;
+            return way.sqrMagnitude > 1e-4f ? way.normalized : Vector3.zero;
+        }
+        /// <summary>How tall it stands as posed now (its renderers' bounds, which follow its scale).</summary>
+        static float CreatureHeight(AmbientCreature c) => StandingHeight(c, false);
+        static float StandingHeight(Component c, bool shownSkinOnly)
+        {
+            float low = float.MaxValue, high = float.MinValue;
+            foreach (Renderer r in c.GetComponentsInChildren<Renderer>(!shownSkinOnly))
+            {
+                if (shownSkinOnly && (!r.enabled || !(r is SkinnedMeshRenderer))) continue;
+                low = Mathf.Min(low, r.bounds.min.y); high = Mathf.Max(high, r.bounds.max.y);
+            }
+            return high > low ? high - low : 0f;
+        }
+        /// <summary>How fast a walk clip carries its animal, played at its own speed: the feet (the lowest bones at the end of
+        /// a chain) slide back under the body as fast as the body goes while they are planted, so the median of that backward
+        /// speed over the frames each foot is at its lowest.</summary>
+        static float WalkSpeed(AmbientCreature c, AnimationClip walk)
+        {
+            if (!walk) return 0f;
+            GameObject model = c.animator.gameObject;
+            var ends = new List<Transform>();
+            foreach (Transform b in model.GetComponentsInChildren<Transform>(true)) if (b.childCount == 0 && !b.GetComponent<Renderer>()) ends.Add(b);
+            walk.SampleAnimation(model, 0f);
+            float lowest = float.MaxValue;
+            foreach (Transform b in ends) lowest = Mathf.Min(lowest, c.transform.InverseTransformPoint(b.position).y);
+            float height = CreatureHeight(c);
+            ends.RemoveAll(b => c.transform.InverseTransformPoint(b.position).y > lowest + height * .2f);
+            if (ends.Count == 0) return 0f;
+            const int Steps = 96;
+            float dt = walk.length / Steps;
+            var path = new Vector3[ends.Count, Steps + 1];
+            for (int i = 0; i <= Steps; i++)
+            {
+                walk.SampleAnimation(model, i * dt);
+                for (int f = 0; f < ends.Count; f++) path[f, i] = c.transform.InverseTransformPoint(ends[f].position);
+            }
+            var speeds = new List<float>();
+            for (int f = 0; f < ends.Count; f++)
+            {
+                var ys = new List<float>();
+                for (int i = 0; i <= Steps; i++) ys.Add(path[f, i].y);
+                ys.Sort();
+                float planted = ys[Steps * 2 / 5];
+                for (int i = 0; i < Steps; i++)
+                    if (path[f, i].y <= planted && path[f, i + 1].y <= planted) speeds.Add(-(path[f, i + 1].z - path[f, i].z) / dt);
+            }
+            if (speeds.Count == 0) return 0f;
+            speeds.Sort();
+            return speeds[speeds.Count / 2];
+        }
+
+        /// <summary>Who lives in the vale and their days (the town's people: their names, work and words are already in every
+        /// language). Each day's last part carries on over midnight until its first.</summary>
+        static List<Folk> ValeFolkCast(System.Func<string, int> P)
+        {
+            return new List<Folk>
+            {
+                new Folk { id = "lina", job = "fruitseller", home = "east", tunic = "C9573E", trim = "F0D9A8", hair = "8E3F24",
+                    day = new[]{ S(6.9f, P("yard:east"), A.Stand), S(7.5f, P("stall"), A.Tend), S(12f, P("bench sq1a"), A.SitBench, .7f, P("door:east"), A.Inside),
+                        S(13f, P("stall"), A.Tend), S(17.2f, P("ring 1"), A.Chat, .8f, P("bench sq1a"), A.SitBench), S(19.6f, P("door:east"), A.Inside) } },
+                new Folk { id = "otto", job = "farmer", home = "east", tunic = "6E8B3D", trim = "C9A15A", hair = "5A3A26", hold = "1H_Axe", holdFrom = "Barbarian",
+                    day = new[]{ S(6.1f, P("yard:east"), A.Stand), S(6.6f, P("field a"), A.Dig), S(9.5f, P("field b"), A.Dig), S(11.8f, P("door:east"), A.Inside),
+                        S(13f, P("field b"), A.Dig), S(15.5f, P("field a"), A.Dig), S(17.6f, P("ring 2"), A.Chat, .7f, P("bench sq2b"), A.SitBench), S(20f, P("door:east"), A.Inside) } },
+                new Folk { id = "fern", job = "gardener", home = "west", tunic = "4E883A", trim = "EFE0BF", hair = "E3BE6E",
+                    day = new[]{ S(6.7f, P("yard:west"), A.Stand), S(7.3f, P("garden a"), A.Dig), S(10.3f, P("greenhouse"), A.Tend), S(12f, P("bench sq2a"), A.SitBench, .6f, P("door:west"), A.Inside),
+                        S(13.2f, P("garden b"), A.Dig), S(15.8f, P("greenhouse"), A.Tend), S(17.4f, P("ring 3"), A.Chat), S(19.8f, P("door:west"), A.Inside) } },
+                new Folk { id = "cedric", job = "carpenter", home = "mill", tunic = "9C7A52", trim = "4B3932", hair = "5A3A26", head = "Knight_Head", hold = "1H_Axe", holdFrom = "Barbarian",
+                    day = new[]{ S(6.4f, P("yard:mill"), A.Stand), S(7.1f, P("woodpile"), A.Chop), S(11.5f, P("door:mill"), A.Inside), S(12.8f, P("woodpile"), A.Chop),
+                        S(16.7f, P("bench homea"), A.SitBench, .6f, P("ring 4"), A.Chat), S(19f, P("door:mill"), A.Inside) } },
+                new Folk { id = "gus", job = "fisher", home = "mill", tunic = "3E5C7A", trim = "D9C9A0", hair = "2F2623",
+                    day = new[]{ S(5.8f, P("pool"), A.Fish), S(11f, P("door:mill"), A.Inside), S(13.8f, P("river"), A.Fish), S(17.6f, P("ring 5"), A.Chat, .6f, P("bench homeb"), A.SitBench),
+                        S(20.4f, P("door:mill"), A.Inside) } },
+                new Folk { id = "abel", job = "elder", home = "west", tunic = "5A3A26", trim = "C9A15A", hair = "D8D0C0", head = "Mage_Head", hold = "Spellbook", holdFrom = "Mage",
+                    day = new[]{ S(7.8f, P("yard:west"), A.Stand), S(8.4f, P("bench sq1b"), A.SitBench), S(10.2f, P("stroll 1"), A.Patrol), S(12f, P("door:west"), A.Inside),
+                        S(14f, P("stroll 2"), A.Patrol), S(15.6f, P("bench sq2b"), A.SitBench, .7f, P("bench sq1b"), A.SitBench), S(17.8f, P("ring 6"), A.Chat), S(19.3f, P("door:west"), A.Inside) },
+                    rounds = new[]{ "stroll 1", "stroll 2", "stroll 3", "stroll 4" } },
+                new Folk { id = "finn", job = "child", home = "east", child = true, tunic = "E2553A", trim = "EDE2C4", hair = "2F2623",
+                    day = new[]{ S(7.8f, P("square play"), A.Play), S(12f, P("door:east"), A.Inside), S(13.2f, P("square play"), A.Play), S(16.4f, P("ring 3"), A.Chat, .5f, P("square play"), A.Play),
+                        S(18.5f, P("door:east"), A.Inside) } },
+            };
+        }
+    }
+}

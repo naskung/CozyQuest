@@ -85,7 +85,7 @@ namespace CozyQuest.Editor
             public string[] rounds;
         }
 
-        static int BuildTownsfolk(TownLife life, Transform town)
+        static int BuildTownsfolk(TownLife life, Transform town, System.Func<System.Func<string, int>, List<Folk>> cast = null)
         {
             Transform group = Node("Townsfolk", Vector3.zero, town);
             AnimatorController controller = TownsfolkController();
@@ -101,7 +101,7 @@ namespace CozyQuest.Editor
             Color C(string hex) { ColorUtility.TryParseHtmlString("#" + hex, out Color c); return c; }
             var blocks = AssetDatabase.LoadAssetAtPath<BlockCatalog>(BlockCatalogPath);
             int made = 0;
-            foreach (Folk f in TownFolk(Spot))
+            foreach (Folk f in (cast ?? TownFolk)(Spot))
             {
                 var swatch = new Dictionary<int, Color> { [1] = C(f.hair), [8] = C(f.tunic), [9] = C(f.trim) };
                 if (f.skin != null) swatch[0] = C(f.skin);
