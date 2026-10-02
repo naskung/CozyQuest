@@ -66,6 +66,27 @@ namespace CozyQuest.Editor
             // water (set square to the world, the stream ran past it on the slant and the wheel stood on the grass).
             new ValeHouse { id = "Watermill", u = ValeStreamU(14.8f) - 1.4f - 3f, v = 14.8f, yaw = -45f, w = 6f, d = 4f, storeys = 1, storey = KitStorey, plinth = .5f, dormers = 0, doorX = -2f, chimneyX = -1.4f, seed = 9504, awning = false, plaster = Hex("E8D2A6"),
                 roof = ValeRoof.Shingle, boards = true },
+            // ---- The green's quarter (Manas, 2026-10-02: "make the village bigger, with more people"; VillageBuilder.ValeQuarter.cs),
+            // past the east house: round a green with an oak, square to the picture (-45°, their fronts to the camera) but the
+            // smithy, which faces the green across it (45°).
+            // The inn: two storeys over the green, stone below, its rooms upstairs.
+            new ValeHouse { id = "Inn", u = 41.5f, v = 10.2f, yaw = -45f, w = 10f, d = 6f, storey = KitStorey, plinth = .45f, dormers = 0, doorX = 0f, chimneyX = 3f, seed = 9505,
+                plaster = Hex("F1DDB4"), roof = ValeRoof.Clay, stoneGround = true },
+            // The shop: one storey of boards under slate, on the lane into the green.
+            new ValeHouse { id = "Store", u = 30.5f, v = 3.6f, yaw = -45f, w = 6f, d = 6f, storeys = 1, storey = KitStorey, plinth = .4f, dormers = 0, doorX = 0f, chimneyX = -1.4f, seed = 9506,
+                roof = ValeRoof.Slate, boards = true },
+            // The smithy: low and stone-built, its door to the green, its anvil and forge before it.
+            new ValeHouse { id = "Smithy", u = 51f, v = -1f, yaw = 45f, w = 6f, d = 4f, storeys = 1, storey = KitStorey, plinth = .3f, dormers = 0, doorX = 0f, chimneyX = 1.6f, seed = 9507,
+                roof = ValeRoof.Shingle, stoneGround = true, vines = false },
+            // The bakery: one storey, warm plaster and clay tiles, its stall by the door.
+            new ValeHouse { id = "Bakery", u = 48.5f, v = -11f, yaw = -45f, w = 8f, d = 6f, storeys = 1, storey = KitStorey, plinth = .4f, dormers = 0, doorX = -1f, chimneyX = 2.2f, seed = 9508,
+                plaster = Hex("F3E2C2"), roof = ValeRoof.Clay },
+            // The flower seller's cottage: small and thatched, planters round it.
+            new ValeHouse { id = "Flower cottage", u = 36.5f, v = -14f, yaw = -45f, w = 6f, d = 4f, storeys = 1, storey = KitStorey, plinth = .3f, dormers = 0, doorX = 0f, chimneyX = -1.4f, seed = 9509,
+                plaster = Hex("F6E9E0"), roof = ValeRoof.Thatch, timber = Mix(ArtPalette.Oak, ArtPalette.Timber, .35f) },
+            // A family's house up the lane beyond the inn: two storeys, slate, the children's beds upstairs.
+            new ValeHouse { id = "Lane house", u = 53f, v = 12.5f, yaw = -45f, w = 8f, d = 6f, storey = KitStorey, plinth = .45f, dormers = 0, doorX = 1f, chimneyX = -2.2f, seed = 9510,
+                plaster = Hex("EEDDC0"), roof = ValeRoof.Slate },
         };
         /// <summary>Where the upland stream's middle is across the picture (u) at a height up it (v), from the river's line.</summary>
         static float ValeStreamU(float v)
@@ -309,6 +330,13 @@ namespace CozyQuest.Editor
                 if (local.y > floor + 1f) upstairs.AddRange(made.GetComponentsInChildren<Renderer>());
             }
             Vector3 At(float x, float z) => new Vector3(x, floor, z);
+            // One of the props kit's own (not in the catalogue), solid as it is drawn.
+            void Kit(string name, Vector3 local, float yaw, bool solid = true)
+            {
+                GameObject made = KitPropObject(name, inside, local, yaw + 180f);
+                if (solid) { Bounds size = made.GetComponent<MeshFilter>().sharedMesh.bounds; var box = made.AddComponent<BoxCollider>(); box.center = size.center; box.size = size.size; }
+                if (local.y > floor + 1f) upstairs.AddRange(made.GetComponentsInChildren<Renderer>());
+            }
             // Upstairs (a two-storey house): on the upper floor, round the stairwell at the back.
             float up = floor - .02f + KitStorey;
             Vector3 Up(float x, float z) => new Vector3(x, up, z);
@@ -371,6 +399,87 @@ namespace CozyQuest.Editor
                 Put("wardrobe", At(hw - 1f, hd - .45f), 180f);
                 Put("sofa", At(hw - .55f, -.4f), 270f);
                 Put("cloth_rug", At(.4f, .2f), 0f, false);
+            }
+            else if (h.id == "Inn")
+            {
+                // Below, the taproom: the bar along the west wall with barrels behind it, two round tables with stools, the
+                // fire; above, two guest rooms' beds, a wardrobe, a chest.
+                Put("trade_counter", At(-hw + 1.6f, -.8f), 90f);
+                Kit("Barrel", At(-hw + .5f, .3f), 0f); Kit("Barrel", At(-hw + .5f, -1.9f), 0f);
+                // (The way from the door to the stairs' foot stays clear between them.)
+                Put("round_table", At(1.9f, -1.1f), 0f); Kit("Stool", At(1.1f, -1.1f), 0f, false); Kit("Stool", At(2.7f, -1.1f), 0f, false);
+                Put("round_table", At(-1.5f, -1.9f), 0f); Kit("Stool", At(-1.5f, -1.1f), 0f, false);
+                Put("indoor_fireplace", At(hw - .7f, -.2f), 270f);
+                Put("cloth_rug", At(1.8f, -1.4f), 0f, false);
+                Put("guest_bed", Up(-hw + 1.2f, hd - 1.3f), 180f);
+                Put("guest_bed", Up(-1.4f, -hd + 1.3f), 0f);
+                Put("bedside_table", Up(-2.5f, hd - .45f), 180f);
+                Put("wardrobe", Up(hw - 1f, -hd + .5f), 0f);
+                Put("large_chest", Up(2.6f, -1f), 270f);
+                Put("cloth_rug", Up(.6f, -.6f), 0f, false);
+                Glow(h.id + " upstairs lamp", new Vector3(0f, up + 2.2f, -.5f), inside, 6f, .8f);
+            }
+            else if (h.id == "Store")
+            {
+                // Shelves of goods along the back, the counter facing the door, crates and a parcel shelf.
+                Put("display_shelf", At(-1.5f, hd - .4f), 180f);
+                Put("display_shelf", At(1.5f, hd - .4f), 180f);
+                Put("trade_counter", At(.2f, .4f), 0f);
+                Put("delivery_crate", At(hw - .5f, -1.4f), 270f);
+                Put("parcel_shelf", At(-hw + .4f, -.4f), 90f);
+                Kit("Barrel_Apples", At(hw - .5f, .9f), 0f);
+            }
+            else if (h.id == "Smithy")
+            {
+                // The forge at the back, the anvil before it, a rack of tools, the quenching barrel.
+                Put("small_forge", At(-1.4f, hd - .6f), 180f);
+                Kit("Anvil", At(.6f, -.1f), 90f);
+                Put("tool_rack", At(hw - .3f, -.2f), 270f);
+                Kit("Barrel", At(-hw + .5f, -.9f), 0f);
+            }
+            else if (h.id == "Bakery")
+            {
+                // The oven and the mill along the back, the dough table, the cupboard, a table by the window.
+                Put("bread_oven", At(-hw + 1f, hd - .6f), 180f);
+                Put("flour_mill", At(-hw + 2.7f, hd - .6f), 180f);
+                Put("prep_table", At(1.3f, hd - .5f), 180f);
+                Put("kitchen_cupboard", At(hw - .45f, .5f), 270f);
+                Put("round_table", At(1.8f, -1.3f), 0f); Kit("Stool", At(1.8f, -2.1f), 0f, false);
+                Kit("Bag", At(-hw + .5f, -1.6f), 30f, false); Kit("Bag", At(-hw + .6f, -.9f), -20f, false);
+            }
+            else if (h.id == "Flower cottage")
+            {
+                // Its bed, a potting bench of seedlings, pots of flowers, a small table.
+                var bed = KitPropObject("Bed_Twin1", inside, At(-hw + 1.1f, hd - 1.15f), 0f);
+                Bounds bedSize = bed.GetComponent<MeshFilter>().sharedMesh.bounds;
+                var bedBox = bed.AddComponent<BoxCollider>(); bedBox.center = bedSize.center; bedBox.size = bedSize.size;
+                Put("potting_table", At(1.4f, hd - .5f), 180f);
+                Put("flower_pot", At(hw - .4f, -1.4f), 270f, false);
+                Put("flower_pot", At(-.4f, hd - .35f), 180f, false);
+                Put("round_table", At(1.2f, -.7f), 0f);
+            }
+            else if (h.id == "Lane house")
+            {
+                // Below, the family's kitchen and table; above, the children's beds, a wardrobe, a chest of toys.
+                Put("iron_range", At(-hw + .65f, -hd + .55f), 0f);
+                Put("kitchen_cupboard", At(-hw + .45f, -.2f), 90f);
+                Put("dining_table", At(2f, -.6f), 0f);
+                Put("dining_chair", At(2f, -1.5f), 0f, false);
+                Put("dining_chair", At(2f, .3f), 180f, false);
+                Put("laundry_hamper", At(hw - .5f, 1.5f), 270f);
+                Put("cloth_rug", At(1.8f, -.6f), 0f, false);
+                var bedA = KitPropObject("Bed_Twin1", inside, Up(-hw + 1.1f, hd - 1.35f), 0f);
+                var bedB = KitPropObject("Bed_Twin1", inside, Up(-1.2f, -hd + 1.35f), 180f);
+                foreach (GameObject b in new[]{ bedA, bedB })
+                {
+                    Bounds size = b.GetComponent<MeshFilter>().sharedMesh.bounds;
+                    var box = b.AddComponent<BoxCollider>(); box.center = size.center; box.size = size.size;
+                    upstairs.AddRange(b.GetComponentsInChildren<Renderer>());
+                }
+                Put("wardrobe", Up(hw - 1f, -hd + .5f), 0f);
+                Put("large_chest", Up(-hw + .55f, -1.2f), 90f);
+                Put("cloth_rug", Up(.4f, -.6f), 0f, false);
+                Glow(h.id + " upstairs lamp", new Vector3(0f, up + 2.2f, -.5f), inside, 6f, .8f);
             }
             else
             {

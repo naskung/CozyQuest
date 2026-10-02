@@ -57,7 +57,7 @@ namespace CozyQuest.Editor
             foreach (ValeHouse h in ValeHouses)
             {
                 if (h.home) continue;
-                string key = h.id == "West house" ? "west" : h.id == "East house" ? "east" : "mill";
+                string key = ValeFolkKey(h);
                 Vector2 door = h.Local(h.doorX, -h.d * .5f - (h.plinth > .1f ? 1.35f : .8f)), yard = h.Local(h.doorX + .4f, -h.d * .5f - 2.6f);
                 float outward = h.yaw + 180f;
                 Spot("door:" + key, Ground(door), outward);
@@ -71,10 +71,14 @@ namespace CozyQuest.Editor
             Spot("garden a", Ground(F(ValeGardenSE, .35f, .4f)), 0f); Spot("garden b", Ground(F(ValeGardenSE, .65f, .7f)), 180f);
             Spot("greenhouse", Ground(valeGlassAt + new Vector2(0f, -2.4f)), 0f);
             // The woodpile by the west house, and somewhere to stand to chop at it.
-            Vector3 woodpile = Ground(ValeHouses[1].Local(0f, -ValeHouses[1].d * .5f - 2.4f));
-            foreach (var placed in valePlaced) if (placed.mesh.Contains("woodpile")) woodpile = placed.at;
-            Vector2 pile = new Vector2(woodpile.x, woodpile.z), chop = StandBy(pile, 1.15f, pile - ValeHouses[1].At, woodpile.y);
-            Spot("woodpile", Ground(chop), Facing(pile - chop));
+            // (and the inn's, the cook's).
+            foreach (var (house, name) in new[]{ (ValeHouses[1], "woodpile"), (ValeHouseCalled("Inn"), "inn woodpile") })
+            {
+                Vector3 woodpile = Ground(house.Local(0f, -house.d * .5f - 2.4f));
+                foreach (var placed in valePlaced) if (placed.mesh.Contains("woodpile") && placed.cluster.StartsWith(house.id)) woodpile = placed.at;
+                Vector2 pile = new Vector2(woodpile.x, woodpile.z), chop = StandBy(pile, 1.15f, pile - house.At, woodpile.y);
+                Spot(name, Ground(chop), Facing(pile - chop));
+            }
             // The pool's edge (on the village's side of it) and the river's bank below the stone bridge.
             Vector2 toVillage = (Vector2.zero - ValePoolAt).normalized;
             Vector2 poolEdge = StandBy(ValePoolAt, ValePoolRadius + .8f, (Vector2)(Quaternion.Euler(0f, 0f, 25f) * toVillage), ValeLevels[1].height);
@@ -82,17 +86,22 @@ namespace CozyQuest.Editor
             ValeBridgeEnds(0, out Vector2 s0, out Vector2 s1); if (Vector2.Distance(s0, Vector2.zero) > Vector2.Distance(s1, Vector2.zero)) (s0, s1) = (s1, s0);
             Vector2 across = (s1 - s0).normalized, bank = s0 + new Vector2(across.y, -across.x) * 3.2f - across * .3f;
             Spot("river", Ground(bank), Facing(across));
-            // The benches round the well and the home's (two seats each, facing the well, or away from the home's wall).
-            int benches = 0;
+            // The benches (two seats each): round the well facing it ("bench sq1a"...), round the green's oak facing out from it
+            // ("bench gr1a"...), the home's and the inn's facing away from their walls ("bench homea", "bench inna").
+            var counted = new Dictionary<string, int>();
             foreach (var placed in valePlaced)
             {
                 if (!placed.mesh.Contains("Bench")) continue;
-                bool square = placed.cluster.StartsWith("Square");
-                string name = square ? "bench sq" + (++benches) : "bench home";
+                string by = placed.cluster.Split(' ')[0];
+                string tag = by == "Square" ? "sq" : by == "Green" ? "gr" : by.ToLowerInvariant();
+                counted[tag] = counted.TryGetValue(tag, out int n) ? n + 1 : 1;
+                string name = "bench " + tag + (tag == "sq" || tag == "gr" ? counted[tag].ToString() : "");
                 Vector3 right = Quaternion.Euler(0f, placed.yaw, 0f) * Vector3.right;
                 Vector2 middle = new Vector2(placed.at.x, placed.at.z);
-                // Sat across it, facing whichever of its two long sides looks to the well (or away from the home's wall).
-                Vector2 want = square ? -middle : middle - ValeHouses[0].At;
+                // Sat across it, facing whichever of its two long sides looks to the well, out from the oak, or away from the
+                // house it stands against.
+                ValeHouse against = System.Array.Find(ValeHouses, x => placed.cluster.StartsWith(x.id) || x.home && by == "Home");
+                Vector2 want = by == "Square" ? -middle : by == "Green" ? middle - ValeGreenAt : middle - (against != null ? against.At : ValeHouses[0].At);
                 float yaw = placed.yaw;
                 if (Vector2.Dot(new Vector2(Mathf.Sin(yaw * Mathf.Deg2Rad), Mathf.Cos(yaw * Mathf.Deg2Rad)), want) < 0f) yaw += 180f;
                 // Two seats along it, each where a step forward off it is onto open ground (a bench's end may stand against
@@ -130,6 +139,35 @@ namespace CozyQuest.Editor
             Spot("stroll 3", Ground(valeStallAt + new Vector2(-2.4f, -2.2f)), 180f);
             ValeStep(1, out Vector3 fieldFoot, out _, out Vector3 fieldDown, out _, out _);
             Spot("stroll 4", fieldFoot + fieldDown * .9f, Facing(new Vector2(-fieldDown.x, -fieldDown.z)));
+            // ---- The green's quarter (VillageBuilder.ValeQuarter.cs): friends round the oak, the green to play on, the shop's
+            // door, the smith's anvil and forge, the baker's stall, the flower seller's cart and beds, the washing line.
+            Vector2 green = ValeGreenAt;
+            for (int k = 0; k < 6; k++)
+            {
+                float a = (k * 60f) * Mathf.Deg2Rad;
+                Vector2 at = VW(ValeGreenU + Mathf.Cos(a) * 4.1f, ValeGreenV + Mathf.Sin(a) * 4.1f);
+                Spot("green ring " + (k + 1), Ground(at), Facing(green - at));
+            }
+            Spot("green play", Ground(VW(ValeGreenU, ValeGreenV - 4.3f)), 0f, 2.4f);
+            ValeHouse store = ValeHouseCalled("Store"), smithy = ValeHouseCalled("Smithy"), bakery = ValeHouseCalled("Bakery"), cottage = ValeHouseCalled("Flower cottage"), lane = ValeHouseCalled("Lane house");
+            // A place before something in a house's frame, facing it.
+            void At(string name, ValeHouse h, float x, float z, float tx, float tz)
+            {
+                Vector2 at = h.Local(x, z), to = h.Local(tx, tz);
+                Spot(name, Ground(at), Facing(to - at));
+            }
+            At("store counter", store, 1.7f, -store.d * .5f - 1.3f, 1.7f, -store.d * .5f - 5f);
+            At("anvil", smithy, -1.6f, -smithy.d * .5f - 2.25f, -1.6f, 0f);
+            At("forge", smithy, 1.8f, -smithy.d * .5f - 2f, 1.8f, 0f);
+            At("bakery counter", bakery, 2.4f, -bakery.d * .5f - 1f, 2.4f, -bakery.d * .5f - 5f);
+            At("flower bed a", cottage, -1.8f, -cottage.d * .5f - 1.35f, -1.8f, 0f);
+            At("flower bed b", cottage, 1.9f, -cottage.d * .5f - 1.35f, 1.9f, 0f);
+            At("laundry", lane, lane.w * .5f + 1.6f, -1.2f, lane.w * .5f + 1.6f, .2f);
+            {
+                Vector2 cart = VW(36f, -7.8f), toward = (green - cart).normalized;
+                Vector2 at = cart + toward * 1.2f + new Vector2(toward.y, -toward.x) * .6f;
+                Spot("flower stall", Ground(at), Facing(cart - at));
+            }
 
             // ---- No paths of nodes: the way is found over the ground's cells (TownLife.GridRoute).
             life.nodes = new Vector3[0]; life.links = new int[0];
@@ -154,6 +192,7 @@ namespace CozyQuest.Editor
             ValeFolkMap(life, routes, spots, ValeCore, 6, "Library/CozyQuestValeFolkMap.png");
             ValeFolkMap(life, routes, spots, Rect.MinMaxRect(-35f, -24f, -2f, 6f), 20, "Library/CozyQuestValeFolkWest.png");
             ValeFolkMap(life, routes, spots, Rect.MinMaxRect(-8f, -8f, 8f, 8f), 30, "Library/CozyQuestValeFolkSquare.png");
+            ValePlanMap(life, routes, spots, Rect.MinMaxRect(-60f, -60f, 80f, 60f), 5, "Library/CozyQuestValePlan.png");
             return "Folk: " + people + " townsfolk living their days, " + spots.Count + " places; " + ground + "; "
                 +  (cut.Count == 0 ? "every place walked to from every other and from the square (longest " + longest.ToString("0") + " m)" : "NO WAY: " + string.Join(", ", cut));
         }
@@ -206,6 +245,77 @@ namespace CozyQuest.Editor
                 }
             life.walk = walk;
             return "the ground " + life.walkWidth + " x " + life.walkDepth + " cells of 0.5 m: " + wet + " water, " + solid + " solid, " + onSteps + " on stairs, " + onDecks + " on bridges";
+        }
+        /// <summary>The people's ground drawn as the camera sees it (Library/CozyQuestValePlan.png): picture space, u to the right
+        /// and v up, every 10 m a grid line (the well at the crossing of the black ones), the woods round the village darker,
+        /// off the world black; otherwise as ValeFolkMap, with the houses' doors in white.</summary>
+        static void ValePlanMap(TownLife life, List<List<Vector3>> routes, List<TownSpot> spots, Rect plan, int Px, string file)
+        {
+            // Every cell reached from the square the way TownLife's search goes (eight ways, no corner cut, no rise over a
+            // stair's, inside the village); a free cell not reached is drawn purple.
+            int W = life.walkWidth, D = life.walkDepth;
+            var reached = new bool[life.walk.Length];
+            {
+                float Hgt(int c) => life.walkBase + (life.walk[c] - 1) * life.walkStep;
+                Vector3 sq = Flat3(new Vector2(0f, -3.6f));
+                int sx = Mathf.FloorToInt((sq.x - life.walkCorner.x) / life.walkCell), sz = Mathf.FloorToInt((sq.z - life.walkCorner.y) / life.walkCell);
+                var queue = new Queue<int>(); int start = sz * W + sx;
+                if (life.walk[start] != 0) { reached[start] = true; queue.Enqueue(start); }
+                while (queue.Count > 0)
+                {
+                    int c = queue.Dequeue(), cx = c % W, cz = c / W;
+                    for (int dz = -1; dz <= 1; dz++)
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            int x = cx + dx, z = cz + dz;
+                            if ((dx == 0 && dz == 0) || x < 0 || z < 0 || x >= W || z >= D) continue;
+                            int n = z * W + x;
+                            if (reached[n] || life.walk[n] == 0 || Mathf.Abs(Hgt(n) - Hgt(c)) > TownLife.Rise) continue;
+                            if (dx != 0 && dz != 0 && (life.walk[cz * W + x] == 0 || life.walk[z * W + cx] == 0)) continue;
+                            if (life.walkWithin.width > 0f && !life.walkWithin.Contains(new Vector2(life.walkCorner.x + (x + .5f) * life.walkCell, life.walkCorner.y + (z + .5f) * life.walkCell))) continue;
+                            reached[n] = true; queue.Enqueue(n);
+                        }
+                }
+            }
+            int w = Mathf.CeilToInt(plan.width * Px), h = Mathf.CeilToInt(plan.height * Px);
+            var pixels = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float u = plan.xMin + (x + .5f) / Px, v = plan.yMin + (y + .5f) / Px;
+                    Vector2 p = VW(u, v);
+                    Color32 c;
+                    if (!ValeGround.Contains(p)) c = new Color32(0, 0, 0, 255);
+                    else
+                    {
+                        int code = life.Cell(Flat3(p));
+                        bool water = FromLine(p, ValeRiverLine, out float on) < ValeRiverWall(on) || Vector2.Distance(p, ValePoolAt) < ValePoolRadius;
+                        float g = code > 0 ? life.walkBase + (code - 1) * life.walkStep : 0f;
+                        byte grey = (byte)Mathf.Clamp(150 + g * 25f, 0, 255);
+                        c = code > 0 ? new Color32(grey, grey, grey, 255) : water ? new Color32(60, 110, 200, 255) : new Color32(120, 30, 30, 255);
+                        int cx = Mathf.FloorToInt((p.x - life.walkCorner.x) / life.walkCell), cz = Mathf.FloorToInt((p.y - life.walkCorner.y) / life.walkCell);
+                        if (code > 0 && cx >= 0 && cz >= 0 && cx < W && cz < D && !reached[cz * W + cx] && ValeCore.Contains(p)) c = new Color32(170, 60, 200, 255);
+                        if (!ValeCore.Contains(p)) c = new Color32((byte)(c.r * .55f), (byte)(c.g * .75f), (byte)(c.b * .55f), 255);
+                    }
+                    if (Mathf.Abs(Mathf.Repeat(u + 5f, 10f) - 5f) < .55f / Px || Mathf.Abs(Mathf.Repeat(v + 5f, 10f) - 5f) < .55f / Px) c = new Color32(40, 40, 40, 255);
+                    if (Mathf.Abs(u) < .55f / Px || Mathf.Abs(v) < .55f / Px) c = new Color32(0, 0, 0, 255);
+                    pixels[y * w + x] = c;
+                }
+            void Put(int px, int py, Color32 col) { if (px >= 0 && py >= 0 && px < w && py < h) pixels[py * w + px] = col; }
+            Vector2Int P(Vector3 at) { Vector2 q = ToPlan(at.x, at.z); return new Vector2Int(Mathf.RoundToInt((q.x - plan.xMin) * Px), Mathf.RoundToInt((q.y - plan.yMin) * Px)); }
+            foreach (var route in routes)
+                for (int i = 0; i + 1 < route.Count; i++)
+                {
+                    Vector2Int a = P(route[i]), b = P(route[i + 1]);
+                    int n = Mathf.Max(Mathf.Abs(b.x - a.x), Mathf.Abs(b.y - a.y), 1);
+                    for (int k = 0; k <= n; k++) Put(Mathf.RoundToInt(Mathf.Lerp(a.x, b.x, k / (float)n)), Mathf.RoundToInt(Mathf.Lerp(a.y, b.y, k / (float)n)), new Color32(240, 220, 60, 255));
+                }
+            foreach (TownSpot s in spots) { Vector2Int c = P(s.at); for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) Put(c.x + dx, c.y + dy, new Color32(255, 120, 0, 255)); }
+            foreach (ValeHouse hs in ValeHouses) { Vector2Int c = P(Flat3(hs.Local(hs.doorX, -hs.d * .5f))); for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) Put(c.x + dx, c.y + dy, new Color32(255, 255, 255, 255)); }
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.SetPixels32(pixels); tex.Apply();
+            System.IO.File.WriteAllBytes(file, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
         }
         /// <summary>The people's ground drawn from above (north up): cells no one may stand in dark red, the river and pool
         /// blue, the ground grey by its height, every way walked yellow, places in orange.</summary>
@@ -365,6 +475,10 @@ namespace CozyQuest.Editor
             return speeds[speeds.Count / 2];
         }
 
+        /// <summary>The name a house's door and yard go by in the folk's days: "door:west", "door:inn"...</summary>
+        static string ValeFolkKey(ValeHouse h) =>
+            h.id == "West house" ? "west" : h.id == "East house" ? "east" : h.id == "Watermill" ? "mill" : h.id.ToLowerInvariant().Replace(' ', '_');
+
         /// <summary>Who lives in the vale and their days (the town's people: their names, work and words are already in every
         /// language). Each day's last part carries on over midnight until its first.</summary>
         static List<Folk> ValeFolkCast(System.Func<string, int> P)
@@ -393,6 +507,43 @@ namespace CozyQuest.Editor
                 new Folk { id = "finn", job = "child", home = "east", child = true, tunic = "E2553A", trim = "EDE2C4", hair = "2F2623",
                     day = new[]{ S(7.8f, P("square play"), A.Play), S(12f, P("door:east"), A.Inside), S(13.2f, P("square play"), A.Play), S(16.4f, P("ring 3"), A.Chat, .5f, P("square play"), A.Play),
                         S(18.5f, P("door:east"), A.Inside) } },
+                // ---- The green's quarter (2026-10-02): the town's people, their days in the vale's places.
+                new Folk { id = "rosa", job = "innkeeper", home = "inn", tunic = "C4623F", trim = "EFE0BF", hair = "6B3A22", hold = "Mug", holdFrom = "Barbarian",
+                    day = new[]{ S(6.3f, P("yard:inn"), A.Sweep), S(7f, P("door:inn"), A.Inside), S(11.5f, P("yard:inn"), A.Stand, .6f), S(12.3f, P("door:inn"), A.Inside),
+                        S(16.8f, P("yard:inn"), A.Stand, .7f), S(17.6f, P("door:inn"), A.Inside) } },
+                new Folk { id = "tomas", job = "cook", home = "inn", tunic = "EDE2C4", trim = "7D4038", hair = "2F2623", hold = "Knife", holdFrom = "Rogue",
+                    day = new[]{ S(6.4f, P("door:inn"), A.Inside), S(10f, P("inn woodpile"), A.Chop, .7f), S(10.8f, P("door:inn"), A.Inside), S(15f, P("green ring 1"), A.Chat, .5f),
+                        S(15.7f, P("door:inn"), A.Inside) } },
+                new Folk { id = "greta", job = "baker", home = "bakery", tunic = "E8D8B0", trim = "C07B4F", hair = "E3BE6E",
+                    day = new[]{ S(5.4f, P("door:bakery"), A.Inside), S(8f, P("bakery counter"), A.Tend), S(12f, P("door:bakery"), A.Inside), S(13f, P("bakery counter"), A.Tend),
+                        S(16.6f, P("green ring 2"), A.Chat, .8f, P("door:bakery"), A.Inside), S(20.3f, P("door:bakery"), A.Inside) } },
+                new Folk { id = "pip", job = "apprentice", home = "bakery", tunic = "D9A441", trim = "8A5A34", hair = "8E3F24",
+                    day = new[]{ S(6.2f, P("door:bakery"), A.Inside), S(9.5f, P("yard:store"), A.Stand), S(10f, P("yard:inn"), A.Stand), S(10.5f, P("stall"), A.Stand, .6f, P("door:bakery"), A.Inside),
+                        S(11.2f, P("door:bakery"), A.Inside), S(14f, P("yard:bakery"), A.Sweep), S(15f, P("door:bakery"), A.Inside), S(16.8f, P("green ring 5"), A.Chat), S(19.2f, P("door:bakery"), A.Inside) } },
+                new Folk { id = "bram", job = "smith", home = "smithy", tunic = "4B3932", trim = "6E4A2C", hair = "1E1A18", skin = "C98A62", head = "Barbarian_Head", hold = "1H_Axe", holdFrom = "Barbarian",
+                    day = new[]{ S(6.6f, P("yard:smithy"), A.Stand), S(7.3f, P("anvil"), A.Hammer), S(10f, P("forge"), A.Tend), S(10.6f, P("anvil"), A.Hammer),
+                        S(12f, P("door:inn"), A.Inside, .5f, P("door:smithy"), A.Inside), S(13f, P("anvil"), A.Hammer), S(15.5f, P("forge"), A.Tend), S(16f, P("anvil"), A.Hammer),
+                        S(17.6f, P("green ring 3"), A.Chat, .75f, P("bench gr1a"), A.SitBench), S(19.3f, P("door:inn"), A.Inside, .5f, P("door:smithy"), A.Inside), S(21.4f, P("door:smithy"), A.Inside) } },
+                new Folk { id = "ivy", job = "storekeeper", home = "store", tunic = "5E7F6A", trim = "E8D4A8", hair = "3A2A20",
+                    day = new[]{ S(6.8f, P("yard:store"), A.Sweep), S(7.5f, P("store counter"), A.Tend), S(12f, P("door:store"), A.Inside), S(13f, P("store counter"), A.Tend),
+                        S(17.5f, P("bench gr2a"), A.SitBench, .6f, P("green ring 4"), A.Chat), S(19.4f, P("door:store"), A.Inside) } },
+                new Folk { id = "dora", job = "florist", home = "flower_cottage", tunic = "F58FAE", trim = "FFFBEE", hair = "C98A62",
+                    day = new[]{ S(7.3f, P("flower stall"), A.Tend), S(9.5f, P("flower bed a"), A.Dig), S(11f, P("flower bed b"), A.Dig), S(12f, P("door:flower_cottage"), A.Inside),
+                        S(13f, P("flower stall"), A.Tend), S(16.3f, P("green ring 6"), A.Chat), S(19f, P("door:flower_cottage"), A.Inside) } },
+                new Folk { id = "sam", job = "child", home = "lane_house", child = true, tunic = "93B4F2", trim = "F2E8CF", hair = "E3BE6E",
+                    day = new[]{ S(7.5f, P("yard:lane_house"), A.Stand), S(8.5f, P("green play"), A.Play), S(12f, P("door:lane_house"), A.Inside),
+                        S(13.1f, P("green play"), A.Play, .5f, P("square play"), A.Play), S(16f, P("square play"), A.Play), S(18.5f, P("door:lane_house"), A.Inside) } },
+                new Folk { id = "tilly", job = "child", home = "lane_house", child = true, tunic = "FFD95C", trim = "C8563E", hair = "8E3F24",
+                    day = new[]{ S(7.8f, P("yard:lane_house"), A.Stand), S(8.6f, P("green play"), A.Play), S(12.1f, P("door:lane_house"), A.Inside), S(13.3f, P("square play"), A.Play),
+                        S(16.2f, P("green play"), A.Play, .5f, P("square play"), A.Play), S(18.3f, P("door:lane_house"), A.Inside) } },
+                new Folk { id = "clara", job = "laundress", home = "lane_house", tunic = "B9A3D6", trim = "FFFBEE", hair = "8E3F24",
+                    day = new[]{ S(6.8f, P("laundry"), A.Tend), S(8.4f, P("yard:lane_house"), A.Sweep), S(9.2f, P("door:lane_house"), A.Inside), S(10.3f, P("laundry"), A.Tend),
+                        S(11.2f, P("door:lane_house"), A.Inside), S(15f, P("green ring 1"), A.Chat), S(18f, P("door:lane_house"), A.Inside) } },
+                // The night watch: round the green, the inn, the square, the stone bridge, the market and the shop with his lantern.
+                new Folk { id = "quill", job = "watchman", home = "lane_house", tunic = "34383D", trim = "8A8F96", hair = "5A3A26", hat = "Knight_Helmet", lantern = true,
+                    rounds = new[]{ "green ring 1", "yard:inn", "ring 2", "stroll 1", "stroll 3", "yard:store" },
+                    day = new[]{ S(0f, P("green ring 1"), A.Patrol), S(6f, P("door:lane_house"), A.Inside), S(14.5f, P("yard:lane_house"), A.Stand), S(15.2f, P("door:inn"), A.Inside),
+                        S(17.5f, P("bench gr3a"), A.SitBench), S(19.8f, P("green ring 1"), A.Patrol) } },
             };
         }
     }

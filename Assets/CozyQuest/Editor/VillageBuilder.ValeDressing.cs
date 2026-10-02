@@ -22,7 +22,24 @@ namespace CozyQuest.Editor
             (1.15f, new[]{ 5.1f, -1.9f, 8.6f, -3.1f, 13.3f, -4.1f }),                              // the square to the east house
             (1.15f, new[]{ 3.6f, -4.3f, 6.4f, -7.6f, 10.3f, -10.2f, 13.6f, -10.3f }),             // the square past the market to the garden
             (1.05f, new[]{ -5.2f, -1.6f, -7.6f, -3.3f, -11.5f, -4.4f, -16f, -4.6f }),             // the square along the terrace to the footbridge
+            // The green's quarter (VillageBuilder.ValeQuarter.cs): on from the east house to the green, round it, and to each door.
+            // (Off the east house's lane before its door and round below its south corner: first laid straight on, it ran under it.)
+            (1.15f, new[]{ 11.6f, -3.6f, 13.6f, -6.4f, 16.2f, -7.4f, 20f, -6.6f, 25f, -4.6f, 30f, -2.9f, 34.5f, -2.3f }),     // the east house to the green
+            (1.05f, PlanRing(ValeGreenU, ValeGreenV, ValeGreenRing, 18)),                         // round the green
+            (.95f, new[]{ 40.6f, 3.4f, 41f, 5.4f, 41.4f, 6.2f }),                                   // the green to the inn
+            (.95f, new[]{ 30.6f, -2.7f, 30.6f, -.6f }),                                             // the lane to the shop
+            (.95f, new[]{ 45.5f, -1.4f, 47.6f, -1.1f, 48.2f, -1f }),                                // the green to the smithy
+            (1f, new[]{ 39.6f, -7.5f, 41f, -11.5f, 41.4f, -15.8f, 44.5f, -16.4f, 47.4f, -15.6f }),  // the green to the bakery
+            (.95f, new[]{ 41.3f, -16.2f, 39.6f, -17.9f, 36.6f, -17.9f }),                            // to the flower cottage (clear of its corner)
+            (1f, new[]{ 45.2f, 1.2f, 47.5f, 4.6f, 51f, 7.4f, 54f, 8.4f }),                          // the green up the lane to the lane house
         };
+        /// <summary>A closed ring of points round a centre, picture space (u, v pairs), the first again at the end.</summary>
+        static float[] PlanRing(float cu, float cv, float r, int n)
+        {
+            var p = new float[(n + 1) * 2];
+            for (int i = 0; i <= n; i++) { float a = i * Mathf.PI * 2f / n; p[i * 2] = cu + Mathf.Cos(a) * r; p[i * 2 + 1] = cv + Mathf.Sin(a) * r; }
+            return p;
+        }
         static readonly Vector2 ValePlaza = Vector2.zero;
         // Gardens and fields, world rects: the south-east garden and the far bank's beds are open for farming, the terrace's
         // fields are sown already. The far bank's beds lie south-west of the greenhouse, clear of it, the footbridge's landing
@@ -119,6 +136,24 @@ namespace CozyQuest.Editor
             Transform well = Node("Village well", Vector3.zero, details);
             MeshObject("Well", SaveMesh("Vale well", ValeWellMesh()), Vector3.zero, Vector3.one, CraftMat, well);
             var drum = well.gameObject.AddComponent<CapsuleCollider>(); drum.radius = 1.05f; drum.height = 2f; drum.center = new Vector3(0f, 1f, 0f);
+            // Water in it (Manas, 2026-10-02: "why is there no water in the well?" — its dark bottom read as an empty hole): the
+            // river's water a hand under the rim, its ripples moving, over the dark depth below.
+            {
+                var v = new List<Vector3> { new Vector3(0f, .74f, 0f) }; var uv = new List<Vector2> { new Vector2(.5f, .5f) }; var t = new List<int>();
+                const int sides = 24;
+                for (int k = 0; k < sides; k++)
+                {
+                    float a = k * Mathf.PI * 2f / sides;
+                    v.Add(new Vector3(Mathf.Cos(a) * .69f, .74f, Mathf.Sin(a) * .69f)); uv.Add(new Vector2(.5f + Mathf.Cos(a) * .5f, .5f + Mathf.Sin(a) * .5f));
+                    t.AddRange(new[]{ 0, 1 + (k + 1) % sides, 1 + k });
+                }
+                var water = new Mesh { name = "Vale well water" };
+                water.SetVertices(v); water.SetUVs(0, uv); water.SetUVs(1, uv); water.SetTriangles(t, 0);
+                water.RecalculateNormals(); water.RecalculateTangents(); water.RecalculateBounds();
+                var surface = MeshObject("Well water", SaveMesh("Vale well water", water), Vector3.zero, Vector3.one, CraftMat, well);
+                surface.GetComponent<MeshRenderer>().sharedMaterial = palette.TryGetValue("Vale river water", out Material river) && river ? river : ValeUberWater("Vale river water (Uber)");
+                surface.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            }
             // Lanterns round the square (where no lane leaves it) and by the lanes; a signpost.
             ValeTake(ValePlaza, new Vector2(2.4f, 2.4f));
             foreach (float a in ValeEdgeSpots(4, ValePlazaRadius + .5f, 20f))
@@ -374,7 +409,7 @@ namespace CozyQuest.Editor
             Timber(axle, Flat3(mill.Local(mill.w * .5f - .1f, -.4f), hub), Flat3(wheelAt, hub), .16f, ArtPalette.OakDark.Gloss(.07f));
             MeshObject("Mill axle", SaveMesh("Vale mill axle", axle.Build("Vale mill axle")), Vector3.zero, Vector3.one, CraftMat, group);
             props.Furnishing("Mill", "harvest_basket", mill.Local(-mill.w * .5f - .8f, -1f), mill.yaw + 180f);
-            props.Furnishing("Mill", "delivery_crate", mill.Local(-1.4f, -mill.d * .5f - .8f), mill.yaw + 180f);
+            props.Furnishing("Mill", "delivery_crate", mill.Local(-mill.w * .5f - .7f, .9f), mill.yaw + 90f);
             props.Finish();
             keep.AddRange(props.footprints);
             return "Dressing: the seed stall with its order board, the props kit's stall cart, " + props.count + " props (the props kit's barrels, crates and benches, the rest from the furniture catalogue), the Medieval kit's wooden fences round the garden, beds and fields, "
@@ -501,7 +536,7 @@ namespace CozyQuest.Editor
             var rng = new System.Random(9801);
             bool Clear(Vector2 p, float r) => !ValeUnderHouse(p.x, p.y, r) && ValeLaneDistance(p.x, p.y) > r && ValeFieldDistance(p.x, p.y) > r
                 && FromLine(p, ValeRiverLine, out float along) > ValeRiverWall(along) + r && Vector2.Distance(p, ValePoolAt) > ValePoolRadius + r && !ValeOnSteps(p, r)
-                && !ValeNearBridge(p, r) && keep.TrueForAll(b => !b.Contains(new Vector3(p.x, 1f, p.y)));
+                && !ValeNearBridge(p, r + .4f) && !ValeKeptWay(p, r) && keep.TrueForAll(b => !b.Contains(new Vector3(p.x, 1f, p.y)));
             var placed = new List<Vector2>();
             int count = 0;
             void PlantTree(Vector2 p, float scale, TreeKind? kind = null, string tone = null)
@@ -515,6 +550,11 @@ namespace CozyQuest.Editor
                 KitTree(at, scale, trees, fir, rng.Next(5), tone ?? KitTone(fir ? KitNeedleTones : KitLeafTones, rng));
                 count++;
             }
+            // The oak on the green (VillageBuilder.ValeQuarter.cs), then the trees round the quarter.
+            PlantTree(ValeGreenAt, 1.45f, TreeKind.Broadleaf, "fresh");
+            foreach (var (u, v) in ValeQuarterTrees)
+                for (int k = 0; k < 3; k++)
+                    PlantTree(VW(u + Range(rng, -2.5f, 2.5f), v + Range(rng, -2.5f, 2.5f)), Range(rng, .95f, 1.3f));
             // Round the village's edge in clusters, as the picture frames it, and a few nearer in.
             foreach (var (u, v) in new[]{ (-30f, 20f), (-27f, 24f), (-33f, 15f), (-12f, 22f), (-6f, 24f), (2f, 25f), (14f, 26f), (24f, 20f), (27f, 12f), (25f, 3f), (28f, -6f),
                 (24f, -16f), (20f, -22f), (6f, -26f), (-4f, -24f), (-31f, 2f), (-33f, -6f), (-12f, -27f), (-27f, -20f), (17f, 8.6f), (-9.5f, 18f), (3.5f, 17f) })
@@ -549,7 +589,10 @@ namespace CozyQuest.Editor
                 for (float z = ValeCore.yMin + 1.5f; z < ValeCore.yMax - 1f; z += 3.3f)
                 {
                     float edge = Mathf.Min(Mathf.Min(x - ValeCore.xMin, ValeCore.xMax - x), Mathf.Min(z - ValeCore.yMin, ValeCore.yMax - z));
-                    if (edge > 7f || rng.NextDouble() < .2) continue;
+                    // The ground the vale grew by (2026-10-02) is woods too, but for the green's quarter's clearing.
+                    var here = new Vector2(x, z);
+                    bool grown = !ValeOldCore.Contains(here) && !ValeQuarterClearing(here);
+                    if (!grown && edge > 7f || rng.NextDouble() < (grown ? .35 : .2)) continue;
                     PlantTree(new Vector2(x + Range(rng, -1.2f, 1.2f), z + Range(rng, -1.2f, 1.2f)), Range(rng, .9f, 1.3f), rng.NextDouble() < .33 ? TreeKind.Pine : (TreeKind?)null);
                 }
             // Every tree is a resource: its felled trunk, its leaves when it falls.

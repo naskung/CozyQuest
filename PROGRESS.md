@@ -3,7 +3,7 @@
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
 - Last updated: 2026-10-02
-- Last updated by: Claude Code (two-storey houses with stairs and an upstairs; the house opens by floor)
+- Last updated by: Claude Code (a bigger vale: the green's quarter with six houses and ten more townsfolk; water in the well)
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M3 — Economy and player-settled homesteads** (implemented and validated 2026-09-25)
@@ -53,6 +53,37 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## A bigger village: the green's quarter, ten more townsfolk; water in the well — 2026-10-02
+
+Manas (Thai): "why is there no water in the well? Make the village bigger and add more NPCs."
+
+- [x] **Water in the well** (`VillageBuilder.ValeDressing.cs`): its dark-teal bottom read as an empty hole; now the river's
+      water (Uber Stylized Water) lies a hand under the rim, its ripples moving, over the dark depth.
+- [x] **The vale grown to the north-east** (`ValeGround` 109 x 108 m, was 84 x 80; `ValeCore` x to 56 and z to 57, the old
+      village's bounds kept as `ValeOldCore`): the new ground is woods (35 % on the forest grid), but for the quarter's
+      clearing; the field terrace's far walls now stand inside the world.
+- [x] **The green's quarter** (`Editor/VillageBuilder.ValeQuarter.cs`, six more kit houses in `ValeHouses`): a lane on
+      from the east house to a village green with an oak in its middle, three benches round it and a ring of flagstones,
+      lanterns and a notice board; round it the **inn** (two storeys, a taproom with a bar, tables and the fire below, two
+      guest beds upstairs, its woodpile), the **shop** (shelves, the counter, crates), the **smithy** (facing the green: its
+      anvil on a log, forge, whetstone and weapon stand before the door; the forge and anvil inside), the **bakery** (oven,
+      flour mill, dough table; its stall and an oven outside), the **flower seller's cottage** (planters, a potting bench)
+      and the **lane house** up a lane beyond the inn (two storeys, the children's beds upstairs, a washing line). Doors,
+      cutaway by floor, stairs and lamps as every house.
+- [x] **Ten more townsfolk** (18 in all; their names, jobs and lines were already in every language): Rosa the innkeeper
+      and Tomas the cook (the inn), Greta the baker and Pip her apprentice (the bakery; Pip runs errands to the shop, the inn
+      and the market), Bram the smith (anvil and forge; the inn for his dinner), Ivy the shopkeeper, Dora the flower seller
+      (her cart on the green and her beds), Sam and Tilly the children (the green and the square), Clara the laundress
+      (the washing line) and Quill the night watch with his lantern (round the green, the inn, the square, the stone bridge,
+      the market and the shop). 68 places, every one walked to from every other (4,692 ways, longest 116 m).
+- [x] **Ways kept clear** (`ValeKeptWay`): no bush or tree before any house's door, nor on the way from the watermill's
+      door to its footbridge (a bush in flower, put there when the trees' draws shifted, cut the mill off); the mill's crate
+      moved to its side.
+- [x] The vale build draws the people's ground as the camera sees it (`Library/CozyQuestValePlan.png`): picture space,
+      10 m grid, places, ways from the square, and free ground no one can reach in purple.
+- [x] Checked in play (summer 9:10): the quarter's houses round the green, Ivy at her counter, Pip at the shop, Sam and
+      Tilly on the green, Bram at the anvil, Dora at her beds, Greta at her stall.
 
 ## Two-storey houses have an upstairs — 2026-10-02
 
@@ -2433,6 +2464,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-10-02 | Claude Code | A bigger village: the vale grown to 109 x 108 m and the green's quarter (inn, shop, smithy, bakery, flower cottage, lane house round a green with an oak), ten more townsfolk (18), every place reachable from every other; ways before doors kept clear of bushes; water in the well. |
 | 2026-10-02 | Claude Code | Inside a house its door stays in sight: the leaf stays and a kit door frame stands in for the wall gone (`HouseCutaway.Level.shown`). |
 | 2026-10-02 | Claude Code | Two-storey houses have an upstairs: the kit's interior stairs along the back wall, a stairwell with rails, an upper floor stood on, the house opened by the floor the wanderer is on (`HouseCutaway.levels`); the home's bedroom (and its bed) upstairs, the west house's too; {Use} never reaches through a floor. |
 | 2026-10-02 | Claude Code | Nobody walks through anything or over water: the vale's ground as a 0.5 m grid (`TownLife.walk`: water, solid, or the height stood on, stairs and bridge decks included) and A* over it for the townsfolk, every straight walk checked against it (townsfolk, dog, cat); a footbridge over the upland stream to the watermill; bench seats where one can step off; every place checked reachable from every other. The dog and cat sized by their heads. |

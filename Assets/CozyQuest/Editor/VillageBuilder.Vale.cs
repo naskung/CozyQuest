@@ -50,9 +50,11 @@ namespace CozyQuest.Editor
         static Vector2[] ValePlan(params float[] uv) { var p = new Vector2[uv.Length / 2]; for (int i = 0; i < p.Length; i++) p[i] = VW(uv[i * 2], uv[i * 2 + 1]); return p; }
         static Vector3 Flat3(Vector2 p, float y = 0f) => new Vector3(p.x, y, p.y);
         /// <summary>The world: the ground the village is modelled over, world x and z.</summary>
-        static readonly Rect ValeGround = Rect.MinMaxRect(-44f, -42f, 40f, 38f);
-        /// <summary>The village itself, left as built; the band between it and the world's edge grows wild woods.</summary>
-        static readonly Rect ValeCore = Rect.MinMaxRect(-35f, -33f, 31f, 28f);
+        static readonly Rect ValeGround = Rect.MinMaxRect(-44f, -42f, 65f, 66f);
+        /// <summary>The village itself, left as built; the band between it and the world's edge grows wild woods. Grown to
+        /// the north-east for the green's quarter (2026-10-02; it was 66 x 61 m); the old village's bounds are ValeOldCore.</summary>
+        static readonly Rect ValeCore = Rect.MinMaxRect(-35f, -33f, 56f, 57f);
+        static readonly Rect ValeOldCore = Rect.MinMaxRect(-35f, -33f, 31f, 28f);
 
         // ---- The levels: raised ground in dry-stone walls. The upland (the spring, the watermill) highest, the west
         // terrace under the west house, the fields' terrace in the north-east, the home's plinth.
@@ -250,6 +252,8 @@ namespace CozyQuest.Editor
                 report.AppendLine(BuildValeHouses(root, keep));
                 report.AppendLine(BuildValeSquare(root, keep));
                 report.AppendLine(BuildValeDressing(root, keep, field));
+                report.AppendLine(BuildValeQuarter(root, keep));
+                report.AppendLine(ValeLanesUnderHouses());
                 report.AppendLine(BuildValeNature(root, keep));
                 report.AppendLine(RebindValePlay(root, player, field, keep));
                 report.AppendLine(StorybookWildKit(Object.FindAnyObjectByType<WorldStreamer>()?.kit));
