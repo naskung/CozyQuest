@@ -4,14 +4,15 @@ using UnityEngine.InputSystem;
 
 namespace CozyQuest
 {
-    public enum ToolKind { Hoe, Axe, Seeds, Sickle, WateringCan, Fertiliser, FishingRod, Hammer, Pickaxe, Shovel, BugNet, Lantern }
+    public enum ToolKind { Hoe, Axe, Seeds, Sickle, WateringCan, Fertiliser, FishingRod, Hammer, Pickaxe, Shovel, BugNet, Lantern, Weapon }
     [System.Serializable]
     public sealed class ToolStack
     {
         public ToolKind kind;
         /// <summary>How many seeds, or how much water is in the can; 1 for other tools.</summary>
         public int amount = 1;
-        [Tooltip("For seeds: the crop they grow (a CropCatalog id).")] public string crop;
+        [Tooltip("For seeds: the crop they grow (a CropCatalog id). For a weapon: which (Weapons), so it is saved, dropped and "
+            + "moved with it as seeds are.")] public string crop;
         [Tooltip("For fertiliser: what it does for the soil.")] public FertiliserMix mix;
         /// <summary>Seeds of one crop, or fertiliser of one mix: things that pile up in one slot.</summary>
         public bool Pouch => kind == ToolKind.Seeds || kind == ToolKind.Fertiliser;
@@ -41,6 +42,8 @@ namespace CozyQuest
         [Tooltip("On the long shaft: the pickaxe's iron head, and the shovel's blade.")] public GameObject pickHead, shovelBlade;
         [Tooltip("The bug net: its thin handle, and the hoop with the net.")] public GameObject netHandle, netHoop;
         [Tooltip("The hand lantern, hanging from the fist, with its light on it.")] public GameObject lanternBody;
+        [Tooltip("A weapon in the hand: one piece, its mesh the weapon's own (weaponLooks).")] public GameObject weaponPiece;
+        public WeaponLooks weaponLooks;
         [Tooltip("Water running from the rose while the can is tipped. Kept outside the held tool, so the tool is only solid pieces.")]
         public ParticleSystem water;
         public Renderer marker;
@@ -304,6 +307,10 @@ namespace CozyQuest
         }
         static bool Stackable(ToolStack item, ToolStack other) => item != null && other != null && item.kind == other.kind
             && (item.kind == ToolKind.Seeds ? Same(item.crop, other.crop) : item.kind == ToolKind.Fertiliser && item.mix == other.mix);
+        /// <summary>A weapon (Weapons) into a free quick slot, else the backpack.</summary>
+        public bool GiveWeapon(string id) => Weapons.Find(id) != null && Receive(new ToolStack { kind = ToolKind.Weapon, amount = 1, crop = id });
+        /// <summary>The weapon in the selected slot, if one is.</summary>
+        public WeaponType SelectedWeapon { get { ToolStack s = StackAt(SelectedSlot); return s != null && s.kind == ToolKind.Weapon ? Weapons.Find(s.crop) : null; } }
         /// <summary>Seeds of one crop: they join a pouch of the same crop, or take a free slot of their own.</summary>
         public bool GiveSeeds(string crop, int amount)
         {
@@ -414,8 +421,8 @@ namespace CozyQuest
             player.SwitchTool(from, Stash(from), Grab(from), to, toAt, pouch ? PouchGrab : Grab(to));
         }
         Transform Stash(ToolKind? kind) => kind == ToolKind.Hoe && hoeHolster ? hoeHolster.transform : kind == ToolKind.Axe && axeHolster ? axeHolster.transform
-            : kind is ToolKind.Sickle or ToolKind.WateringCan or ToolKind.FishingRod or ToolKind.Hammer or ToolKind.Pickaxe or ToolKind.Shovel or ToolKind.BugNet or ToolKind.Lantern ? Pocket() : null;
-        static Vector3 Grab(ToolKind? kind) => kind == ToolKind.Axe ? AxeGrab : kind is ToolKind.Sickle or ToolKind.FishingRod or ToolKind.Hammer or ToolKind.Pickaxe or ToolKind.Shovel or ToolKind.BugNet ? SickleGrab
+            : kind is ToolKind.Sickle or ToolKind.WateringCan or ToolKind.FishingRod or ToolKind.Hammer or ToolKind.Pickaxe or ToolKind.Shovel or ToolKind.BugNet or ToolKind.Lantern or ToolKind.Weapon ? Pocket() : null;
+        static Vector3 Grab(ToolKind? kind) => kind is ToolKind.Axe or ToolKind.Weapon ? AxeGrab : kind is ToolKind.Sickle or ToolKind.FishingRod or ToolKind.Hammer or ToolKind.Pickaxe or ToolKind.Shovel or ToolKind.BugNet ? SickleGrab
             : kind is ToolKind.WateringCan or ToolKind.Lantern ? CanGrab : HoeGrab;
         // The top of the worn bag, as a place a tool can go: blade first, shrinking away as it goes in.
         Transform Pocket()
@@ -813,6 +820,17 @@ namespace CozyQuest
                 VillageSounds.Play(Sfx.Equip, .45f, 1.4f);
                 Say(Lang.T(LanternOn ? "lantern.on" : "lantern.off")); nextUse = Time.time + .3f; return true;
             }
+            else if (selected.kind == ToolKind.Weapon)
+            {
+                // A swing at whatever is in reach before the wanderer (PlayerCombat); a swing it is whether or not it lands.
+                WeaponType weapon = Weapons.Find(selected.crop);
+                if (weapon != null)
+                {
+                    success = true; Message = "";
+                    nextUse = Time.time + weapon.cooldown;
+                    GetComponent<PlayerCombat>()?.Swing(weapon);
+                }
+            }
             else if (selected.kind == ToolKind.Axe && selected.amount > 0)
             {
                 var tree = FindTree();
@@ -897,6 +915,19 @@ namespace CozyQuest
             if (sickleHead) sickleHead.SetActive(hand == ToolKind.Sickle);
             if (sickleHandle) sickleHandle.SetActive(hand == ToolKind.Sickle);
             if (axeHead) axeHead.SetActive(hand == ToolKind.Axe);
+            if (weaponPiece)
+            {
+                bool armed = hand == ToolKind.Weapon;
+                if (armed && weaponLooks)
+                {
+                    ToolStack held = StackAt(SelectedSlot);
+                    Mesh look = held != null && held.kind == ToolKind.Weapon ? weaponLooks.Mesh(held.crop) : null;
+                    var filter = weaponPiece.GetComponent<MeshFilter>();
+                    if (filter && look && filter.sharedMesh != look) filter.sharedMesh = look;
+                    armed = look;
+                }
+                weaponPiece.SetActive(armed);
+            }
             if (axeHandle) axeHandle.SetActive(hand == ToolKind.Axe);
             if (!tool || !hand.HasValue) return;
             // The grip point slides along the handle while a tool is drawn or put away, and a tool that rides smaller on
@@ -994,6 +1025,7 @@ namespace CozyQuest
                 else if (selected.kind == ToolKind.Shovel) hint = Lang.T("hint.dig");
                 else if (selected.kind == ToolKind.BugNet) hint = Lang.T("hint.net");
                 else if (selected.kind == ToolKind.Lantern) hint = Lang.T(LanternOn ? "hint.lantern_off" : "hint.lantern_on");
+                else if (selected.kind == ToolKind.Weapon) hint = Lang.T("hint.attack");
             }
             Hint = hint;
         }
@@ -1022,6 +1054,7 @@ namespace CozyQuest
             ToolKind.Seeds => Lang.F("tool.seeds", CropTitle(stack)),
             ToolKind.Fertiliser => Items.MixName(stack.mix),
             ToolKind.WateringCan => Lang.T("tool.can"),
+            ToolKind.Weapon => Weapons.Name(stack.crop),
             _ => Lang.T("tool." + stack.kind.ToString().ToLowerInvariant()),
         };
         /// <summary>What a seed pouch grows, as the crop is called in the language being played.</summary>

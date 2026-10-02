@@ -29,7 +29,8 @@ namespace CozyQuest
             return !string.IsNullOrEmpty(name) && lookup.TryGetValue(name, out int index) && index < sprites.Length ? sprites[index] : null;
         }
         /// <summary>A tool in a slot; seeds show their pouch.</summary>
-        public Sprite Tool(ToolStack stack) => stack == null ? null : stack.kind == ToolKind.Fertiliser ? For("Fertiliser" + stack.mix) : For(stack.kind.ToString());
+        public Sprite Tool(ToolStack stack) => stack == null ? null : stack.kind == ToolKind.Fertiliser ? For("Fertiliser" + stack.mix)
+            : stack.kind == ToolKind.Weapon ? For(Weapons.Item(stack.crop)) ?? For("Weapon") : For(stack.kind.ToString());
         /// <summary>The crop a seed pouch will grow, for the badge on its corner.</summary>
         public Sprite Badge(ToolStack stack) => stack != null && stack.kind == ToolKind.Seeds && crops ? crops.Find(stack.crop)?.icon : null;
         /// <summary>Something in the bag, by its key: a crop, wood, fibre, or a plain sack for anything else.</summary>
@@ -59,6 +60,11 @@ namespace CozyQuest
             {
                 Sprite picture = furniture.Icon(piece);
                 if (picture) return picture;
+            }
+            if (Weapons.Is(key, out _))
+            {
+                Sprite weapon = For(key);
+                if (weapon) return weapon;
             }
             if (Goods.Is(key, out Good good))
             {

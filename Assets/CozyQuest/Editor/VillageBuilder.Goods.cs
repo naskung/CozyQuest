@@ -16,7 +16,7 @@ namespace CozyQuest.Editor
     {
         const string GoodsIconFolder = Root + "/Textures/Icons/Goods";
         /// <summary>Bump when a good's model changes: the pictures are baked again.</summary>
-        const int GoodsDesigns = 3;
+        const int GoodsDesigns = 4;
 
         [MenuItem("CozyQuest/Bake goods icons")]
         public static void BakeGoodsIconsMenu() { LoadPalette(); BakeGoodsIcons(true); BuildItemIcons(); AssetDatabase.SaveAssets(); }
@@ -232,6 +232,20 @@ namespace CozyQuest.Editor
                     FCyl(new Vector3(0f, .06f, 0f), .008f, .054f, Hex("A8683A", .3f), 16); FCurve(new[]{ new Vector3(.055f, .06f, 0f), new Vector3(.085f, .045f, 0f), new Vector3(.055f, .025f, 0f) }, .007f, FP.CreamPaint, 5, false);
                     FLathe(new Vector3(0f, -.005f, 0f), new[]{ V(0, 0), V(.09f, 0), V(.09f, .008f), V(0, .006f) }, FP.CreamPaint, 18); break;
                 case "tonic": GBottle(GTonic, FP.Cork, .24f, .06f); break;
+                // The apothecary's potions: a little red bottle and a big round flask (Monster's bites).
+                case "potion_small": GBottle(Hex("D8344A", .45f), FP.Cork, .2f, .055f); break;
+                case "potion_big": FLathe(Vector3.zero, new[]{ V(0, 0), V(.06f, 0), V(.1f, .05f), V(.1f, .12f), V(.05f, .19f), V(.03f, .22f), V(.034f, .27f), V(0, .27f) }, Hex("C42A40", .5f), 18,
+                        (t, a) => t > .75f ? Mix(FP.Glass, Hex("C42A40", .5f), .3f) : Hex("C42A40", .5f));
+                    FCyl(new Vector3(0f, .27f, 0f), .03f, .028f, FP.Cork, 8); break;
+                // What the woods' creatures leave: a jar of slime, a bone, a bat's wing.
+                case "slime_gel": GJar(Hex("7BD06A", .6f), FP.Cork, false, .14f, .07f); break;
+                case "bone":
+                    FBox(new Vector3(0f, .03f, 0f), new Vector3(.24f, .036f, .036f), Hex("EEE6D2", .1f), 0f, 8f);
+                    foreach (float x in new[]{ -.13f, .13f }) foreach (float z in new[]{ -.025f, .025f }) FBlob(new Vector3(x, .03f, z), Vector3.one * .032f, Hex("EEE6D2", .1f));
+                    break;
+                case "bat_wing":
+                    for (int i = 0; i < 4; i++) FPlank(new Vector3(-.06f + i * .05f, .01f, (i - 1.5f) * .02f), new Vector3(.06f, .01f, .18f - i * .03f), Hex("3A2E3E", .1f), -20f + i * 14f);
+                    break;
                 default: FChest(.3f, .2f, .2f, FP.Pine, FP.Pine, FP.Twine); break;
             }
         }

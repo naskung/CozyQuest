@@ -55,9 +55,10 @@ namespace CozyQuest
         /// <summary>Swatches of the adventurer's own atlas: the gloves (for bare hands).</summary>
         public const int GloveSwatch = 21;
         /// <summary>The actions the Animator knows, by tool.</summary>
-        public enum Act { None, Dig, Chop, Swipe, Hammer, Use, Cast, PickUp, Interact }
+        public enum Act { None, Dig, Chop, Swipe, Hammer, Use, Cast, PickUp, Interact, Slash, Stab, Heavy, Hurt }
         public static Act ActionFor(ToolKind kind) => kind switch
         {
+            ToolKind.Weapon => Act.Slash,
             ToolKind.Hoe or ToolKind.Shovel or ToolKind.Pickaxe => Act.Dig,
             ToolKind.Axe => Act.Chop,
             ToolKind.Sickle or ToolKind.BugNet => Act.Swipe,
@@ -83,6 +84,7 @@ namespace CozyQuest
         float airborne, seat, lean;
         Vector3 leanTowards = Vector3.zero;
 
+        PlayerVitals vitals;
         void Awake()
         {
             player = GetComponent<VillagePlayer>();
@@ -97,6 +99,8 @@ namespace CozyQuest
             if (!player) Awake();
             if (player) { player.ToolAction += Play; player.PickedUp += PickUp; player.Posed += Posed; }
             if (interactor) interactor.Used += Used;
+            vitals = GetComponent<PlayerVitals>();
+            if (vitals) vitals.Harmed += Hurt;
             Apply();
             Dress(wardrobe);
         }
@@ -104,6 +108,7 @@ namespace CozyQuest
         {
             if (player) { player.ToolAction -= Play; player.PickedUp -= PickUp; player.Posed -= Posed; player.ShownPalm = null; }
             if (interactor) interactor.Used -= Used;
+            if (vitals) vitals.Harmed -= Hurt;
             foreach (Renderer r in handBuilt) if (r) r.enabled = true;
             foreach (Renderer r in puppetRenderers) if (r) r.enabled = false;
             SeedPouch(true);
@@ -173,7 +178,13 @@ namespace CozyQuest
         }
 
         // ---- Actions.
-        void Play(ToolKind kind) => Trigger(ActionFor(kind));
+        void Play(ToolKind kind) => Trigger(kind == ToolKind.Weapon && belt ? WeaponAct(belt.SelectedWeapon) : ActionFor(kind));
+        /// <summary>A weapon's swing (Weapons): a stab with the dagger, a two-handed chop with the heavy ones, else a slash.</summary>
+        public static Act WeaponAct(WeaponType weapon) => weapon == null ? Act.Slash : weapon.id == "dagger" ? Act.Stab : weapon.heavy ? Act.Heavy : Act.Slash;
+        /// <summary>Whether an action is the swing of this tool.</summary>
+        static bool Swings(Act act, ToolKind kind) => kind == ToolKind.Weapon ? act is Act.Slash or Act.Stab or Act.Heavy : act == ActionFor(kind);
+        // A flinch when something bites (Monster), unless sitting or fishing.
+        void Hurt(float amount) { if (player && !player.Seated && !player.Fishing && amount >= 1f) Trigger(Act.Hurt); }
         void PickUp() => Trigger(Act.PickUp);
         // Using things: a crop is pulled and a furnishing lifted with the pick-up; anything else (a chest, a station, a door,
         // the well, the stall) gets a hand put out to it. A thing picked up off the ground has already started its own
@@ -192,13 +203,13 @@ namespace CozyQuest
         }
         /// <summary>A swing the tool follows the hand through: digging, chopping, swiping and hammering. Pouring, sowing and
         /// casting keep the tool's own angle (the can tips, the rod points), carried in the adventurer's hand.</summary>
-        static bool FollowsHand(Act act) => act is Act.Dig or Act.Chop or Act.Swipe or Act.Hammer;
+        static bool FollowsHand(Act act) => act is Act.Dig or Act.Chop or Act.Swipe or Act.Hammer or Act.Slash or Act.Stab or Act.Heavy;
         bool InAction => animator.GetCurrentAnimatorStateInfo(0).tagHash == ActionTag
             || animator.IsInTransition(0) && animator.GetNextAnimatorStateInfo(0).tagHash == ActionTag;
         /// <summary>How a tool lies in the hand slot for a swing. The pack's right-hand weapons have the handle along the
         /// slot's y and the edge towards its -x (the axe it gives the Barbarian). A tool's own leading side is +x for the axe
         /// and hammer (a half turn) and +z for the hoe, sickle, pickaxe, shovel and net (a quarter turn).</summary>
-        public static Quaternion SwingTurn(ToolKind kind) => kind is ToolKind.Axe or ToolKind.Hammer ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.Euler(0f, -90f, 0f);
+        public static Quaternion SwingTurn(ToolKind kind) => kind is ToolKind.Axe or ToolKind.Hammer or ToolKind.Weapon ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.Euler(0f, -90f, 0f);
 
         void Update() => Drive(Time.deltaTime);
         void LateUpdate() => Hold(Time.deltaTime);
@@ -223,7 +234,7 @@ namespace CozyQuest
             {
                 // Only through the tool's own swing: picking up or reaching for something, it stays as carried.
                 ToolKind kind = player.InHand ?? player.CarriedTool;
-                bool swinging = LastAct == ActionFor(kind) && FollowsHand(LastAct) && InAction;
+                bool swinging = Swings(LastAct, kind) && FollowsHand(LastAct) && InAction;
                 SwingHold = Mathf.MoveTowards(SwingHold, swinging ? 1f : 0f, dt * 12f);
             }
             seat = Mathf.MoveTowards(seat, player && player.Seated ? 1f : 0f, dt * 5f);

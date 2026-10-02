@@ -113,6 +113,17 @@ MonoBehaviour:
   - goods.lingonberry
   - goods.cloudberry
   - goods.rosehip
+  - goods.potion_small
+  - goods.potion_big
+  - goods.slime_gel
+  - goods.bone
+  - goods.bat_wing
+  - weapon.dagger
+  - weapon.sword
+  - Weapon
+  - weapon.staff
+  - weapon.great_sword
+  - weapon.war_axe
   sprites:
   - {fileID: 21300000, guid: c667b3c1737d14bbda83fbb2f6c766bb, type: 3}
   - {fileID: 21300000, guid: b391d6c4a502b4824b4bcbbbc115f057, type: 3}
@@ -214,6 +225,17 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 5a5bff9db3a114a5a97beec85f28036b, type: 3}
   - {fileID: 21300000, guid: aa0895c10e0e342a59d55099d69736b4, type: 3}
   - {fileID: 21300000, guid: 71a9ac9d9d9b1404d873e69a35bdfe0f, type: 3}
+  - {fileID: 21300000, guid: 7025939b134d643ac91e32979bd48298, type: 3}
+  - {fileID: 21300000, guid: f1ccc44a8c6244cf2a3f57cd2a05d057, type: 3}
+  - {fileID: 21300000, guid: 413570e0cdacc4982bb1f371b0f48fd9, type: 3}
+  - {fileID: 21300000, guid: 6ad014cd851dd459dae1e94c763e3fb6, type: 3}
+  - {fileID: 21300000, guid: 9624e17bfb4e44695900cd2a985c0b41, type: 3}
+  - {fileID: 21300000, guid: 00cfa9c30456d4cd9b28e865f19d3d65, type: 3}
+  - {fileID: 21300000, guid: 263758690a569411cab667f453f2a302, type: 3}
+  - {fileID: 21300000, guid: 263758690a569411cab667f453f2a302, type: 3}
+  - {fileID: 21300000, guid: 3f206d3fd11ec4cdb82e4c24e67f31d7, type: 3}
+  - {fileID: 21300000, guid: f5f5c11e32a5b41be86dd7657ec52e19, type: 3}
+  - {fileID: 21300000, guid: 003f2ddbabbed484a9179b9dd4d365f8, type: 3}
   crops: {fileID: 11400000, guid: 7b57c8896bce34b3487dce0ff4ff6fc8, type: 2}
   fish: {fileID: 11400000, guid: 5eb357763f5d145ac924a1243059bb2a, type: 2}
   creatures: {fileID: 11400000, guid: 3a69975b7be5446ceb16cb940a89c60b, type: 2}

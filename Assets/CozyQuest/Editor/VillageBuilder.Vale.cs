@@ -252,6 +252,7 @@ namespace CozyQuest.Editor
                 report.AppendLine(BuildValeHouses(root, keep));
                 report.AppendLine(BuildValeSquare(root, keep));
                 report.AppendLine(BuildValeDressing(root, keep, field));
+                report.AppendLine(BuildValeMarket(root, keep, player));
                 report.AppendLine(BuildValeQuarter(root, keep));
                 report.AppendLine(ValeLanesUnderHouses());
                 report.AppendLine(BuildValeNature(root, keep));
@@ -269,6 +270,8 @@ namespace CozyQuest.Editor
             try
             {
                 report.AppendLine(BuildValeFolk(parent.Find(ValeGroup), player));
+                report.AppendLine(BuildValeMonsters(parent.Find(ValeGroup)));
+                report.AppendLine(InstallCombat(player));
                 report.AppendLine(ValeAnimals(player));
             }
             catch (System.Exception e) { Fail(e.ToString()); return; }

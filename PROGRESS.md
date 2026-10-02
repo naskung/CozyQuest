@@ -3,7 +3,7 @@
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
 - Last updated: 2026-10-02
-- Last updated by: Claude Code (a market round the well; unbroken cobbled lanes; nothing on the paths)
+- Last updated by: Claude Code (shops to buy and sell at, a market street, weapons and simple combat with the woods' creatures)
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M3 — Economy and player-settled homesteads** (implemented and validated 2026-09-25)
@@ -53,6 +53,55 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## Shops to buy and sell at, a market street, weapons and the woods' creatures — 2026-10-02
+
+Manas (Thai): "more market, lots of it, like an MMO: a blacksmith selling weapons and tools, things to buy, booths". Asked:
+weapons are for **simple combat** (there was none), the market is **a new street of booths plus the existing shops**, and
+shops **buy and sell**.
+
+- [x] **Shops** (`Scripts/Shops.cs`, `ShopWindow.cs`, `VillageShop.cs`): ten shops — blacksmith (weapons, iron, nails,
+      lantern posts, tool racks), general store, bakery, the inn (open till 23:00), apothecary (health potions, tonic,
+      tea), carpenter (furniture, planks), fishing tackle, florist, tailor, fruit & veg — each selling its goods at twice
+      their worth (`Goods.Price`; furniture likewise; weapons and potions at their own prices) and buying back what it deals
+      in (`Goods.Takes` by its `Keeps`) at its worth. Open 7:00–19:00. {Use} at a counter opens the shop's window: a Buy and
+      a Sell tab, cards with picture, name, price and how many are carried, pages, the coins, a line about the hovered
+      thing (a weapon's damage, speed and reach; a potion's mending). Click buys one (Shift: five) or sells one (Shift:
+      all). Bought goods go into the bag, weapons onto the tool belt.
+- [x] **The market street** (`BuildValeMarket`, `VillageBuilder.Market.cs`): six of the props kit's stalls along the lane
+      from the east house to the green, three a side, fronts to the lane, their goods beside them — the apothecary, the
+      tailor and the carpenter on one side, the weapons booth, fishing tackle and the general booth on the other — and
+      counters at the smithy, the shop, the bakery's stall, the inn's bar, the flower cottage and the fruit, bread and
+      flower stalls round the well. Keepers behind the booths: Juniper the herbalist and Hugo the travelling merchant (new;
+      21 townsfolk), Clara, Cedric, Gus and Bram there after dinner.
+- [x] **Weapons** (`Scripts/Weapons.cs`, `WeaponLooks.cs`, `PlayerToolbelt`, `ToolKind.Weapon`): the dagger (Rogue's
+      knife), sword and great sword (Knight's), staff (Mage's) and war axe (Barbarian's) — the KayKit adventurers' own,
+      laid in the hand as the axe is, coloured from their atlases, with their pictures baked — each with its damage, swing
+      time, reach, arc and price. A weapon is a tool-belt stack (its id in `crop`, so it saves, drops and moves like seeds);
+      {Tool} swings it: a slash, a stab (dagger) or a heavy two-handed chop, new states in the wanderer's controller
+      (`AnimatedWanderer.Act.Slash/Stab/Heavy`), and a flinch when bitten (`Act.Hurt`).
+- [x] **Combat** (`Scripts/PlayerCombat.cs`, `Monster.cs`, `MonsterSpawner.cs`, `CombatText.cs`): when the edge comes
+      round, every creature within the weapon's reach and arc takes its damage (±15 %), shown as a rising number, knocked
+      back; it turns on the wanderer. The creatures — Quaternius' slime, skeleton and bat (CC0, already imported) — wander
+      their haunts in the woods round the village (north of the field terrace, east past the green, the far bank),
+      skeletons and bats only by night; they see the wanderer within sight outside the village, chase them, wind up and
+      strike (`PlayerVitals.Harm`; at no health the wanderer faints and wakes at home, as before); they never go into the
+      village (`MonsterSpawner.Safe`: the old village and the green's quarter), into water or through anything. Dead, they
+      give coins and, now and then, slime gel, a bone or a bat's wing (tossed on the ground, gathered by walking over it),
+      and their spawner brings another in 45–75 s. Health bars over them once hurt.
+- [x] **New goods**: small and large health potions (mend 35 and 80 at a sip; drunk from the bag like any drink), slime
+      gel, bones, bat wings; pictures baked (`GoodsDesigns` 4).
+- [x] Every new word in all seven languages.
+- [x] A dropped weapon lies on the ground as itself, flat (`GroundItems.weapon`, laid by its own mesh), not as a seed
+      pouch. The creatures' health bars are unlit quads (sprites drew nothing in this pipeline).
+- [x] **Checked in play** (`Library/CozyQuestMarketCheck.request`, `Editor/VillagePlayCheck.Market.cs`, about half a
+      minute; screenshots in `Library/CozyQuestMarketShots`): 14 counters for the 10 shops, all 83 things sold pictured,
+      named and priced; the smith's window opens by day and not by night (the inn still serves at 22:00); buying a
+      sword puts it on the belt and takes its price, a too-dear one is refused, five potions go into the bag; selling
+      pays the worth, the smith will not buy bread; the sword shows in the right hand (1.07 m) and a dropped dagger lies
+      flat; a swing lands on a slime (damage number, health bar, it turns on the wanderer), it dies paying coins and goes;
+      a slime in reach bites; one by the village's edge does not follow the wanderer in; by night skeletons (1.51 m) and
+      bats are out.
 
 ## A market round the well, unbroken cobbles, nothing on the paths — 2026-10-02
 
@@ -2494,6 +2543,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-10-02 | Claude Code | Shops to buy and sell at (ten, a window with Buy/Sell tabs), a market street of six booths with keepers, counters at the smithy, shop, bakery, inn and market; weapons (five KayKit ones, slash/stab/heavy swings) and simple combat with slimes, skeletons and bats in the woods round the village (loot, coins, health bars); health potions; dropped weapons lie as themselves. Market check (`CozyQuestMarketCheck.request`) PASS. |
 | 2026-10-02 | Claude Code | A market round the well (seed, fruit, bread and flower stalls with sellers; Wren the 19th townsfolk); the square and lanes one unbroken sheet of cobbles; solid props keep off the lanes. |
 | 2026-10-02 | Claude Code | No lane runs under a house (the green's lane round the east house's corner; the build reports any); the wanderer stands when walking into something (legs follow progress the way pushed, `StrideSpeed`). |
 | 2026-10-02 | Claude Code | A bigger village: the vale grown to 109 x 108 m and the green's quarter (inn, shop, smithy, bakery, flower cottage, lane house round a green with an oak), ten more townsfolk (18), every place reachable from every other; ways before doors kept clear of bushes; water in the well. |

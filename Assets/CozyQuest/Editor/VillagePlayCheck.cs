@@ -43,6 +43,8 @@ namespace CozyQuest.Editor
             if(File.Exists("Library/CozyQuestTownCheck.request")) {File.Delete("Library/CozyQuestTownCheck.request");SessionState.SetBool("CozyQuest.CheckTown",true);Run();return;}
             // Nothing walked through: every part at body height over the village, the town and the streamed world (a minute or two).
             if(File.Exists("Library/CozyQuestSolidCheck.request")) {File.Delete("Library/CozyQuestSolidCheck.request");SessionState.SetBool("CozyQuest.CheckSolid",true);Run();return;}
+            // The vale's market and the woods' creatures alone: shops, buying and selling, a weapon's swing (about half a minute).
+            if(File.Exists("Library/CozyQuestMarketCheck.request")) {File.Delete("Library/CozyQuestMarketCheck.request");SessionState.SetBool("CozyQuest.CheckMarket",true);Run();return;}
             if(!File.Exists("Library/CozyQuestCheck.request")) return;
             // Let a pending rebuild bake into the scene first, or the checks run against the old one.
             foreach(string pending in new[]{"Build","Cottage","Garden","Tools","Inventory","Art","Hud","Look","Audio","Wanderer"})
@@ -739,6 +741,13 @@ namespace CozyQuest.Editor
                 SessionState.SetBool("CozyQuest.CheckTown",false);
                 IEnumerator town=TownChecks(player,player.GetComponent<PlayerToolbelt>());
                 while(town.MoveNext()) yield return town.Current;
+                yield break;
+            }
+            if(SessionState.GetBool("CozyQuest.CheckMarket",false))
+            {
+                SessionState.SetBool("CozyQuest.CheckMarket",false);
+                IEnumerator market=MarketChecks(player,player.GetComponent<PlayerToolbelt>());
+                while(market.MoveNext()) yield return market.Current;
                 yield break;
             }
             if(SessionState.GetBool("CozyQuest.CheckSolid",false))

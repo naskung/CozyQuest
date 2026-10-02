@@ -67,6 +67,21 @@ namespace CozyQuest.Editor
             // The market round the well: the seed seller behind the seed stall, the others behind theirs, facing the well.
             Spot("stall", Ground(ValeRingAt(ValeSeedStallDeg, 5.9f)), Facing(-ValeRingAt(ValeSeedStallDeg, 1f)));
             foreach (var (what, deg) in ValeKitStalls) Spot("stall " + what, Ground(ValeRingAt(deg, 5.15f)), Facing(-ValeRingAt(deg, 1f)));
+            // The market street's booths (BuildValeMarket): their keepers behind them, facing the lane.
+            // Behind it where that is open and reached from the square, else beside it, else before it on the lane's side (two of
+            // the booths back on to the east house's corner).
+            Vector3 square = Ground(new Vector2(0f, -3.6f));
+            foreach (var (shop, at, yaw) in valeBooths)
+            {
+                Vector3 fwd = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward, right = Quaternion.Euler(0f, yaw, 0f) * Vector3.right, middle = at + fwd * 1.05f;
+                Vector3 chosen = at;
+                foreach (Vector3 c in new[]{ at, middle + right * 1.6f, middle - right * 1.6f, middle + right * 1.5f + fwd * .7f, middle - right * 1.5f + fwd * .7f, middle + fwd * 1.1f + right * .7f })
+                {
+                    Vector3 q = Ground(new Vector2(c.x, c.z));
+                    if (life.Walkable(q) && Solidity.Room(q, .28f, 1.5f) && life.Reachable(square, q)) { chosen = q; break; }
+                }
+                Spot("booth " + shop, chosen, yaw);
+            }
             // The terrace field and the garden, inside their fences; the greenhouse's door.
             Vector2 F(Rect r, float u, float v) => new Vector2(Mathf.Lerp(r.xMin, r.xMax, u), Mathf.Lerp(r.yMin, r.yMax, v));
             Spot("field a", Ground(F(ValeFieldsNE, .3f, .4f)), 90f); Spot("field b", Ground(F(ValeFieldsNE, .65f, .65f)), 270f);
@@ -497,10 +512,10 @@ namespace CozyQuest.Editor
                     day = new[]{ S(6.7f, P("yard:west"), A.Stand), S(7.3f, P("garden a"), A.Dig), S(10.3f, P("greenhouse"), A.Tend), S(12f, P("bench homea"), A.SitBench, .6f, P("door:west"), A.Inside),
                         S(13.2f, P("garden b"), A.Dig), S(15.8f, P("greenhouse"), A.Tend), S(17.4f, P("ring 3"), A.Chat), S(19.8f, P("door:west"), A.Inside) } },
                 new Folk { id = "cedric", job = "carpenter", home = "mill", tunic = "9C7A52", trim = "4B3932", hair = "5A3A26", head = "Knight_Head", hold = "1H_Axe", holdFrom = "Barbarian",
-                    day = new[]{ S(6.4f, P("yard:mill"), A.Stand), S(7.1f, P("woodpile"), A.Chop), S(11.5f, P("door:mill"), A.Inside), S(12.8f, P("woodpile"), A.Chop),
+                    day = new[]{ S(6.4f, P("yard:mill"), A.Stand), S(7.1f, P("woodpile"), A.Chop), S(11.5f, P("door:mill"), A.Inside), S(12.8f, P("booth carpenter"), A.Tend),
                         S(16.7f, P("bench homea"), A.SitBench, .6f, P("ring 4"), A.Chat), S(19f, P("door:mill"), A.Inside) } },
                 new Folk { id = "gus", job = "fisher", home = "mill", tunic = "3E5C7A", trim = "D9C9A0", hair = "2F2623",
-                    day = new[]{ S(5.8f, P("pool"), A.Fish), S(11f, P("door:mill"), A.Inside), S(13.8f, P("river"), A.Fish), S(17.6f, P("ring 5"), A.Chat, .6f, P("bench homeb"), A.SitBench),
+                    day = new[]{ S(5.8f, P("pool"), A.Fish), S(11f, P("door:mill"), A.Inside), S(13.8f, P("booth tackle"), A.Tend, .7f, P("river"), A.Fish), S(17.6f, P("ring 5"), A.Chat, .6f, P("bench homeb"), A.SitBench),
                         S(20.4f, P("door:mill"), A.Inside) } },
                 new Folk { id = "abel", job = "elder", home = "west", tunic = "5A3A26", trim = "C9A15A", hair = "D8D0C0", head = "Mage_Head", hold = "Spellbook", holdFrom = "Mage",
                     day = new[]{ S(7.8f, P("yard:west"), A.Stand), S(8.4f, P("bench homeb"), A.SitBench), S(10.2f, P("stroll 1"), A.Patrol), S(12f, P("door:west"), A.Inside),
@@ -525,7 +540,7 @@ namespace CozyQuest.Editor
                         S(11.5f, P("door:bakery"), A.Inside), S(14f, P("yard:bakery"), A.Sweep), S(15f, P("door:bakery"), A.Inside), S(16.8f, P("green ring 5"), A.Chat), S(19.2f, P("door:bakery"), A.Inside) } },
                 new Folk { id = "bram", job = "smith", home = "smithy", tunic = "4B3932", trim = "6E4A2C", hair = "1E1A18", skin = "C98A62", head = "Barbarian_Head", hold = "1H_Axe", holdFrom = "Barbarian",
                     day = new[]{ S(6.6f, P("yard:smithy"), A.Stand), S(7.3f, P("anvil"), A.Hammer), S(10f, P("forge"), A.Tend), S(10.6f, P("anvil"), A.Hammer),
-                        S(12f, P("door:inn"), A.Inside, .5f, P("door:smithy"), A.Inside), S(13f, P("anvil"), A.Hammer), S(15.5f, P("forge"), A.Tend), S(16f, P("anvil"), A.Hammer),
+                        S(12f, P("door:inn"), A.Inside, .5f, P("door:smithy"), A.Inside), S(13f, P("booth smith"), A.Tend), S(15.5f, P("forge"), A.Tend), S(16f, P("anvil"), A.Hammer),
                         S(17.6f, P("green ring 3"), A.Chat, .75f, P("bench gr1a"), A.SitBench), S(19.3f, P("door:inn"), A.Inside, .5f, P("door:smithy"), A.Inside), S(21.4f, P("door:smithy"), A.Inside) } },
                 new Folk { id = "ivy", job = "storekeeper", home = "store", tunic = "5E7F6A", trim = "E8D4A8", hair = "3A2A20",
                     day = new[]{ S(6.8f, P("yard:store"), A.Sweep), S(7.5f, P("store counter"), A.Tend), S(12f, P("door:store"), A.Inside), S(13f, P("store counter"), A.Tend),
@@ -542,7 +557,14 @@ namespace CozyQuest.Editor
                         S(16.2f, P("green play"), A.Play, .5f, P("square play"), A.Play), S(18.3f, P("door:lane_house"), A.Inside) } },
                 new Folk { id = "clara", job = "laundress", home = "lane_house", tunic = "B9A3D6", trim = "FFFBEE", hair = "8E3F24",
                     day = new[]{ S(6.8f, P("laundry"), A.Tend), S(8.4f, P("yard:lane_house"), A.Sweep), S(9.2f, P("door:lane_house"), A.Inside), S(10.3f, P("laundry"), A.Tend),
-                        S(11.2f, P("door:lane_house"), A.Inside), S(15f, P("green ring 1"), A.Chat), S(18f, P("door:lane_house"), A.Inside) } },
+                        S(11.2f, P("door:lane_house"), A.Inside), S(13f, P("booth tailor"), A.Tend), S(16.6f, P("green ring 1"), A.Chat), S(18f, P("door:lane_house"), A.Inside) } },
+                // The market street's own: the herbalist at the apothecary's booth, the travelling merchant at the general booth.
+                new Folk { id = "juniper", job = "herbalist", home = "flower_cottage", tunic = "4E883A", trim = "B9A3D6", hair = "E8E0D0", head = "Rogue_Head_Hooded", hold = "Spellbook_open", holdFrom = "Mage",
+                    day = new[]{ S(7.2f, P("booth apothecary"), A.Tend), S(12f, P("door:flower_cottage"), A.Inside), S(13f, P("booth apothecary"), A.Tend),
+                        S(17.3f, P("green ring 4"), A.Chat, .6f, P("bench gr2b"), A.SitBench), S(19.4f, P("door:flower_cottage"), A.Inside) } },
+                new Folk { id = "hugo", job = "merchant", home = "inn", tunic = "6F8FA6", trim = "C8563E", hair = "1E1A18",
+                    day = new[]{ S(7.6f, P("booth general"), A.Tend), S(12f, P("door:inn"), A.Inside), S(13f, P("booth general"), A.Tend), S(17.8f, P("yard:inn"), A.Stand),
+                        S(18.4f, P("door:inn"), A.Inside) } },
                 // The seed seller at the market's seed stall (the wanderer's seeds are bought there), up from the green's quarter.
                 new Folk { id = "wren", job = "farmer", home = "lane_house", tunic = "A0703F", trim = "5E7F6A", hair = "E3BE6E", head = "Rogue_Head_Hooded",
                     day = new[]{ S(6.8f, P("yard:lane_house"), A.Stand), S(7.4f, P("stall"), A.Tend), S(12f, P("bench homeb"), A.SitBench, .6f, P("door:lane_house"), A.Inside),

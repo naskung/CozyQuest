@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b5403437f80d4579990ba97311a02b1, type: 3}
+  m_Name: Weapon looks
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.WeaponLooks
+  ids:
+  - dagger
+  - sword
+  - staff
+  - great_sword
+  - war_axe
+  meshes:
+  - {fileID: 4300000, guid: 0a79013caa12f413baed0a6af7d52997, type: 2}
+  - {fileID: 4300000, guid: 4bd3a9855f86149f190dcd1660ddf23b, type: 2}
+  - {fileID: 4300000, guid: 1683d7da6520f40a5b5742178728665e, type: 2}
+  - {fileID: 4300000, guid: 218a266d41e174349896d474c16300bc, type: 2}
+  - {fileID: 4300000, guid: 77771a72c8fd94bbd95b93d8781d63ef, type: 2}
+  icons:
+  - {fileID: 21300000, guid: 00cfa9c30456d4cd9b28e865f19d3d65, type: 3}
+  - {fileID: 21300000, guid: 263758690a569411cab667f453f2a302, type: 3}
+  - {fileID: 21300000, guid: 3f206d3fd11ec4cdb82e4c24e67f31d7, type: 3}
+  - {fileID: 21300000, guid: f5f5c11e32a5b41be86dd7657ec52e19, type: 3}
+  - {fileID: 21300000, guid: 003f2ddbabbed484a9179b9dd4d365f8, type: 3}

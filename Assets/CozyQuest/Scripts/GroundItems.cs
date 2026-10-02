@@ -8,6 +8,8 @@ namespace CozyQuest
         public GameObject hoe, axe, seeds, turnip, cabbage, beet, wood, sack, sickle, fibre, can, growthFertiliser, qualityFertiliser, rod, hammer, stone;
         public GameObject pickaxe, shovel, bugNet, lantern;
         [Tooltip("A harvested crop on the ground: its shape is swapped for that crop's own.")] public GameObject produce;
+        [Tooltip("A weapon on the ground: its shape is swapped for the weapon's own (weaponLooks), laid flat.")] public GameObject weapon;
+        public WeaponLooks weaponLooks;
         [Tooltip("A length of felled trunk, lying on its side: what a tree breaks into (one wood each).")] public GameObject log;
         [Tooltip("A lump of broken rock: what a rock breaks into (one stone each).")] public GameObject rubble;
         public CropCatalog crops;
@@ -18,7 +20,7 @@ namespace CozyQuest
         public GroundItem DropTool(ToolStack stack, VillagePlayer by)
         {
             GroundItem dropped = Spawn(Template(stack), by);
-            if (dropped) Fill(dropped, stack);
+            if (dropped) { Fill(dropped, stack); Lay(dropped, stack); }
             return dropped;
         }
         public GroundItem DropMaterial(string item, int amount, VillagePlayer by)
@@ -36,7 +38,7 @@ namespace CozyQuest
             if (!template) return null;
             GroundItem thing = Copy(template, Quaternion.Euler(0f, saved.turn, 0f));
             thing.transform.position = saved.position;
-            if (saved.tool) Fill(thing, stack); else Fill(thing, saved.item, saved.amount, crop);
+            if (saved.tool) { Fill(thing, stack); Lay(thing, stack); } else Fill(thing, saved.item, saved.amount, crop);
             thing.look = saved.look; thing.gather = saved.gather;
             return thing;
         }
@@ -63,7 +65,7 @@ namespace CozyQuest
                     top = Mathf.Max(top, hit.point.y);
             return float.IsNegativeInfinity(top) ? at.y : top;
         }
-        GameObject Template(ToolStack stack) => stack.kind == ToolKind.Hoe ? hoe : stack.kind == ToolKind.Axe ? axe : stack.kind == ToolKind.Sickle ? sickle
+        GameObject Template(ToolStack stack) => stack.kind == ToolKind.Weapon && weapon ? weapon : stack.kind == ToolKind.Hoe ? hoe : stack.kind == ToolKind.Axe ? axe : stack.kind == ToolKind.Sickle ? sickle
             : stack.kind == ToolKind.WateringCan && can ? can
             : stack.kind == ToolKind.FishingRod && rod ? rod : stack.kind == ToolKind.Hammer && hammer ? hammer
             : stack.kind == ToolKind.Pickaxe && pickaxe ? pickaxe : stack.kind == ToolKind.Shovel && shovel ? shovel
@@ -82,6 +84,29 @@ namespace CozyQuest
         static void Fill(GroundItem thing, ToolStack stack)
         {
             thing.isTool = true; thing.tool = stack.kind; thing.amount = stack.amount; thing.crop = stack.crop; thing.mix = stack.mix;
+        }
+        // A weapon lies there as itself: on its flat, its length along the ground, resting on it.
+        void Lay(GroundItem thing, ToolStack stack)
+        {
+            Mesh mesh = stack.kind == ToolKind.Weapon && weaponLooks ? weaponLooks.Mesh(stack.crop) : null;
+            var shape = mesh && thing.model ? thing.model.GetComponentInChildren<MeshFilter>() : null;
+            if (!shape) return;
+            shape.sharedMesh = mesh;
+            Bounds b = mesh.bounds;
+            Vector3 size = b.size;
+            Vector3 longest = size.x >= size.y && size.x >= size.z ? Vector3.right : size.y >= size.z ? Vector3.up : Vector3.forward;
+            Vector3 thinnest = size.x <= size.y && size.x <= size.z ? Vector3.right : size.y <= size.z ? Vector3.up : Vector3.forward;
+            if (thinnest == longest) thinnest = longest == Vector3.up ? Vector3.forward : Vector3.up;
+            Quaternion lie = Quaternion.Inverse(Quaternion.LookRotation(Vector3.Cross(longest, thinnest), thinnest));
+            float low = float.MaxValue;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                low = Mathf.Min(low, (lie * corner).y);
+            }
+            Vector3 middle = lie * b.center;
+            shape.transform.localRotation = lie;
+            shape.transform.localPosition = new Vector3(-middle.x, -low, -middle.z);
         }
         // A crop or a fish from its catalogue lies there as itself, resting on the ground.
         static void Fill(GroundItem thing, string item, int amount, Mesh model)

@@ -256,7 +256,9 @@ and ends with the solid pass, `CozyQuestIsoProbe.request` lists what stands roun
 `CozyQuestKitPreview.request` photographs every model of the town kit as the builder converts it to
 `Library/CozyQuestKit-{n}.png`, with what each claims in `Library/CozyQuestKit.txt`, and test houses to
 `Library/CozyQuestKit-houses-front.png` and `-back.png`, `CozyQuestTown.request` rebuilds only the town (buildings, dressing, places, paths, townsfolk, map pins) and saves the
-scene, `CozyQuestTownCheck.request` plays only the town's checks (about half a minute), `CozyQuestUiTown.request` plays and
+scene, `CozyQuestTownCheck.request` plays only the town's checks (about half a minute), `CozyQuestMarketCheck.request`
+plays only the vale's market and combat checks (shops, buying and selling, a weapon's swing, the woods' creatures; about
+half a minute, screenshots to `Library/CozyQuestMarketShots/`), `CozyQuestUiTown.request` plays and
 photographs the town (the square morning, evening and night, the smithy, the main street, the park, the farm, a talk
 bubble, and three views from above) to `Library/CozyQuestUi/town-*.png`, and
 `CozyQuestPose.request` renders the wanderer's tool poses

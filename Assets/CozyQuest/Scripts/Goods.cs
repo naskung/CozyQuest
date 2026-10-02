@@ -65,6 +65,10 @@ namespace CozyQuest
             // Wild berries, picked from the bushes out in the world (Berries): juicy ones slake thirst, a few mend.
             B("wild_strawberry", 3, 5f, 6f), B("bilberry", 3, 4f, 5f, 1f), B("blackberry", 3, 5f, 5f), B("gooseberry", 3, 3f, 8f), B("redcurrant", 3, 3f, 7f),
             B("sea_buckthorn", 4, 4f, 4f, 2f), B("elderberry", 3, 4f, 3f, 2f), B("lingonberry", 3, 3f, 4f), B("cloudberry", 6, 7f, 6f), B("rosehip", 3, 5f, 2f, 3f),
+            // Potions from the apothecary, for the woods' bites (Monster): a sip mends at once.
+            D("potion_small", 14, Buff.Fresh, 0f, 0f, 4f, 35f), D("potion_big", 32, Buff.Fresh, 0f, 0f, 6f, 80f),
+            // What the woods' creatures leave behind, for the market.
+            M("slime_gel", 4), M("bone", 3), M("bat_wing", 6),
         };
         static Dictionary<string, Good> lookup;
         public static IReadOnlyList<Good> All => all;

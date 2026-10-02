@@ -347,6 +347,7 @@ namespace CozyQuest.Editor
             var names = new List<string>(IconNames);
             var sprites = names.ConvertAll(name => AssetDatabase.LoadAssetAtPath<Sprite>(IconFolder + "/" + name + ".png"));
             AddGoodsIcons(names, sprites);
+            AddWeaponIcons(names, sprites);
             icons.names = names.ToArray();
             icons.sprites = sprites.ToArray();
             icons.crops = AssetDatabase.LoadAssetAtPath<CropCatalog>(CatalogPath);

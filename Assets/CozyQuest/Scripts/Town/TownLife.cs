@@ -214,6 +214,8 @@ namespace CozyQuest
             return x < 0 || z < 0 || x >= walkWidth || z >= walkDepth ? -1 : z * walkWidth + x;
         }
         Vector3 CellCentre(int c) => new Vector3(walkCorner.x + (c % walkWidth + .5f) * walkCell, CellHeight(c), walkCorner.y + (c / walkWidth + .5f) * walkCell);
+        /// <summary>Whether there is a way over the ground from one point to another (with no grid, any).</summary>
+        public bool Reachable(Vector3 from, Vector3 to) => walk == null || walk.Length == 0 || Search(from, to, to, out _);
         float GridRoute(Vector3 start, TownSpot goal, List<Vector3> into)
         {
             if (Flat(start, goal.at) < 2.5f && Straight(start, goal.at, true)) { into.Add(goal.at); return Flat(start, goal.at); }

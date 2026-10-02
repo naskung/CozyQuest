@@ -44,6 +44,11 @@ namespace CozyQuest.Editor
             (Act.Cast, "Throw", VillageWalkAnimation.CastTime),
             (Act.PickUp, "PickUp", VillageWalkAnimation.PickupTime),
             (Act.Interact, "Interact", InteractTime),
+            // The smith's weapons (Weapons, PlayerCombat): a slash, a stab, a heavy two-handed chop; and a flinch when bitten.
+            (Act.Slash, "1H_Melee_Attack_Slice_Diagonal", .55f),
+            (Act.Stab, "1H_Melee_Attack_Stab", .42f),
+            (Act.Heavy, "2H_Melee_Attack_Chop", .8f),
+            (Act.Hurt, "Hit_A", .4f),
         };
         /// <summary>A hand put out to a chest, a door, the well or a station. The game gives this no time of its own, so the
         /// pack's gesture is kept brisk.</summary>
