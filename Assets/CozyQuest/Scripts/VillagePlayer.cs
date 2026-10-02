@@ -181,12 +181,25 @@ namespace CozyQuest
             if (blocked) velocity = PlanarVelocity;
             Vector3 facing = direction.sqrMagnitude > .01f ? direction : velocity;
             if (direction.sqrMagnitude > .01f) turnTo = null;
-            if (model && facing.sqrMagnitude > .01f)
+            // Through a weapon's move the wanderer keeps facing where it was aimed (PlayerCombat), walking or not.
+            if (model && Time.time < faceUntil)
+                model.rotation = Quaternion.Slerp(model.rotation, faceHeld, 1f - Mathf.Exp(-30f * deltaTime));
+            else if (model && facing.sqrMagnitude > .01f)
                 model.rotation = Quaternion.Slerp(model.rotation, Quaternion.LookRotation(facing), 1f - Mathf.Exp(-14f * deltaTime));
             else if (model && turnTo.HasValue)
                 model.rotation = Quaternion.Slerp(model.rotation, turnTo.Value, 1f - Mathf.Exp(-14f * deltaTime));
             Vector3 localAcceleration = model ? model.InverseTransformDirection((velocity - previousVelocity) / deltaTime) : Vector3.zero;
             walkAnimation?.Tick(grounded ? StrideSpeed : 0f, speed, runSpeed, localAcceleration, grounded, blocked, deltaTime);
+        }
+        Quaternion faceHeld = Quaternion.identity; float faceUntil;
+        /// <summary>Turns at once to face a point and keeps facing it for so many seconds (a weapon's move, PlayerCombat).</summary>
+        public void FaceToward(Vector3 point, float seconds)
+        {
+            Vector3 toward = Vector3.ProjectOnPlane(point - transform.position, Vector3.up);
+            if (toward.sqrMagnitude < .01f || !model) return;
+            faceHeld = Quaternion.LookRotation(toward);
+            model.rotation = faceHeld;
+            faceUntil = Time.time + seconds;
         }
         /// <summary>Queues a jump. It fires now if it can, or on touchdown if that comes within the buffer.</summary>
         public void Jump() => bufferLeft = jumpBuffer;

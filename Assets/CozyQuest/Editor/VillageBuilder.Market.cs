@@ -50,6 +50,161 @@ namespace CozyQuest.Editor
             mesh.RecalculateBounds();
             return mesh;
         }
+        /// <summary>A KayKit character's weapon part in its own hand slot's space (to hang on the puppet's slot as the pack
+        /// does), coloured from that character's atlas into the craft material.</summary>
+        static Mesh KayKitSlotMesh(string from, string part)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(KayKitCharacters + "/" + from + ".fbx");
+            MeshFilter filter = null;
+            if (prefab) foreach (MeshFilter f in prefab.GetComponentsInChildren<MeshFilter>(true)) if (f.name == part) filter = f;
+            var mesh = new Mesh { name = part };
+            if (!filter || !filter.sharedMesh) { Debug.LogError("CozyQuest: " + from + " has no " + part + "."); return mesh; }
+            Matrix4x4 place = (filter.transform.parent ? filter.transform.parent.worldToLocalMatrix : Matrix4x4.identity) * filter.transform.localToWorldMatrix;
+            var atlas = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            atlas.LoadImage(File.ReadAllBytes(KayKitCharacters + "/" + AtlasOf(from) + "_texture.png"));
+            Mesh source = filter.sharedMesh;
+            Vector3[] points = source.vertices, normals = source.normals; Vector2[] uv = source.uv;
+            var vertices = new Vector3[points.Length]; var turned = new Vector3[points.Length]; var colours = new Color[points.Length];
+            for (int i = 0; i < points.Length; i++)
+            {
+                vertices[i] = place.MultiplyPoint3x4(points[i]);
+                turned[i] = place.MultiplyVector(i < normals.Length ? normals[i] : Vector3.up).normalized;
+                Color c = i < uv.Length ? atlas.GetPixelBilinear(uv[i].x, uv[i].y).linear : Color.grey;
+                Color.RGBToHSV(c, out _, out float sat, out float val);
+                c.a = sat < .15f && val > .3f ? .32f : .06f;
+                colours[i] = c;
+            }
+            Object.DestroyImmediate(atlas);
+            mesh.vertices = vertices; mesh.normals = turned; mesh.colors = colours; mesh.triangles = source.triangles;
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+        /// <summary>A Quaternius Modular Weapons model laid in the held tool's space as the KayKit sword is: its length along the
+        /// sword's blade from the hand, its width along the sword's guard, gripped where the weapon says (from the butt), as
+        /// long as it says (the sword, 1.07 m in the hand, is the measure), its materials' colours in the craft material.</summary>
+        static Mesh QuaterniusWeaponMesh(WeaponType weapon, Mesh sword)
+        {
+            var mesh = new Mesh { name = "Weapon " + weapon.id };
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(MegaKitImport.WeaponsFolder + "Models/" + weapon.part + ".fbx");
+            if (!prefab) { Debug.LogError("CozyQuest: no Modular Weapons model " + weapon.part + "."); return mesh; }
+            // The sword's frame in the hand: from the grip to its tip, and out along its guard.
+            Vector3 grip = VillageWalkAnimation.ToolGripPoint, tip = grip;
+            foreach (Vector3 v in sword.vertices) if ((v - grip).sqrMagnitude > (tip - grip).sqrMagnitude) tip = v;
+            Vector3 blade = (tip - grip).normalized, guard = Vector3.zero;
+            foreach (Vector3 v in sword.vertices) { Vector3 side = Vector3.ProjectOnPlane(v - grip, blade); if (side.sqrMagnitude > guard.sqrMagnitude) guard = side; }
+            guard = guard.sqrMagnitude > 1e-8f ? guard.normalized : Vector3.Cross(blade, Vector3.right).normalized;
+            float perMetre = sword.bounds.size.magnitude > 0f ? Mathf.Max(sword.bounds.size.x, sword.bounds.size.y, sword.bounds.size.z) / 1.07f : 1f;
+            // The model: its length along z (its head or point at +z), its width along x.
+            var points = new List<Vector3>(); var normals = new List<Vector3>(); var colours = new List<Color>(); var triangles = new List<int>();
+            var bounds = new Bounds(); bool any = false;
+            foreach (MeshFilter f in prefab.GetComponentsInChildren<MeshFilter>(true))
+            {
+                Mesh m = f.sharedMesh; if (!m) continue;
+                Matrix4x4 to = prefab.transform.worldToLocalMatrix * f.transform.localToWorldMatrix;
+                var renderer = f.GetComponent<MeshRenderer>();
+                Vector3[] vs = m.vertices, ns = m.normals;
+                int start = points.Count;
+                var colourOf = new Color[vs.Length];
+                for (int sub = 0; sub < m.subMeshCount; sub++)
+                {
+                    Material mat = renderer && sub < renderer.sharedMaterials.Length ? renderer.sharedMaterials[sub] : null;
+                    // The pack's colours are linear already (made in Blender); steel shines, wood and string do not.
+                    Color c = mat ? (mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : mat.color) : Color.grey;
+                    Color.RGBToHSV(c, out _, out float sat, out float val);
+                    c.a = sat < .25f && val > .3f && val < .75f ? .32f : .06f;
+                    foreach (int i in m.GetTriangles(sub)) { colourOf[i] = c; triangles.Add(start + i); }
+                }
+                for (int i = 0; i < vs.Length; i++)
+                {
+                    Vector3 q = to.MultiplyPoint3x4(vs[i]);
+                    points.Add(q); normals.Add(to.MultiplyVector(i < ns.Length ? ns[i] : Vector3.up).normalized); colours.Add(colourOf[i]);
+                    if (!any) bounds = new Bounds(q, Vector3.zero); else bounds.Encapsulate(q);
+                    any = true;
+                }
+            }
+            float length = Mathf.Max(1e-5f, bounds.size.z), scale = weapon.length * perMetre / length;
+            Vector3 hold = new Vector3(bounds.center.x, bounds.center.y, bounds.min.z + weapon.grip * length);
+            Quaternion turn = Quaternion.LookRotation(blade, guard) * Quaternion.Inverse(Quaternion.LookRotation(Vector3.forward, Vector3.right));
+            for (int i = 0; i < points.Count; i++) { points[i] = grip + turn * ((points[i] - hold) * scale); normals[i] = turn * normals[i]; }
+            mesh.indexFormat = points.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+            mesh.SetVertices(points); mesh.SetNormals(normals); mesh.SetColors(colours); mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+        /// <summary>The Modular Weapons arrow, its point to +z, centred, so long.</summary>
+        static Mesh ArrowMesh(string name, float length, float thick)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(MegaKitImport.WeaponsFolder + "Models/Arrow.fbx");
+            var mesh = new Mesh { name = name };
+            if (!prefab) return mesh;
+            var points = new List<Vector3>(); var normals = new List<Vector3>(); var colours = new List<Color>(); var triangles = new List<int>();
+            foreach (MeshFilter f in prefab.GetComponentsInChildren<MeshFilter>(true))
+            {
+                Mesh m = f.sharedMesh; if (!m) continue;
+                Matrix4x4 to = prefab.transform.worldToLocalMatrix * f.transform.localToWorldMatrix;
+                var renderer = f.GetComponent<MeshRenderer>();
+                Vector3[] vs = m.vertices, ns = m.normals;
+                int start = points.Count;
+                var colourOf = new Color[vs.Length];
+                for (int sub = 0; sub < m.subMeshCount; sub++)
+                {
+                    Material mat = renderer && sub < renderer.sharedMaterials.Length ? renderer.sharedMaterials[sub] : null;
+                    Color c = mat ? (mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : mat.color) : Color.grey; c.a = .06f;
+                    foreach (int i in m.GetTriangles(sub)) { colourOf[i] = c; triangles.Add(start + i); }
+                }
+                for (int i = 0; i < vs.Length; i++) { points.Add(to.MultiplyPoint3x4(vs[i])); normals.Add(to.MultiplyVector(i < ns.Length ? ns[i] : Vector3.up).normalized); colours.Add(colourOf[i]); }
+            }
+            var b = new Bounds(points[0], Vector3.zero); foreach (Vector3 q in points) b.Encapsulate(q);
+            // Its point is at -y: turned to +z.
+            Quaternion turn = Quaternion.FromToRotation(Vector3.down, Vector3.forward);
+            float scale = length / Mathf.Max(1e-5f, b.size.y);
+            for (int i = 0; i < points.Count; i++)
+            {
+                Vector3 q = turn * ((points[i] - b.center) * scale);
+                points[i] = new Vector3(q.x * thick, q.y * thick, q.z); normals[i] = turn * normals[i];
+            }
+            mesh.SetVertices(points); mesh.SetNormals(normals); mesh.SetColors(colours); mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+        /// <summary>What the wanderer's weapons let fly, laid out and put away under the wanderer (PlayerCombat): an arrow, a
+        /// crossbow bolt, a bolt of magic (a glowing ball with a light and a trail) and the hand axe, spinning.</summary>
+        static void BuildShots(VillagePlayer player, Mesh handAxe)
+        {
+            var combat = player.GetComponent<PlayerCombat>();
+            if (!combat) return;
+            Transform stale = player.transform.Find("Shots");
+            if (stale) Object.DestroyImmediate(stale.gameObject);
+            Transform shots = Node("Shots", Vector3.zero, player.transform);
+            Projectile Shot(string name, Mesh mesh, string material, CozyQuest.Shot kind, float speed, float drop, float radius, float spin = 0f)
+            {
+                GameObject go = MeshObject(name, mesh, Vector3.zero, Vector3.one, material, shots);
+                NoShadow(go);
+                var p = go.AddComponent<Projectile>();
+                p.kind = kind; p.speed = speed; p.drop = drop; p.radius = radius; p.spin = spin;
+                go.SetActive(false);
+                return p;
+            }
+            combat.arrow = Shot("Arrow", SaveMesh("Shot arrow", ArrowMesh("Shot arrow", .78f, 1.4f)), CraftMat, CozyQuest.Shot.Arrow, 26f, 3f, .35f);
+            combat.bolt = Shot("Bolt", SaveMesh("Shot bolt", ArrowMesh("Shot bolt", .46f, 2f)), CraftMat, CozyQuest.Shot.Bolt, 32f, 1.5f, .35f);
+            // The hand axe as it lies in the hand, centred on itself to spin.
+            var spun = Object.Instantiate(handAxe); spun.name = "Shot axe";
+            Vector3 middle = spun.bounds.center; Vector3[] vs = spun.vertices; for (int i = 0; i < vs.Length; i++) vs[i] -= middle; spun.vertices = vs; spun.RecalculateBounds();
+            combat.axe = Shot("Thrown axe", SaveMesh("Shot axe", spun), CraftMat, CozyQuest.Shot.Axe, 16f, 0f, .45f, 900f);
+            Material glow = ShaderMaterial("Magic bolt", "Universal Render Pipeline/Unlit");
+            glow.SetColor("_BaseColor", new Color(1.1f, 2.1f, 2.6f)); EditorUtility.SetDirty(glow);
+            GameObject ball = new GameObject("Magic bolt", typeof(MeshFilter), typeof(MeshRenderer));
+            ball.transform.SetParent(shots, false); ball.transform.localScale = Vector3.one * .32f;
+            ball.GetComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
+            var ballRenderer = ball.GetComponent<MeshRenderer>(); ballRenderer.sharedMaterial = glow; ballRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            var light = ball.AddComponent<Light>(); light.type = LightType.Point; light.range = 3.5f; light.intensity = 2.2f; light.color = new Color(.55f, .9f, 1f); light.shadows = LightShadows.None;
+            var trail = ball.AddComponent<TrailRenderer>(); trail.time = .22f; trail.widthMultiplier = .22f; trail.widthCurve = AnimationCurve.Linear(0f, 1f, 1f, 0f);
+            trail.sharedMaterial = glow; trail.shadowCastingMode = ShadowCastingMode.Off; trail.minVertexDistance = .05f;
+            var magic = ball.AddComponent<Projectile>(); magic.kind = CozyQuest.Shot.Magic; magic.speed = 15f; magic.drop = 0f; magic.radius = .45f;
+            ball.SetActive(false);
+            combat.magic = magic;
+            EditorUtility.SetDirty(combat);
+        }
         /// <summary>The weapons' meshes and pictures (WeaponLooks), the held weapon in the wanderer's hand, the swings in their
         /// controller (AnimatedWanderer: slash, stab, heavy chop, and a flinch when bitten), and their combat.</summary>
         static string InstallCombat(VillagePlayer player)
@@ -59,9 +214,11 @@ namespace CozyQuest.Editor
             var looks = AssetDatabase.LoadAssetAtPath<WeaponLooks>(WeaponLooksPath);
             if (!looks) { looks = ScriptableObject.CreateInstance<WeaponLooks>(); AssetDatabase.CreateAsset(looks, WeaponLooksPath); }
             var ids = new List<string>(); var meshes = new List<Mesh>(); var icons = new List<Sprite>();
+            // The KayKit sword is the measure the Quaternius weapons are laid in the hand by.
+            Mesh sword = KayKitWeaponMesh(Weapons.Find("sword"));
             foreach (WeaponType weapon in Weapons.All)
             {
-                Mesh mesh = SaveMesh("Weapon " + weapon.id, KayKitWeaponMesh(weapon));
+                Mesh mesh = SaveMesh("Weapon " + weapon.id, weapon.from == "Quaternius" ? QuaterniusWeaponMesh(weapon, sword) : KayKitWeaponMesh(weapon));
                 ids.Add(weapon.id); meshes.Add(mesh);
             }
             BakeWeaponIcons(ids, meshes);
@@ -97,13 +254,31 @@ namespace CozyQuest.Editor
                 EditorUtility.SetDirty(ground);
             }
             if (!player.GetComponent<PlayerCombat>()) player.gameObject.AddComponent<PlayerCombat>();
+            BuildShots(player, meshes[ids.IndexOf("hand_axe")]);
+            // The twin daggers' other knife, on the puppet's left hand slot as the Rogue carries it.
+            var animated = player.GetComponent<AnimatedWanderer>();
+            Transform leftSlot = null;
+            if (animated && animated.puppet) foreach (Transform t in animated.puppet.GetComponentsInChildren<Transform>(true)) if (t.name == "handslot.l") leftSlot = t;
+            if (leftSlot)
+            {
+                Transform staleOff = leftSlot.Find("Offhand weapon");
+                if (staleOff) Object.DestroyImmediate(staleOff.gameObject);
+                GameObject off = MeshObject("Offhand weapon", SaveMesh("Weapon offhand knife", KayKitSlotMesh("Rogue", "Knife_Offhand")), Vector3.zero, Vector3.one, CraftMat, leftSlot);
+                off.transform.localRotation = Quaternion.identity;
+                off.SetActive(false);
+                animated.offhandPiece = off;
+                EditorUtility.SetDirty(animated);
+            }
             // The swings: the wanderer's controller made again with them in it.
             Transform puppet = player.model ? player.model.Find("Wanderer puppet") : null;
             var animator = puppet ? puppet.GetComponent<Animator>() : null;
             if (animator) { animator.runtimeAnimatorController = WandererController(); EditorUtility.SetDirty(animator); }
             // Their pictures among the item icons.
             BuildItemIcons();
-            return "Combat: " + ids.Count + " weapons from the KayKit adventurers (" + string.Join(", ", ids) + "), held and swung, "
+            int moves = 0; var acts = new HashSet<AnimatedWanderer.Act>();
+            foreach (WeaponType w in Weapons.All) foreach (WeaponMove m in w.moves) { moves++; acts.Add(m.act); }
+            foreach (WeaponMove m in Weapons.Fists.moves) { moves++; acts.Add(m.act); }
+            return "Combat: " + ids.Count + " weapons (KayKit's and Quaternius's: " + string.Join(", ", ids) + ") and the fists, " + moves + " moves in their combos, " + acts.Count + " of them their own clips; arrows, bolts, magic and the thrown axe; "
                 + (animator ? "the swings in the wanderer's controller" : "NO wanderer puppet");
         }
         /// <summary>The weapons' pictures (Characters/Weapons/{id}.png), as the goods' are rendered: from a little above, turned.</summary>
@@ -284,7 +459,8 @@ namespace CozyQuest.Editor
         {
             Rect old = ValeOldCore;
             var corners = new List<Vector2> { old.min, new Vector2(old.xMax, old.yMin), old.max, new Vector2(old.xMin, old.yMax) };
-            foreach (var (u0, v0, u1, v1) in new[]{ (21f, -21f, 61f, 18f) })
+            // The green's quarter, the market street and the workshops round them (out to the bowyer's range and the carpentry).
+            foreach (var (u0, v0, u1, v1) in new[]{ (19f, -32f, 77f, 18f) })
                 corners.AddRange(new[]{ VW(u0, v0), VW(u1, v0), VW(u1, v1), VW(u0, v1) });
             return corners.ToArray();
         }
@@ -319,8 +495,9 @@ namespace CozyQuest.Editor
             Haunt("Skeletons of the north woods", "skeleton", new Vector2(4f, 50f), 8f, 2, 19, 5);
             Haunt("Slimes of the east woods", "slime", new Vector2(56f, 6f), 8f, 3);
             Haunt("Bats of the east woods", "bat", new Vector2(54f, -6f), 7f, 2, 19, 5);
-            Haunt("Bats of the north-east woods", "bat", new Vector2(44f, 54f), 7f, 2, 19, 5);
-            Haunt("Skeletons of the north-east woods", "skeleton", new Vector2(50f, 46f), 7f, 2, 19, 5);
+            // (Out past the bowyer's range: the village reaches to there.)
+            Haunt("Bats of the north-east woods", "bat", new Vector2(16f, 53f), 6f, 2, 19, 5);
+            Haunt("Skeletons of the north-east woods", "skeleton", new Vector2(25f, 55f), 6f, 2, 19, 5);
             Haunt("Slimes of the far bank", "slime", new Vector2(-39f, -32f), 4.5f, 2);
             kept.gameObject.SetActive(false);
             return "Creatures: " + spawners + " haunts of slimes, skeletons (by night) and bats (by night) in the woods round the village, none into it"
@@ -419,9 +596,10 @@ namespace CozyQuest.Editor
                 }
             }
             int booths = 0;
-            foreach (var (shop, s, north, goods) in new[]{ ("apothecary", 8f, true, new[]{ "Potion_1", "Shelf_Small_Bottles" }), ("tailor", 11.5f, true, new[]{ "Banner_2_Cloth", "Bag" }),
-                ("carpenter", 15f, true, new[]{ "Crate_Wooden", "Chair_1" }), ("smith", 9.5f, false, new[]{ "WeaponStand", "Shield_Wooden" }),
-                ("tackle", 13f, false, new[]{ "Bucket_Wooden_1", "Rope_1" }), ("general", 16.5f, false, new[]{ "Barrel", "Crate_Wooden" }) })
+            // The market's own traders keep booths on the street (the fishmonger, the travelling merchant, the grocer); the
+            // craftsmen sell at their workshops (ValeWorkshopStalls).
+            foreach (var (shop, s, north, goods) in new[]{ ("grocer", 10f, false, new[]{ "FarmCrate_Apple", "FarmCrate_Carrot" }),
+                ("tackle", 13.5f, false, new[]{ "Bucket_Wooden_1", "Rope_1" }), ("general", 17f, false, new[]{ "Barrel", "Crate_Wooden" }) })
             {
                 Along(s, out Vector2 on, out Vector2 dir);
                 Vector2 left = new Vector2(-dir.y, dir.x), side = north ? left : -left;
@@ -448,6 +626,37 @@ namespace CozyQuest.Editor
             var counters = new List<string>();
             void Counter(string shop, Vector3 at, float reach = 1.5f) { ShopCounter(shop, at, group, window, reach); counters.Add(shop); }
             Counter("smith", Front(H("Smithy"), -.2f, 1.6f), 1.8f);
+            // The workshops' stalls by their doors (VillageBuilder.ValeQuarter.cs lays them), their keepers behind them.
+            valeStallKeepers.Clear();
+            foreach (var (house, x) in ValeWorkshopStalls)
+            {
+                ValeHouse h = H(house);
+                string shop = ValeWorkshopShop(house);
+                Counter(shop, Front(h, x, 1.9f), 1.8f);
+                Vector2 keeper = h.Local(x, -h.d * .5f - 1f);
+                valeStallKeepers.Add((shop, Flat3(keeper, ValeHeight(keeper.x, keeper.y)), h.yaw + 180f));
+            }
+            // Two straw men on the bowyer's range east of his cabin, to shoot at and to try a weapon on.
+            int dummies = 0;
+            ValeHouse range = H("Bowyer cabin");
+            foreach (var (x, z) in new[]{ (range.w * .5f + 6.5f, -.6f), (range.w * .5f + 7.2f, 1.6f) })
+            {
+                Vector2 p = range.Local(x, z);
+                Vector3 floor = Flat3(p, ValeHeight(p.x, p.y));
+                GameObject dummy = KitPropObject("Dummy", group, floor, range.yaw);
+                dummy.name = "Training dummy " + (++dummies);
+                var post = dummy.AddComponent<CapsuleCollider>(); post.center = Vector3.up * .9f; post.height = 1.8f; post.radius = .3f;
+                dummy.AddComponent<TrainingDummy>();
+                ValeTake(p, new Vector2(1f, 1f));
+                keep.Add(new Bounds(Flat3(p, 1f), new Vector3(1.6f, 3f, 1.6f)));
+            }
+            // The range itself kept open, from the cabin's east wall to past the straw men: no tree or bush in a shot's way.
+            {
+                var shooting = new Bounds(Flat3(range.Local(range.w * .5f + .4f, -3f), 1f), Vector3.zero);
+                foreach (var (x, z) in new[]{ (range.w * .5f + .4f, 4f), (range.w * .5f + 10f, -3f), (range.w * .5f + 10f, 4f) }) shooting.Encapsulate(Flat3(range.Local(x, z), 1f));
+                shooting.size = new Vector3(shooting.size.x, 6f, shooting.size.z);
+                keep.Add(shooting);
+            }
             Counter("general", Front(H("Store"), 0f, 1f));
             Counter("bakery", Front(H("Bakery"), 2.4f, 1.9f), 1.8f);
             Counter("florist", Front(H("Flower cottage"), 0f, 1.6f));
@@ -455,9 +664,14 @@ namespace CozyQuest.Editor
             Vector2 bar = inn.Local(-inn.w * .5f + 2.4f, -.8f);
             Counter("inn", Flat3(bar, ValeHouseBase(inn).y + inn.plinth), 1.3f);
             foreach (var (what, deg) in ValeKitStalls) Counter(what == "fruit" ? "grocer" : what == "bread" ? "bakery" : "florist", Flat3(ValeRingAt(deg, 3.5f)), 1.3f);
-            return "Market: " + booths + " booths on the market street, counters at " + string.Join(", ", counters) + ", the shop window"
+            return "Market: " + booths + " booths on the market street, counters at " + string.Join(", ", counters) + ", " + dummies + " training dummies, the shop window"
                 + (window ? "" : " (NO HUD for the shop window)");
         }
+        /// <summary>The workshops' stalls: the house, and how far across its front the stall stands.</summary>
+        static readonly (string house, float x)[] ValeWorkshopStalls = { ("Tailor shop", 1.6f), ("Apothecary", 1.6f), ("Carpentry", -2.2f), ("Bowyer cabin", 1.7f) };
+        static string ValeWorkshopShop(string house) => house == "Tailor shop" ? "tailor" : house == "Apothecary" ? "apothecary" : house == "Carpentry" ? "carpenter" : "bowyer";
+        /// <summary>Where the workshops' keepers stand behind their stalls, for the folk: which shop, where, facing which way.</summary>
+        static readonly List<(string shop, Vector3 at, float yaw)> valeStallKeepers = new List<(string, Vector3, float)>();
         /// <summary>A shop's counter: {Use} within a step and a half of it opens its window.</summary>
         static VillageShop ShopCounter(string shop, Vector3 at, Transform parent, ShopWindow window, float reach = 1.5f)
         {

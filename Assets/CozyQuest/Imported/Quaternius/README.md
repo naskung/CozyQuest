@@ -81,3 +81,19 @@ anvil, the cauldron, the stall and the cart) are theirs, drawn in the craft mate
 (`Editor/VillageBuilder.CraftKit.cs`, `Materials/Kit layers.asset`). Import rules:
 `Editor/MegaKitImport.cs`. The pack's OBJ and glTF copies, its ORM maps, its Unreal normal maps, its page-noise texture
 and its previews were not imported.
+
+## Modular Weapons Pack (Medieval Weapons) — CC0
+
+`ModularWeapons/` holds Quaternius's **Modular Weapons Pack** (also called *LowPoly Medieval Weapons*; 24 models,
+September 2018): https://quaternius.com/packs/medievalweapons.html, downloaded 2026-10-02 from the page's own download
+folder (https://drive.google.com/drive/folders/1Z6vYiQxY8W73FXuMWzaTQAg9rzbumnOr, its `FBX` folder, its `License.txt` and
+`Preview.png`). Licence: **CC0 1.0**, stated on the page and in the pack's `License.txt`, kept here. Credit (optional):
+Medieval Weapons by @Quaternius.
+
+| Folder | What | Used for |
+|---|---|---|
+| `Models/` | all 24 FBX models: `Sword`, `Sword_2`, `Sword_Big`, `Sword_Golden`, `Claymore`, `Dagger`, `Dagger_2`, `Axe`, `Axe_Small`, `Axe_Double`, `Hammer_Small`, `Hammer_Double`, `Spear`, `Scythe`, `Bow_Wooden`, `Bow_Wooden2`, `Bow_Golden`, `Bow_Evil`, `Arrow`, five shields | the war hammer, the spear and the bow in the wanderer's hand (`Editor/VillageBuilder.Market.cs`), the arrows and bolts that fly from the bow and crossbow, the bowyer's and smith's racks |
+| `Preview.jpg` | the pack's preview picture, made smaller | reference |
+
+The models carry plain colours in their materials; the builder bakes those into the craft material's vertex colours, as
+it does the KayKit weapons.

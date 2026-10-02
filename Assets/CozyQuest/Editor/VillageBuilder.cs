@@ -84,6 +84,9 @@ namespace CozyQuest.Editor
             else if (Requested("Library/CozyQuestTreeProbe.request")) TreeProbe();
             else if (Requested("Library/CozyQuestHouseShots.request")) VillageShots.HouseShots();
             else if (Requested("Library/CozyQuestPieceProbe.request")) PieceProbe();
+            else if (Requested("Library/CozyQuestValeTop.request")) ValeTopShot();
+            else if (Requested("Library/CozyQuestWeaponProbe.request")) WeaponProbe();
+            else if (Requested("Library/CozyQuestFolkProbe.request")) FolkProbe();
             else if (Requested("Library/CozyQuestBankShots.request")) VillageShots.BankShots();
             else if (Requested("Library/CozyQuestShowcase.request")) VillageShots.Showcase();
             else if (Requested("Library/CozyQuestKitFurniture.request")) KitFurnitureMenu();

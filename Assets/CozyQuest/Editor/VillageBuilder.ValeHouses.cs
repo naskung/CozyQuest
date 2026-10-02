@@ -87,6 +87,20 @@ namespace CozyQuest.Editor
             // A family's house up the lane beyond the inn: two storeys, slate, the children's beds upstairs.
             new ValeHouse { id = "Lane house", u = 53f, v = 12.5f, yaw = -45f, w = 8f, d = 6f, storey = KitStorey, plinth = .45f, dormers = 0, doorX = 1f, chimneyX = -2.2f, seed = 9510,
                 plaster = Hex("EEDDC0"), roof = ValeRoof.Slate },
+            // ---- The craftsmen's workshops (Manas, 2026-10-02: "the smith in his smithy, the archer in a cabin; each trade
+            // sells its own materials"): each sells at a stall before its door (VillageBuilder.Market.cs).
+            // The tailor's, on the market street between the east house and the shop: plaster over a stone ground, slate.
+            new ValeHouse { id = "Tailor shop", u = 23.5f, v = 2.8f, yaw = -45f, w = 6f, d = 4f, storeys = 1, storey = KitStorey, plinth = .3f, dormers = 0, doorX = -1f, chimneyX = 1.6f, seed = 9511,
+                plaster = Hex("F2E4CF"), roof = ValeRoof.Slate },
+            // The herbalist's, past the bakery: thatched, in a light frame, herbs round it.
+            new ValeHouse { id = "Apothecary", u = 60f, v = -10f, yaw = -45f, w = 6f, d = 4f, storeys = 1, storey = KitStorey, plinth = .35f, dormers = 0, doorX = -1f, chimneyX = -1.6f, seed = 9512,
+                plaster = Hex("E9E4CC"), roof = ValeRoof.Thatch, timber = Mix(ArtPalette.Oak, ArtPalette.Timber, .35f) },
+            // The carpenter's, south by the woods: a long shed clad in boards under shingles, its lumber yard beside it.
+            new ValeHouse { id = "Carpentry", u = 28f, v = -24f, yaw = -45f, w = 8f, d = 6f, storeys = 1, storey = KitStorey, plinth = .3f, dormers = 0, doorX = 1f, chimneyX = -2.4f, seed = 9513,
+                roof = ValeRoof.Shingle, boards = true, vines = false },
+            // The bowyer's cabin at the east edge, by the woods, boards and shingles, its archery range before it.
+            new ValeHouse { id = "Bowyer cabin", u = 65f, v = 3.5f, yaw = -45f, w = 6f, d = 4f, storeys = 1, storey = KitStorey, plinth = .3f, dormers = 0, doorX = -1f, chimneyX = 1.6f, seed = 9514,
+                roof = ValeRoof.Shingle, boards = true, timber = Mix(ArtPalette.Timber, Hex("4A3322"), .4f), vines = false },
         };
         /// <summary>Where the upland stream's middle is across the picture (u) at a height up it (v), from the river's line.</summary>
         static float ValeStreamU(float v)
@@ -457,6 +471,46 @@ namespace CozyQuest.Editor
                 Put("flower_pot", At(hw - .4f, -1.4f), 270f, false);
                 Put("flower_pot", At(-.4f, hd - .35f), 180f, false);
                 Put("round_table", At(1.2f, -.7f), 0f);
+            }
+            else if (h.id == "Tailor shop")
+            {
+                // The loom and the spinning wheel along the back, the dye table, a rug, bolts of cloth on a shelf.
+                Put("loom", At(-hw + 1.5f, hd - .7f), 180f);
+                Put("spinning_wheel", At(1.2f, hd - .6f), 180f);
+                Put("dye_table", At(hw - .5f, -.4f), 270f);
+                Put("cloth_rug", At(0f, -.4f), 0f, false);
+                Kit("Banner_2_Cloth", At(-hw + .3f, -.6f), 90f, false);
+            }
+            else if (h.id == "Apothecary")
+            {
+                // The herbalist's room: her bed, the cauldron at the back, shelves of bottles, herbs drying, a potting bench.
+                var bed = KitPropObject("Bed_Twin1", inside, At(-hw + 1.1f, hd - 1.15f), 0f);
+                Bounds bedSize = bed.GetComponent<MeshFilter>().sharedMesh.bounds;
+                var bedBox = bed.AddComponent<BoxCollider>(); bedBox.center = bedSize.center; bedBox.size = bedSize.size;
+                Kit("Cauldron", At(.9f, hd - .7f), 0f);
+                Kit("Shelf_Small_Bottles", At(hw - .35f, .3f), 270f);
+                Put("drying_rack", At(hw - .6f, -1.3f), 270f);
+                Kit("Potion_1", At(.2f, -1.4f), 0f, false);
+            }
+            else if (h.id == "Carpentry")
+            {
+                // Benches the length of it: the carpenter's bench, the joiner's table, the saw bench, a workbench; timber stacked.
+                Put("carpenter_bench", At(-hw + 1.4f, hd - .6f), 180f);
+                Put("joiner_s_table", At(1.3f, hd - .6f), 180f);
+                Put("sawbench", At(hw - .7f, -.6f), 270f);
+                Kit("Workbench", At(-hw + .6f, -.8f), 90f);
+                Kit("Crate_Wooden", At(hw - .5f, -2.2f), 15f);
+            }
+            else if (h.id == "Bowyer cabin")
+            {
+                // The bowyer's: his bed, a table and stool, bows on a stand, a barrel of arrows, his chest.
+                var bed = KitPropObject("Bed_Twin1", inside, At(-hw + 1.1f, hd - 1.15f), 0f);
+                Bounds bedSize = bed.GetComponent<MeshFilter>().sharedMesh.bounds;
+                var bedBox = bed.AddComponent<BoxCollider>(); bedBox.center = bedSize.center; bedBox.size = bedSize.size;
+                Kit("WeaponStand", At(1.2f, hd - .35f), 180f);
+                Kit("Barrel", At(hw - .5f, .6f), 0f);
+                Put("round_table", At(1.4f, -.9f), 0f); Kit("Stool", At(.6f, -.9f), 0f, false);
+                Put("small_chest", At(-hw + .45f, -1.2f), 90f);
             }
             else if (h.id == "Lane house")
             {

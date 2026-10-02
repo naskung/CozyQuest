@@ -10,8 +10,8 @@ namespace CozyQuest.Editor
     {
         const string KayKit = "Assets/CozyQuest/Imported/KayKit/", Quaternius = "Assets/CozyQuest/Imported/Quaternius/";
         public const string ClipSource = KayKit + "Adventurers/Characters/Rogue.fbx";
-        // The MegaKits (models of buildings, nature and props, not creatures) have their own rules (MegaKitImport).
-        static bool Kit(string path) => path.Contains("MegaKit/");
+        // The MegaKits (models of buildings, nature and props, not creatures) and the weapons pack have their own rules (MegaKitImport).
+        static bool Kit(string path) => path.Contains("MegaKit/") || path.Contains("/ModularWeapons/");
         void OnPreprocessModel()
         {
             if (!assetPath.StartsWith(KayKit) && !assetPath.StartsWith(Quaternius) || Kit(assetPath)) return;

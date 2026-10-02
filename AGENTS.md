@@ -258,7 +258,11 @@ and ends with the solid pass, `CozyQuestIsoProbe.request` lists what stands roun
 `Library/CozyQuestKit-houses-front.png` and `-back.png`, `CozyQuestTown.request` rebuilds only the town (buildings, dressing, places, paths, townsfolk, map pins) and saves the
 scene, `CozyQuestTownCheck.request` plays only the town's checks (about half a minute), `CozyQuestMarketCheck.request`
 plays only the vale's market and combat checks (shops, buying and selling, a weapon's swing, the woods' creatures; about
-half a minute, screenshots to `Library/CozyQuestMarketShots/`), `CozyQuestUiTown.request` plays and
+half a minute, screenshots to `Library/CozyQuestMarketShots/`), `CozyQuestValeTop.request` photographs the vale from
+straight above in picture space (u right, v up, a line every 5 m: `Library/CozyQuestValeTop.png`, for placing buildings),
+`CozyQuestFolkProbe.request` shows why a townsfolk place is cut off (its cells, what is reachable from the square round it,
+the colliders near; place names in `Library/CozyQuestFolkProbe.txt`, points in `.points`), `CozyQuestWeaponProbe.request`
+reports the Modular Weapons models' sizes and colours, `CozyQuestUiTown.request` plays and
 photographs the town (the square morning, evening and night, the smithy, the main street, the park, the farm, a talk
 bubble, and three views from above) to `Library/CozyQuestUi/town-*.png`, and
 `CozyQuestPose.request` renders the wanderer's tool poses

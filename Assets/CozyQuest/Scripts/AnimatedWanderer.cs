@@ -54,8 +54,11 @@ namespace CozyQuest
         static readonly string[] OwnBody = { "Rogue_Body", "Rogue_ArmLeft", "Rogue_ArmRight" }, OwnLegs = { "Rogue_LegLeft", "Rogue_LegRight" };
         /// <summary>Swatches of the adventurer's own atlas: the gloves (for bare hands).</summary>
         public const int GloveSwatch = 21;
-        /// <summary>The actions the Animator knows, by tool.</summary>
-        public enum Act { None, Dig, Chop, Swipe, Hammer, Use, Cast, PickUp, Interact, Slash, Stab, Heavy, Hurt }
+        /// <summary>The actions the Animator knows, by tool; then the weapons' moves (Weapons), each its own clip.</summary>
+        public enum Act { None, Dig, Chop, Swipe, Hammer, Use, Cast, PickUp, Interact, Slash, Stab, Heavy, Hurt,
+            SliceAcross, Hack, Bash, Hurl, Cleave, Spin, Whirl, Thrust, DualSlash, DualStab, DualChop, PunchA, PunchB, Kick, Shoot, Loose, Bolt, Blast, Nova }
+        /// <summary>Whether an action is a weapon's (or the fists') move.</summary>
+        public static bool Attack(Act act) => act is Act.Slash or Act.Stab or Act.Heavy || act >= Act.SliceAcross;
         public static Act ActionFor(ToolKind kind) => kind switch
         {
             ToolKind.Weapon => Act.Slash,
@@ -178,11 +181,12 @@ namespace CozyQuest
         }
 
         // ---- Actions.
-        void Play(ToolKind kind) => Trigger(kind == ToolKind.Weapon && belt ? WeaponAct(belt.SelectedWeapon) : ActionFor(kind));
-        /// <summary>A weapon's swing (Weapons): a stab with the dagger, a two-handed chop with the heavy ones, else a slash.</summary>
-        public static Act WeaponAct(WeaponType weapon) => weapon == null ? Act.Slash : weapon.id == "dagger" ? Act.Stab : weapon.heavy ? Act.Heavy : Act.Slash;
+        // A weapon's moves are played by the fight itself (PlayerCombat → Strike), one of its combo at a time.
+        void Play(ToolKind kind) { if (kind != ToolKind.Weapon) Trigger(ActionFor(kind)); }
+        /// <summary>A weapon's (or the fists') move (PlayerCombat).</summary>
+        public void Strike(Act act) => Trigger(act);
         /// <summary>Whether an action is the swing of this tool.</summary>
-        static bool Swings(Act act, ToolKind kind) => kind == ToolKind.Weapon ? act is Act.Slash or Act.Stab or Act.Heavy : act == ActionFor(kind);
+        static bool Swings(Act act, ToolKind kind) => kind == ToolKind.Weapon ? Attack(act) : act == ActionFor(kind);
         // A flinch when something bites (Monster), unless sitting or fishing.
         void Hurt(float amount) { if (player && !player.Seated && !player.Fishing && amount >= 1f) Trigger(Act.Hurt); }
         void PickUp() => Trigger(Act.PickUp);
@@ -203,7 +207,7 @@ namespace CozyQuest
         }
         /// <summary>A swing the tool follows the hand through: digging, chopping, swiping and hammering. Pouring, sowing and
         /// casting keep the tool's own angle (the can tips, the rod points), carried in the adventurer's hand.</summary>
-        static bool FollowsHand(Act act) => act is Act.Dig or Act.Chop or Act.Swipe or Act.Hammer or Act.Slash or Act.Stab or Act.Heavy;
+        static bool FollowsHand(Act act) => act is Act.Dig or Act.Chop or Act.Swipe or Act.Hammer || Attack(act);
         bool InAction => animator.GetCurrentAnimatorStateInfo(0).tagHash == ActionTag
             || animator.IsInTransition(0) && animator.GetNextAnimatorStateInfo(0).tagHash == ActionTag;
         /// <summary>How a tool lies in the hand slot for a swing. The pack's right-hand weapons have the handle along the
@@ -280,8 +284,19 @@ namespace CozyQuest
                 player.ShownPalm = picking && palm ? palm.position : null;
                 ReachGap = Reaching > 0f && palm ? Vector3.Distance(palm.position, reachTo) : 0f;
             }
+            Offhand();
             Settle();
             posed = false;
+        }
+        [Tooltip("The second weapon in the left hand (the twin daggers' other knife), on the puppet's left hand slot, and the weapons that carry it.")]
+        public GameObject offhandPiece;
+        /// <summary>The second weapon in the left hand, shown while a weapon that has one is in hand.</summary>
+        void Offhand()
+        {
+            if (!offhandPiece) return;
+            WeaponType weapon = belt && player && player.InHand == ToolKind.Weapon ? belt.SelectedWeapon : null;
+            bool show = weapon?.offhand != null;
+            if (offhandPiece.activeSelf != show) offhandPiece.SetActive(show);
         }
         /// <summary>Two bones, upper arm and forearm, turned so the hand slot reaches a point (as far as the arm goes),
         /// the elbow keeping to the side it bends now; blended over the pose by `weight`.</summary>

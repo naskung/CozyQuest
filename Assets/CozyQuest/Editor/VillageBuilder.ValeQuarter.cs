@@ -40,6 +40,16 @@ namespace CozyQuest.Editor
                 Vector3 rel = Quaternion.Euler(0f, -h.yaw, 0f) * new Vector3(p.x - h.At.x, 0f, p.y - h.At.y);
                 if (Mathf.Abs(rel.x - h.doorX) < 1f + r && rel.z < -h.d * .5f + r && rel.z > -h.d * .5f - 3.4f - r) return true;
             }
+            // The flights of steps, a step's room past their foot and their top (a bush once grew at the foot of the home's
+            // terrace steps and shut the porch's benches off), and the way before the greenhouse's door.
+            for (int i = 0; i < ValeStepList.Count; i++)
+            {
+                ValeStep(i, out Vector3 foot, out Vector3 top, out Vector3 down, out float width, out _);
+                Vector2 head = new Vector2(top.x, top.z), dir = new Vector2(down.x, down.z).normalized, rel2 = p - head;
+                float along = Vector2.Dot(rel2, dir), side = Mathf.Abs(Vector2.Dot(rel2, new Vector2(dir.y, -dir.x)));
+                if (along > -2f - r && along < Vector2.Distance(new Vector2(foot.x, foot.z), head) + 2.2f + r && side < width * .5f + .9f + r) return true;
+            }
+            if (valeGlassAt != Vector2.zero && Vector2.Distance(p, valeGlassAt + new Vector2(0f, -3f)) < 2f + r) return true;
             ValeHouse mill = ValeHouses[3];
             Vector2 door = mill.Local(mill.doorX, -mill.d * .5f - 1.3f);
             ValeBridgeEnds(2, out Vector2 a, out Vector2 b);
@@ -96,7 +106,7 @@ namespace CozyQuest.Editor
                 Vector2 at = P(ValeGreenU + Mathf.Cos(a * Mathf.Deg2Rad) * (ValeGreenRing + 1.6f), ValeGreenV + Mathf.Sin(a * Mathf.Deg2Rad) * (ValeGreenRing + 1.6f));
                 VillageLantern(Flat3(ValeClearSpot("a green lantern", at, new Vector2(.5f, .5f))), group);
             }
-            foreach (Vector2 at in new[]{ P(22f, -2.6f), P(46.4f, -16.2f), P(48.6f, 6.6f) })
+            foreach (Vector2 at in new[]{ P(22f, -2.6f), P(46.4f, -16.2f), P(48.6f, 6.6f), P(61.2f, 1.6f), P(57.6f, -14.6f), P(33.2f, -27.6f) })
                 VillageLantern(Flat3(ValeClearSpot("a quarter lantern", at, new Vector2(.5f, .5f))), group);
             props.Furnishing("Green", "notice_board", P(33.2f, -.2f), 135f);
             props.Furnishing("Green", "flower_cart", P(36f, -7.8f), Facing(green - P(36f, -7.8f)));
@@ -138,9 +148,27 @@ namespace CozyQuest.Editor
             Out("Lane house", "clothesline", lane, lane.w * .5f + 1.6f, .2f, 90f);
             Out("Lane house", "wheelbarrow", lane, -lane.w * .5f - .9f, -lane.d * .5f + .5f, 150f);
             Out("Lane house", "planter_box", lane, -1.4f, -lane.d * .5f - .55f);
+            // ---- The craftsmen's workshops: each a stall by its door (its counter: VillageBuilder.Market.cs) and its trade about it.
+            ValeHouse tailor = ValeHouseCalled("Tailor shop"), apothecary = ValeHouseCalled("Apothecary"), carpentry = ValeHouseCalled("Carpentry"), bowyer = ValeHouseCalled("Bowyer cabin");
+            foreach (var (h, x) in ValeWorkshopStalls) Out(h, "market_stall", ValeHouseCalled(h), x, -ValeHouseCalled(h).d * .5f - 1.9f);
+            // The tailor's: a bolt of cloth on a banner by the stall, a bag of wool.
+            Kit("Tailor shop", "Banner_2_Cloth", tailor, tailor.w * .5f + .4f, -tailor.d * .5f + .3f, 90f);
+            Kit("Tailor shop", "Bag", tailor, -tailor.w * .5f - .5f, -tailor.d * .5f + .5f, 20f);
+            // The apothecary's: herbs in pots and a bed of them, the cauldron out by the wall.
+            Out("Apothecary", "planter_box", apothecary, -2.4f, -apothecary.d * .5f - .55f);
+            Out("Apothecary", "flower_pot", apothecary, apothecary.w * .5f + .5f, -apothecary.d * .5f + .4f);
+            Kit("Apothecary", "Cauldron", apothecary, -apothecary.w * .5f - .7f, .2f, 0f);
+            // The carpentry's lumber yard: the woodpile, a workbench and a crate at the west end.
+            Out("Carpentry", "woodpile", carpentry, -carpentry.w * .5f - 1f, .6f, 90f);
+            Kit("Carpentry", "Workbench", carpentry, -carpentry.w * .5f - 1.2f, -carpentry.d * .5f + .4f, 90f);
+            Kit("Carpentry", "Crate_Wooden", carpentry, carpentry.w * .5f + .55f, -carpentry.d * .5f + .5f, 10f);
+            // The bowyer's: bows on a stand by the door, a barrel of arrows, and the range before the cabin: two straw men to
+            // shoot at (and to try a weapon on: TrainingDummy, VillageBuilder.Market.cs).
+            Kit("Bowyer cabin", "WeaponStand", bowyer, -bowyer.w * .5f - .4f, -bowyer.d * .5f + .5f, 90f);
+            Kit("Bowyer cabin", "Barrel", bowyer, bowyer.w * .5f + .5f, -bowyer.d * .5f + .5f, 0f);
             props.Finish();
             keep.AddRange(props.footprints);
-            return "The green's quarter: a green with benches round its oak, the inn, the shop, the smithy, the bakery, the flower cottage and the lane house, " + props.count + " props outside them, 7 lanterns";
+            return "The green's quarter: a green with benches round its oak, the inn, the shop, the smithy, the bakery, the flower cottage and the lane house, " + props.count + " props outside them, 10 lanterns; the tailor's, the apothecary, the carpentry and the bowyer's cabin with their stalls";
         }
     }
 }

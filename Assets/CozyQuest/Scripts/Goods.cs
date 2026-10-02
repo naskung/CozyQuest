@@ -69,6 +69,8 @@ namespace CozyQuest
             D("potion_small", 14, Buff.Fresh, 0f, 0f, 4f, 35f), D("potion_big", 32, Buff.Fresh, 0f, 0f, 6f, 80f),
             // What the woods' creatures leave behind, for the market.
             M("slime_gel", 4), M("bone", 3), M("bat_wing", 6),
+            // What the bow and the crossbow shoot (Weapons), one a shot.
+            M("arrow", 1), M("bolt", 2),
         };
         static Dictionary<string, Good> lookup;
         public static IReadOnlyList<Good> All => all;

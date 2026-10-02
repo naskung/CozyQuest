@@ -32,12 +32,13 @@ namespace CozyQuest
         public ToolKind? tool;
         public FertiliserMix mix;
         [Tooltip("A placeable homestead item, or empty for the older tool, bait and fertiliser recipes.")] public string furniture;
+        [Tooltip("A weapon (Weapons) made at a bench from what the smith, the carpenter and the bowyer sell.")] public string weapon;
         public string item;
         public int amount = 1;
         public Ingredient[] needs;
         [Tooltip("The tier of bench it must be made near (2 a simple workbench, 3 a carpenter's bench, 4 a joiner's table); 0 anywhere.")]
         public int bench;
-        public string NameKey => furniture != null ? "furniture." + furniture : "recipe." + id;
+        public string NameKey => furniture != null ? "furniture." + furniture : weapon != null ? Weapons.Prefix + weapon : "recipe." + id;
     }
 
     /// <summary>Every recipe, and making them from what is in the bag.</summary>
@@ -61,8 +62,27 @@ namespace CozyQuest
             new Recipe { id = "cut_bait", group = RecipeGroup.Fishing, item = Items.Bait("cut"), amount = 4, needs = new[]{ new Ingredient(1, "fish.minnow", "fish.bleak", "fish.loach") } },
             new Recipe { id = "berry_bait", group = RecipeGroup.Fishing, item = Items.Bait("berry"), amount = 5, needs = new[]{ new Ingredient(2, "strawberry", "blueberry", "raspberry") } },
             new Recipe { id = "glow_bait", group = RecipeGroup.Fishing, item = Items.Bait("glow"), amount = 3, needs = new[]{ new Ingredient(4, Items.Fibre), new Ingredient(1, "sunflower") } },
+            // What the bow and the crossbow shoot: arrows fletched with feathers, bolts tipped with iron.
+            new Recipe { id = "arrows", group = RecipeGroup.Tools, item = Goods.Item("arrow"), amount = 10, needs = new[]{ new Ingredient(2, Items.Wood), new Ingredient(1, Goods.Item("feather")) } },
+            new Recipe { id = "bolts", group = RecipeGroup.Tools, item = Goods.Item("bolt"), amount = 8, bench = 2, needs = new[]{ new Ingredient(1, Goods.Item("plank")), new Ingredient(1, Goods.Item("iron")) } },
+            // The weapons (Weapons), at a workbench, from the smith's iron, the carpenter's planks and the tailor's straps.
+            Arm("twin_daggers", (2, "iron"), (1, "strap")),
+            Arm("sword", (3, "iron"), (1, "plank"), (1, "strap")),
+            Arm("hand_axe", (2, "iron"), (2, "plank")),
+            Arm("great_sword", (6, "iron"), (1, "seasoned_plank"), (2, "strap")),
+            Arm("war_axe", (6, "iron"), (3, "seasoned_plank"), (1, "strap")),
+            Arm("war_hammer", (7, "iron"), (3, "seasoned_plank")),
+            Arm("spear", (2, "iron"), (4, "plank"), (1, "rope")),
+            Arm("bow", (4, "seasoned_plank"), (2, "thread"), (1, "strap")),
+            Arm("crossbow", (3, "seasoned_plank"), (2, "iron"), (1, "rope"), (4, "nails")),
+            Arm("staff", (4, "seasoned_plank"), (2, "glass"), (2, "dried_herbs")),
             new Recipe { id = "growth", group = RecipeGroup.Farming, mix = FertiliserMix.Growth, amount = 5, needs = new[]{ new Ingredient(8, Items.Fibre) } },
             new Recipe { id = "quality", group = RecipeGroup.Farming, mix = FertiliserMix.Quality, amount = 5, needs = new[]{ new Ingredient(1, "fish.*"), new Ingredient(4, Items.Fibre) } },
+        };
+        static Recipe Arm(string weapon, params (int count, string good)[] needs) => new Recipe
+        {
+            id = "weapon_" + weapon, group = RecipeGroup.Tools, weapon = weapon, bench = 2,
+            needs = System.Array.ConvertAll(needs, n => new Ingredient(n.count, Goods.Item(n.good))),
         };
         static Recipe[] all;
         /// <summary>The original tools plus the settlement catalogue. The furniture comes through the same recipe
@@ -129,9 +149,10 @@ namespace CozyQuest
             if (!stock.Has(recipe.needs)) return Lang.T("craft.missing");
             // A bag item needs room; a tool or fertiliser needs a free slot, unless it piles onto one already carried.
             if (recipe.item != null && bag.Space + Cost(recipe) < recipe.amount) return Lang.T("bag.full");
-            if (recipe.tool.HasValue && !belt.HasRoom()) return Lang.T("craft.no_slot");
+            if ((recipe.tool.HasValue || recipe.weapon != null) && !belt.HasRoom()) return Lang.T("craft.no_slot");
             stock.TakeAll(recipe.needs);
-            if (recipe.tool.HasValue) belt.Receive(new ToolStack { kind = recipe.tool.Value, amount = recipe.tool == ToolKind.WateringCan ? PlayerToolbelt.CanCapacity : 1 });
+            if (recipe.weapon != null) belt.GiveWeapon(recipe.weapon);
+            else if (recipe.tool.HasValue) belt.Receive(new ToolStack { kind = recipe.tool.Value, amount = recipe.tool == ToolKind.WateringCan ? PlayerToolbelt.CanCapacity : 1 });
             else if (recipe.mix != FertiliserMix.None) belt.GiveFertiliser(recipe.mix, recipe.amount);
             else bag.Add(recipe.item, recipe.amount);
             return null;

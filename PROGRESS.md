@@ -3,7 +3,7 @@
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
 - Last updated: 2026-10-02
-- Last updated by: Claude Code (shops to buy and sell at, a market street, weapons and simple combat with the woods' creatures)
+- Last updated by: Claude Code (each trade at its own workshop, ten weapons with left-click combos, things sold that can all be used)
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M3 — Economy and player-settled homesteads** (implemented and validated 2026-09-25)
@@ -53,6 +53,52 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## Each trade at its own workshop, ten weapons with left-click combos — 2026-10-02
+
+Manas (Thai): "the smith belongs in the smithy, the archer in a cabin; each trade sells materials, and what a seller
+sells must be something to craft with or use, not just anything; basic attacks by left click only; varied moves per
+weapon, 20 moves; about 10 weapons, assets from anywhere that fit the theme, legal and free."
+
+- [x] **Workshops** (`ValeHouses`, `VillageBuilder.ValeQuarter.cs`, `BuildValeMarket`): four new buildings, each with a
+      stall by its door (its counter) and its keeper behind it — the **tailor's** on the market street (Clara, now the
+      tailor), the **apothecary** past the bakery (Juniper lives there now), the **carpentry** south by the woods (Cedric)
+      and the **bowyer's cabin** at the east edge (Hale, a new townsfolk: 22) with an archery range of two straw men
+      (`TrainingDummy`: struck or shot they show the blow and rock on their post). The smith sells at the smithy, Bram at his
+      anvil. The market street keeps the market's own traders (grocer, fishmonger, travelling merchant). Lanes to each door,
+      lanterns, interiors (loom and wheel; cauldron, bottles and drying rack; the benches and saw; bed, bow stand, arrows).
+- [x] **What is sold can be used** (`Shops.Use`, checked): 11 shops, 105 lines — every one held (weapons), a tool (the smith
+      sells axes, pickaxes, hoes, sickles, shovels, hammers, cans; the fishmonger a rod), shot (arrows, bolts), placed
+      (furniture), fished with (bait), eaten or drunk, or an ingredient of a recipe or a station's work. Felt, candles and
+      lamp oil were dropped (nothing uses them).
+- [x] **Weapons from materials** (`Recipes`): the ten weapons at a workbench from iron, planks, seasoned planks, straps,
+      thread, rope, nails, glass and dried herbs; arrows (wood + a feather, ten) and bolts (a plank + iron, eight).
+- [x] **Ten weapons** (`Scripts/Weapons.cs`): twin daggers, sword, hand axe, great sword, war axe (KayKit), war hammer,
+      spear, bow (Quaternius **Modular Weapons Pack**, CC0, imported to `Imported/Quaternius/ModularWeapons`, laid in the
+      hand by the KayKit sword's frame: `QuaterniusWeaponMesh`), crossbow, staff (KayKit); the twin daggers' second knife in
+      the left hand (`AnimatedWanderer.offhandPiece`).
+- [x] **Left click attacks** (`PlayerToolbelt.OnAttack`, `PlayerCombat`): the weapon in hand plays its combo's next move,
+      the wanderer turned to the pointer for the move; bare hands punch. A click near a move's end is kept for the next; the
+      combo runs on while the next click comes within .6 s. Not over windows or the tool belt. {Tool} (F) still works.
+- [x] **22 moves**, each its own KayKit clip (`AnimatedWanderer.Act`, `WandererActs`): fists punch-punch-kick; twin daggers
+      dual slash-stab-chop; sword diagonal-across-stab (lunge); hand axe hack-bash-**throw** (the axe flies and comes back);
+      great sword cleave-chop-**spin** (all round); war axe chop-**whirlwind** (three hits all round); war hammer swing-**slam**
+      (a blow all round where it lands); spear thrust-thrust-sweep; bow **shoots arrows**, crossbow **bolts** (one from the bag
+      a shot; none, no shot); staff **magic bolt**, charged **blast**, **nova** round the wanderer. Shots: `Projectile`, a
+      little aim help toward the nearest creature or straw man on the line.
+- [x] The north-east woods' skeletons and bats moved out past the bowyer's range; the village's safe ground (no creature
+      enters) now takes in the workshops.
+- [x] The far woods' firs no longer draw black at the edge of the world (seen from the bowyer's cabin): their leaf colour
+      was made linear twice (`VillageBuilder.WildKit.cs`, `WildFarTree`). The bowyer's range is kept open of trees and bushes.
+- [x] Keep-clear: nothing grows on the flights of steps or a step past their ends, nor before the greenhouse's door (a
+      bush at the foot of the home's terrace steps had shut off its benches when the new buildings moved the planting).
+- [x] **Checked in play** (`CozyQuestMarketCheck.request`): every shop at its place and everything sold usable; tools bought
+      onto the belt; every weapon in hand with its own model (the Quaternius ones their length, in the hand); every move of
+      every combo played in order, each its clip, striking the straw men; arrows and bolts used up, no shot without them.
+- [ ] **Still failing from the old map** (not from this work; none of their failures name the market, the workshops, the
+      stalls or the straw men): the full suite stops at "Storybook meadow is baked in the saved scene"; the solid check
+      counts the vale's ground (Meadow weave), its terrace rock faces, some crowns and the west house's chairs as walked
+      through (1162 columns); the survival check looks for the old brook, spring and pond. They want rewriting for the vale.
 
 ## Shops to buy and sell at, a market street, weapons and the woods' creatures — 2026-10-02
 
@@ -2543,6 +2589,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-10-02 | Claude Code | Each trade at its own workshop (new tailor's, apothecary, carpentry, bowyer's cabin with an archery range; the smith at the smithy), everything sold usable or a crafting ingredient (checked), tools at the smith, weapons and arrows craftable; ten weapons (Quaternius Modular Weapons Pack, CC0, for the war hammer, spear and bow) with left-click combos of 22 distinct moves, arrows, bolts, magic and a thrown axe. Market check PASS. |
 | 2026-10-02 | Claude Code | Shops to buy and sell at (ten, a window with Buy/Sell tabs), a market street of six booths with keepers, counters at the smithy, shop, bakery, inn and market; weapons (five KayKit ones, slash/stab/heavy swings) and simple combat with slimes, skeletons and bats in the woods round the village (loot, coins, health bars); health potions; dropped weapons lie as themselves. Market check (`CozyQuestMarketCheck.request`) PASS. |
 | 2026-10-02 | Claude Code | A market round the well (seed, fruit, bread and flower stalls with sellers; Wren the 19th townsfolk); the square and lanes one unbroken sheet of cobbles; solid props keep off the lanes. |
 | 2026-10-02 | Claude Code | No lane runs under a house (the green's lane round the east house's corner; the build reports any); the wanderer stands when walking into something (legs follow progress the way pushed, `StrideSpeed`). |

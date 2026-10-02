@@ -43,6 +43,7 @@ namespace CozyQuest
         public Sprite Picture(Recipe recipe)
         {
             if (!icons) return null;
+            if (recipe.weapon != null) return icons.For(Weapons.Item(recipe.weapon));
             if (recipe.tool.HasValue) return icons.For(recipe.tool.Value.ToString());
             if (recipe.mix != FertiliserMix.None) return icons.For("Fertiliser" + recipe.mix);
             return icons.Material(recipe.item);
@@ -71,7 +72,7 @@ namespace CozyQuest
             Refresh();
         }
         string Name(Recipe recipe) => recipe.furniture != null ? Furnishings.Name(recipe.furniture) : Lang.T(recipe.NameKey);
-        string About(Recipe recipe) => recipe.furniture != null ? Furnishings.Description(recipe.furniture) : Lang.T(recipe.NameKey + ".about");
+        string About(Recipe recipe) => recipe.furniture != null ? Furnishings.Description(recipe.furniture) : recipe.weapon != null ? Weapons.Describe(recipe.weapon) : Lang.T(recipe.NameKey + ".about");
         /// <summary>Makes the chosen recipe. The reason it could not, or null.</summary>
         public string Craft()
         {

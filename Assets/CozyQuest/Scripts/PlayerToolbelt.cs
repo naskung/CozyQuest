@@ -565,6 +565,9 @@ namespace CozyQuest
             if (tool && tool.parent && tool.parent.name != VillageWalkAnimation.GripName) toolAnchor = tool.localPosition;
             use = VillageKeys.Button("Use tool", Control.Tool);
             use.performed += OnUse;
+            // The left mouse button fights (Manas: "basic attacks by left click only"): the weapon in hand, or the fists.
+            attack = new InputAction("Attack", InputActionType.Button, "<Mouse>/leftButton");
+            attack.performed += OnAttack;
             drop = VillageKeys.Button("Drop", Control.Drop);
             drop.performed += _ => { if (!player.InputLocked && !VillageKeys.Listening) DropSelected(); };
             select = new InputAction[items.Length];
@@ -600,10 +603,26 @@ namespace CozyQuest
                 Stow(true);
             };
         }
-        void OnEnable() { use.Enable(); empty.Enable(); drop.Enable(); rows.Enable(); pattern.Enable(); foreach (var action in select) action.Enable(); }
-        void OnDisable() { use.Disable(); empty.Disable(); drop.Disable(); rows.Disable(); pattern.Disable(); foreach (var action in select) action.Disable(); ShowMarkers(0); }
-        void OnDestroy() { use.Dispose(); empty.Dispose(); drop.Dispose(); rows.Dispose(); pattern.Dispose(); foreach (var action in select) action.Dispose(); }
+        void OnEnable() { use.Enable(); attack.Enable(); empty.Enable(); drop.Enable(); rows.Enable(); pattern.Enable(); foreach (var action in select) action.Enable(); }
+        void OnDisable() { use.Disable(); attack.Disable(); empty.Disable(); drop.Disable(); rows.Disable(); pattern.Disable(); foreach (var action in select) action.Disable(); ShowMarkers(0); }
+        void OnDestroy() { use.Dispose(); attack.Dispose(); empty.Dispose(); drop.Dispose(); rows.Dispose(); pattern.Dispose(); foreach (var action in select) action.Dispose(); }
         void OnUse(InputAction.CallbackContext _) { if (!player.InputLocked && !VillageKeys.Listening) UseSelected(); }
+        InputAction attack;
+        Vector3? pointedAt;
+        // A click: the weapon in hand plays its next move, turned to the pointer; bare hands throw a punch. Over a window
+        // or the tool belt, or holding anything else, the click is not a blow.
+        void OnAttack(InputAction.CallbackContext _)
+        {
+            if (player.InputLocked || VillageKeys.Listening || PlayerCombat.OverUi()) return;
+            var combat = GetComponent<PlayerCombat>();
+            if (!combat) return;
+            ToolStack stack = StackAt(SelectedSlot);
+            if (stack != null && stack.kind != ToolKind.Weapon) return;
+            if (stack != null) { pointedAt = combat.Pointer(); UseSelected(); pointedAt = null; return; }
+            if (player.PickingUp || player.Seated || player.Fishing) return;
+            string why = combat.Attack(Weapons.Fists, combat.Pointer());
+            if (why != null) { Say(why); Refused?.Invoke(why); }
+        }
         Vector3 Aim()
         {
             Vector3 facing = player.model ? Vector3.ProjectOnPlane(player.model.forward, Vector3.up).normalized : transform.forward;
@@ -822,13 +841,15 @@ namespace CozyQuest
             }
             else if (selected.kind == ToolKind.Weapon)
             {
-                // A swing at whatever is in reach before the wanderer (PlayerCombat); a swing it is whether or not it lands.
+                // The weapon's next move (PlayerCombat), turned to the pointer when it was a click; a move it is whether or not
+                // it lands. The fight keeps its own time (a click in the middle of a move is kept for the next).
                 WeaponType weapon = Weapons.Find(selected.crop);
-                if (weapon != null)
+                var combat = GetComponent<PlayerCombat>();
+                if (weapon != null && combat)
                 {
-                    success = true; Message = "";
-                    nextUse = Time.time + weapon.cooldown;
-                    GetComponent<PlayerCombat>()?.Swing(weapon);
+                    string why = combat.Attack(weapon, pointedAt);
+                    success = why == null; Message = why ?? "";
+                    nextUse = Time.time + .05f;
                 }
             }
             else if (selected.kind == ToolKind.Axe && selected.amount > 0)
@@ -837,7 +858,7 @@ namespace CozyQuest
                 if (tree == null) Message = Lang.T("axe.face");
                 else { int before = tree.Hits; Message = tree.Chop(player.Bag); success = tree.Hits < before; }
             }
-            if (success)
+            if (success && selected.kind != ToolKind.Weapon)
             {
                 Swing = 1f;
                 player.PlayToolAction(selected.kind);
@@ -845,7 +866,7 @@ namespace CozyQuest
                 StartCoroutine(PlayImpactAtContact(selected.kind));
             }
             // Nothing done, nothing to wait for but a short pause, so the next press is not lost; and why, in red.
-            else nextUse = Time.time + .25f;
+            else if (!success) nextUse = Time.time + .25f;
             messageUntil = Time.time + 3f;
             if (!success && !string.IsNullOrEmpty(Message)) Refused?.Invoke(Message);
             return success;

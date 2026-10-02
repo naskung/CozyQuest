@@ -243,7 +243,8 @@ namespace CozyQuest.Editor
                 var t = trees[i];
                 Color leaf = Hex(t.fir ? Tone(KitNeedleTones, t.tone) : Tone(KitLeafTones, t.tone));
                 kit.trees[i] = WildKitMesh("Wild kit tree " + i, t.model, t.height, name => name.Contains("Bark") ? Solid(SliceBark, bark) : Leaves(t.fir ? SliceNeedles : SliceLeaves, leaf), .22f);
-                kit.farTrees[i] = WildFarTree("Wild kit tree afar " + i, kit.trees[i], leaf.linear, t.fir, 600 + i);
+                // (The sculpt makes its colours linear itself: given the linear leaf, the far firs' deep greens went black.)
+                kit.farTrees[i] = WildFarTree("Wild kit tree afar " + i, kit.trees[i], leaf, t.fir, 600 + i);
                 kit.treeHeights[i] = kit.trees[i].bounds.max.y;
             }
             kit.stump = WildStumpMesh();

@@ -96,14 +96,16 @@ namespace CozyQuest
             }
             ShowDetail(-1);
         }
-        Sprite Picture(string key) => !icons ? null : Weapons.Is(key, out _) ? icons.For(key) : icons.Material(key);
+        Sprite Picture(string key) => !icons ? null : Weapons.Is(key, out _) ? icons.For(key) : Shops.IsTool(key, out ToolKind tool) ? icons.For(tool.ToString()) : icons.Material(key);
         int Have(string key)
         {
-            if (Weapons.Is(key, out string weapon))
+            bool isWeapon = Weapons.Is(key, out string weapon), isTool = Shops.IsTool(key, out ToolKind tool);
+            if (isWeapon || isTool)
             {
                 var belt = player ? player.GetComponent<PlayerToolbelt>() : null;
+                bool Same(ToolStack s) => s != null && (isWeapon ? s.kind == ToolKind.Weapon && s.crop == weapon : s.kind == tool);
                 int n = 0;
-                if (belt) { foreach (ToolStack s in belt.items) if (s != null && s.kind == ToolKind.Weapon && s.crop == weapon) n++; foreach (ToolStack s in belt.backpackItems) if (s != null && s.kind == ToolKind.Weapon && s.crop == weapon) n++; }
+                if (belt) { foreach (ToolStack s in belt.items) if (Same(s)) n++; foreach (ToolStack s in belt.backpackItems) if (Same(s)) n++; }
                 return n;
             }
             return player && player.Bag ? player.Bag.Count(key) : 0;
@@ -116,7 +118,7 @@ namespace CozyQuest
             if (Tab == 0)
             {
                 ShopLine line = System.Array.Find(Shop.sells, l => l.key == key);
-                int bought = Shops.Buy(player, line, many && !Weapons.Is(key, out _) ? 5 : 1, out string why);
+                int bought = Shops.Buy(player, line, many && !Weapons.Is(key, out _) && !Shops.IsTool(key, out _) ? 5 : 1, out string why);
                 Said(bought > 0, bought > 0 ? Lang.F("shop.bought", bought, Shops.Name(key), bought * line.price) : why);
             }
             else

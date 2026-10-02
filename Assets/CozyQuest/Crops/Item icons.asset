@@ -118,12 +118,19 @@ MonoBehaviour:
   - goods.slime_gel
   - goods.bone
   - goods.bat_wing
-  - weapon.dagger
+  - goods.arrow
+  - goods.bolt
+  - weapon.twin_daggers
   - weapon.sword
   - Weapon
-  - weapon.staff
+  - weapon.hand_axe
   - weapon.great_sword
   - weapon.war_axe
+  - weapon.war_hammer
+  - weapon.spear
+  - weapon.bow
+  - weapon.crossbow
+  - weapon.staff
   sprites:
   - {fileID: 21300000, guid: c667b3c1737d14bbda83fbb2f6c766bb, type: 3}
   - {fileID: 21300000, guid: b391d6c4a502b4824b4bcbbbc115f057, type: 3}
@@ -230,12 +237,19 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 413570e0cdacc4982bb1f371b0f48fd9, type: 3}
   - {fileID: 21300000, guid: 6ad014cd851dd459dae1e94c763e3fb6, type: 3}
   - {fileID: 21300000, guid: 9624e17bfb4e44695900cd2a985c0b41, type: 3}
-  - {fileID: 21300000, guid: 00cfa9c30456d4cd9b28e865f19d3d65, type: 3}
+  - {fileID: 21300000, guid: f0886a2387420414bb6376ead6a12bee, type: 3}
+  - {fileID: 21300000, guid: fa772c30fc85b41e4bcdc32a47bc420d, type: 3}
+  - {fileID: 21300000, guid: ee87127d75ebc4bdf909b51135dee36e, type: 3}
   - {fileID: 21300000, guid: 263758690a569411cab667f453f2a302, type: 3}
   - {fileID: 21300000, guid: 263758690a569411cab667f453f2a302, type: 3}
-  - {fileID: 21300000, guid: 3f206d3fd11ec4cdb82e4c24e67f31d7, type: 3}
+  - {fileID: 21300000, guid: 3adaf226474094160b7228ab61fee0b9, type: 3}
   - {fileID: 21300000, guid: f5f5c11e32a5b41be86dd7657ec52e19, type: 3}
   - {fileID: 21300000, guid: 003f2ddbabbed484a9179b9dd4d365f8, type: 3}
+  - {fileID: 21300000, guid: 0d203c4508194450a9e7fc27e0a6a740, type: 3}
+  - {fileID: 21300000, guid: 8810db32d1bcb4dd48c6377ad86ab5f3, type: 3}
+  - {fileID: 21300000, guid: a509bdafb68b242d98f34a68610a40ba, type: 3}
+  - {fileID: 21300000, guid: 1f2584312bf2c48fbacaa9ee75520abb, type: 3}
+  - {fileID: 21300000, guid: 3f206d3fd11ec4cdb82e4c24e67f31d7, type: 3}
   crops: {fileID: 11400000, guid: 7b57c8896bce34b3487dce0ff4ff6fc8, type: 2}
   fish: {fileID: 11400000, guid: 5eb357763f5d145ac924a1243059bb2a, type: 2}
   creatures: {fileID: 11400000, guid: 3a69975b7be5446ceb16cb940a89c60b, type: 2}

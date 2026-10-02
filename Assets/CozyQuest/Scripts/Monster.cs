@@ -17,7 +17,7 @@ namespace CozyQuest
         [Tooltip("Metres a second wandering, and coming for the wanderer.")] public float walk = 1f, run = 2.4f;
         [Tooltip("How far it sees the wanderer, and how far from where it was put it will follow them.")] public float sight = 7f, leash = 16f;
         [Tooltip("How close it strikes from, how long its wind-up takes, and how long between strikes.")] public float reach = 1.2f, windUp = .45f, cooldown = 1.5f;
-        [Tooltip("Its body's half width, for blows.")] public float radius = .45f;
+        [Tooltip("Its body's half width, for blows, and its height (for shots at its middle).")] public float radius = .45f, tall = 1f;
         [Tooltip("Flies (a bat): so high over the ground, bobbing.")] public bool flies;
         public float hover = 1.5f;
         public int coins = 2;
@@ -35,6 +35,8 @@ namespace CozyQuest
         public Vector3 Home { get; set; }
         public float DiedAt { get; private set; } = -999f;
         public string Name => Lang.T("monster." + kind, kind);
+        /// <summary>Its middle, what a shot is aimed at (a bat's is where it flies).</summary>
+        public Vector3 Centre => transform.position + Vector3.up * (flies ? .25f : tall * .5f);
         VillagePlayer target; PlayerVitals vitals;
         Vector3 goal, shove;
         bool going;
@@ -135,13 +137,13 @@ namespace CozyQuest
         static float Flat(Vector3 v) => Mathf.Sqrt(v.x * v.x + v.z * v.z);
 
         /// <summary>Struck by the wanderer from a point: the blow as a number, knocked back, turned on them; dead at nought.</summary>
-        public void Hurt(float amount, Vector3 from)
+        public void Hurt(float amount, Vector3 from, float knock = 1f)
         {
             if (Health <= 0f) return;
             Health -= amount;
             CombatText.Show(transform.position + Vector3.up * (flies ? hover + .9f : 1.1f), Mathf.RoundToInt(amount).ToString(), new Color(1f, .92f, .55f));
             Vector3 away = transform.position - from; away.y = 0f;
-            shove = away.sqrMagnitude > .01f ? away.normalized * 4.5f : Vector3.zero;
+            shove = away.sqrMagnitude > .01f ? away.normalized * 4.5f * knock : Vector3.zero;
             hurtUntil = Time.time + .22f; strikeAt = -1f;
             Chasing = true; barShownUntil = Time.time + 6f;
             VillageSounds.PlayAt(kind == "skeleton" ? Sfx.AxeHit : kind == "slime" ? Sfx.Plop : Sfx.Knife, transform.position, .9f, Random.Range(.9f, 1.15f));

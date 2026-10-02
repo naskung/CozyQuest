@@ -46,9 +46,16 @@ namespace CozyQuest.Editor
             (Act.Interact, "Interact", InteractTime),
             // The smith's weapons (Weapons, PlayerCombat): a slash, a stab, a heavy two-handed chop; and a flinch when bitten.
             (Act.Slash, "1H_Melee_Attack_Slice_Diagonal", .55f),
-            (Act.Stab, "1H_Melee_Attack_Stab", .42f),
-            (Act.Heavy, "2H_Melee_Attack_Chop", .8f),
+            (Act.Stab, "1H_Melee_Attack_Stab", .62f),
+            (Act.Heavy, "2H_Melee_Attack_Chop", .95f),
             (Act.Hurt, "Hit_A", .4f),
+            // The weapons' combos (Weapons): every move its own clip of the KayKit adventurers', played in its move's time.
+            (Act.SliceAcross, "1H_Melee_Attack_Slice_Horizontal", .55f), (Act.Hack, "1H_Melee_Attack_Chop", .6f), (Act.Bash, "Block_Attack", .55f),
+            (Act.Hurl, "Throw", .8f), (Act.Cleave, "2H_Melee_Attack_Slice", .85f), (Act.Spin, "2H_Melee_Attack_Spin", 1f), (Act.Whirl, "2H_Melee_Attack_Spinning", 1.4f),
+            (Act.Thrust, "2H_Melee_Attack_Stab", .6f), (Act.DualSlash, "Dualwield_Melee_Attack_Slice", .45f), (Act.DualStab, "Dualwield_Melee_Attack_Stab", .42f),
+            (Act.DualChop, "Dualwield_Melee_Attack_Chop", .6f), (Act.PunchA, "Unarmed_Melee_Attack_Punch_A", .42f), (Act.PunchB, "Unarmed_Melee_Attack_Punch_B", .42f),
+            (Act.Kick, "Unarmed_Melee_Attack_Kick", .62f), (Act.Shoot, "1H_Ranged_Shoot", .8f), (Act.Loose, "2H_Ranged_Shoot", .75f),
+            (Act.Bolt, "Spellcast_Shoot", .7f), (Act.Blast, "Spellcast_Long", 1.1f), (Act.Nova, "Spellcast_Raise", 1f),
         };
         /// <summary>A hand put out to a chest, a door, the well or a station. The game gives this no time of its own, so the
         /// pack's gesture is kept brisk.</summary>

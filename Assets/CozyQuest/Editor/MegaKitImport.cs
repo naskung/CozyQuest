@@ -13,7 +13,9 @@ namespace CozyQuest.Editor
         public const string Folder = "Assets/CozyQuest/Imported/Quaternius/StylizedNatureMegaKit/";
         public const string VillageFolder = "Assets/CozyQuest/Imported/Quaternius/MedievalVillageMegaKit/";
         public const string PropsFolder = "Assets/CozyQuest/Imported/Quaternius/FantasyPropsMegaKit/";
-        static bool Ours(string path) => path.StartsWith(Folder) || path.StartsWith(VillageFolder) || path.StartsWith(PropsFolder);
+        /// <summary>The Modular Weapons Pack: plain coloured weapons (their colours in their materials), no textures.</summary>
+        public const string WeaponsFolder = "Assets/CozyQuest/Imported/Quaternius/ModularWeapons/";
+        static bool Ours(string path) => path.StartsWith(Folder) || path.StartsWith(VillageFolder) || path.StartsWith(PropsFolder) || path.StartsWith(WeaponsFolder);
         void OnPreprocessModel()
         {
             if (!Ours(assetPath)) return;

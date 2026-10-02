@@ -32,6 +32,12 @@ namespace CozyQuest.Editor
             (1f, new[]{ 39.6f, -7.5f, 41f, -11.5f, 41.4f, -15.8f, 44.5f, -16.4f, 47.4f, -15.6f }),  // the green to the bakery
             (.95f, new[]{ 41.3f, -16.2f, 39.6f, -17.9f, 36.6f, -17.9f }),                            // to the flower cottage (clear of its corner)
             (1f, new[]{ 45.2f, 1.2f, 47.5f, 4.6f, 51f, 7.4f, 54f, 8.4f }),                          // the green up the lane to the lane house
+            // The craftsmen's workshops (ValeHouses): a step off the market street to the tailor's door; on past the lane house
+            // to the bowyer's cabin; past the bakery to the apothecary; down past the flower cottage to the carpentry.
+            (.9f, new[]{ 22.6f, -4.4f, 22.5f, -.5f }),                                              // the market street to the tailor's
+            (.95f, new[]{ 52.4f, 7.9f, 57f, 6.4f, 59.6f, 3.8f, 60.4f, .4f, 62.4f, -.9f, 64f, -.4f }),  // past the lane house to the bowyer's (clear of its corner)
+            (.95f, new[]{ 47.2f, -15.8f, 52f, -16.6f, 56.5f, -16.3f, 58.9f, -15f, 59f, -12.6f }),  // past the bakery to the apothecary
+            (.95f, new[]{ 36.8f, -18f, 35.6f, -21.6f, 34f, -28.4f, 31.2f, -29.2f, 29.1f, -28.2f }), // down to the carpentry
         };
         /// <summary>A closed ring of points round a centre, picture space (u, v pairs), the first again at the end.</summary>
         static float[] PlanRing(float cu, float cv, float r, int n)

@@ -16,7 +16,7 @@ namespace CozyQuest.Editor
     {
         const string GoodsIconFolder = Root + "/Textures/Icons/Goods";
         /// <summary>Bump when a good's model changes: the pictures are baked again.</summary>
-        const int GoodsDesigns = 4;
+        const int GoodsDesigns = 5;
 
         [MenuItem("CozyQuest/Bake goods icons")]
         public static void BakeGoodsIconsMenu() { LoadPalette(); BakeGoodsIcons(true); BuildItemIcons(); AssetDatabase.SaveAssets(); }
@@ -245,6 +245,25 @@ namespace CozyQuest.Editor
                     break;
                 case "bat_wing":
                     for (int i = 0; i < 4; i++) FPlank(new Vector3(-.06f + i * .05f, .01f, (i - 1.5f) * .02f), new Vector3(.06f, .01f, .18f - i * .03f), Hex("3A2E3E", .1f), -20f + i * 14f);
+                    break;
+                // What the bow and the crossbow shoot: a sheaf of arrows (iron heads, red flights), a few short bolts.
+                case "arrow":
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float z = (i - 1) * .036f, y = .014f + (i == 1 ? .008f : 0f);
+                        FBox(new Vector3(-.01f, y, z), new Vector3(.3f, .011f, .011f), Hex("B88A58", .1f), 0f, 8f);
+                        FBox(new Vector3(.155f, y, z), new Vector3(.034f, .014f, .03f), Hex("A9AEB6", .45f), 0f, 2f);
+                        FPlank(new Vector3(-.135f, y + .004f, z), new Vector3(.06f, .004f, .03f), Hex("C0393B", .1f));
+                    }
+                    break;
+                case "bolt":
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float z = (i - 1) * .04f, y = .016f + (i == 1 ? .01f : 0f);
+                        FBox(new Vector3(-.01f, y, z), new Vector3(.2f, .016f, .016f), Hex("6E4A2C", .1f), 0f, 8f);
+                        FBox(new Vector3(.105f, y, z), new Vector3(.03f, .02f, .028f), Hex("8D939C", .45f), 0f, 2f);
+                        FPlank(new Vector3(-.09f, y + .005f, z), new Vector3(.04f, .004f, .026f), Hex("E8DCC0", .1f));
+                    }
                     break;
                 default: FChest(.3f, .2f, .2f, FP.Pine, FP.Pine, FP.Twine); break;
             }

@@ -20,6 +20,109 @@ namespace CozyQuest.Editor
             Directory.CreateDirectory("Library/CozyQuestMarketShots");
             ScreenCapture.CaptureScreenshot("Library/CozyQuestMarketShots/" + name + ".png");
         }
+        static Vector3 Flat(Vector3 p) => new Vector3(p.x, 0f, p.z);
+        void ValeCounterAt(VillageShop[] counters, string shop, string house)
+        {
+            // (More than one thing may bear the house's name: the nearest of them.)
+            float nearest = 999f;
+            foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                if (r.name == house) foreach (VillageShop c in counters) if (c.shop == shop) nearest = Mathf.Min(nearest, Vector3.Distance(Flat(c.transform.position), Flat(r.bounds.center)));
+            Check(nearest < 7f, "The " + shop + " sells at " + house + " (" + nearest.ToString("0.0") + " m from it)");
+        }
+        IEnumerator RangeChecks(VillagePlayer player, PlayerToolbelt belt, PlayerCombat combat, PlayerWallet wallet)
+        {
+            TrainingDummy[] dummies = Object.FindObjectsByType<TrainingDummy>(FindObjectsSortMode.None);
+            Check(dummies.Length == 2, "Two straw men stand on the bowyer's range");
+            var animated = player.GetComponent<AnimatedWanderer>();
+            var acts = new HashSet<AnimatedWanderer.Act>();
+            var all = new List<WeaponType>(Weapons.All) { Weapons.Fists };
+            foreach (WeaponType w in all) foreach (WeaponMove m in w.moves) acts.Add(m.act);
+            int states = 0; foreach (var act in acts) if (animated && animated.animator.HasState(0, Animator.StringToHash(act.ToString()))) states++;
+            Check(Weapons.All.Length == 10 && acts.Count >= 20 && states == acts.Count, "Ten weapons and the fists, " + acts.Count + " moves each its own clip, every one a state of the wanderer's animator");
+            TrainingDummy straw = dummies[0];
+            Transform cabin = GameObject.Find("Bowyer cabin")?.transform;
+            Vector3 toCabin = Vector3.ProjectOnPlane((cabin ? cabin.position : straw.transform.position + Vector3.forward) - straw.transform.position, Vector3.up).normalized;
+            player.Bag.Add(Goods.Item("arrow"), 10); player.Bag.Add(Goods.Item("bolt"), 10);
+            int slot = 9;
+            var viewer = Camera.main ? Camera.main.GetComponent<VillageCamera>() : null;
+            if (viewer) viewer.ZoomTo(6f);
+            foreach (WeaponType w in all)
+            {
+                bool fists = w == Weapons.Fists;
+                if (!fists)
+                {
+                    belt.items[slot] = new ToolStack { kind = ToolKind.Weapon, amount = 1, crop = w.id };
+                    belt.SelectSlot(slot);
+                }
+                else belt.Stow();
+                // (The staff's nova strikes all round within 3.5 m: it is tried from nearer.)
+                float apart = w.id == "staff" ? 3f : w.Ranged ? 5f : 1.5f;
+                Vector3 stand = straw.transform.position + toCabin * apart;
+                if (Solidity.Floor(stand + Vector3.up * 3f, 1f, 6f, 3f, out float y)) stand.y = y;
+                player.TeleportTo(stand + Vector3.up * .05f);
+                player.model.rotation = Quaternion.LookRotation(-toCabin);
+                yield return new WaitForSeconds(1.1f);
+                if (!fists)
+                {
+                    Check(belt.SelectedWeapon == w && belt.weaponPiece && belt.weaponPiece.activeInHierarchy && belt.weaponPiece.GetComponent<MeshFilter>().sharedMesh == belt.weaponLooks.Mesh(w.id),
+                        "The " + w.id + " is in hand, its own model");
+                    if (w.from == "Quaternius")
+                    {
+                        Bounds held = belt.weaponPiece.GetComponent<Renderer>().bounds;
+                        float size = Mathf.Max(held.size.x, held.size.y, held.size.z);
+                        Transform hand = null; foreach (Transform t in player.model.GetComponentsInChildren<Transform>()) if (t.name == "handslot.r") hand = t;
+                        float gap = hand ? Mathf.Sqrt(held.SqrDistance(hand.position)) : 9f;
+                        Check(size > w.length * .6f && size < w.length * 1.35f && gap < .25f, "The " + w.id + " (Quaternius) is " + size.ToString("0.00") + " m in the hand, held (" + gap.ToString("0.00") + " m from it)");
+                    }
+                    if (w.offhand != null)
+                    {
+                        GameObject off = animated.offhandPiece;
+                        Transform left = off ? off.transform.parent : null;
+                        Check(off && off.activeInHierarchy && left && left.name == "handslot.l" && off.GetComponent<MeshFilter>().sharedMesh.vertexCount > 0,
+                            "The " + w.id + "' other blade is in the left hand");
+                    }
+                }
+                int Blows() { int n = 0; foreach (TrainingDummy d in dummies) n += d.Blows; return n; }
+                int blows = Blows(), ammo = w.ammo != null ? player.Bag.Count(w.ammo) : 0, landed = combat.Landed;
+                var played = new List<string>();
+                for (int i = 0; i < w.moves.Length; i++)
+                {
+                    WeaponMove move = w.moves[i];
+                    string why = combat.Attack(w, straw.transform.position);
+                    Check(why == null && combat.Weapon == w && combat.Step == i && animated.LastAct == move.act, "The " + w.id + "'s move " + (i + 1) + " is " + move.act + (why != null ? " (" + why + ")" : ""));
+                    played.Add(move.act.ToString() + "@" + (Blows() - blows));
+                    if ((w.id == "great_sword" && i == 2) || (w.id == "bow") || (w.id == "staff" && i == 0) || (w.id == "war_hammer" && i == 1))
+                    { yield return new WaitForSeconds(move.hits[0] + (move.shot != Shot.None ? .12f : .02f)); MarketShot("6 " + w.id + " " + move.act); yield return new WaitForSeconds(move.time * .9f - move.hits[0]); }
+                    else yield return new WaitForSeconds(move.time * .9f + .02f);
+                }
+                yield return new WaitForSeconds(w.Ranged || w.id == "hand_axe" || w.id == "staff" ? 1.4f : .5f);
+                Check(Blows() >= blows + w.moves.Length && combat.Landed >= landed + w.moves.Length,
+                    "The " + w.id + "'s combo (" + string.Join(" → ", played) + ") struck the straw men " + (Blows() - blows) + " times (" + (combat.Landed - landed) + " landed" + (w.Ranged ? "; last shot: " + Projectile.LastEnd + "; straw men at " + straw.Centre.ToString("F1") + ", " + dummies[1].Centre.ToString("F1") + ", the wanderer at " + player.transform.position.ToString("F1") : "") + ")");
+                if (w.ammo != null) Check(player.Bag.Count(w.ammo) == ammo - w.moves.Length, "and used " + w.moves.Length + " of the " + w.ammo + " in the bag");
+            }
+            // Out of arrows, the bow does not shoot.
+            belt.items[slot] = new ToolStack { kind = ToolKind.Weapon, amount = 1, crop = "bow" };
+            belt.SelectSlot(slot);
+            player.Bag.Take(Goods.Item("arrow"), player.Bag.Count(Goods.Item("arrow")));
+            yield return new WaitForSeconds(1f);
+            string none = combat.Attack(Weapons.Find("bow"), straw.transform.position);
+            Check(none != null, "With no arrows the bow does not shoot: \"" + none + "\"");
+            belt.items[slot] = null; belt.Stow();
+            if (viewer) viewer.ZoomTo(13f);
+            // The craftsmen's workshops, by day.
+            // (A house's own object stands at the world's middle, its mesh laid in the world: they are found by their stalls.)
+            foreach (string shop in new[]{ "bowyer", "carpenter", "tailor", "apothecary", "smith" })
+            {
+                VillageShop counter = null;
+                foreach (VillageShop c in Object.FindObjectsByType<VillageShop>(FindObjectsSortMode.None)) if (c.shop == shop) counter = c;
+                if (!counter) continue;
+                Vector3 front = counter.transform.position;
+                if (Solidity.Floor(front + Vector3.up * 4f, 1f, 8f, 4f, out float fy)) front.y = fy;
+                player.TeleportTo(front + Vector3.up * .1f);
+                yield return new WaitForSeconds(1.5f);
+                MarketShot("7 " + shop);
+            }
+        }
         IEnumerator MarketChecks(VillagePlayer player, PlayerToolbelt belt)
         {
             VillageClock clock = VillageClock.Active;
@@ -49,6 +152,25 @@ namespace CozyQuest.Editor
                     if (!picture || line.price <= 0 || string.IsNullOrEmpty(name) || name.Contains(".") || name.Contains("_")) unpictured.Add(shop.id + ":" + line.key + "=" + name);
                 }
             Check(unpictured.Count == 0, "All " + lines + " things the shops sell have a picture, a name and a price" + (unpictured.Count > 0 ? " (not: " + string.Join(", ", unpictured) + ")" : ""));
+            // Manas: "what they sell must be something to craft with or use" — every line held, shot, placed, fished with,
+            // eaten or drunk, or an ingredient of a recipe or a station's work.
+            var useless = new List<string>(); var uses = new Dictionary<string, int>();
+            foreach (ShopType shop in Shops.All)
+                foreach (ShopLine line in shop.sells)
+                {
+                    string use = Shops.Use(line.key);
+                    if (use == null) useless.Add(shop.id + ":" + line.key);
+                    else uses[use] = uses.TryGetValue(use, out int n) ? n + 1 : 1;
+                }
+            var usesSaid = new List<string>(); foreach (var kv in uses) usesSaid.Add(kv.Value + " " + kv.Key);
+            Check(useless.Count == 0, "Everything sold can be crafted with or used (" + string.Join(", ", usesSaid) + ")" + (useless.Count > 0 ? " (not: " + string.Join(", ", useless) + ")" : ""));
+            // Each trade at its own place: the smith at the smithy, the bowyer at his cabin, the carpenter, the tailor and the
+            // herbalist at their workshops, their keepers' places behind their stalls.
+            ValeCounterAt(counters, "smith", "Smithy"); ValeCounterAt(counters, "bowyer", "Bowyer cabin"); ValeCounterAt(counters, "carpenter", "Carpentry");
+            ValeCounterAt(counters, "tailor", "Tailor shop"); ValeCounterAt(counters, "apothecary", "Apothecary");
+            var spotNames = new HashSet<string>(); foreach (TownSpot spot in TownLife.Active.spots) spotNames.Add(spot.name);
+            Check(spotNames.Contains("keep bowyer") && spotNames.Contains("keep tailor") && spotNames.Contains("keep apothecary") && spotNames.Contains("keep carpenter") && spotNames.Contains("range"),
+                "The craftsmen have their places behind their stalls, and the bowyer his range");
 
             // ---- The smith's window by day; shut at night.
             VillageShop smith = Array.Find(counters, c => c.shop == "smith");
@@ -93,6 +215,14 @@ namespace CozyQuest.Editor
             Check(paid == 3 * worth && wallet.Coins == coinsBefore + paid && player.Bag.Count(Goods.Item("slime_gel")) == 0, "Three slime gels sold at the general store for " + paid + " coins");
             player.Bag.Add(Goods.Item("bread"), 1);
             Check(Shops.Sell(player, Shops.Find("smith"), Goods.Item("bread"), 1) == 0 && player.Bag.Count(Goods.Item("bread")) >= 1, "The smith will not buy bread");
+            int axes = 0; foreach (ToolStack t in belt.items) if (t != null && t.kind == ToolKind.Axe) axes++;
+            foreach (ToolStack t in belt.backpackItems) if (t != null && t.kind == ToolKind.Axe) axes++;
+            wallet.Set(100);
+            ShopLine axeLine = Array.Find(Shops.Find("smith").sells, l => l.key == Shops.ToolPrefix + ToolKind.Axe);
+            bought = Shops.Buy(player, axeLine, 1, out why);
+            int axesNow = 0; foreach (ToolStack t in belt.items) if (t != null && t.kind == ToolKind.Axe) axesNow++;
+            foreach (ToolStack t in belt.backpackItems) if (t != null && t.kind == ToolKind.Axe) axesNow++;
+            Check(bought == 1 && axesNow == axes + 1 && wallet.Coins == 100 - axeLine.price, "The smith sells tools: an axe for " + axeLine.price + " coins, onto the belt");
             window.ShowTab(1);
             yield return null;
             Check(window.Tab == 1, "The window turns to what the wanderer could sell the smith");
@@ -126,11 +256,11 @@ namespace CozyQuest.Editor
             var groundItems = GroundItems.Active;
             Check(groundItems && groundItems.weapon && groundItems.weaponLooks, "Dropped weapons have a piece of their own");
             {
-                GroundItem lying = groundItems.DropTool(new ToolStack { kind = ToolKind.Weapon, amount = 1, crop = "dagger" }, player);
+                GroundItem lying = groundItems.DropTool(new ToolStack { kind = ToolKind.Weapon, amount = 1, crop = "twin_daggers" }, player);
                 yield return new WaitForSeconds(.8f);
                 var shapeOf = lying ? lying.model.GetComponentInChildren<MeshFilter>() : null;
                 Bounds laid = shapeOf ? shapeOf.GetComponent<Renderer>().bounds : default;
-                Check(lying && shapeOf.sharedMesh == groundItems.weaponLooks.Mesh("dagger") && laid.size.y < Mathf.Max(laid.size.x, laid.size.z) * .6f,
+                Check(lying && shapeOf.sharedMesh == groundItems.weaponLooks.Mesh("twin_daggers") && laid.size.y < Mathf.Max(laid.size.x, laid.size.z) * .6f,
                     "A dropped dagger lies on the ground as a dagger, flat (" + laid.size.ToString("0.00") + ")");
                 if (lying) Object.Destroy(lying.gameObject);
             }
@@ -204,6 +334,11 @@ namespace CozyQuest.Editor
             bool entered = false;
             for (float t = 0f; t < 4f; t += .1f) { if (MonsterSpawner.Safe(biter.transform.position)) entered = true; yield return new WaitForSeconds(.1f); }
             Check(!entered && !biter.Chasing, "A slime by the village's edge does not follow the wanderer into it");
+
+            // ---- The bowyer's range: every weapon's whole combo on a straw man, one click a move, each move its own clip; the
+            // bow and the crossbow shoot what is in the bag, the hand axe flies and comes back, the staff throws light.
+            IEnumerator range = RangeChecks(player, belt, combat, wallet);
+            while (range.MoveNext()) yield return range.Current;
 
             // ---- By night the skeletons and bats come out.
             player.TeleportTo(ValeGreen + Vector3.up * .3f);
