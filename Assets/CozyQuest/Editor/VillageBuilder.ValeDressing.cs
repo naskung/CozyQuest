@@ -66,6 +66,80 @@ namespace CozyQuest.Editor
                 return valeLanes;
             }
         }
+        /// <summary>The cobbles of the Medieval kit (its fieldstone in mortar), warm and light, laid in the world's frame.</summary>
+        static string CobbleMat()
+        {
+            Material m = KitMaterialAt("Kit cobbles", MedievalTextures + "T_UnevenBrick_BaseColor.png", MedievalTextures + "Normals/T_UnevenBrick_Normal.png", Hex("E6DCC8"), 0f, false, .05f);
+            m.SetFloat("_Wrap", .45f); m.SetFloat("_Rim", .05f); m.SetFloat("_SeeThrough", 0f); m.SetFloat("_BumpScale", .9f);
+            palette["Kit cobbles"] = m;
+            return "Kit cobbles";
+        }
+        /// <summary>The square and every lane as one sheet of paving (ValeLaneDistance under nought), its edge where that
+        /// distance crosses nought between the corners of a quarter-metre grid (marching squares: each cell's corners on it,
+        /// and where its edges cross the line), a few centimetres over the ground it follows, its texture in the world's
+        /// frame (1.8 m to a repeat), so where lanes meet and leave the square it runs on unbroken. None in the river.</summary>
+        static Mesh ValePaving(out float area)
+        {
+            const float Step = .25f, Repeat = 1.8f;
+            // Where it may be: round the square and each lane's points, a margin out.
+            Rect box = new Rect(ValePlaza - Vector2.one * (ValePlazaRadius + 1f), Vector2.one * (ValePlazaRadius + 1f) * 2f);
+            var lanes = new List<(List<Vector2> line, float half, Rect bounds)>();
+            foreach (var (line, half) in ValeLanes)
+            {
+                Vector2 lo = line[0], hi = line[0];
+                foreach (Vector2 q in line) { lo = Vector2.Min(lo, q); hi = Vector2.Max(hi, q); }
+                var r = Rect.MinMaxRect(lo.x - half - 1f, lo.y - half - 1f, hi.x + half + 1f, hi.y + half + 1f);
+                lanes.Add((line, half, r));
+                box = Rect.MinMaxRect(Mathf.Min(box.xMin, r.xMin), Mathf.Min(box.yMin, r.yMin), Mathf.Max(box.xMax, r.xMax), Mathf.Max(box.yMax, r.yMax));
+            }
+            float Field(Vector2 p)
+            {
+                float best = Vector2.Distance(p, ValePlaza) - ValePlazaRadius;
+                foreach (var (line, half, r) in lanes) if (r.Contains(p)) best = Mathf.Min(best, FromLine(p, line, out _) - half);
+                return best;
+            }
+            int nx = Mathf.CeilToInt(box.width / Step) + 1, nz = Mathf.CeilToInt(box.height / Step) + 1;
+            var f = new float[nx, nz];
+            for (int i = 0; i < nx; i++) for (int k = 0; k < nz; k++) f[i, k] = Field(box.min + new Vector2(i, k) * Step);
+            var points = new List<Vector3>(); var uvs = new List<Vector2>(); var normals = new List<Vector3>(); var tris = new List<int>();
+            area = 0f;
+            bool Wet(Vector2 p) => FromLine(p, ValeRiverLine, out float on) < ValeRiverWall(on) || Vector2.Distance(p, ValePoolAt) < ValePoolRadius + .2f;
+            var poly = new List<Vector2>(8);
+            for (int i = 0; i + 1 < nx; i++)
+                for (int k = 0; k + 1 < nz; k++)
+                {
+                    float f00 = f[i, k], f10 = f[i + 1, k], f11 = f[i + 1, k + 1], f01 = f[i, k + 1];
+                    if (f00 >= 0f && f10 >= 0f && f11 >= 0f && f01 >= 0f) continue;
+                    Vector2 c = box.min + new Vector2(i, k) * Step;
+                    var corners = new[]{ (c, f00), (c + new Vector2(Step, 0f), f10), (c + new Vector2(Step, Step), f11), (c + new Vector2(0f, Step), f01) };
+                    poly.Clear();
+                    for (int e = 0; e < 4; e++)
+                    {
+                        var (pa, fa) = corners[e]; var (pb, fb) = corners[(e + 1) % 4];
+                        if (fa < 0f) poly.Add(pa);
+                        if ((fa < 0f) != (fb < 0f)) poly.Add(Vector2.Lerp(pa, pb, fa / (fa - fb)));
+                    }
+                    if (poly.Count < 3 || Wet(c + Vector2.one * Step * .5f)) continue;
+                    int start = points.Count;
+                    foreach (Vector2 q in poly)
+                    {
+                        points.Add(new Vector3(q.x, ValeHeight(q.x, q.y) + .035f, q.y));
+                        uvs.Add(q / Repeat);
+                        normals.Add(Vector3.up);
+                    }
+                    for (int t = 1; t + 1 < poly.Count; t++)
+                    {
+                        tris.AddRange(new[]{ start, start + t + 1, start + t });
+                        area += Mathf.Abs((poly[t].x - poly[0].x) * (poly[t + 1].y - poly[0].y) - (poly[t + 1].x - poly[0].x) * (poly[t].y - poly[0].y)) * .5f;
+                    }
+                }
+            var mesh = new Mesh { name = "Vale cobbles", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.SetVertices(points); mesh.SetNormals(normals); mesh.SetUVs(0, uvs); mesh.SetTriangles(tris, 0);
+            var colours = new Color[points.Count]; for (int i = 0; i < colours.Length; i++) colours[i] = Color.white;
+            mesh.SetColors(colours);
+            mesh.RecalculateTangents(); mesh.RecalculateBounds();
+            return mesh;
+        }
         /// <summary>How far a point is from the nearest paving (negative on it): the square or a lane.</summary>
         static float ValeLaneDistance(float x, float z)
         {
@@ -94,43 +168,14 @@ namespace CozyQuest.Editor
         {
             Transform group = Node("Square and lanes", Vector3.zero, root);
             var rng = new System.Random(9601);
-            var flags = new Flagstones();
-            // One kind of stone, one size, laid square and edge to edge (Manas: "why not make them even?" — square and
-            // round clusters at random turns and sizes, with strays at the edges, looked uneven).
-            const string Slabs = "RockPath_Square_Wide";
-            const float Tile = 2f;
-            void Lay(Vector2 at, float yaw, float across) => flags.Lay(Slabs, Flat3(at, ValeHeight(at.x, at.y)), yaw, across);
-            // The square: a grid of slabs square to the houses round it, out to the square's edge, the well in the middle.
-            int cells = Mathf.CeilToInt(ValePlazaRadius / Tile) + 1;
-            for (int gx = -cells; gx <= cells; gx++)
-                for (int gz = -cells; gz <= cells; gz++)
-                {
-                    Vector2 at = ValePlaza + new Vector2(gx, gz) * Tile;
-                    if (at.magnitude > ValePlazaRadius - .2f) continue;
-                    Lay(at, 0f, Tile);
-                }
-            // The lanes: slabs the lane's width, end to end along it, turned with it.
+            // One sheet of cobbles over the square and every lane, edge to edge where they meet (Manas, 2026-10-02: "make the
+            // paths continuous" — the nature kit's path slabs, laid end to end, were clusters of stones with grass between).
             foreach (var (line, half) in ValeLanes)
-            {
-                float across = Mathf.Clamp(half * 2f, 1.8f, 2.4f), carry = across * .5f;
-                for (int i = 0; i < line.Count - 1; i++)
-                {
-                    Vector2 a = line[i], b = line[i + 1], dir = (b - a).normalized;
-                    float yaw = Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg, length = Vector2.Distance(a, b);
-                    for (float d = carry; d < length; d += across)
-                    {
-                        Vector2 at = a + dir * d;
-                        carry = d + across - length;
-                        if (Vector2.Distance(at, ValePlaza) < ValePlazaRadius - .4f) continue;
-                        Lay(at, yaw, across);
-                    }
-                    if (length <= carry) carry -= length;
-                }
                 for (int i = 0; i < line.Count; i += 7) keep.Add(new Bounds(Flat3(line[i], 1f), new Vector3(half * 2f + 1f, 4f, half * 2f + 1f)));
-            }
             keep.Add(new Bounds(new Vector3(0f, 1f, 0f), new Vector3(ValePlazaRadius * 2f, 4f, ValePlazaRadius * 2f)));
-            int setts = flags.count;
-            NoShadow(MeshObject("Flagstone square and lanes", flags.Build("Vale flagstones"), Vector3.zero, Vector3.one, FlagstoneMat(), group));
+            Mesh paving = ValePaving(out float paved);
+            NoShadow(MeshObject("Cobbled square and lanes", SaveMesh("Vale cobbles", paving), Vector3.zero, Vector3.one, CobbleMat(), group));
+            int setts = Mathf.RoundToInt(paved);
             // The well, in the middle (the farm's, where the can is filled; VillageWell is put on it with the stall's seeds).
             Transform details = Node("Village details", Vector3.zero, parent);
             Transform well = Node("Village well", Vector3.zero, details);
@@ -156,12 +201,15 @@ namespace CozyQuest.Editor
             }
             // Lanterns round the square (where no lane leaves it) and by the lanes; a signpost.
             ValeTake(ValePlaza, new Vector2(2.4f, 2.4f));
+            // The market's stalls round the well (BuildValeDressing) are spoken for before the lanterns go round the square.
+            ValeTake(ValeRingAt(ValeSeedStallDeg, 4.9f), new Vector2(3.6f, 3.6f));
+            foreach (var (_, deg) in ValeKitStalls) ValeTake(ValeRingAt(deg, 4.6f), new Vector2(2.6f, 2.6f));
             foreach (float a in ValeEdgeSpots(4, ValePlazaRadius + .5f, 20f))
                 VillageLantern(Flat3(ValeClearSpot("a square lantern", new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (ValePlazaRadius + .5f), new Vector2(.5f, .5f))), group);
             foreach (Vector2 at in new[]{ VW(7.2f, 3.2f), VW(12.4f, -12f), VW(-14f, -3.1f), VW(-15.6f, -16.4f) })
                 VillageLantern(Flat3(ValeClearSpot("a lane lantern", at, new Vector2(.5f, .5f))), group);
             Signpost(Flat3(ValeClearSpot("the signpost", VW(-5.6f, -4.6f), new Vector2(.6f, .6f))), "WILLOWMERE", group);
-            return "Square: " + setts + " MegaKit flagstone clusters in rings and lanes, the roofed well, 8 lanterns, a signpost";
+            return "Square: " + setts + " m² of cobbles over the square and the lanes, the roofed well, lanterns, a signpost";
         }
         // The well: a drum of the Medieval Village MegaKit's uneven stone with a capstone rim, two posts and a crossbeam with a
         // winch and a crank, the props kit's bucket on its rope, and the Medieval kit's round-tile roof over it (the storybook
@@ -266,7 +314,8 @@ namespace CozyQuest.Editor
                 Vector3 ex = turn * new Vector3(m.extents.x, 0f, 0f), ez = turn * new Vector3(0f, 0f, m.extents.z);
                 Vector2 size = new Vector2(Mathf.Abs(ex.x) + Mathf.Abs(ez.x), Mathf.Abs(ex.z) + Mathf.Abs(ez.z)) * 2f;
                 Vector3 off = turn * new Vector3(m.center.x, 0f, m.center.z);
-                at = ValeClearSpot(cluster + " " + mesh.name, at + new Vector2(off.x, off.z), size) - new Vector2(off.x, off.z);
+                // Off the lanes too when it stands in the way (a barrel by the old market stall stood across the lane).
+                at = ValeClearSpot(cluster + " " + mesh.name, at + new Vector2(off.x, off.z), size, solid) - new Vector2(off.x, off.z);
                 Vector3 p = Flat3(at, ValeHeight(at.x, at.y) + lift);
                 c.pieces.Add(new TownModels.Piece { mesh = mesh, at = p, yaw = yaw });
                 valePlaced.Add((cluster, mesh.name, p, yaw, mesh.bounds));
@@ -327,15 +376,37 @@ namespace CozyQuest.Editor
             var rng = new System.Random(9701);
             var props = new ValeProps(AssetDatabase.LoadAssetAtPath<FurnitureCatalog>(FurnitureCatalogPath), group);
             Transform details = parent.Find("Village details");
-            // ---- The market: the seed stall (its order board hangs on it), produce crates and baskets round it, a covered
-            // cart, a flower cart, barrels, bunting strung to a lantern.
-            Vector2 stallAt = VW(6.6f, -4.4f);
+            // ---- The market round the well (Manas, 2026-10-02: "the middle of the village should be a market, the well in the
+            // middle as before"): four stalls in a ring on the square between the lanes, each facing the well — the seed stall
+            // (its order board hangs on it) to the north, the fruit stall to the east, the bread and the flower stalls to the
+            // south — their goods beside them, their sellers behind them (VillageBuilder.ValeFolk.cs), bunting strung between;
+            // the covered cart off by the garden lane.
+            float FaceWell(Vector2 at) => Mathf.Atan2(-at.x, -at.y) * Mathf.Rad2Deg;
+            Vector2 stallAt = ValeRingAt(ValeSeedStallDeg, 4.55f);
             valeStallAt = stallAt;
             CraftedMarketStall(Flat3(stallAt), details);
-            ValeTake(stallAt, new Vector2(3.4f, 2.2f));
+            Transform seedStall = details.Find("Village market stall");
+            if (seedStall) seedStall.rotation = Quaternion.Euler(0f, FaceWell(stallAt) + 180f, 0f);
+            ValeTake(stallAt, new Vector2(3.6f, 3.6f));
             BuildWellAndStall(Object.FindAnyObjectByType<VillageHud>());
-            keep.Add(new Bounds(Flat3(stallAt, 1f), new Vector3(5f, 4f, 3.5f)));
-            Vector2 cartAt = ValeClearSpot("the covered cart", VW(10.9f, -7.4f), new Vector2(2.7f, 2.2f));
+            keep.Add(new Bounds(Flat3(stallAt, 1f), new Vector3(4f, 4f, 4f)));
+            foreach (var (what, deg) in ValeKitStalls)
+            {
+                Vector2 at = ValeRingAt(deg, 4.25f);
+                float yaw = FaceWell(at);
+                GameObject stall = KitPropObject("Stall_Empty", group, Flat3(at, ValeHeight(at.x, at.y)), yaw);
+                stall.name = "Market stall " + what;
+                ValeTake(at, new Vector2(2.2f, 2.2f));
+                keep.Add(new Bounds(Flat3(at, 1f), new Vector3(3f, 4f, 3f)));
+                Vector3 side = Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
+                Vector3 Beside(float s) => Flat3(at, ValeHeight(at.x, at.y)) + side * s;
+                string[] goods = what == "fruit" ? new[]{ "Barrel_Apples", "FarmCrate_Apple" } : what == "bread" ? new[]{ "Bag", "FarmCrate_Empty" } : new[]{ "Vase_2", "Vase_4" };
+                KitPropObject(goods[0], group, Beside(1.35f), yaw + 15f);
+                KitPropObject(goods[1], group, Beside(-1.3f), yaw - 10f);
+            }
+            BuntingLine(group, "Market bunting", Flat3(ValeRingAt(ValeSeedStallDeg, 4.55f), 2.75f), Flat3(ValeRingAt(ValeKitStalls[0].deg, 4.25f), 2.5f), .3f, 31);
+            BuntingLine(group, "Market bunting", Flat3(ValeRingAt(ValeKitStalls[1].deg, 4.25f), 2.5f), Flat3(ValeRingAt(ValeKitStalls[2].deg, 4.25f), 2.5f), .25f, 37);
+            Vector2 cartAt = ValeClearSpot("the covered cart", VW(10.9f, -7.4f), new Vector2(2.7f, 2.2f), true);
             Transform cart = Node("Market cart", Flat3(cartAt), group);
             cart.rotation = Quaternion.Euler(0f, -18f, 0f);
             // The props kit's stall cart (VillageBuilder.ValeProps.cs), farm crates of produce by its wheel.
@@ -345,15 +416,8 @@ namespace CozyQuest.Editor
             KitPropObject("FarmCrate_Apple", cart, new Vector3(-.4f, 0f, -cartSize.extents.z - .45f), 8f);
             KitPropObject("FarmCrate_Carrot", cart, new Vector3(.45f, 0f, -cartSize.extents.z - .5f), -12f);
             keep.Add(new Bounds(Flat3(cartAt, 1f), new Vector3(4f, 4f, 3f)));
-            props.Furnishing("Market", "harvest_basket", stallAt + new Vector2(-2.3f, -.6f), 160f);
-            props.Furnishing("Market", "delivery_crate", stallAt + new Vector2(2.2f, .3f), 200f);
-            props.Furnishing("Market", "delivery_crate", stallAt + new Vector2(2.4f, -.7f), 170f);
-            props.Furnishing("Market", "rain_barrel", stallAt + new Vector2(-2.1f, .8f), 180f);
-            props.Furnishing("Market", "flower_cart", VW(8.4f, -1.2f), 200f);
             props.Furnishing("Market", "harvest_basket", cartAt + new Vector2(-1.7f, -.4f), 200f);
             props.Furnishing("Market", "pickling_crock", cartAt + new Vector2(1.6f, .5f), 180f);
-            BuntingLine(group, "Market bunting", Flat3(stallAt + new Vector2(-1.6f, -.8f), 2.85f), Flat3(VW(3.9f, -6.6f), 2.6f), .3f, 31);
-            VillageLantern(Flat3(ValeClearSpot("the market lantern", VW(3.9f, -6.6f), new Vector2(.5f, .5f))), group);
             // ---- The houses' doorsteps and corners.
             ValeHouse home = ValeHouses[0], west = ValeHouses[1], east = ValeHouses[2];
             props.Furnishing("Home", "rain_barrel", home.At + new Vector2(home.w * .5f + .4f, -home.d * .5f + .3f), 180f);
@@ -366,12 +430,7 @@ namespace CozyQuest.Editor
             props.Furnishing("East house", "rain_barrel", east.At + new Vector2(-east.w * .5f - .45f, -east.d * .5f + .5f), 180f);
             props.Furnishing("East house", "delivery_crate", east.At + new Vector2(east.w * .5f + .6f, -1f), 90f);
             props.Furnishing("East house", "planter_box", east.At + new Vector2(-.6f, -east.d * .5f - .55f), 180f);
-            // ---- The square: benches facing the well, flower beds at its edge.
-            foreach (float a in ValeEdgeSpots(2, ValePlazaRadius - 1.1f, 65f, 1.4f))
-            {
-                Vector2 at = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (ValePlazaRadius - 1.1f);
-                props.Furnishing("Square", "long_bench", at, Mathf.Atan2(-at.x, -at.y) * Mathf.Rad2Deg);
-            }
+            // (The square's benches gave way to the market's stalls; the green has benches round its oak.)
             // ---- The south-east garden: a split-rail fence round it with a gate gap toward the lane, its soil open for the
             // hoe; a wheelbarrow, a compost bin and a scarecrow by it.
             Transform fences = Node("Fences", Vector3.zero, group);

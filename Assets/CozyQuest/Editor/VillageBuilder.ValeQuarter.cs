@@ -11,6 +11,12 @@ namespace CozyQuest.Editor
     // there (VillageBuilder.ValeFolk.cs). The lanes are ValeLanePlan's; the trees round it BuildValeNature's.
     public static partial class VillageBuilder
     {
+        /// <summary>The market round the well: the seed stall's and the kit stalls' bearings on the square (picture space, degrees
+        /// from the right, between the lanes leaving it).</summary>
+        const float ValeSeedStallDeg = 81f;
+        static readonly (string what, float deg)[] ValeKitStalls = { ("fruit", 12f), ("bread", 232f), ("flowers", 285f) };
+        /// <summary>A point round the square's middle (the well), picture bearing and radius, in the world.</summary>
+        static Vector2 ValeRingAt(float deg, float r) => VW(Mathf.Cos(deg * Mathf.Deg2Rad) * r, Mathf.Sin(deg * Mathf.Deg2Rad) * r);
         /// <summary>The green's middle and the radius of the lane round it, picture space.</summary>
         const float ValeGreenU = 40f, ValeGreenV = -2f, ValeGreenRing = 5.6f;
         static Vector2 ValeGreenAt => VW(ValeGreenU, ValeGreenV);

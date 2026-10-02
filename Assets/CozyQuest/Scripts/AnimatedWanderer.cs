@@ -209,7 +209,7 @@ namespace CozyQuest
             // A step off a kerb is not a jump: in the air for a moment, or rising or falling fast.
             airborne = player.Grounded || player.Seated ? 0f : airborne + dt;
             bool flying = airborne > .18f || !player.Grounded && Mathf.Abs(player.VerticalSpeed) > 4f;
-            animator.SetFloat(SpeedId, player.Grounded ? player.PlanarVelocity.magnitude : 0f, .06f, dt);
+            animator.SetFloat(SpeedId, player.Grounded ? player.StrideSpeed : 0f, .06f, dt);
             animator.SetBool(AirborneId, flying);
             animator.SetBool(SeatedId, player.Seated);
             animator.SetBool(FishingId, player.Fishing);

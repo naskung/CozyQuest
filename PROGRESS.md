@@ -3,7 +3,7 @@
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
 - Last updated: 2026-10-02
-- Last updated by: Claude Code (a bigger vale: the green's quarter with six houses and ten more townsfolk; water in the well)
+- Last updated by: Claude Code (a market round the well; unbroken cobbled lanes; nothing on the paths)
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M3 — Economy and player-settled homesteads** (implemented and validated 2026-09-25)
@@ -54,6 +54,26 @@
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
 
+## A market round the well, unbroken cobbles, nothing on the paths — 2026-10-02
+
+Manas (Thai, with a picture of a barrel by the market stall): "something like a barrel is in the way of the path; make the
+paths continuous; and the middle of the village should be a market, the well in the middle as before."
+
+- [x] **Unbroken cobbles** (`ValePaving`, `CobbleMat`, `VillageBuilder.ValeDressing.cs`): the nature kit's path slabs,
+      laid end to end, were clusters of stones with grass between. The square and every lane are now one sheet of the
+      Medieval kit's cobbles (its fieldstone in mortar, warm and light, 1.8 m to a repeat in the world's frame), its edge
+      where the paving's distance field crosses nought on a quarter-metre grid (marching squares), so the lanes run into
+      the square and into each other without a seam; none in the river.
+- [x] **The market round the well**: four stalls in a ring on the square between the lanes, each facing the well — the
+      seed stall (the wanderer's seed shop and its order board) to the north, the props kit's stalls of fruit (east), bread
+      and flowers (south) — their goods beside them, bunting strung between; the square's two benches gave way to them (the
+      folk who sat there sit on the green's and the home's benches). Sellers behind the stalls: Wren the farmer (new, the
+      19th townsfolk) at the seed stall, Lina at the fruit, Pip with the morning's bread, Dora with her flowers of a
+      morning (her cart on the green after dinner).
+- [x] **Nothing solid on the paths** (`ValeProps.Put`): a prop that stands in the way (a barrel, a crate, a bench) now
+      keeps off the lanes when it is placed, as buildings did; the old market's barrel, crates, baskets and flower cart
+      by the lane are gone with it.
+
 ## A bigger village: the green's quarter, ten more townsfolk; water in the well — 2026-10-02
 
 Manas (Thai): "why is there no water in the well? Make the village bigger and add more NPCs."
@@ -80,6 +100,16 @@ Manas (Thai): "why is there no water in the well? Make the village bigger and ad
 - [x] **Ways kept clear** (`ValeKeptWay`): no bush or tree before any house's door, nor on the way from the watermill's
       door to its footbridge (a bush in flower, put there when the trees' draws shifted, cut the mill off); the mill's crate
       moved to its side.
+- [x] **No lane under a house** (Manas, with a picture: "why is there a house on the path?"): the lane on to the green
+      first ran straight on from the east house's door, under its south corner (the house stands square to the world, so
+      its corner reaches down the picture); it now leaves the east house's lane before the door and goes round below the
+      corner, and the flower cottage's path keeps off its corner. The build now says where any lane runs within a house's
+      walls but at its own door (`ValeLanesUnderHouses`).
+- [x] **The wanderer stops against things** (Manas: "walking into things it should stop, but it keeps running on the
+      spot"; `Scripts/VillagePlayer.cs`, `StrideSpeed`): the legs and footsteps followed how far the body moved each frame,
+      and pushing into a crate or a wall it slid along it or jiggled against it, so it ran on the spot facing it. They now
+      follow how fast it gets on the way it is pushed, smoothed over 0.08 s: straight into something it stands; sliding
+      along a wall at a slant it still walks.
 - [x] The vale build draws the people's ground as the camera sees it (`Library/CozyQuestValePlan.png`): picture space,
       10 m grid, places, ways from the square, and free ground no one can reach in purple.
 - [x] Checked in play (summer 9:10): the quarter's houses round the green, Ivy at her counter, Pip at the shop, Sam and
@@ -2464,6 +2494,8 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-10-02 | Claude Code | A market round the well (seed, fruit, bread and flower stalls with sellers; Wren the 19th townsfolk); the square and lanes one unbroken sheet of cobbles; solid props keep off the lanes. |
+| 2026-10-02 | Claude Code | No lane runs under a house (the green's lane round the east house's corner; the build reports any); the wanderer stands when walking into something (legs follow progress the way pushed, `StrideSpeed`). |
 | 2026-10-02 | Claude Code | A bigger village: the vale grown to 109 x 108 m and the green's quarter (inn, shop, smithy, bakery, flower cottage, lane house round a green with an oak), ten more townsfolk (18), every place reachable from every other; ways before doors kept clear of bushes; water in the well. |
 | 2026-10-02 | Claude Code | Inside a house its door stays in sight: the leaf stays and a kit door frame stands in for the wall gone (`HouseCutaway.Level.shown`). |
 | 2026-10-02 | Claude Code | Two-storey houses have an upstairs: the kit's interior stairs along the back wall, a stairwell with rails, an upper floor stood on, the house opened by the floor the wanderer is on (`HouseCutaway.levels`); the home's bedroom (and its bed) upstairs, the west house's too; {Use} never reaches through a floor. |

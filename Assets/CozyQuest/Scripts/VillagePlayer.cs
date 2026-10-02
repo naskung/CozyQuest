@@ -31,6 +31,11 @@ namespace CozyQuest
         [Header("Footstep sound")]
         public FootstepSoundSettings footstepSound = new FootstepSoundSettings();
         public Vector3 PlanarVelocity { get; private set; }
+        /// <summary>How fast the wanderer is getting on the way they are going, smoothed: what the legs and the footsteps
+        /// follow. Pushing into a crate or a wall, what they slide along it or jiggle against it is no stride (Manas,
+        /// 2026-10-02: "walking into things it should stop, but it keeps running on the spot").</summary>
+        public float StrideSpeed { get; private set; }
+        float strideRaw;
         public int FootstepCount => walkAnimation == null ? 0 : walkAnimation.FootstepCount;
         public float GaitAmount => walkAnimation == null ? 0 : walkAnimation.GaitAmount;
         public float RecoilAmount => walkAnimation == null ? 0 : walkAnimation.RecoilAmount;
@@ -108,7 +113,7 @@ namespace CozyQuest
             jump = VillageKeys.Button("Jump", Control.Jump);
         }
         void OnEnable() { move.Enable(); reset.Enable(); run.Enable(); jump.Enable(); }
-        void OnDisable() { move.Disable(); reset.Disable(); run.Disable(); jump.Disable(); velocity = PlanarVelocity = Vector3.zero; }
+        void OnDisable() { move.Disable(); reset.Disable(); run.Disable(); jump.Disable(); velocity = PlanarVelocity = Vector3.zero; strideRaw = StrideSpeed = 0f; }
         void OnDestroy() { move?.Dispose(); reset?.Dispose(); run?.Dispose(); jump?.Dispose(); walkAnimation?.Dispose(); }
         void Update()
         {
@@ -159,6 +164,9 @@ namespace CozyQuest
             Vector3 beforeMove = transform.position;
             CollisionFlags contacts = controller.Move((velocity + Vector3.up * fallSpeed) * deltaTime);
             PlanarVelocity = Vector3.ProjectOnPlane(transform.position - beforeMove, Vector3.up) / deltaTime;
+            float progress = direction.sqrMagnitude > .01f ? Vector3.Dot(PlanarVelocity, direction.normalized) : PlanarVelocity.magnitude;
+            strideRaw = Mathf.Lerp(strideRaw, progress, 1f - Mathf.Exp(-deltaTime / .08f));
+            StrideSpeed = Mathf.Max(0f, strideRaw);
             bool grounded = fallSpeed <= 0f && (controller.isGrounded || (contacts & CollisionFlags.Below) != 0);
             if ((contacts & CollisionFlags.Above) != 0 && fallSpeed > 0f) fallSpeed = 0f;
             if (grounded && !Grounded && landingSpeed < -4f) { walkAnimation?.Land(Mathf.Clamp01(-landingSpeed / 14f)); Landed?.Invoke(-landingSpeed); }
@@ -178,7 +186,7 @@ namespace CozyQuest
             else if (model && turnTo.HasValue)
                 model.rotation = Quaternion.Slerp(model.rotation, turnTo.Value, 1f - Mathf.Exp(-14f * deltaTime));
             Vector3 localAcceleration = model ? model.InverseTransformDirection((velocity - previousVelocity) / deltaTime) : Vector3.zero;
-            walkAnimation?.Tick(grounded ? PlanarVelocity.magnitude : 0f, speed, runSpeed, localAcceleration, grounded, blocked, deltaTime);
+            walkAnimation?.Tick(grounded ? StrideSpeed : 0f, speed, runSpeed, localAcceleration, grounded, blocked, deltaTime);
         }
         /// <summary>Queues a jump. It fires now if it can, or on touchdown if that comes within the buffer.</summary>
         public void Jump() => bufferLeft = jumpBuffer;
@@ -232,7 +240,7 @@ namespace CozyQuest
         public void SetInputLocked(bool locked)
         {
             InputLocked = locked;
-            if (locked) { velocity = PlanarVelocity = Vector3.zero; bufferLeft = 0f; }
+            if (locked) { velocity = PlanarVelocity = Vector3.zero; strideRaw = StrideSpeed = 0f; bufferLeft = 0f; }
         }
         /// <summary>Sitting on a seat of the homestead's, hips on it.</summary>
         public bool Seated { get; private set; }
@@ -245,7 +253,7 @@ namespace CozyQuest
             rise = transform.position;
             Seated = true;
             controller.enabled = false;
-            velocity = PlanarVelocity = Vector3.zero; fallSpeed = 0f;
+            velocity = PlanarVelocity = Vector3.zero; strideRaw = StrideSpeed = 0f; fallSpeed = 0f;
             transform.position = seat - facing * Vector3.forward * .1f + Vector3.up * (VillageWalkAnimation.SeatedHip - VillageWalkAnimation.HipHeight);
             if (model) model.rotation = facing;
             turnTo = null;
@@ -269,7 +277,7 @@ namespace CozyQuest
             controller.enabled = true;
             fallSpeed = bufferLeft = 0f;
             Grounded = true; coyoteLeft = coyoteTime; AirJumpsLeft = airJumps;
-            velocity = PlanarVelocity = Vector3.zero;
+            velocity = PlanarVelocity = Vector3.zero; strideRaw = StrideSpeed = 0f;
             wasBlocked = false;
             walkAnimation?.Reset();
         }
