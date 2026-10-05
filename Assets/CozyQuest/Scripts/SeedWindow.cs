@@ -137,7 +137,7 @@ namespace CozyQuest
         public bool Take(CropType crop)
         {
             if (crop == null || !Belt) return false;
-            int price = SeedPrice(crop);
+            int price = DevMode.Cost(SeedPrice(crop));
             if (!Wallet || !Wallet.Spend(price)) { Taken(false, Lang.F("wallet.not_enough", price)); return false; }
             bool taken = Belt.GiveSeeds(crop.id, Handful);
             if (!taken) Wallet.Earn(price);
@@ -148,7 +148,7 @@ namespace CozyQuest
         public bool TakeFertiliser(FertiliserMix mix)
         {
             if (!Belt) return false;
-            int price = FertiliserPrice(mix);
+            int price = DevMode.Cost(FertiliserPrice(mix));
             if (!Wallet || !Wallet.Spend(price)) { Taken(false, Lang.F("wallet.not_enough", price)); return false; }
             bool taken = Belt.GiveFertiliser(mix, Handful);
             if (!taken) Wallet.Earn(price);
@@ -159,7 +159,7 @@ namespace CozyQuest
         public bool TakeBait(string id)
         {
             if (!player || !player.Bag) return false;
-            int price = BaitPrice(id);
+            int price = DevMode.Cost(BaitPrice(id));
             if (!Wallet || !Wallet.Spend(price)) { Taken(false, Lang.F("wallet.not_enough", price)); return false; }
             string key = Items.Bait(id);
             int kept = player.Bag.Add(key, Handful);

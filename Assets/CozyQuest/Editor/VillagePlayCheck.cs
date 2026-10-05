@@ -724,6 +724,8 @@ namespace CozyQuest.Editor
             // Hunger, thirst and tiredness hold still through the run (the vitals checks let them go), so no faint
             // carries the wanderer home in the middle of another check.
             PlayerVitals.Steady=true;
+            // Prices, refusals and opening hours are checked as players meet them, not as the developer's free shopping has them.
+            DevMode.Suspended=true;
             // The tilling checks aim at exact spots; tidy rows is switched on for its own checks further down.
             player?.GetComponent<PlayerToolbelt>()?.SetSnapRows(false,false);
             player?.GetComponent<PlayerToolbelt>()?.SetPattern(0,false);

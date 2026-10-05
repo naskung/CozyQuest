@@ -119,7 +119,7 @@ namespace CozyQuest
             {
                 ShopLine line = System.Array.Find(Shop.sells, l => l.key == key);
                 int bought = Shops.Buy(player, line, many && !Weapons.Is(key, out _) && !Shops.IsTool(key, out _) ? 5 : 1, out string why);
-                Said(bought > 0, bought > 0 ? Lang.F("shop.bought", bought, Shops.Name(key), bought * line.price) : why);
+                Said(bought > 0, bought > 0 ? Lang.F("shop.bought", bought, Shops.Name(key), bought * DevMode.Cost(line.price)) : why);
             }
             else
             {

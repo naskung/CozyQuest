@@ -100,6 +100,17 @@ namespace CozyQuest.Editor
                     "The " + w.id + "'s combo (" + string.Join(" → ", played) + ") struck the straw men " + (Blows() - blows) + " times (" + (combat.Landed - landed) + " landed" + (w.Ranged ? "; last shot: " + Projectile.LastEnd + "; straw men at " + straw.Centre.ToString("F1") + ", " + dummies[1].Centre.ToString("F1") + ", the wanderer at " + player.transform.position.ToString("F1") : "") + ")");
                 if (w.ammo != null) Check(player.Bag.Count(w.ammo) == ammo - w.moves.Length, "and used " + w.moves.Length + " of the " + w.ammo + " in the bag");
             }
+            // A move aimed behind the wanderer turns them to the aim at once, and standing still they keep facing it after.
+            belt.items[slot] = new ToolStack { kind = ToolKind.Weapon, amount = 1, crop = "sword" };
+            belt.SelectSlot(slot);
+            yield return new WaitForSeconds(1.6f);
+            Vector3 behind = player.transform.position - Vector3.ProjectOnPlane(player.model.forward, Vector3.up).normalized * 3f + player.model.right * 1.5f;
+            Vector3 aimed = Vector3.ProjectOnPlane(behind - player.transform.position, Vector3.up);
+            combat.Attack(Weapons.Find("sword"), behind);
+            float turned = Vector3.Angle(Vector3.ProjectOnPlane(player.model.forward, Vector3.up), aimed);
+            yield return new WaitForSeconds(Weapons.Find("sword").moves[0].time + .6f);
+            float kept = Vector3.Angle(Vector3.ProjectOnPlane(player.model.forward, Vector3.up), Vector3.ProjectOnPlane(behind - player.transform.position, Vector3.up));
+            Check(turned < 3f && kept < 8f, "A move aimed behind the wanderer turns them to it (" + turned.ToString("0") + "° off) and they keep facing it after (" + kept.ToString("0") + "° off)");
             // Out of arrows, the bow does not shoot.
             belt.items[slot] = new ToolStack { kind = ToolKind.Weapon, amount = 1, crop = "bow" };
             belt.SelectSlot(slot);
@@ -203,6 +214,17 @@ namespace CozyQuest.Editor
             ShopLine great = Array.Find(Shops.Find("smith").sells, l => l.key == Weapons.Item("great_sword"));
             bought = Shops.Buy(player, great, 1, out why);
             Check(bought == 0 && wallet.Coins == 30 && !string.IsNullOrEmpty(why), "A great sword at " + great.price + " with 30 coins is refused: \"" + why + "\"");
+            // The developer's switches (DevMode, off for the rest of the run): the great sword is had for nothing, and a shop
+            // serves out of its hours.
+            if (DevMode.FreeShoppingSwitch || DevMode.ShopsAlwaysOpenSwitch)
+            {
+                DevMode.Suspended = false;
+                bought = DevMode.FreeShopping ? Shops.Buy(player, great, 1, out why) : 1;
+                bool anyHour = !DevMode.ShopsAlwaysOpen || Shops.Open(new ShopType { id = "test", opens = 30, closes = 31 });
+                DevMode.Suspended = true;
+                Check(bought == 1 && wallet.Coins == 30 && anyHour, "While the developer's free shopping is on, the great sword is had with 30 coins (" + wallet.Coins + " left), and shops serve at any hour");
+                Check(!Shops.Open(new ShopType { id = "test", opens = 30, closes = 31 }), "…and with it off for the checks, a shop out of its hours is shut");
+            }
             ShopLine potion = Array.Find(Shops.Find("apothecary").sells, l => l.key == Goods.Item("potion_small"));
             wallet.Set(200);
             bought = Shops.Buy(player, potion, 5, out why);

@@ -2,8 +2,8 @@
 
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
-- Last updated: 2026-10-02
-- Last updated by: Claude Code (each trade at its own workshop, ten weapons with left-click combos, things sold that can all be used)
+- Last updated: 2026-10-04
+- Last updated by: Claude Code (developer's free shopping; an attack faces the mouse, by {Tool} as by a click)
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M3 — Economy and player-settled homesteads** (implemented and validated 2026-09-25)
@@ -53,6 +53,37 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## Developer's free shopping (take out before release) — 2026-10-04
+
+Manas (Thai): "let me buy everything for now, I'm the developer; we'll take it out when it's released."
+
+- [x] `Scripts/DevMode.cs`: two switches, both on. **FreeShoppingSwitch**: everything in the 11 shops and at the seed
+      stall (seeds, fertiliser, bait) is had for 0 coins (the cards still show the price; "bought … for 0 coins").
+      **ShopsAlwaysOpenSwitch**: shops serve at any hour. Used in `Shops.Buy`, `Shops.Open`, `ShopWindow` (the bought
+      line) and `SeedWindow`'s three purchases, through `DevMode.Cost(price)` / `DevMode.ShopsAlwaysOpen`.
+- [x] The play checks set `DevMode.Suspended` for their run (`VillagePlayCheck.Tests`), so prices, refusals and hours
+      are still checked as a player meets them; it resets at every start of play. The market check proves both ways:
+      with the switches on, the great sword (320) is had with 30 coins and a shop serves out of hours; suspended, it is shut.
+      `CozyQuestMarketCheck.request`: 103 checks, **RESULT: PASS**.
+- [ ] **Before release:** set both switches false in `DevMode.cs`, or delete the file and its few uses (search "DevMode").
+
+## An attack faces the mouse, by {Tool} as by a click — 2026-10-04
+
+Manas (Thai): "when attacking, the wanderer should face the same way as the mouse."
+
+- [x] Found in play: a left click already turned the wanderer to the pointer (fists, clicked right of them: turned
+      north-east, the screen's right). What did not: **{Tool} (F)** with a weapon in hand struck the way the wanderer
+      happened to face. Now `PlayerToolbelt.OnUse` aims a weapon's move at the pointer as `OnAttack` does (tools and the
+      game bridge's `use_tool`, which calls `UseSelected` itself, are unchanged).
+- [x] After a move, standing still, the wanderer no longer swings back to a way turned to before it (a pick-up's
+      `turnTo`): `VillagePlayer.FaceToward` clears it.
+- [x] `PlayerCombat.Pointer` gives no point when the mouse is off the screen (off the Game view), so a press then strikes
+      ahead instead of toward a point outside the view.
+- [ ] Unchanged by design: a click early in a move (before its last .35 s) is not kept, so it neither strikes nor turns;
+      only a click near the end is played next, at that click's aim. Say if every click should be kept.
+- [x] Market check line added: "A move aimed behind the wanderer turns them to it … and they keep facing it after"
+      (`VillagePlayCheck.Market.cs`): 0° off on the move, 0° off after. `CozyQuestMarketCheck.request`: 101 checks, **RESULT: PASS**.
 
 ## Each trade at its own workshop, ten weapons with left-click combos — 2026-10-02
 
@@ -2589,6 +2620,8 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-10-04 | Claude Code | Developer's free shopping (`DevMode.cs`): shops and the seed stall cost nothing and shops serve at any hour, off during the play checks; to be switched off before release. |
+| 2026-10-04 | Claude Code | An attack faces the mouse by {Tool} (F) too, not only by a click; after a move the wanderer keeps that way (no swing back to a pick-up's); no aim when the mouse is off the screen. Market check gains a facing line; market check 101 checks PASS. |
 | 2026-10-02 | Claude Code | Each trade at its own workshop (new tailor's, apothecary, carpentry, bowyer's cabin with an archery range; the smith at the smithy), everything sold usable or a crafting ingredient (checked), tools at the smith, weapons and arrows craftable; ten weapons (Quaternius Modular Weapons Pack, CC0, for the war hammer, spear and bow) with left-click combos of 22 distinct moves, arrows, bolts, magic and a thrown axe. Market check PASS. |
 | 2026-10-02 | Claude Code | Shops to buy and sell at (ten, a window with Buy/Sell tabs), a market street of six booths with keepers, counters at the smithy, shop, bakery, inn and market; weapons (five KayKit ones, slash/stab/heavy swings) and simple combat with slimes, skeletons and bats in the woods round the village (loot, coins, health bars); health potions; dropped weapons lie as themselves. Market check (`CozyQuestMarketCheck.request`) PASS. |
 | 2026-10-02 | Claude Code | A market round the well (seed, fruit, bread and flower stalls with sellers; Wren the 19th townsfolk); the square and lanes one unbroken sheet of cobbles; solid props keep off the lanes. |

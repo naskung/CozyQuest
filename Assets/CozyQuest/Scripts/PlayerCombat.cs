@@ -165,13 +165,15 @@ namespace CozyQuest
         /// <summary>A shot of the wanderer's has struck (Projectile), for the count.</summary>
         public void Struck() => Landed++;
 
-        /// <summary>Where on the ground the pointer is, at the wanderer's height, or none.</summary>
+        /// <summary>Where on the ground the pointer is, at the wanderer's height, or none (no mouse, or off the screen).</summary>
         public Vector3? Pointer()
         {
             Mouse mouse = Mouse.current;
             Camera view = Camera.main;
             if (mouse == null || !view) return null;
-            Ray ray = view.ScreenPointToRay(mouse.position.ReadValue());
+            Vector2 at = mouse.position.ReadValue();
+            if (at.x < 0f || at.y < 0f || at.x > Screen.width || at.y > Screen.height) return null;
+            Ray ray = view.ScreenPointToRay(at);
             var plane = new Plane(Vector3.up, transform.position + Vector3.up * .5f);
             return plane.Raycast(ray, out float along) ? ray.GetPoint(along) : (Vector3?)null;
         }

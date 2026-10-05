@@ -606,7 +606,14 @@ namespace CozyQuest
         void OnEnable() { use.Enable(); attack.Enable(); empty.Enable(); drop.Enable(); rows.Enable(); pattern.Enable(); foreach (var action in select) action.Enable(); }
         void OnDisable() { use.Disable(); attack.Disable(); empty.Disable(); drop.Disable(); rows.Disable(); pattern.Disable(); foreach (var action in select) action.Disable(); ShowMarkers(0); }
         void OnDestroy() { use.Dispose(); attack.Dispose(); empty.Dispose(); drop.Dispose(); rows.Dispose(); pattern.Dispose(); foreach (var action in select) action.Dispose(); }
-        void OnUse(InputAction.CallbackContext _) { if (!player.InputLocked && !VillageKeys.Listening) UseSelected(); }
+        // {Tool}: a weapon's move turns to the pointer as a click's does (Manas: "attacking should face where the mouse is").
+        void OnUse(InputAction.CallbackContext _)
+        {
+            if (player.InputLocked || VillageKeys.Listening) return;
+            var combat = SelectedWeapon != null ? GetComponent<PlayerCombat>() : null;
+            pointedAt = combat ? combat.Pointer() : null;
+            UseSelected(); pointedAt = null;
+        }
         InputAction attack;
         Vector3? pointedAt;
         // A click: the weapon in hand plays its next move, turned to the pointer; bare hands throw a punch. Over a window

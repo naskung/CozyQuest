@@ -73,9 +73,10 @@ namespace CozyQuest
         };
         public static ShopType Find(string id) => Array.Find(All, s => s.id == id);
 
-        /// <summary>Whether it is open now (village time).</summary>
+        /// <summary>Whether it is open now (village time; at any hour while DevMode says so).</summary>
         public static bool Open(ShopType shop)
         {
+            if (DevMode.ShopsAlwaysOpen) return true;
             float hour = VillageClock.Active ? VillageClock.Active.Hour : 12f;
             return hour >= shop.opens && hour < shop.closes;
         }
@@ -96,15 +97,15 @@ namespace CozyQuest
             var belt = player ? player.GetComponent<PlayerToolbelt>() : null;
             if (!wallet || line == null || count <= 0) return 0;
             bool onBelt = Weapons.Is(line.key, out string weapon) | IsTool(line.key, out ToolKind tool);
-            int bought = 0;
+            int bought = 0, pay = DevMode.Cost(line.price);
             for (int i = 0; i < count; i++)
             {
-                if (wallet.Coins < line.price) { why = bought == 0 ? Lang.F("wallet.not_enough", line.price) : null; break; }
+                if (wallet.Coins < pay) { why = bought == 0 ? Lang.F("wallet.not_enough", pay) : null; break; }
                 bool given = weapon != null ? Weapons.Give(player, weapon)
                     : onBelt ? belt && belt.Receive(new ToolStack { kind = tool, amount = tool == ToolKind.WateringCan ? PlayerToolbelt.CanCapacity : 1 })
                     : player.Bag && player.Bag.Add(line.key, 1) == 1;
                 if (!given) { why = bought == 0 ? Lang.T(onBelt ? "shop.belt_full" : "bag.full") : null; break; }
-                wallet.Spend(line.price);
+                wallet.Spend(pay);
                 bought++;
             }
             return bought;

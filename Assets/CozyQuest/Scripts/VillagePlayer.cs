@@ -200,6 +200,8 @@ namespace CozyQuest
             faceHeld = Quaternion.LookRotation(toward);
             model.rotation = faceHeld;
             faceUntil = Time.time + seconds;
+            // Standing still after the move, the wanderer keeps this way, not one turned to before (a pick-up's).
+            turnTo = null;
         }
         /// <summary>Queues a jump. It fires now if it can, or on touchdown if that comes within the buffer.</summary>
         public void Jump() => bufferLeft = jumpBuffer;
