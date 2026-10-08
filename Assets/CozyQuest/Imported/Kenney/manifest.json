@@ -127,6 +127,36 @@
     "click2.ogg",
     "click3.ogg"
    ]
+  },
+  {
+   "name": "Kenney punch",
+   "files": [
+    "impactPunch_medium_000.ogg",
+    "impactPunch_medium_001.ogg",
+    "impactPunch_medium_002.ogg",
+    "impactPunch_medium_003.ogg",
+    "impactPunch_medium_004.ogg"
+   ]
+  },
+  {
+   "name": "Kenney punch heavy",
+   "files": [
+    "impactPunch_heavy_000.ogg",
+    "impactPunch_heavy_001.ogg",
+    "impactPunch_heavy_002.ogg",
+    "impactPunch_heavy_003.ogg",
+    "impactPunch_heavy_004.ogg"
+   ]
+  },
+  {
+   "name": "Kenney body",
+   "files": [
+    "impactSoft_heavy_000.ogg",
+    "impactSoft_heavy_001.ogg",
+    "impactSoft_heavy_002.ogg",
+    "impactSoft_heavy_003.ogg",
+    "impactSoft_heavy_004.ogg"
+   ]
   }
  ]
 }

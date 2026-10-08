@@ -77,7 +77,8 @@ namespace CozyQuest
             Transform model = player && player.model ? player.model : transform;
             if (aim.HasValue) player.FaceToward(aim.Value, move.time);
             animated?.Strike(move.act);
-            VillageSounds.Play(move.shot == Shot.Magic ? Sfx.Sparkle : Sfx.Swing, .55f, weapon.Heavy ? .8f : weapon.id == "twin_daggers" || weapon.id == Weapons.FistsId ? 1.35f : 1.1f);
+            // Its swing now (a blow, the axe hurled, a spell cast); a bow's or a crossbow's shot as it looses (Fire).
+            if (move.shot != Shot.Arrow && move.shot != Shot.Bolt) VillageSounds.Play(weapon.swing, .6f, weapon.pitch);
             StartCoroutine(Run(weapon, move, aim));
             return null;
         }
@@ -106,7 +107,8 @@ namespace CozyQuest
             Transform model = player && player.model ? player.model : transform;
             Vector3 at = transform.position, forward = Vector3.ProjectOnPlane(model.forward, Vector3.up).normalized;
             Vector3 burst = move.reach > 0f ? at + forward * move.reach * .75f : at;
-            int hits = 0;
+            int hits = 0; bool bony = false;
+            Vector3 struck = burst;
             foreach (Monster monster in Monster.All.ToArray())
             {
                 if (!monster || !monster.Alive) continue;
@@ -117,6 +119,8 @@ namespace CozyQuest
                 bool inBlast = move.blast > 0f && fromBurst.magnitude <= move.blast + monster.radius;
                 if (!inArc && !inBlast) continue;
                 monster.Hurt(weapon.damage * move.power * Random.Range(.85f, 1.15f), inBlast && !inArc ? burst : at, move.knock);
+                if (hits == 0) struck = monster.Centre;
+                bony |= monster.Bony;
                 hits++;
             }
             foreach (TrainingDummy dummy in TrainingDummy.All.ToArray())
@@ -128,9 +132,22 @@ namespace CozyQuest
                 Vector3 fromBurst = dummy.transform.position - burst; fromBurst.y = 0f;
                 if (!inArc && !(move.blast > 0f && fromBurst.magnitude <= move.blast + dummy.radius)) continue;
                 dummy.Hit(weapon.damage * move.power * Random.Range(.85f, 1.15f), at);
+                if (hits == 0) struck = dummy.Centre;
                 hits++;
             }
-            if (move.blast > 0f) VillageSounds.PlayAt(Sfx.RockBreak, burst, .6f, .7f);
+            // The blow landing: the weapon's own sound, once however many it meets; metal on bone rings; a slam or a nova
+            // lands with a heavy thud (or bursts, for magic) where it strikes.
+            if (hits > 0)
+            {
+                VillageSounds.PlayAt(weapon.hit, struck, .85f, weapon.pitch);
+                if (bony && weapon.hit == Sfx.HitBlade) VillageSounds.PlayAt(Sfx.Clang, struck, .5f, weapon.pitch);
+            }
+            if (move.blast > 0f)
+            {
+                bool magic = weapon.hit == Sfx.MagicHit;
+                VillageSounds.PlayAt(magic ? Sfx.MagicHit : Sfx.HitBlunt, burst, .8f, .7f);
+                if (!magic) VillageSounds.PlayAt(Sfx.RockBreak, burst, .5f, .7f);
+            }
             return hits;
         }
         /// <summary>Lets fly what the move shoots, from the chest, at the creature nearest where it is aimed (or straight ahead).</summary>
@@ -145,6 +162,7 @@ namespace CozyQuest
             if (mark.HasValue) dir = (mark.Value - from).normalized;
             float size = move.power > 1.5f ? 1.6f : 1f;
             Projectile.Fire(template, from, dir, weapon.damage * move.power * Random.Range(.9f, 1.1f), move.reach, move.knock, size, this);
+            if (move.shot == Shot.Arrow || move.shot == Shot.Bolt) VillageSounds.Play(weapon.swing, .75f, weapon.pitch);
         }
         /// <summary>The middle of the creature (or straw man) nearest the line of a shot (within 18° of it and its range), for a
         /// little help aiming.</summary>

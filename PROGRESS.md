@@ -3,7 +3,7 @@
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
 - Last updated: 2026-10-08
-- Last updated by: Claude Code (the gardens grow; then the code tidied into feature folders with shared helpers and a code guide)
+- Last updated by: Claude Code (gardens; the code tidied; fighting sounds for every weapon and creature, all CC0)
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M3 — Economy and player-settled homesteads** (implemented and validated 2026-09-25)
@@ -53,6 +53,34 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## Fighting sounds: every weapon and every creature its own, all CC0 — 2026-10-08
+
+Manas (Thai): "add the different attack sounds too; find free ones, legally licensed so the game can be sold."
+
+- [x] **Sounds, CC0 only**, the licence read on each source's own page: OpenGameArt packs by rubberduck (80 CC0 RPG SFX,
+      80 CC0 creature SFX, 75 CC0 breaking/falling/hit SFX: blades, clangs, spells, the creatures' voices), Kenney's
+      Impact Sounds (CC0, its licence file already in `Imported/Kenney/`: punches, the heavy blow, the body struck) and eight
+      Freesound recordings (bow, crossbow, arrows landing, bones, a bat). 66 takes in 20 new sets, cut with the new
+      `Documentation/Tools/cut_sounds.py` (mono, started at the blow, trimmed, faded, levelled); chosen by drawing each
+      candidate's spectrogram (a cave recording of bats was left out: its slices were mostly the cave). Credits in
+      `Imported/OpenGameArt/README.md` (new), `Imported/Freesound/README.md`, `Imported/Kenney/README.md`.
+- [x] **Each weapon its own** (`Weapons`: `.Sounds(swing, hit, pitch)` on every `WeaponType`): fists whoosh and punch;
+      daggers, sword, axes and great sword cut the air with a blade's ring and land with a blade's hit, pitched by weight (the
+      daggers' high, the great sword's and war axe's low); the war hammer and the spear swing; the hammer lands heavy; the
+      bow and the crossbow sound as they loose; the staff casts. `PlayerCombat`: the swing as the move starts, a shot as it
+      looses, the blow once when it lands (a blade on bones rings too), a slam's or nova's thud or burst where it strikes.
+      `Projectile`: arrows and bolts thud (louder in a creature than in the ground), magic bursts, the hurled axe bites.
+- [x] **Each creature its own voice** (`Monster.Voice`): slimes and slimy blobs squelch and burst, skeletons and skulls
+      rattle and fall apart, bats and small flyers squeak, the rest of the 150 grunt, growl and die, deeper the bigger they
+      stand (by body height and form scale); most wind-ups to a bite come with a growl (a warning); a bite lands on the
+      wanderer with a body blow (it was the land-from-a-jump thump).
+- [x] One loader for every sound folder (`VillageBuilder.Audio`: `Takes(manifest, folder, …)`, the Freesound and Kenney
+      loaders had been two copies of it; OpenGameArt's is the third user).
+- [x] Checked in play: `CozyQuestMarketCheck` 104 PASS, the new line "Every weapon swings and lands with sounds of its
+      own, and every creature has a voice (46 takes for the blows and voices)". To hear them: `Library/CozyQuestCombatSounds.ogg`
+      (35 s, each weapon and creature in turn; `.txt` beside it says what plays when), `.wav` for any player); `CozyQuestLandsCheck` 81 PASS (the 50
+      bodies brought in, a blob fought down with a sword).
 
 ## The code tidied: shared helpers, feature folders, a code guide — 2026-10-08
 
@@ -2792,6 +2820,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-10-08 | Claude Code | Fighting sounds: 66 CC0 takes (OpenGameArt rubberduck packs, Kenney Impact Sounds, 8 Freesound recordings, each licence read on its page, credited) — each weapon's swing and blow (`WeaponType.swing/hit/pitch`), shots and where they land, creature voices by kind and size (`Monster.Voice`), the wanderer bitten; `Documentation/Tools/cut_sounds.py`; one shared sound loader (`Takes`); market check 104 PASS |
 | 2026-10-08 | Claude Code | Code tidied: `Scripts/` and `Editor/` in feature folders, shared helpers (`Flat`, `StableHash`, `EditorCommon`) instead of 14 + 3 + 24 copies, the `HangFromHand` component, `Documentation/CODE_GUIDE.md` (Unity for a Flutter developer, folders, shared helpers), `Tools/unity_request.sh`, `Tools/film_game.py` |
 | 2026-10-08 | Claude Code | The vale's gardens grow (`FolkGarden`): Fern's kitchen garden, Otto's terrace field and Wren's far-bank beds grow the catalogue's crops at every stage; each morning the keeper picks a bed into a basket, lays it on a stall's counter and sows it again (`TownActivity.Garden`, `Sell`); the far-bank beds' gate moved off the river's wall; `CozyQuestGardens.request`, `CozyQuestGardenCheck.request` (7 checks, PASS) |
 | 2026-10-05/06 | Claude Code | The wide lands: a 1000 × 1000 m world baked offline (`make_wide_lands.py` → `World/Wide lands.bytes/.json`) with mountains, a mere and a tarn, two rivers, five waterfalls (heard, CC0 Freesound loop), four footbridges, eleven kinds of land; five hamlets with four houses and four townsfolk each living their days, twelve abandoned houses; 150 monster kinds (Quaternius Ultimate Monsters, CC0, 50 bodies × 3 forms) brought in by land, hour and danger; the shovel digs out stumps, never regrowing inside a homestead flag's 40 × 40 m claim; the map shows the whole lands on a click. Fixed: hamlet builds no longer remake the shared `Townsfolk.controller` (the vale's folk had lost it). Lands check 81 checks PASS. |

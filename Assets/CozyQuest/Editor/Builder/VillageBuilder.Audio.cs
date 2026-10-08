@@ -11,7 +11,24 @@ namespace CozyQuest.Editor
     // wanderer that plays them, and a map of what the ground is made of so footsteps match it.
     public static partial class VillageBuilder
     {
-        const string SoundBankPath = Root + "/Audio/Village sounds.asset", Recordings = Root + "/Imported/Freesound", KenneyAudio = Root + "/Imported/Kenney";
+        const string SoundBankPath = Root + "/Audio/Village sounds.asset", Recordings = Root + "/Imported/Freesound", KenneyAudio = Root + "/Imported/Kenney",
+            GameArtAudio = Root + "/Imported/OpenGameArt";
+        /// <summary>A folder's sets of takes (its manifest.json; none when it has none).</summary>
+        static Manifest ManifestOf(string folder) =>
+            File.Exists(folder + "/manifest.json") ? JsonUtility.FromJson<Manifest>(File.ReadAllText(folder + "/manifest.json")) : new Manifest { sets = new ManifestSet[0] };
+        /// <summary>One sound of the bank: a set's takes from a folder's Audio/, imported, at a level and a pitch spread.</summary>
+        static VillageSoundBank.Sound Takes(Manifest manifest, string folder, string name, float volume, float low, float high)
+        {
+            var clips = new List<AudioClip>();
+            foreach (string file in manifest.Files(name))
+            {
+                string path = folder + "/Audio/" + file;
+                ImportAudio(path, false);
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                if (clip) clips.Add(clip);
+            }
+            return new VillageSoundBank.Sound { clips = clips.ToArray(), volume = volume, pitch = new Vector2(low, high) };
+        }
 
         [MenuItem("CozyQuest/Rebuild sounds")]
         public static void RebuildSounds()
@@ -40,19 +57,8 @@ namespace CozyQuest.Editor
             Directory.CreateDirectory(Root + "/Audio");
             var bank = AssetDatabase.LoadAssetAtPath<VillageSoundBank>(SoundBankPath);
             if (!bank) { bank = ScriptableObject.CreateInstance<VillageSoundBank>(); AssetDatabase.CreateAsset(bank, SoundBankPath); }
-            var manifest = JsonUtility.FromJson<Manifest>(File.ReadAllText(Recordings + "/manifest.json"));
-            VillageSoundBank.Sound Set(string name, float volume, float low, float high)
-            {
-                var clips = new List<AudioClip>();
-                foreach (string file in manifest.Files(name))
-                {
-                    string path = Recordings + "/Audio/" + file;
-                    ImportAudio(path, false);
-                    var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
-                    if (clip) clips.Add(clip);
-                }
-                return new VillageSoundBank.Sound { clips = clips.ToArray(), volume = volume, pitch = new Vector2(low, high) };
-            }
+            Manifest manifest = ManifestOf(Recordings);
+            VillageSoundBank.Sound Set(string name, float volume, float low, float high) => Takes(manifest, Recordings, name, volume, low, high);
             // The takes are levelled by loudness when they are cut, so these set the mix: one place for all of it.
             bank.grass = Set("Step grass", .9f, .92f, 1.08f); bank.stone = Set("Step stone", .85f, .94f, 1.06f);
             bank.masonry = Set("Step masonry", .85f, .94f, 1.06f); bank.wood = Set("Step wood", .9f, .94f, 1.06f);
@@ -73,19 +79,10 @@ namespace CozyQuest.Editor
             bank.wings = Set("Wildlife wings", .5f, .92f, 1.08f);
             bank.meadowVolume = .45f; bank.breezeVolume = .3f;
             // Kenney's CC0 packs: impacts, interface, coins and handling sounds, by set in their own manifest.
-            var kenney = File.Exists(KenneyAudio + "/manifest.json") ? JsonUtility.FromJson<Manifest>(File.ReadAllText(KenneyAudio + "/manifest.json")) : new Manifest { sets = new ManifestSet[0] };
-            VillageSoundBank.Sound Kn(string name, float volume, float low = .95f, float high = 1.06f)
-            {
-                var clips = new List<AudioClip>();
-                foreach (string file in kenney.Files(name))
-                {
-                    string path = KenneyAudio + "/Audio/" + file;
-                    ImportAudio(path, false);
-                    var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
-                    if (clip) clips.Add(clip);
-                }
-                return new VillageSoundBank.Sound { clips = clips.ToArray(), volume = volume, pitch = new Vector2(low, high) };
-            }
+            Manifest kenney = ManifestOf(KenneyAudio), gameArt = ManifestOf(GameArtAudio);
+            VillageSoundBank.Sound Kn(string name, float volume, float low = .95f, float high = 1.06f) => Takes(kenney, KenneyAudio, name, volume, low, high);
+            // OpenGameArt's CC0 packs (rubberduck's RPG, creature and hit sounds): blades, spells and the creatures' voices.
+            VillageSoundBank.Sound Oga(string name, float volume, float low = .95f, float high = 1.06f) => Takes(gameArt, GameArtAudio, name, volume, low, high);
             VillageSoundBank.Sound Both(VillageSoundBank.Sound a, VillageSoundBank.Sound b)
             {
                 var clips = new List<AudioClip>(a.clips); clips.AddRange(b.clips);
@@ -117,6 +114,18 @@ namespace CozyQuest.Editor
             bank.bell = Set("Bell", .8f, .98f, 1.02f); bank.handBell = Set("Hand bell", .6f, .98f, 1.02f); bank.chime = Set("Chime", .5f, .96f, 1.04f);
             bank.clockChime = Set("Clock chime", .55f, .99f, 1.01f); bank.mail = Set("Mail", .6f, .95f, 1.05f); bank.sparkle = Set("Sparkle", .5f, .98f, 1.02f);
             bank.hen = Set("Hen", .55f, .95f, 1.08f); bank.rooster = Set("Rooster", .6f, .97f, 1.03f); bank.sheep = Set("Sheep", .55f, .95f, 1.06f); bank.goat = Set("Goat", .55f, .95f, 1.06f);
+            // Fighting (2026-10-08): the weapons' swings and blows, shots and where they land, the wanderer hurt, the creatures'
+            // voices. Each weapon names its own (Weapons: WeaponType.swing, .hit, .pitch); each creature finds its own (Monster.Voice).
+            bank.swingBlade = Oga("Swing blade", .55f, .94f, 1.08f); bank.hitBlade = Oga("Hit blade", .75f, .92f, 1.08f);
+            bank.hitBlunt = Kn("Kenney punch heavy", .85f, .85f, 1f); bank.punch = Kn("Kenney punch", .75f, .95f, 1.1f);
+            bank.clang = Oga("Clang", .55f, .94f, 1.06f);
+            bank.bowShot = Set("Bow shot", .7f, .95f, 1.06f); bank.crossbowShot = Set("Crossbow shot", .7f, .95f, 1.05f); bank.arrowHit = Set("Arrow hit", .7f, .92f, 1.08f);
+            bank.magicCast = Oga("Magic cast", .55f, .95f, 1.08f); bank.magicHit = Oga("Magic hit", .6f, .92f, 1.06f);
+            bank.hurt = Kn("Kenney body", .8f, .9f, 1.05f);
+            bank.slimeHurt = Oga("Slime hurt", .65f, .92f, 1.1f); bank.slimeDie = Oga("Slime die", .7f, .92f, 1.05f);
+            bank.boneHurt = Set("Bone rattle", .6f, .92f, 1.08f); bank.boneDie = Set("Bones fall", .7f, .95f, 1.05f);
+            bank.squeak = Both(Set("Bat squeak", .5f, .95f, 1.1f), Oga("Squeak", .5f));
+            bank.monsterHurt = Oga("Monster hurt", .6f, .94f, 1.06f); bank.monsterDie = Oga("Monster die", .65f, .95f, 1.04f); bank.monsterGrowl = Oga("Monster growl", .5f, .94f, 1.06f);
             // More of the wild.
             bank.crow = Set("Wildlife crow", .5f, .95f, 1.05f); bank.dove = Set("Wildlife dove", .5f, .96f, 1.04f); bank.woodpecker = Set("Wildlife woodpecker", .55f, .96f, 1.04f);
             bank.duck = Set("Wildlife duck", .55f, .95f, 1.06f); bank.squirrel = Set("Wildlife squirrel", .45f, .95f, 1.08f); bank.cicada = Set("Wildlife cicada", .4f, .96f, 1.04f);

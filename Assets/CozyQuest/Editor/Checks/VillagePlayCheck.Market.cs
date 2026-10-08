@@ -38,6 +38,19 @@ namespace CozyQuest.Editor
             foreach (WeaponType w in all) foreach (WeaponMove m in w.moves) acts.Add(m.act);
             int states = 0; foreach (var act in acts) if (animated && animated.animator.HasState(0, Animator.StringToHash(act.ToString()))) states++;
             Check(Weapons.All.Length == 10 && acts.Count >= 20 && states == acts.Count, "Ten weapons and the fists, " + acts.Count + " moves each its own clip, every one a state of the wanderer's animator");
+            // Fighting sounds (2026-10-08): every weapon's swing (or shot) and blow, and every creature's voice, has takes in the
+            // bank, from the CC0 packs credited in Imported/*/README.md.
+            VillageSounds sounds = Object.FindAnyObjectByType<VillageSounds>();
+            var silent = new List<string>(); int takes = 0;
+            foreach (WeaponType w in all)
+                foreach (Sfx s in new[]{ w.swing, w.hit })
+                    if (!sounds || !sounds.bank || sounds.bank.Get(s).Empty) silent.Add(w.id + " " + s);
+            foreach (Sfx s in new[]{ Sfx.Clang, Sfx.Hurt, Sfx.SlimeHurt, Sfx.SlimeDie, Sfx.BoneHurt, Sfx.BoneDie, Sfx.Squeak, Sfx.MonsterHurt, Sfx.MonsterDie, Sfx.MonsterGrowl, Sfx.HitBlunt, Sfx.ArrowHit, Sfx.MagicHit })
+            {
+                if (!sounds || !sounds.bank || sounds.bank.Get(s).Empty) silent.Add(s.ToString());
+                else takes += sounds.bank.Get(s).clips.Length;
+            }
+            Check(silent.Count == 0, "Every weapon swings and lands with sounds of its own, and every creature has a voice (" + (silent.Count == 0 ? takes + " takes for the blows and voices" : "SILENT: " + string.Join(", ", silent)) + ")");
             TrainingDummy straw = dummies[0];
             Transform cabin = GameObject.Find("Bowyer cabin")?.transform;
             Vector3 toCabin = Vector3.ProjectOnPlane((cabin ? cabin.position : straw.transform.position + Vector3.forward) - straw.transform.position, Vector3.up).normalized;

@@ -1,0 +1,96 @@
+{
+ "sets": [
+  {
+   "name": "Swing blade",
+   "files": [
+    "Swing blade 01.ogg",
+    "Swing blade 02.ogg",
+    "Swing blade 03.ogg",
+    "Swing blade 04.ogg",
+    "Swing blade 05.ogg"
+   ]
+  },
+  {
+   "name": "Magic cast",
+   "files": [
+    "Magic cast 01.ogg",
+    "Magic cast 02.ogg"
+   ]
+  },
+  {
+   "name": "Magic hit",
+   "files": [
+    "Magic hit 01.ogg",
+    "Magic hit 02.ogg",
+    "Magic hit 03.ogg"
+   ]
+  },
+  {
+   "name": "Slime hurt",
+   "files": [
+    "Slime hurt 01.ogg",
+    "Slime hurt 02.ogg",
+    "Slime hurt 03.ogg"
+   ]
+  },
+  {
+   "name": "Slime die",
+   "files": [
+    "Slime die 01.ogg",
+    "Slime die 02.ogg"
+   ]
+  },
+  {
+   "name": "Monster hurt",
+   "files": [
+    "Monster hurt 01.ogg",
+    "Monster hurt 02.ogg",
+    "Monster hurt 03.ogg",
+    "Monster hurt 04.ogg",
+    "Monster hurt 05.ogg",
+    "Monster hurt 06.ogg"
+   ]
+  },
+  {
+   "name": "Monster die",
+   "files": [
+    "Monster die 01.ogg",
+    "Monster die 02.ogg"
+   ]
+  },
+  {
+   "name": "Squeak",
+   "files": [
+    "Squeak 01.ogg",
+    "Squeak 02.ogg"
+   ]
+  },
+  {
+   "name": "Hit blade",
+   "files": [
+    "Hit blade 01.ogg",
+    "Hit blade 02.ogg",
+    "Hit blade 03.ogg",
+    "Hit blade 04.ogg"
+   ]
+  },
+  {
+   "name": "Clang",
+   "files": [
+    "Clang 01.ogg",
+    "Clang 02.ogg",
+    "Clang 03.ogg",
+    "Clang 04.ogg"
+   ]
+  },
+  {
+   "name": "Monster growl",
+   "files": [
+    "Monster growl 01.ogg",
+    "Monster growl 02.ogg",
+    "Monster growl 03.ogg",
+    "Monster growl 04.ogg"
+   ]
+  }
+ ]
+}

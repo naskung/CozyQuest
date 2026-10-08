@@ -81,6 +81,7 @@ Two Unity rules that differ from Flutter:
 | `VillageClock.Minutes(dt)`, `.Active.Hour`, `.DayNumber` | Anything that grows or waits: village time, so sleeping and loading catch it up. |
 | `belt.Refuse(text)` / `belt.Notify(text)` | Telling the player something could not be done / something happened. |
 | `ArtPalette` (`Core/`) | Every colour. |
+| A sound for something new | Add an `Sfx` (appended), a field and its line in `VillageSoundBank.Get`, and one line in `VillageBuilder.Audio` (`Set`, `Kn` or `Oga`, all the shared `Takes` loader). A weapon names its sounds in `Weapons` (`.Sounds(swing, hit, pitch)`). |
 | `EditorCommon` (`Editor/Common/`) | Editor tools: `OpenVillageScene()`, `Requested(path)`, `Result(name, pass, report)`. |
 | `VillageBuilder` helpers (`Editor/Builder/VillageBuilder.cs` and friends) | Building the scene: `Node`, `MeshObject`, `SaveMesh`, `Flat3`, `Kit(…)` with the furniture vocabulary (`FBox`, `FPlank`, `FBasket`…), `KitPropObject`, `ValeHeight`, `ValeHouseCalled`. |
 
@@ -106,6 +107,7 @@ Two Unity rules that differ from Flutter:
 | `Tools/unity_request.sh <Name.request> <result file> [timeout] [last line]` | Runs an editor request (a build pass or a play check) when the machine is idle, waits for its answer. |
 | `python3 Tools/film_game.py record / webp / ask` | Films the running game through the bridge into an animated WebP with captions. |
 | `Tools/cozyquest_mcp.py` | The MCP server: plays the running game from an AI assistant. |
+| `python3 Documentation/Tools/cut_sounds.py recipe.json` | Cuts downloaded CC0 sounds into the game's takes (mono, started at the blow, trimmed, faded, levelled) and lists them in the folder's `manifest.json`. Credit each source in that folder's README. |
 
 ## Still to fold in
 

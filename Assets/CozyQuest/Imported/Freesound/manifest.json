@@ -670,6 +670,50 @@
    "files": [
     "Sparkle 01.ogg"
    ]
+  },
+  {
+   "name": "Bow shot",
+   "files": [
+    "Bow shot 01.ogg",
+    "Bow shot 02.ogg"
+   ]
+  },
+  {
+   "name": "Crossbow shot",
+   "files": [
+    "Crossbow shot 01.ogg",
+    "Crossbow shot 02.ogg"
+   ]
+  },
+  {
+   "name": "Arrow hit",
+   "files": [
+    "Arrow hit 01.ogg",
+    "Arrow hit 02.ogg",
+    "Arrow hit 03.ogg",
+    "Arrow hit 04.ogg"
+   ]
+  },
+  {
+   "name": "Bone rattle",
+   "files": [
+    "Bone rattle 01.ogg",
+    "Bone rattle 02.ogg",
+    "Bone rattle 03.ogg",
+    "Bone rattle 04.ogg"
+   ]
+  },
+  {
+   "name": "Bones fall",
+   "files": [
+    "Bones fall 01.ogg"
+   ]
+  },
+  {
+   "name": "Bat squeak",
+   "files": [
+    "Bat squeak 01.ogg"
+   ]
   }
  ]
 }

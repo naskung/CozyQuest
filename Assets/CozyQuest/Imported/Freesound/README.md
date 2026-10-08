@@ -157,3 +157,22 @@ loop with a 2 s crossfade, mono, peak −3 dB; its page was checked to be CC0 th
 | Wildlife woodpecker | [Great Spotted Woodpecker by naturenotesuk](https://freesound.org/people/naturenotesuk/sounds/428146/) | naturenotesuk | 428146 |
 | Wildlife woodpecker | [Woodpecker drumming in a pine forest by zachrau](https://freesound.org/people/zachrau/sounds/867542/) | zachrau | 867542 |
 | Write | [Quill and Parchment.WAV by Nickh69](https://freesound.org/people/Nickh69/sounds/507864/) | Nickh69 | 507864 |
+
+## Added 2026-10-08: fighting
+
+Bows, crossbows, arrows landing, bones and a bat, for the weapons and the woods' creatures. Each source's own Freesound
+page was checked to carry the **Creative Commons 0** licence link (`creativecommons.org/publicdomain/zero/1.0`, and no
+other) before its HQ preview was taken; cut with `Documentation/Tools/cut_sounds.py` (mono, started at the blow,
+trimmed, faded, levelled). Long takes were sliced at their strongest hits.
+
+| Used for | Source recording | Recordist | Freesound id |
+|---|---|---|---|
+| Bow shot | [Arrow Loose and Flyby](https://freesound.org/people/saturdaysoundguy/sounds/394180/) | saturdaysoundguy | 394180 |
+| Bow shot | [Bow Release (Bow and Arrow) 4](https://freesound.org/people/Ali_6868/sounds/384917/) | Ali_6868 | 384917 |
+| Crossbow shot | [Crossbow Shot](https://freesound.org/people/LeMudCrab/sounds/163453/) | LeMudCrab | 163453 |
+| Crossbow shot | [Crossbow Firing](https://freesound.org/people/GameWithBepis/sounds/561475/) | GameWithBepis | 561475 |
+| Arrow hit | [arrow hitting target.wav](https://freesound.org/people/dleigh/sounds/321129/) | dleigh | 321129 |
+| Arrow hit | [arrow_.hits_target.wav](https://freesound.org/people/cyoung510/sounds/521242/) | cyoung510 | 521242 |
+| Bone rattle, Bones fall | [Rattling Bones.wav](https://freesound.org/people/spookymodem/sounds/202102/) | spookymodem | 202102 |
+| Bat squeak | [Cartoon - Bat / Mouse Squeak](https://freesound.org/people/Breviceps/sounds/445958/) | Breviceps | 445958 |
+

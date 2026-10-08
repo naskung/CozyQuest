@@ -614099,12 +614099,12 @@ MonoBehaviour:
       m_Center: {x: 0, y: 0, z: 0}
       m_Extent: {x: 500, y: 0, z: 500}
   areas:
+  - kind: 1
+    count: 1
   - kind: 3
     count: 111
   - kind: 2
     count: 266
-  - kind: 1
-    count: 1
   selectedChunk: {x: 0, y: 0}
   generated: []
   gizmos: 1

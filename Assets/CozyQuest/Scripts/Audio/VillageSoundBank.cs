@@ -14,6 +14,10 @@ namespace CozyQuest
         Anvil, Chisel, Hammer, Knife, Glass, Pot, Latch, Creak, Bath, Bell, HandBell, Chime, ClockChime, Mail, Sparkle, Hen, Rooster, Sheep, Goat,
         // Tools, the pond and the rocks.
         Cast, Reel, Plop, Splash, RockBreak, PickStone, Build,
+        // Fighting (2026-10-08): each weapon's swing and blow (WeaponType.swing, .hit), shots and where they land, the wanderer
+        // hurt, and the creatures' voices (Monster.Voice). Appended only.
+        SwingBlade, HitBlade, HitBlunt, Punch, Clang, BowShot, CrossbowShot, ArrowHit, MagicCast, MagicHit, Hurt,
+        SlimeHurt, SlimeDie, BoneHurt, BoneDie, Squeak, MonsterHurt, MonsterDie, MonsterGrowl,
     }
 
     /// <summary>All recorded sounds the village plays, each with a few takes, a level and a pitch spread.
@@ -51,6 +55,16 @@ namespace CozyQuest
             lamp = new Sound(), ovenDoor = new Sound(), anvil = new Sound(), chisel = new Sound(), knife = new Sound(), glass = new Sound(), pot = new Sound(),
             latch = new Sound(), creak = new Sound(), bath = new Sound(), bell = new Sound(), handBell = new Sound(), chime = new Sound(), clockChime = new Sound(),
             mail = new Sound(), sparkle = new Sound(), hen = new Sound(), rooster = new Sound(), sheep = new Sound(), goat = new Sound();
+        [Header("Fighting")]
+        [Tooltip("A blade cutting the air (swords, daggers, axes).")] public Sound swingBlade = new Sound();
+        [Tooltip("A blade landing on a creature.")] public Sound hitBlade = new Sound();
+        [Tooltip("A heavy blunt blow (the war hammer), and a fist's.")] public Sound hitBlunt = new Sound(), punch = new Sound();
+        [Tooltip("Metal on bone or armour.")] public Sound clang = new Sound();
+        public Sound bowShot = new Sound(), crossbowShot = new Sound(), arrowHit = new Sound(), magicCast = new Sound(), magicHit = new Sound();
+        [Tooltip("The wanderer struck by a creature.")] public Sound hurt = new Sound();
+        [Tooltip("The creatures' voices: slimes, bones, small flyers, and the rest (pitched by size).")]
+        public Sound slimeHurt = new Sound(), slimeDie = new Sound(), boneHurt = new Sound(), boneDie = new Sound(), squeak = new Sound(),
+            monsterHurt = new Sound(), monsterDie = new Sound(), monsterGrowl = new Sound();
         [Header("Wildlife")]
         [Tooltip("Short calls played from individual perched and ground songbirds.")] public Sound songbird = new Sound();
         [Tooltip("Pond-side croaks, used only by frogs and toads after dusk.")] public Sound frog = new Sound();
@@ -89,6 +103,10 @@ namespace CozyQuest
             Sfx.Bath => bath, Sfx.Bell => bell, Sfx.HandBell => handBell, Sfx.Chime => chime, Sfx.ClockChime => clockChime, Sfx.Mail => mail,
             Sfx.Sparkle => sparkle, Sfx.Hen => hen, Sfx.Rooster => rooster, Sfx.Sheep => sheep, Sfx.Goat => goat,
             Sfx.Cast => cast, Sfx.Reel => reel, Sfx.Plop => plop, Sfx.Splash => splash, Sfx.RockBreak => rockBreak, Sfx.PickStone => pickStone, Sfx.Build => build,
+            Sfx.SwingBlade => swingBlade, Sfx.HitBlade => hitBlade, Sfx.HitBlunt => hitBlunt, Sfx.Punch => punch, Sfx.Clang => clang,
+            Sfx.BowShot => bowShot, Sfx.CrossbowShot => crossbowShot, Sfx.ArrowHit => arrowHit, Sfx.MagicCast => magicCast, Sfx.MagicHit => magicHit,
+            Sfx.Hurt => hurt, Sfx.SlimeHurt => slimeHurt, Sfx.SlimeDie => slimeDie, Sfx.BoneHurt => boneHurt, Sfx.BoneDie => boneDie,
+            Sfx.Squeak => squeak, Sfx.MonsterHurt => monsterHurt, Sfx.MonsterDie => monsterDie, Sfx.MonsterGrowl => monsterGrowl,
             _ => bump,
         };
         public AudioClip Loop(LoopSound loop) => loop switch

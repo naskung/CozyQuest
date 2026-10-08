@@ -42,10 +42,30 @@ namespace CozyQuest
         /// <summary>Takes on a wild kind's strength, pace, reach, coins and leavings (WildMonsters, before it brings it in).</summary>
         public void Become(MonsterKind k)
         {
-            Kind = k; kind = k.body.id;
+            Kind = k; kind = k.body.id; voiced = false;
             maxHealth = k.health; damage = k.damage; walk = k.walk; run = k.run; sight = k.sight; reach = k.reach;
             coins = k.coins; loot = k.loot; lootChance = k.lootChance;
         }
+        // ---- Its voice by what it is (2026-10-08): slimes and slimy blobs squelch, bones rattle, small flyers squeak, the rest
+        // grunt and growl — deeper the bigger it stands.
+        Sfx hurtVoice, dieVoice, growlVoice;
+        float voicePitch = 1f;
+        bool voiced;
+        void Voice()
+        {
+            if (voiced) return;
+            voiced = true;
+            string k = kind ?? "";
+            bool slimy = k == "slime" || k == "blob_green" || k == "blob_pink" || k == "blob_spiky" || k.StartsWith("blob_mushnub") || k.StartsWith("fly_glub");
+            bool bony = k == "skeleton" || k.EndsWith("_skull");
+            bool small = k == "bat" || k is "fly_pigeon" or "fly_armabee" or "fly_hywirl" or "blob_pigeon" or "blob_chicken" or "blob_birb";
+            (hurtVoice, dieVoice, growlVoice) = slimy ? (Sfx.SlimeHurt, Sfx.SlimeDie, Sfx.SlimeHurt) : bony ? (Sfx.BoneHurt, Sfx.BoneDie, Sfx.BoneHurt)
+                : small ? (Sfx.Squeak, Sfx.Squeak, Sfx.Squeak) : (Sfx.MonsterHurt, Sfx.MonsterDie, Sfx.MonsterGrowl);
+            float size = Kind != null ? Kind.body.tall * Kind.scale : tall;
+            voicePitch = Mathf.Clamp(1.3f - .35f * (size - 1f), .7f, 1.4f);
+        }
+        /// <summary>Made of bones (a blade rings on it).</summary>
+        public bool Bony { get { Voice(); return hurtVoice == Sfx.BoneHurt; } }
         /// <summary>Its middle, what a shot is aimed at (a bat's is where it flies).</summary>
         public Vector3 Centre => transform.position + Vector3.up * (flies ? .25f : tall * .5f);
         VillagePlayer target; PlayerVitals vitals;
@@ -96,6 +116,9 @@ namespace CozyQuest
                 {
                     strikeAt = Time.time + windUp; nextStrike = Time.time + cooldown;
                     if (animator) animator.SetTrigger(AttackId);
+                    // Most wind-ups with a growl (a warning to step back).
+                    Voice();
+                    if (Random.value < .65f) VillageSounds.PlayAt(growlVoice, transform.position, .6f, voicePitch * Random.Range(.95f, 1.05f));
                 }
             }
             else
@@ -123,7 +146,7 @@ namespace CozyQuest
                 if (target && Flat.Length(target.transform.position - transform.position) <= reach + .45f && vitals && !vitals.Fainting)
                 {
                     vitals.Harm(damage);
-                    VillageSounds.PlayAt(Sfx.Bump, target.transform.position, .9f, .8f);
+                    VillageSounds.PlayAt(Sfx.Hurt, target.transform.position, .85f, Random.Range(.92f, 1.05f));
                 }
             }
             // Turned to where it goes, eased into its pace; a step at a time where it may.
@@ -166,7 +189,8 @@ namespace CozyQuest
             shove = away.sqrMagnitude > .01f ? away.normalized * 4.5f * knock : Vector3.zero;
             hurtUntil = Time.time + .22f; strikeAt = -1f;
             Chasing = true; barShownUntil = Time.time + 6f;
-            VillageSounds.PlayAt(kind == "skeleton" ? Sfx.AxeHit : kind == "slime" ? Sfx.Plop : Sfx.Knife, transform.position, .9f, Random.Range(.9f, 1.15f));
+            Voice();
+            VillageSounds.PlayAt(hurtVoice, transform.position, .8f, voicePitch * Random.Range(.95f, 1.06f));
             if (animator) animator.SetTrigger(HitId);
             if (Health <= 0f) Die();
         }
@@ -175,7 +199,8 @@ namespace CozyQuest
             Health = 0f; DiedAt = Time.time; Chasing = false;
             if (animator) { animator.SetBool(DeadId, true); animator.SetBool(MovingId, false); }
             if (bar) bar.gameObject.SetActive(false);
-            VillageSounds.PlayAt(kind == "skeleton" ? Sfx.RockBreak : Sfx.Plop, transform.position, .9f, .8f);
+            Voice();
+            VillageSounds.PlayAt(dieVoice, transform.position, .9f, voicePitch * .95f);
             // Coins straight into the wallet; what it leaves on the ground, gathered by walking over it.
             var wallet = target ? target.GetComponent<PlayerWallet>() : null;
             if (wallet && coins > 0)

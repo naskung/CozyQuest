@@ -49,6 +49,10 @@ namespace CozyQuest
         /// <summary>A Quaternius weapon's length in the hand (metres) and where along it the hand grips (0 the butt, 1 the tip).</summary>
         public float length, grip;
         public WeaponMove[] moves;
+        /// <summary>Its sounds: the swing (or the shot, for a bow, a crossbow or a staff) and the blow landing; pitched for its
+        /// weight (a dagger's higher, a great sword's lower).</summary>
+        public Sfx swing = Sfx.Swing, hit = Sfx.HitBlade;
+        public float pitch = 1f;
         public bool Ranged => moves.Length > 0 && moves[0].shot != Shot.None;
         public bool Heavy => moves.Length > 0 && moves[0].time >= .8f;
     }
@@ -72,33 +76,34 @@ namespace CozyQuest
         static WeaponType Q(this WeaponType w, float length, float grip) { w.length = length; w.grip = grip; return w; }
         static WeaponType Off(this WeaponType w, string part) { w.offhand = part; return w; }
         static WeaponType Ammo(this WeaponType w, string key) { w.ammo = key; return w; }
+        static WeaponType Sounds(this WeaponType w, Sfx swing, Sfx hit, float pitch = 1f) { w.swing = swing; w.hit = hit; w.pitch = pitch; return w; }
 
         // Twenty-two moves among the ten weapons and the fists, every one its own clip from the KayKit adventurers.
         static readonly WeaponType fists = W(FistsId, 3f, 0, null, null, null,
-            M(Act.PunchA, .42f, .17f, 1.2f, 70f), M(Act.PunchB, .42f, .17f, 1.2f, 70f), M(Act.Kick, .62f, .3f, 1.4f, 80f, 1.6f).Knock(2f));
+            M(Act.PunchA, .42f, .17f, 1.2f, 70f), M(Act.PunchB, .42f, .17f, 1.2f, 70f), M(Act.Kick, .62f, .3f, 1.4f, 80f, 1.6f).Knock(2f)).Sounds(Sfx.Swing, Sfx.Punch, 1.3f);
         static readonly WeaponType[] all =
         {
             // The smith's.
             W("twin_daggers", 5f, 70, "smith", "Rogue", "Knife",
-                M(Act.DualSlash, .45f, .2f, 1.5f, 110f), M(Act.DualStab, .42f, .18f, 1.7f, 50f, 1.2f).Lunge(.4f), M(Act.DualChop, .6f, .3f, 1.5f, 90f, 1.9f)).Off("Knife_Offhand"),
+                M(Act.DualSlash, .45f, .2f, 1.5f, 110f), M(Act.DualStab, .42f, .18f, 1.7f, 50f, 1.2f).Lunge(.4f), M(Act.DualChop, .6f, .3f, 1.5f, 90f, 1.9f)).Off("Knife_Offhand").Sounds(Sfx.SwingBlade, Sfx.HitBlade, 1.25f),
             W("sword", 9f, 120, "smith", "Knight", "1H_Sword",
-                M(Act.Slash, .55f, .25f, 1.8f, 110f), M(Act.SliceAcross, .55f, .25f, 1.8f, 140f), M(Act.Stab, .62f, .28f, 2.2f, 40f, 1.7f).Lunge(.6f)),
+                M(Act.Slash, .55f, .25f, 1.8f, 110f), M(Act.SliceAcross, .55f, .25f, 1.8f, 140f), M(Act.Stab, .62f, .28f, 2.2f, 40f, 1.7f).Lunge(.6f)).Sounds(Sfx.SwingBlade, Sfx.HitBlade, 1.05f),
             W("hand_axe", 10f, 110, "smith", "Barbarian", "1H_Axe",
-                M(Act.Hack, .6f, .3f, 1.7f, 90f, 1.1f), M(Act.Bash, .55f, .22f, 1.4f, 80f, .7f).Knock(3f), M(Act.Hurl, .8f, .38f, 10f, 0f, 1.5f).Shoots(Shot.Axe)),
+                M(Act.Hack, .6f, .3f, 1.7f, 90f, 1.1f), M(Act.Bash, .55f, .22f, 1.4f, 80f, .7f).Knock(3f), M(Act.Hurl, .8f, .38f, 10f, 0f, 1.5f).Shoots(Shot.Axe)).Sounds(Sfx.SwingBlade, Sfx.HitBlade, .95f),
             W("great_sword", 15f, 320, "smith", "Knight", "2H_Sword",
-                M(Act.Cleave, .85f, .4f, 2.2f, 150f), M(Act.Heavy, .9f, .45f, 2.2f, 70f, 1.4f).Lunge(.4f), M(Act.Spin, 1f, .5f, 2.3f, 360f, 1.3f).Knock(2f)),
+                M(Act.Cleave, .85f, .4f, 2.2f, 150f), M(Act.Heavy, .9f, .45f, 2.2f, 70f, 1.4f).Lunge(.4f), M(Act.Spin, 1f, .5f, 2.3f, 360f, 1.3f).Knock(2f)).Sounds(Sfx.SwingBlade, Sfx.HitBlade, .8f),
             W("war_axe", 18f, 420, "smith", "Barbarian", "2H_Axe",
-                M(Act.Heavy, .95f, .48f, 2.1f, 80f, 1.2f), M(Act.Whirl, 1.4f, .35f, 2.1f, 360f, .7f).Hits(.35f, .7f, 1.05f)),
+                M(Act.Heavy, .95f, .48f, 2.1f, 80f, 1.2f), M(Act.Whirl, 1.4f, .35f, 2.1f, 360f, .7f).Hits(.35f, .7f, 1.05f)).Sounds(Sfx.SwingBlade, Sfx.HitBlade, .78f),
             W("war_hammer", 20f, 380, "smith", "Quaternius", "Hammer_Double",
-                M(Act.Cleave, .9f, .45f, 2f, 130f), M(Act.Heavy, 1.05f, .52f, 1.6f, 60f, 1.5f).Blast(2.2f).Knock(2.5f)).Q(1.25f, .1f),
+                M(Act.Cleave, .9f, .45f, 2f, 130f), M(Act.Heavy, 1.05f, .52f, 1.6f, 60f, 1.5f).Blast(2.2f).Knock(2.5f)).Q(1.25f, .1f).Sounds(Sfx.Swing, Sfx.HitBlunt, .75f),
             W("spear", 11f, 150, "smith", "Quaternius", "Spear",
-                M(Act.Thrust, .6f, .3f, 2.9f, 35f).Lunge(.3f), M(Act.Thrust, .6f, .3f, 2.9f, 35f), M(Act.Cleave, .8f, .4f, 2.6f, 160f, 1.3f)).Q(2.1f, .32f),
+                M(Act.Thrust, .6f, .3f, 2.9f, 35f).Lunge(.3f), M(Act.Thrust, .6f, .3f, 2.9f, 35f), M(Act.Cleave, .8f, .4f, 2.6f, 160f, 1.3f)).Q(2.1f, .32f).Sounds(Sfx.Swing, Sfx.HitBlade, 1.15f),
             // The bowyer's.
-            W("bow", 10f, 140, "bowyer", "Quaternius", "Bow_Wooden", M(Act.Loose, .75f, .5f, 20f, 0f).Shoots(Shot.Arrow)).Q(1.15f, .5f).Ammo(Goods.Item("arrow")),
-            W("crossbow", 15f, 220, "bowyer", "Rogue", "1H_Crossbow", M(Act.Shoot, .8f, .38f, 22f, 0f).Shoots(Shot.Bolt)).Ammo(Goods.Item("bolt")),
+            W("bow", 10f, 140, "bowyer", "Quaternius", "Bow_Wooden", M(Act.Loose, .75f, .5f, 20f, 0f).Shoots(Shot.Arrow)).Q(1.15f, .5f).Ammo(Goods.Item("arrow")).Sounds(Sfx.BowShot, Sfx.ArrowHit),
+            W("crossbow", 15f, 220, "bowyer", "Rogue", "1H_Crossbow", M(Act.Shoot, .8f, .38f, 22f, 0f).Shoots(Shot.Bolt)).Ammo(Goods.Item("bolt")).Sounds(Sfx.CrossbowShot, Sfx.ArrowHit),
             // The herbalist's: a staff that throws light.
             W("staff", 9f, 200, "apothecary", "Mage", "2H_Staff",
-                M(Act.Bolt, .7f, .4f, 14f, 0f).Shoots(Shot.Magic), M(Act.Blast, 1.1f, .75f, 16f, 0f, 2.2f).Shoots(Shot.Magic), M(Act.Nova, 1f, .55f, 0f, 360f, 1.2f).Blast(3.5f).Knock(2.5f)),
+                M(Act.Bolt, .7f, .4f, 14f, 0f).Shoots(Shot.Magic), M(Act.Blast, 1.1f, .75f, 16f, 0f, 2.2f).Shoots(Shot.Magic), M(Act.Nova, 1f, .55f, 0f, 360f, 1.2f).Blast(3.5f).Knock(2.5f)).Sounds(Sfx.MagicCast, Sfx.MagicHit),
         };
         public static WeaponType[] All => all;
         /// <summary>Bare hands: what the wanderer fights with holding nothing.</summary>

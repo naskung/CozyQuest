@@ -62,7 +62,7 @@ namespace CozyQuest
                     if (d && Vector2.Distance(new Vector2(d.transform.position.x, d.transform.position.z), new Vector2(hit.point.x, hit.point.z)) < d.radius + .4f) met = d;
                 if (met) { met.Hit(damage, from); if (by) by.Struck(); }
                 LastEnd = kind + " met " + hit.collider.name + " at " + hit.point.ToString("F1") + " after " + travelled.ToString("0.0") + " m";
-                Stop();
+                Stop(met ? .85f : .45f);
                 return;
             }
             transform.position = from + step;
@@ -77,7 +77,7 @@ namespace CozyQuest
                     monster.Hurt(damage, transform.position - velocity.normalized, knock);
                     if (by) by.Struck();
                     LastEnd = kind + " struck " + monster.name;
-                    Stop();
+                    Stop(.85f);
                     return;
                 }
             if (!returning)
@@ -87,18 +87,26 @@ namespace CozyQuest
                     dummy.Hit(damage, transform.position - velocity.normalized);
                     if (by) by.Struck();
                     LastEnd = kind + " struck " + dummy.name;
-                    Stop();
+                    Stop(.85f);
                     return;
                 }
-            if (travelled > range) { LastEnd = kind + " flew its range to " + transform.position.ToString("F1"); Stop(); }
+            if (travelled > range) { LastEnd = kind + " flew its range to " + transform.position.ToString("F1"); Stop(.3f); }
         }
-        // Where it ends: the axe turns for home, magic bursts, an arrow stays stuck a moment (or falls, at the end of its flight).
-        void Stop()
+        // Where it ends: the axe turns for home, magic bursts, an arrow stays stuck a moment (or falls, at the end of its flight);
+        // each with its sound, louder on a creature or a straw man than on the ground.
+        void Stop(float loud)
         {
-            if (kind == Shot.Axe) { if (!returning) { returning = true; VillageSounds.PlayAt(Sfx.Swing, transform.position, .4f, 1.3f); } return; }
-            if (kind == Shot.Magic) { burst = 0f; VillageSounds.PlayAt(Sfx.Sparkle, transform.position, .5f, 1.2f); return; }
+            if (kind == Shot.Axe)
+            {
+                if (returning) return;
+                returning = true;
+                if (loud > .5f) VillageSounds.PlayAt(Sfx.HitBlade, transform.position, loud, .95f);
+                VillageSounds.PlayAt(Sfx.Swing, transform.position, .4f, 1.3f);
+                return;
+            }
+            if (kind == Shot.Magic) { burst = 0f; VillageSounds.PlayAt(Sfx.MagicHit, transform.position, Mathf.Max(loud, .6f)); return; }
             stuckUntil = Time.time + 2.5f;
-            VillageSounds.PlayAt(Sfx.AxeHit, transform.position, .35f, 1.6f);
+            VillageSounds.PlayAt(Sfx.ArrowHit, transform.position, loud, kind == Shot.Bolt ? .9f : 1.05f);
         }
     }
 }
