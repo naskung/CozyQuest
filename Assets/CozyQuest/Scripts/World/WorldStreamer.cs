@@ -34,7 +34,7 @@ namespace CozyQuest
         /// <summary>Bumped whenever <see cref="ChunkLayout"/> grows chunks differently (and it changes with the chunk size),
         /// so an old save's changes (which name trees and rocks by their place in the old layout) are let go rather than put
         /// on the wrong things. 2: grown by the environment's rules over the whole map (2026-09-30).</summary>
-        public static int LayoutVersion => 2 * 10000 + Mathf.RoundToInt(WorldGrid.ChunkSize);
+        public static int LayoutVersion => (WideLands.Loaded ? 3 : 2) * 10000 + Mathf.RoundToInt(WorldGrid.ChunkSize);
         public static WorldStreamer Active { get; private set; }
         public static int Today => VillageClock.Active ? VillageClock.Active.DayNumber : 0;
 
@@ -49,6 +49,8 @@ namespace CozyQuest
         readonly Stack<BerryBush> spareBerries = new Stack<BerryBush>();
         readonly Stack<CapsuleCollider> spareSolids = new Stack<CapsuleCollider>();
         readonly Dictionary<string, int> changes = new Dictionary<string, int>();
+        // Stumps dug out (gone till the tree grows back on its day), and those dug out inside a homestead's claim (gone for good).
+        readonly HashSet<string> dugOut = new HashSet<string>(), cleared = new HashSet<string>();
         readonly Dictionary<Mesh, Color[]> leafColours = new Dictionary<Mesh, Color[]>();
         readonly List<Vector2Int> wanted = new List<Vector2Int>(), scratch = new List<Vector2Int>(), released = new List<Vector2Int>();
         Transform treeRoot, rockRoot, berryRoot, farRoot, undergrowthRoot;
@@ -207,7 +209,7 @@ namespace CozyQuest
         {
             if (!layouts.TryGetValue(chunk, out ChunkLayout layout))
                 layouts[chunk] = layout = ChunkLayout.Grow(chunk, kit.trees.Length, kit.bushes.Length, kit.rocks.Length, kit.flowers.Length, kit.grassTiles.Length,
-                    kit.tufts.Length, kit.pebbles.Length, Mathf.Min(kit.berryBushes.Length, Berries.All.Length), kit.details != null ? kit.details.Length : 0);
+                    kit.tufts.Length, kit.pebbles.Length, Mathf.Min(kit.berryBushes.Length, Berries.All.Length), kit.details != null ? kit.details.Length : 0, kit.treeFamily);
             return layout;
         }
         void LoadNear(Vector2Int chunk)
@@ -281,8 +283,9 @@ namespace CozyQuest
             int today = Today;
             foreach (ChunkLayout.Plant plant in layout.trees)
             {
-                int felled = ChangedOn(WorldGrid.ResourceId(chunk, "tree", plant.cell));
-                bool stump = felled >= 0 && today < felled + ChunkTree.RegrowDays;
+                string id = WorldGrid.ResourceId(chunk, "tree", plant.cell);
+                int felled = ChangedOn(id);
+                bool stump = felled >= 0 && today < felled + ChunkTree.RegrowDays || cleared.Contains(id);
                 if (!stump && plant.variant < kit.farTrees.Length) parts.Add(Part(kit.farTrees[plant.variant], plant, origin));
             }
             foreach (ChunkLayout.Plant plant in layout.wildwood) if (plant.variant < kit.farTrees.Length) parts.Add(Part(kit.farTrees[plant.variant], plant, origin));
@@ -381,6 +384,24 @@ namespace CozyQuest
             return solid;
         }
         internal void GiveBack(CapsuleCollider solid) { solid.gameObject.SetActive(false); spareSolids.Push(solid); }
+        readonly Stack<DrinkingWater> spareDrinks = new Stack<DrinkingWater>();
+        /// <summary>A pooled place to drink at the wide lands' water (a trigger by the shore).</summary>
+        internal DrinkingWater TakeDrink(Vector3 at)
+        {
+            DrinkingWater drink = spareDrinks.Count > 0 ? spareDrinks.Pop() : NewDrink();
+            drink.transform.position = at;
+            drink.gameObject.SetActive(true);
+            return drink;
+        }
+        DrinkingWater NewDrink()
+        {
+            var go = new GameObject("Shore to drink at", typeof(SphereCollider));
+            go.transform.SetParent(undergrowthRoot, false);
+            var reach = go.GetComponent<SphereCollider>(); reach.isTrigger = true; reach.radius = 1.3f;
+            var drink = go.AddComponent<DrinkingWater>(); drink.place = "water.wild";
+            return drink;
+        }
+        internal void GiveBack(DrinkingWater drink) { drink.gameObject.SetActive(false); spareDrinks.Push(drink); }
         internal void GiveBack(BreakableRock rock) { Sync(rock); ShowRock(rock, false); rock.gameObject.SetActive(false); spareRocks.Push(rock); }
         /// <summary>Shows a rock's own model (while it is struck) or leaves it to the flora mesh.</summary>
         internal void ShowRock(BreakableRock rock, bool show)
@@ -394,7 +415,28 @@ namespace CozyQuest
         // ---- What the player changed.
         public int ChangedOn(string id) => id != null && changes.TryGetValue(id, out int day) ? day : -1;
         internal void Record(string id, int day) { if (!string.IsNullOrEmpty(id)) changes[id] = day; }
-        internal void Forget(string id) { if (id != null) changes.Remove(id); }
+        internal void Forget(string id) { if (id != null) { changes.Remove(id); dugOut.Remove(id); } }
+        /// <summary>Whether a felled tree's stump has been dug out (nothing stands there till it grows back).</summary>
+        public bool IsDugOut(string id) => id != null && (dugOut.Contains(id) || cleared.Contains(id));
+        /// <summary>Whether a tree was dug out inside a homestead's claim: it never grows back.</summary>
+        public bool ClearedForGood(string id) => id != null && cleared.Contains(id);
+        internal void MarkDugOut(string id) { if (!string.IsNullOrEmpty(id)) dugOut.Add(id); }
+        internal void ClearForGood(string id) { if (!string.IsNullOrEmpty(id)) { cleared.Add(id); dugOut.Remove(id); } }
+        /// <summary>The stumps dug out and those cleared for good, for a save.</summary>
+        public void SavedDigs(List<string> dug, List<string> gone)
+        {
+            foreach (string id in dugOut) if (changes.ContainsKey(id)) dug.Add(id);
+            gone.AddRange(cleared);
+        }
+        /// <summary>Puts a save's dug-out stumps back (after <see cref="Restore"/>), unless the chunks grew differently then.</summary>
+        public void RestoreDigs(IList<string> dug, IList<string> gone, int layoutVersion)
+        {
+            dugOut.Clear(); cleared.Clear();
+            if (layoutVersion != LayoutVersion) return;
+            if (dug != null) foreach (string id in dug) if (changes.ContainsKey(id)) dugOut.Add(id);
+            if (gone != null) foreach (string id in gone) cleared.Add(id);
+            Reload();
+        }
         void Sync(BreakableRock rock)
         {
             string id = rock.GetComponent<ChunkResource>().Id;
@@ -419,7 +461,7 @@ namespace CozyQuest
             // The chunks grown before the save came back go first: letting a rock go notes its state, which would
             // otherwise write over the save's.
             Reload();
-            changes.Clear();
+            changes.Clear(); dugOut.Clear(); cleared.Clear();
             if (ids != null && days != null && layoutVersion == LayoutVersion)
                 for (int i = 0; i < ids.Count && i < days.Count; i++) Record(ids[i], days[i]);
         }
@@ -491,10 +533,11 @@ namespace CozyQuest
             float lowX = WorldGrid.LowX, highX = WorldGrid.HighX, lowZ = WorldGrid.LowZ, highZ = WorldGrid.HighZ;
             float midX = (lowX + highX) * .5f, midZ = (lowZ + highZ) * .5f, spanX = highX - lowX + 2f, spanZ = highZ - lowZ + 2f;
             void Wall(Vector3 at, Vector3 size) { var wall = new GameObject("Edge wall").AddComponent<BoxCollider>(); wall.transform.SetParent(edge, false); wall.transform.position = at; wall.size = size; }
-            Wall(new Vector3(lowX - .25f, 3f, midZ), new Vector3(.5f, 6f, spanZ));
-            Wall(new Vector3(highX + .25f, 3f, midZ), new Vector3(.5f, 6f, spanZ));
-            Wall(new Vector3(midX, 3f, lowZ - .25f), new Vector3(spanX, 6f, .5f));
-            Wall(new Vector3(midX, 3f, highZ + .25f), new Vector3(spanX, 6f, .5f));
+            // From under the lowest ground to over the highest (the wide lands' rim rises into hills).
+            Wall(new Vector3(lowX - .25f, 40f, midZ), new Vector3(.5f, 100f, spanZ));
+            Wall(new Vector3(highX + .25f, 40f, midZ), new Vector3(.5f, 100f, spanZ));
+            Wall(new Vector3(midX, 40f, lowZ - .25f), new Vector3(spanX, 100f, .5f));
+            Wall(new Vector3(midX, 40f, highZ + .25f), new Vector3(spanX, 100f, .5f));
         }
     }
 }

@@ -50,7 +50,8 @@ namespace CozyQuest.Editor
             string n = clip.ToLowerInvariant();
             foreach (string cycle in new[]{ "idle", "walking", "walk", "running", "flying", "swimming", "shooting", "spellcasting", "blocking", "aiming" })
                 if (n.Contains(cycle) && !n.Contains("start") && !n.Contains("standup") && !n.Contains("_down")) return true;
-            return false;
+            // (Ultimate Monsters names its run cycle just "Run".)
+            return n.EndsWith("|run") || n == "run";
         }
     }
 }

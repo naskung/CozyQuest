@@ -28,6 +28,9 @@ namespace CozyQuest
         public readonly List<Plant> tufts = new List<Plant>();
         /// <summary>Loose pebbles, drawn with the rocks; nothing to collide with.</summary>
         public readonly List<Plant> pebbles = new List<Plant>();
+        /// <summary>Boulders of the wide lands (a rock model several times its size: the variant is the rock), on steep and
+        /// rocky ground, the tors, the mesas' feet: drawn with the rocks, each standing in the way, never broken.</summary>
+        public readonly List<Plant> boulders = new List<Plant>();
         /// <summary>Wild berry bushes (their kind is the variant, as in <see cref="Berries.All"/>), picked with {Use}.</summary>
         public readonly List<Plant> berries = new List<Plant>();
         /// <summary>The woodland floor: fallen logs, old stumps, mushrooms and ferns (their kind is the variant, as in
@@ -51,11 +54,38 @@ namespace CozyQuest
         {
             float n = Mathf.PerlinNoise(x * .012f + 31.7f, z * .012f + 17.3f) * .7f + Mathf.PerlinNoise(x * .041f + 5.1f, z * .041f + 9.4f) * .3f;
             float wood = Mathf.Clamp01((n - .47f) * 3.2f);
+            // In the wide lands each kind of land is as wooded as it is (forests close, the steppe and the snow bare, the meadows
+            // in drifts as before), blended across the cells so one runs into the next.
+            if (WideLands.Loaded && WideLands.Inside(x, z))
+            {
+                WideLands.Blend(x, z, blendKinds, blendWeights);
+                float sum = 0f;
+                for (int k = 0; k < 4; k++) sum += blendWeights[k] * BiomeWood(blendKinds[k], wood, n);
+                wood = sum;
+            }
             float fromHome = EnvironmentRules.FromSettlement(x, z, 48f);
             wood *= Mathf.Lerp(.2f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(6f, 48f, fromHome)));
             float edge = Mathf.Min(Mathf.Min(x - WorldGrid.LowX, WorldGrid.HighX - x), Mathf.Min(z - WorldGrid.LowZ, WorldGrid.HighZ - z));
             return Mathf.Max(wood, 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(3f, 20f, edge)));
         }
+        static readonly Biome[] blendKinds = new Biome[4];
+        static readonly float[] blendWeights = new float[4];
+        /// <summary>How wooded a kind of land is, given the meadow's own drifts of wood (<paramref name="drift"/>) and the noise
+        /// they come from (to vary a forest's thickness).</summary>
+        static float BiomeWood(Biome biome, float drift, float n) => biome switch
+        {
+            Biome.Forest => Mathf.Clamp01(.74f + (n - .5f) * .8f),
+            Biome.Pine => Mathf.Clamp01(.7f + (n - .5f) * .8f),
+            Biome.Autumn => Mathf.Clamp01(.72f + (n - .5f) * .8f),
+            Biome.Hills => drift * .55f,
+            Biome.Lakeshore => .08f,
+            Biome.Marsh => Mathf.Clamp01(.18f + (n - .5f) * .5f),
+            Biome.Steppe => .02f,
+            Biome.Rock => .1f,
+            Biome.Snow => 0f,
+            Biome.Meadow => drift * .85f,
+            _ => drift,
+        };
         /// <summary>How far past the world's edge a point is, in metres (0 inside).</summary>
         public static float Outside(float x, float z) =>
             Mathf.Max(Mathf.Max(WorldGrid.LowX - x, x - WorldGrid.HighX), Mathf.Max(Mathf.Max(WorldGrid.LowZ - z, z - WorldGrid.HighZ), 0f));
@@ -64,26 +94,68 @@ namespace CozyQuest
         public static float Height(float x, float z)
         {
             float outside = Outside(x, z);
-            if (outside <= 0f) return 0f;
-            return Mathf.SmoothStep(0f, 1f, outside / 36f) * (2f + 7f * Mathf.PerlinNoise(x * .03f + 7f, z * .03f + 3f));
+            // The wide lands' ground where they are laid (WideLands, the baked map); flat without them.
+            float h = WideLands.Loaded ? WideLands.Height(x, z) : 0f;
+            if (outside <= 0f) return h;
+            return h + Mathf.SmoothStep(0f, 1f, outside / 36f) * (2f + 7f * Mathf.PerlinNoise(x * .03f + 7f, z * .03f + 3f));
         }
+        /// <summary>Whether nothing may grow here in the wide lands: a path, water, a bridge, a hamlet's or a ruin's ground, a
+        /// waterfall's spray (their flags).</summary>
+        public static bool KeptClear(Vector3 at) => WideLands.Loaded && (WideLands.FlagsAt(at.x, at.z) & (LandFlag.Clear | LandFlag.Water | LandFlag.Path | LandFlag.Bridge)) != 0;
+        /// <summary>Which family of tree a kind of land grows (0 broadleaf, 1 fir, 2 autumn-coloured, 3 bare and dark), from a
+        /// roll of the dice.</summary>
+        public static int TreeFamily(Biome biome, float roll) => biome switch
+        {
+            Biome.Pine => roll < .9f ? 1 : 0,
+            Biome.Rock or Biome.Snow => 1,
+            Biome.Autumn => roll < .72f ? 2 : roll < .9f ? 0 : 1,
+            Biome.Marsh => roll < .55f ? 3 : roll < .8f ? 1 : 0,
+            Biome.Hills => roll < .7f ? 0 : 1,
+            Biome.Forest => roll < .82f ? 0 : roll < .9f ? 2 : 1,
+            Biome.Lakeshore or Biome.Steppe => 0,
+            Biome.Vale => -1,
+            _ => roll < .86f ? 0 : 1,
+        };
         static float Next(System.Random rng) => (float)rng.NextDouble();
         // Where something may stand: inside the world, on ground, and clear of whatever is there (within the margin). Sets
         // its height to the ground's.
         static bool Room(ref Vector3 at, float edgeMargin, float margin)
         {
             if (!WorldGrid.Inside(at, edgeMargin) || EnvironmentRules.Blocked(at, margin)) return false;
+            // The wide lands: nothing on paths, water or bridges; nothing big on ground kept clear (a hamlet's, a ruin's, a
+            // path's verges, a fall's spray).
+            if (WideLands.Loaded)
+            {
+                LandFlag f = WideLands.FlagsAt(at.x, at.z);
+                if ((f & (LandFlag.Water | LandFlag.Path | LandFlag.Bridge)) != 0 || margin >= .9f && (f & LandFlag.Clear) != 0) return false;
+            }
             if (!EnvironmentRules.Surface(at.x, at.z, out float y)) return false;
             at.y = y;
             return true;
+        }
+        /// <summary>What a kind of land lets a little thing grow: 1 freely, less in poor ground, 0 never.</summary>
+        static float Grows(Vector3 at, float onRock, float onSteppe, float onMarsh)
+        {
+            if (!WideLands.Loaded || !WideLands.Inside(at.x, at.z)) return 1f;
+            if (WideLands.Slope(at.x, at.z) > .7f) return 0f;
+            return WideLands.BiomeAt(at.x, at.z) switch
+            {
+                Biome.Rock => onRock, Biome.Snow => 0f, Biome.Steppe => onSteppe, Biome.Marsh => onMarsh, _ => 1f,
+            };
         }
 
         /// <summary>Grows a chunk's layout by the rules of the land it lies on (<see cref="EnvironmentRules"/>): woods and
         /// meadow in the wild; in a village or town few trees and more flowers; nothing on its paths, buildings, fields,
         /// water or hand-made places, but grass, weeds, flowers and pebbles gathered along their edges.</summary>
         public static ChunkLayout Grow(Vector2Int chunk, int treeKinds, int bushKinds, int rockKinds, int flowerKinds, int grassKinds,
-            int tuftKinds = 0, int pebbleKinds = 0, int berryKinds = 0, int detailKinds = 0)
+            int tuftKinds = 0, int pebbleKinds = 0, int berryKinds = 0, int detailKinds = 0, int[] treeFamilies = null)
         {
+            // The trees of each family (by the kit's own list; the first five broadleaves and the rest firs when it has none).
+            var family = new List<int>[4];
+            for (int f = 0; f < 4; f++) family[f] = new List<int>();
+            for (int v = 0; v < treeKinds; v++)
+                family[Mathf.Clamp(treeFamilies != null && v < treeFamilies.Length ? treeFamilies[v] : v < 5 ? 0 : 1, 0, 3)].Add(v);
+            bool lands = WideLands.Loaded;
             var layout = new ChunkLayout(chunk);
             Vector3 corner = WorldGrid.Corner(chunk);
             float size = WorldGrid.ChunkSize;
@@ -114,10 +186,37 @@ namespace CozyQuest
                 if (!Room(ref plant.at, .8f, 2.5f)) continue;
                 bool town = EnvironmentRules.InSettlement(plant.at);
                 float wood = Wood(at.x, at.z);
+                // The wide lands: nothing on their paths, water, bridges, hamlets' and ruins' ground; boulders where it is
+                // steep or rocky; the tree of the land's own kind.
+                Biome biome = lands ? WideLands.BiomeAt(at.x, at.z) : Biome.Vale;
+                float slope = lands ? WideLands.Slope(at.x, at.z) : 0f;
+                if (lands && WideLands.Inside(at.x, at.z))
+                {
+                    if (KeptClear(plant.at)) continue;
+                    town |= WideLands.Has(at.x, at.z, LandFlag.Settle);
+                    bool rocky = biome is Biome.Rock or Biome.Snow || slope > .75f;
+                    float boulderChance = rocky ? .28f : biome == Biome.Steppe ? .05f : slope > .45f ? .08f : .006f;
+                    if (rockKinds > 0 && h < boulderChance && !town)
+                    {
+                        layout.boulders.Add(new Plant { cell = cell, at = plant.at - Vector3.up * (.25f + slope * .4f), yaw = e * 360f, scale = 2.2f + 2.6f * f * f,
+                            variant = Mathf.Min((int)(d * rockKinds), rockKinds - 1) });
+                        continue;
+                    }
+                    if (slope > .85f || biome == Biome.Snow) continue;
+                }
                 // In a village or town, only now and then a tree, well clear of its paths and houses.
-                bool tree = town ? c < wood * .1f && EnvironmentRules.FromEdge(plant.at, 3.5f) > 3.5f : c < wood * .82f || c > .985f;
+                bool tree = town ? c < wood * .1f && EnvironmentRules.FromEdge(plant.at, 3.5f) > 3.5f : c < wood * .82f || c > .985f && biome != Biome.Steppe;
                 if (tree)
                 {
+                    int kin = lands ? TreeFamily(biome, h) : -1;
+                    if (kin >= 0 && family[kin].Count == 0) kin = 0;
+                    if (kin >= 0 && family[kin].Count > 0) plant.variant = family[kin][Mathf.Min((int)(d * family[kin].Count), family[kin].Count - 1)];
+                    // The vale's own woods keep the greens and firs they always grew.
+                    else if (family[0].Count + family[1].Count > 0)
+                    {
+                        int pick = Mathf.Min((int)(d * (family[0].Count + family[1].Count)), family[0].Count + family[1].Count - 1);
+                        plant.variant = pick < family[0].Count ? family[0][pick] : family[1][pick - family[0].Count];
+                    }
                     layout.trees.Add(plant);
                     if (g < .12f + wood * .3f)
                     {
@@ -127,7 +226,7 @@ namespace CozyQuest
                         if (Room(ref bush.at, 1f, 1.5f)) layout.bushes.Add(bush);
                     }
                 }
-                else if (!town && c > .955f && wood < .6f && rockKinds > 0)
+                else if (!town && c > (biome is Biome.Rock or Biome.Steppe or Biome.Pine ? .9f : biome == Biome.Hills ? .93f : .955f) && wood < .6f && rockKinds > 0)
                 {
                     plant.variant = Mathf.Min((int)(d * rockKinds), rockKinds - 1); plant.scale = .8f + .45f * f;
                     layout.rocks.Add(plant);
@@ -153,7 +252,8 @@ namespace CozyQuest
                     if (drift < .4f || c > .85f || !Room(ref at, 1f, .35f)) continue;
                     bool edge = EnvironmentRules.FromEdge(at, 1.6f) <= 1.6f, town = EnvironmentRules.InSettlement(at);
                     if (drift < (edge ? .4f : town ? .46f : .52f) || c > (edge ? .85f : .7f)) continue;
-                    if (Wood(at.x, at.z) > .55f) continue;
+                    float grows = Grows(at, 0f, .25f, .35f);
+                    if (Wood(at.x, at.z) > .55f || f > grows) continue;
                     // A drift is mostly one colour, with a stray or two of the next.
                     float hue = Mathf.PerlinNoise(at.x * .021f + 11f, at.z * .021f + 3f) * flowerKinds * 1.6f + (f < .15f ? 1f : 0f);
                     layout.flowers.Add(new Plant { cell = ix + iz * n, at = at, yaw = e * 360f, scale = .85f + .35f * f, variant = Mathf.Abs((int)hue) % flowerKinds });
@@ -173,11 +273,15 @@ namespace CozyQuest
                     if (!Room(ref at, 1f, .3f)) continue;
                     float wood = Wood(at.x, at.z), fromEdge = EnvironmentRules.FromEdge(at, 1.4f);
                     bool edge = fromEdge <= 1.4f;
+                    float grows = Grows(at, .15f, .8f, 1f);
+                    if (grows <= 0f) continue;
+                    // Reeds and rushes thick in the marsh and along the shores; dry tufts on the steppe.
+                    bool wet = WideLands.Loaded && (WideLands.BiomeAt(at.x, at.z) is Biome.Marsh or Biome.Lakeshore || WideLands.Has(at.x, at.z, LandFlag.Shore));
                     float drift = Mathf.PerlinNoise(at.x * .045f + 140f, at.z * .045f + 20f) + (wood > .2f && wood < .7f ? .12f : 0f) + (edge ? .22f : 0f)
-                        + (EnvironmentRules.InSettlement(at) ? .05f : 0f);
+                        + (EnvironmentRules.InSettlement(at) ? .05f : 0f) + (wet ? .3f : 0f) - (1f - grows) * .4f;
                     if (tuftKinds > 0 && drift > .6f && c < .5f)
                         layout.tufts.Add(new Plant { cell = ix + iz * n, at = at, yaw = e * 360f, scale = .8f + .5f * f, variant = Mathf.Min((int)(f * tuftKinds), tuftKinds - 1) });
-                    else if (pebbleKinds > 0 && c > (edge ? .93f : .985f))
+                    else if (pebbleKinds > 0 && c > (edge ? .93f : grows < 1f && !wet ? .94f : .985f))
                         layout.pebbles.Add(new Plant { cell = ix + iz * n, at = at, yaw = e * 360f, scale = .7f + .6f * f, variant = Mathf.Min((int)(f * pebbleKinds), pebbleKinds - 1) });
                 }
             }
@@ -209,6 +313,8 @@ namespace CozyQuest
                     float a = Next(picks), b = Next(picks), c = Next(picks), e = Next(picks), f = Next(picks);
                     var at = new Vector3(corner.x + (ix + .15f + .7f * a) * cell, 0f, corner.z + (iz + .15f + .7f * b) * cell);
                     if (!Room(ref at, 1.5f, 1.4f) || EnvironmentRules.InSettlement(at)) continue;
+                    float grows = Grows(at, 0f, .1f, .3f);
+                    if (grows <= 0f || f > grows || WideLands.Has(at.x, at.z, LandFlag.Settle)) continue;
                     float wood = Wood(at.x, at.z);
                     float chance = .16f + (wood > .12f && wood < .72f ? .2f : 0f) + (EnvironmentRules.FromSettlement(at.x, at.z, 30f) < 30f ? .3f : 0f);
                     if (c > chance || Crowded(layout, at, 1.8f)) continue;
@@ -231,7 +337,8 @@ namespace CozyQuest
                     float a = Next(floor), b = Next(floor), c = Next(floor), e = Next(floor), f = Next(floor), g = Next(floor);
                     var at = new Vector3(corner.x + (ix + .15f + .7f * a) * cell, 0f, corner.z + (iz + .15f + .7f * b) * cell);
                     float wood = Wood(at.x, at.z);
-                    if (c > DetailChance(wood) || !Room(ref at, 1.2f, .9f) || EnvironmentRules.InSettlement(at) || Crowded(layout, at, 1.2f) || Near(layout.berries, at, 1.3f)) continue;
+                    if (c > DetailChance(wood) || !Room(ref at, 1.2f, .9f) || EnvironmentRules.InSettlement(at) || Crowded(layout, at, 1.2f) || Near(layout.berries, at, 1.3f)
+                        || KeptClear(at) || WideLands.Has(at.x, at.z, LandFlag.Settle) || g > Grows(at, 0f, .2f, .6f)) continue;
                     int kind = detailKinds < 3 || wood > .5f ? (int)(g * detailKinds) : wood > .2f ? 1 + (int)(g * (detailKinds - 1)) : detailKinds - 2 + (int)(g * 2f);
                     layout.details.Add(new Plant { cell = ix + iz * n, at = at, yaw = e * 360f, scale = .8f + .4f * f, variant = Mathf.Clamp(kind, 0, detailKinds - 1) });
                 }
@@ -259,7 +366,7 @@ namespace CozyQuest
         static bool Crowded(ChunkLayout layout, Vector3 at, float gap)
         {
             float gap2 = gap * gap;
-            foreach (List<Plant> list in new[]{ layout.trees, layout.rocks, layout.bushes })
+            foreach (List<Plant> list in new[]{ layout.trees, layout.rocks, layout.bushes, layout.boulders })
                 foreach (Plant plant in list)
                 {
                     float dx = plant.at.x - at.x, dz = plant.at.z - at.z;

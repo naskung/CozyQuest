@@ -4,8 +4,9 @@ using UnityEngine;
 namespace CozyQuest
 {
     /// <summary>The homestead's running sounds: a fire crackling, a pot on the boil, a saw, a loom, the mill, bees at the
-    /// hive, a fountain, the music box. Every frame each working piece near the wanderer asks for its loop; the nearest
-    /// four play, from where they stand, and fade in and out, so a busy homestead never makes a voice per piece.</summary>
+    /// hive, a fountain, the music box; and out on the wide lands, the waterfalls (heard from further off). Every frame each
+    /// working piece near the wanderer asks for its loop; the nearest four play, from where they stand, and fade in and
+    /// out, so a busy homestead never makes a voice per piece.</summary>
     [DefaultExecutionOrder(100)]
     public sealed class FurnitureAudio : MonoBehaviour
     {
@@ -44,7 +45,7 @@ namespace CozyQuest
         {
             if (!Listener || loop == LoopSound.None) return;
             float distance = (Listener.position - at).magnitude;
-            if (distance < Hear) wishes.Add(new Wish { at = at, loop = loop, distance = distance });
+            if (distance < Reach(loop)) wishes.Add(new Wish { at = at, loop = loop, distance = distance });
         }
         void Update()
         {
@@ -72,6 +73,7 @@ namespace CozyQuest
                     taken[i] = true;
                     AudioSource source = sources[i];
                     source.clip = clip; source.transform.position = wish.at; source.volume = 0f;
+                    source.maxDistance = Reach(wish.loop); source.minDistance = wish.loop == LoopSound.Waterfall ? 4f : 1.5f;
                     source.time = Random.Range(0f, clip.length * .9f);
                     source.pitch = wish.loop == LoopSound.Swing ? 1f : Random.Range(.96f, 1.04f);
                     source.Play();
@@ -90,10 +92,12 @@ namespace CozyQuest
             source.volume = Mathf.MoveTowards(source.volume, level, Time.deltaTime * 1.5f);
             if (to <= 0f && source.volume <= 0f && source.isPlaying) { source.Stop(); playing[i] = LoopSound.None; }
         }
+        /// <summary>How far off a loop is heard: a waterfall carries much further than a piece at work.</summary>
+        static float Reach(LoopSound loop) => loop == LoopSound.Waterfall ? 36f : Hear;
         static float Level(LoopSound loop) => loop switch
         {
             LoopSound.Fire => .55f, LoopSound.Bees => .35f, LoopSound.Fountain => .4f, LoopSound.MusicBox => .45f, LoopSound.Clock => .3f,
-            LoopSound.Anvil => .5f, LoopSound.Saw => .45f, _ => .42f,
+            LoopSound.Anvil => .5f, LoopSound.Saw => .45f, LoopSound.Waterfall => .7f, _ => .42f,
         };
     }
 }

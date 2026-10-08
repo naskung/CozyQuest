@@ -116,11 +116,15 @@ namespace CozyQuest
             foreach (FarmPlot bed in UnityEngine.Object.FindObjectsByType<FarmPlot>(FindObjectsSortMode.None))
                 if (!bed.needsWater && bed.gameObject.activeInHierarchy) data.beds.Add(SavedPlot.From(bed));
             foreach (ChoppableTree tree in UnityEngine.Object.FindObjectsByType<ChoppableTree>(FindObjectsSortMode.None))
-                if (tree.IsStump) { data.stumps.Add(tree.transform.position); data.stumpDays.Add(tree.FelledOn); data.stumpIds.Add(PersistentWorldId.Of(tree)); }
+                if (tree.IsStump)
+                {
+                    data.stumps.Add(tree.transform.position); data.stumpDays.Add(tree.FelledOn); data.stumpIds.Add(PersistentWorldId.Of(tree));
+                    data.stumpDug.Add(tree.Cleared ? 2 : tree.DugOut ? 1 : 0);
+                }
             // The village's own rocks; a chunk's rocks are among the world changes below.
             foreach (BreakableRock rock in UnityEngine.Object.FindObjectsByType<BreakableRock>(FindObjectsSortMode.None))
                 if (rock.Broken && !rock.GetComponent<ChunkResource>()) { data.rocks.Add(rock.transform.position); data.rockDays.Add(rock.BrokenOn); data.rockIds.Add(PersistentWorldId.Of(rock)); }
-            if (WorldStreamer.Active) { WorldStreamer.Active.Saved(data.worldIds, data.worldDays); data.worldLayout = WorldStreamer.LayoutVersion; }
+            if (WorldStreamer.Active) { WorldStreamer.Active.Saved(data.worldIds, data.worldDays); WorldStreamer.Active.SavedDigs(data.worldDug, data.worldCleared); data.worldLayout = WorldStreamer.LayoutVersion; }
             if (BuildWorld.Active)
             {
                 data.blocks = BuildWorld.Active.Saved();
@@ -136,6 +140,7 @@ namespace CozyQuest
             var rod = player.GetComponent<FishingRod>();
             if (rod) data.bait = rod.bait;
             if (Wildlife.Active) data.seen.AddRange(Wildlife.Active.Seen);
+            if (WildMonsters.Active) data.monstersSeen.AddRange(WildMonsters.Active.Seen);
             if (belt) foreach (var pair in belt.Dug) data.dug.Add(new Vector3Int(pair.Key.x, pair.Key.y, pair.Value));
             if (GroundItems.Active)
                 foreach (GroundItem thing in GroundItems.Active.GetComponentsInChildren<GroundItem>())
@@ -154,7 +159,7 @@ namespace CozyQuest
             // them are grown as they were left.
             var belt = player.GetComponent<PlayerToolbelt>();
             MeadowFarming field = belt ? belt.field : UnityEngine.Object.FindAnyObjectByType<MeadowFarming>();
-            if (WorldStreamer.Active) WorldStreamer.Active.Restore(data.worldIds, data.worldDays, data.worldLayout);
+            if (WorldStreamer.Active) { WorldStreamer.Active.Restore(data.worldIds, data.worldDays, data.worldLayout); WorldStreamer.Active.RestoreDigs(data.worldDug, data.worldCleared, data.worldLayout); }
             if (field) field.RestoreGround(data.cleared);
             player.TeleportTo(data.position);
             if (player.model) player.model.rotation = Quaternion.Euler(0f, data.facing, 0f);
@@ -198,7 +203,7 @@ namespace CozyQuest
                 ChoppableTree tree = FindById(trees, i < data.stumpIds.Count ? data.stumpIds[i] : null);
                 if (!tree) foreach (ChoppableTree candidate in trees)
                     if (Vector3.Distance(Flat(candidate.transform.position), Flat(data.stumps[i])) < .1f) { tree = candidate; break; }
-                if (tree) tree.MakeStump(i < data.stumpDays.Count ? data.stumpDays[i] : -1);
+                if (tree) tree.MakeStump(i < data.stumpDays.Count ? data.stumpDays[i] : -1, i < data.stumpDug.Count ? data.stumpDug[i] : 0);
             }
             var rocks = Array.FindAll(UnityEngine.Object.FindObjectsByType<BreakableRock>(FindObjectsSortMode.None), r => !r.GetComponent<ChunkResource>());
             for (int i = 0; i < data.rocks.Count; i++)
@@ -218,6 +223,7 @@ namespace CozyQuest
             var rod = player.GetComponent<FishingRod>();
             if (rod && !string.IsNullOrEmpty(data.bait)) rod.bait = data.bait;
             if (Wildlife.Active) Wildlife.Active.Restore(data.seen);
+            if (WildMonsters.Active) WildMonsters.Active.RestoreSeen(data.monstersSeen);
             if (belt) belt.RestoreDug(data.dug);
             if (GroundItems.Active) foreach (SavedGround thing in data.ground) GroundItems.Active.Place(thing);
             var hud = UnityEngine.Object.FindAnyObjectByType<VillageHud>();
@@ -254,6 +260,8 @@ namespace CozyQuest
         public List<Vector3> stumps = new List<Vector3>();
         public List<int> stumpDays = new List<int>();
         public List<string> stumpIds = new List<string>();
+        [Tooltip("For each stump: 0 standing, 1 dug out with the shovel (back on its day), 2 dug out inside a homestead's claim (gone for good).")]
+        public List<int> stumpDug = new List<int>();
         public List<Vector3> rocks = new List<Vector3>();
         public List<int> rockDays = new List<int>();
         public List<string> rockIds = new List<string>();
@@ -274,6 +282,7 @@ namespace CozyQuest
         public int marketAmount, marketReward;
         public string bait;
         [Tooltip("Every kind of creature seen so far.")] public List<string> seen = new List<string>();
+        [Tooltip("Every kind of the wide lands' monsters met so far (MonsterKinds ids).")] public List<string> monstersSeen = new List<string>();
         [Tooltip("Squares dug with the shovel: x, z, and the day.")] public List<Vector3Int> dug = new List<Vector3Int>();
         public List<SavedGround> ground = new List<SavedGround>();
         public bool[] visited;
@@ -282,6 +291,10 @@ namespace CozyQuest
         public List<string> worldIds = new List<string>();
         public List<int> worldDays = new List<int>();
         [Tooltip("How the chunks were grown when this was saved (WorldStreamer.LayoutVersion).")] public int worldLayout = WorldStreamer.LayoutVersion;
+        [Tooltip("Felled trees out in the world whose stumps were dug out (gone till they grow back on their day).")]
+        public List<string> worldDug = new List<string>();
+        [Tooltip("Trees out in the world dug out inside a homestead's claim: they never grow back.")]
+        public List<string> worldCleared = new List<string>();
     }
     [Serializable]
     public sealed class SavedStack

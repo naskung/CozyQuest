@@ -194,8 +194,8 @@ check writes a real version-2 file and loads it.
 
 ## Known limitations
 
-- The ground inside the world is flat, because farming and building need level ground. Hills are only past the edge.
-- There is no water out in the world. The can is filled at the village well or pond, and fishing is only at the pond.
+- (Since the wide lands, 2026-10-05: the ground rises and falls, with water out in the world; see "The wide lands" above.
+  Farming wants level squares; building counts storeys from the ground under each square.)
 - Chunk bushes, flowers and tufts cannot be dug up. Bushes block the square they stand on; flowers and tufts go with
   the grass when it is cut or built over.
 - Birds perch, and squirrels climb, only on the village's own trees.
@@ -211,3 +211,51 @@ check writes a real version-2 file and loads it.
   budget everywhere.
 - A tree chopped once or twice but not felled is whole again on the next visit, as in the village.
 - Chunk build time has not been profiled on low-end hardware.
+
+## The wide lands (2026-10-05)
+
+Manas asked for a map "about 1000" across with small villages, abandoned houses, waterfalls, mountains and different kinds
+of land, natural, and 150 more kinds of monster. **The streamed area is now x, z −500…500** (1000 × 1000 m, 1,089 chunks of
+32 m), the vale's own ground (x −44…65, z −42…66) in it as before.
+
+- **Designed offline, baked, read at runtime.** `Documentation/Tools/make_wide_lands.py` (numpy + Pillow; run from the project
+  root) lays out the land — the north-west massif (ridged, snow on the peaks) with a tarn on a shelf, pine hills, maple woods
+  on hills behind a rock step, broadleaf forests, rolling hills, a steppe of mesas, a marsh of pools, the big lake (the mere)
+  with two islands, two rivers (Fallwater, Brightbrook) on designed level profiles, five waterfalls, nine graded paths, four
+  bridges, five hamlet sites and twelve ruins, knolls of rock — and writes `Assets/CozyQuest/World/Wide lands.bytes` (heights
+  every metre; biome, water level and flags every 2 m), `Wide lands.json` (the places), `Textures/UI/Wide lands map.png`
+  (the painted map) and `Library/CozyQuestWideLands.png` (a shaded preview). The land eases down to height 0 at the vale's
+  edge. **Change the land there**, run it, then reinstall (below); never hand-edit the bytes.
+- `Scripts/World/WideLands.cs` reads it (`EnvironmentSystem.lands`/`landsPlaces`, loaded on every scan and afresh each play):
+  `Height`, `Normal`, `Slope`, `BiomeAt`, `Blend`, `FlagsAt`/`Has`/`FlagShare`, `Water`/`WaterCell`/`Depth`/`Fishable`,
+  `Places`, `PlaceKey` (what the HUD calls the place). `ChunkLayout.Height` is the lands' height inside the world (the
+  wildwood's hills past its edge as before).
+- **Chunks on the lands**: ground at the map's heights with its normals (no seams), a mesh collider for the floor (`GroundTile`
+  as before), tone by biome blended over the cells (`WorldChunk.Tone`, `ArtPalette.Land*`), rock on steep ground (painted
+  stone detail in the ground material), snow over ~35 m, worn earth on paths, shingle on shores, beds under water; grass
+  tiles lifted onto the hills and cut on paths, water, rock and snow. Growth by biome (`ChunkLayout.Grow`, `Wood` per biome,
+  `TreeFamily`: broadleaf, fir, autumn, marsh — `ChunkKit.treeFamily`, 15 kit trees), boulders on rocky and steep ground
+  (`ChunkLayout.boulders`, solid, never broken), nothing on paths, water, bridges, hamlets' and ruins' ground (`KeptClear`,
+  `Room`). **`LayoutVersion` is 3 with the lands**: older saves' felled trees and broken rocks are let go.
+- **Water per chunk** (`WorldChunk.BuildWater`): a fourth renderer in the kit's water (the vale's Uber water); dry cells beside
+  water carry it too (the ground hides it, so the shore is smooth); cut straight along each fall's line; invisible walls round
+  deep water (`Wading` = 1 m; none under bridges); pooled drinking spots on shores (`water.wild`). The rod casts on it, the
+  can fills at it.
+- **Farming and building on hills**: `MeadowFarming.GroundAt` finds the ground under a square; a plot needs flat ground
+  (`till.slope`). The hammer's cells and lattice start at the ground's own height (`BuildWorld.GroundCell`; 0 in the vale), so
+  a house can stand on a hill.
+- **What stands out there** is built into the scene by `CozyQuest → Wide lands → Install the wide lands`
+  (`Library/CozyQuestLands.request`, result `Library/CozyQuestLands.result`) under `Willowmere Village/Wide lands`: the
+  falls (each heard from where its water lands, up to 36 m off: `FallSound` asks `FurnitureAudio` for the waterfall loop)
+  and bridges (`VillageBuilder.WideLandsWater.cs`), the hamlets and their people (`.WideLandsHamlets.cs`,
+  `.WideLandsFolk.cs`: their own `TownLife`, `primary` false, every place reached from every other — the build says so; they
+  share the vale's `Townsfolk.controller`, never make it afresh), the
+  abandoned houses (`.WideLandsRuins.cs`), the creatures (`.WideLandsMonsters.cs`) and the map's whole-lands view. Hamlets and
+  ruins are put away while the wanderer is over 110 m off (`FarPlace`). It also sets the streamer to 5 × 5 chunks loaded, a
+  ring of 9 × 9 afar (not the whole map), and rebuilds the wild kit's trees.
+- **Monsters** (`Scripts/MonsterKinds.cs`, `Scripts/WildMonsters.cs`): 50 Ultimate Monsters bodies × 3 forms = 150 kinds,
+  brought in round the wanderer by land, hour and danger (`MonsterKinds.Danger`: rises with distance from the vale and on the
+  heights); never in hamlets (`MonsterSpawner.Safe` reads `LandFlag.Settle`), water or cliffs (`Monster.WildOpen`). Append
+  kinds; never reorder (`monstersSeen` in saves keeps ids).
+- **Checks**: `Library/CozyQuestLandsCheck.request` (`Editor/VillagePlayCheck.Lands.cs`). `Library/CozyQuestWildLineup.request`
+  photographs every body. The game bridge's `look_around` lists monsters; `debug_spawn_monster` brings one in.

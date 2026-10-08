@@ -181,7 +181,11 @@ namespace CozyQuest
             int left = (size.x - 1) / 2;
             for (int d = 0; d < size.y; d++)
                 for (int w = 0; w < size.x; w++)
-                    block.Add(anchor + (ahead * d + right * (w - left)) * MeadowFarming.TileSize);
+                {
+                    Vector3 square = anchor + (ahead * d + right * (w - left)) * MeadowFarming.TileSize;
+                    if (field && field.GroundAt(square, out float y)) square.y = y;
+                    block.Add(square);
+                }
             // The square right in front first, so it is the one that has to be within reach.
             int first = left;
             if (first > 0) { Vector3 swap = block[0]; block[0] = block[first]; block[first] = swap; }
@@ -232,7 +236,18 @@ namespace CozyQuest
         /// <summary>Something worth telling: shown for a moment above the minimap.</summary>
         public void Notify(string message) { Say(message); if (!string.IsNullOrEmpty(message)) Notified?.Invoke(message); }
         /// <summary>Beside the well, or at the edge of the pond: somewhere to fill the can.</summary>
-        public bool AtWater => field && (field.NearWell(player) || FishingWater.Distance(transform.position) < 1.4f);
+        public bool AtWater => field && (field.NearWell(player) || FishingWater.Distance(transform.position) < 1.4f || WildWaterNear(transform.position));
+        // The wide lands' water within a step and a half (a river's or a lake's edge).
+        static bool WildWaterNear(Vector3 at)
+        {
+            if (!WideLands.Loaded) return false;
+            for (int a = 0; a < 8; a++)
+            {
+                float t = a * Mathf.PI * .25f;
+                if (WideLands.Water(at.x + Mathf.Cos(t) * 1.4f, at.z + Mathf.Sin(t) * 1.4f, out float level) && level > at.y - 1.2f) return true;
+            }
+            return false;
+        }
 
         /// <summary>Takes a tool or the seed pouch back from the ground: seeds join the seeds already carried, anything
         /// else goes in the first free quick slot, then the first free backpack slot.</summary>
@@ -634,9 +649,10 @@ namespace CozyQuest
         {
             Vector3 facing = player.model ? Vector3.ProjectOnPlane(player.model.forward, Vector3.up).normalized : transform.forward;
             Vector3 at = transform.position + facing * 1.35f;
-            at.y = field && field.meadow ? field.meadow.bounds.max.y : 0f;
+            // The ground in front, wherever it lies (the wide lands rise and fall); the meadow's level where none is found.
+            at.y = field && field.GroundAt(at, out float ground) ? ground : field && field.meadow ? field.meadow.bounds.max.y : 0f;
             // With the hoe or the seeds and tidy rows on, the square jumps onto the grid of the plots nearby.
-            if (SnapRows && field && Farming) at = field.Snap(at, transform.position, facing);
+            if (SnapRows && field && Farming) { at = field.Snap(at, transform.position, facing); if (field.GroundAt(at, out float snapped)) at.y = snapped; }
             Lay(at, facing);
             return at;
         }
@@ -648,13 +664,16 @@ namespace CozyQuest
                 : hit is SphereCollider sphere ? sphere.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z)) : 0f;
             return Mathf.Max(0f, reach - usual);
         }
-        // A village tree or one grown by a chunk.
-        IChoppable FindTree()
+        // A village tree or one grown by a chunk (with stumps: only a stump still in the ground, for the shovel).
+        IChoppable FindTree() => FindTree(false);
+        /// <summary>The tree the axe would strike now (for the checks).</summary>
+        public IChoppable AxeTarget => FindTree(false);
+        IChoppable FindTree(bool stumps)
         {
             IChoppable nearest = null; float distance = 2.1f;
             foreach (var hit in Physics.OverlapSphere(transform.position + Vector3.up * .7f, 2.1f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             {
-                var tree = hit.GetComponent<IChoppable>(); if (tree == null) continue;
+                var tree = hit.GetComponent<IChoppable>(); if (tree == null || stumps && (!tree.IsStump || tree.DugOut)) continue;
                 Vector3 delta = Vector3.ProjectOnPlane(tree.transform.position-transform.position, Vector3.up);
                 // A fir's low skirts keep the woodcutter further from its trunk: the axe reaches that much further.
                 float near = delta.magnitude - Beyond(hit, .3f);
@@ -692,21 +711,29 @@ namespace CozyQuest
             StartCoroutine(DigAtContact(at));
             return true;
         }
+        // Soil thrown up where the blade bites.
+        void Dirt(Vector3 at, int count)
+        {
+            if (!field || !field.clippings) return;
+            var burst = new ParticleSystem.EmitParams();
+            for (int i = 0; i < count; i++)
+            {
+                burst.position = at + new Vector3(Random.Range(-.25f, .25f), .1f, Random.Range(-.25f, .25f));
+                burst.velocity = new Vector3(Random.Range(-.8f, .8f), Random.Range(1f, 2f), Random.Range(-.8f, .8f));
+                burst.startColor = Color.Lerp(new Color(.36f, .26f, .16f), new Color(.52f, .4f, .26f), Random.value);
+                burst.startSize = Random.Range(.05f, .1f);
+                field.clippings.Emit(burst, 1);
+            }
+        }
+        System.Collections.IEnumerator DirtAtContact(Vector3 at, int count)
+        {
+            yield return new WaitForSeconds(VillageWalkAnimation.ToolTime * VillageWalkAnimation.StrikeAt);
+            Dirt(at, count);
+        }
         System.Collections.IEnumerator DigAtContact(Vector3 at)
         {
             yield return new WaitForSeconds(VillageWalkAnimation.ToolTime * VillageWalkAnimation.StrikeAt);
-            if (field.clippings)
-            {
-                var burst = new ParticleSystem.EmitParams();
-                for (int i = 0; i < 10; i++)
-                {
-                    burst.position = at + new Vector3(Random.Range(-.25f, .25f), .1f, Random.Range(-.25f, .25f));
-                    burst.velocity = new Vector3(Random.Range(-.8f, .8f), Random.Range(1f, 2f), Random.Range(-.8f, .8f));
-                    burst.startColor = Color.Lerp(new Color(.36f, .26f, .16f), new Color(.52f, .4f, .26f), Random.value);
-                    burst.startSize = Random.Range(.05f, .1f);
-                    field.clippings.Emit(burst, 1);
-                }
-            }
+            Dirt(at, 10);
             float roll = Random.value;
             var wallet = GetComponent<PlayerWallet>();
             if (roll < DigCoins && wallet) { int coins = Random.Range(3, 9); wallet.Earn(coins); Say(Lang.F("dig.coins", coins)); }
@@ -838,7 +865,19 @@ namespace CozyQuest
                 if (!rock) Message = Lang.T("pick.face_rock");
                 else { int before = rock.Left; Message = rock.Strike(player.Bag); success = rock.Broken || rock.Left < before; }
             }
-            else if (selected.kind == ToolKind.Shovel) { success = Dig(TargetPoint, out string said); Message = said; }
+            else if (selected.kind == ToolKind.Shovel)
+            {
+                // A stump in front is dug out (for good inside a homestead's claim); otherwise the ground is dug for finds.
+                IChoppable stump = FindTree(true);
+                if (stump != null)
+                {
+                    Message = stump.DigStump(player.Bag, HomesteadClaim.Claimed(stump.transform.position), out bool done);
+                    success = true;
+                    StartCoroutine(DirtAtContact(stump.transform.position, done ? 18 : 8));
+                    if (done) Notify(Message);
+                }
+                else { success = Dig(TargetPoint, out string said); Message = said; }
+            }
             else if (selected.kind == ToolKind.BugNet) { success = true; Message = ""; StartCoroutine(NetAtContact()); }
             else if (selected.kind == ToolKind.Lantern)
             {
@@ -1050,7 +1089,7 @@ namespace CozyQuest
                 else if (selected.kind == ToolKind.Hammer) hint = GetComponent<BuildTool>()?.Hint ?? "";
                 else if (selected.kind == ToolKind.FishingRod) hint = GetComponent<FishingRod>()?.Hint ?? "";
                 else if (selected.kind == ToolKind.Pickaxe) hint = Lang.T(FindRock() ? "hint.mine" : "hint.face_rock");
-                else if (selected.kind == ToolKind.Shovel) hint = Lang.T("hint.dig");
+                else if (selected.kind == ToolKind.Shovel) hint = Lang.T(FindTree(true) != null ? "hint.dig_stump" : "hint.dig");
                 else if (selected.kind == ToolKind.BugNet) hint = Lang.T("hint.net");
                 else if (selected.kind == ToolKind.Lantern) hint = Lang.T(LanternOn ? "hint.lantern_off" : "hint.lantern_on");
                 else if (selected.kind == ToolKind.Weapon) hint = Lang.T("hint.attack");

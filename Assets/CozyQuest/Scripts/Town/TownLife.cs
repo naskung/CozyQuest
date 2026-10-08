@@ -4,8 +4,11 @@ using UnityEngine;
 
 namespace CozyQuest
 {
-    /// <summary>What a townsfolk does at a place. Inside is behind a door: at home asleep, at the inn, at work indoors.</summary>
-    public enum TownActivity { Inside, Stand, Tend, Hammer, Dig, Chop, Sweep, SitBench, SitGround, Chat, Play, Patrol, Fish, Read }
+    /// <summary>What a townsfolk does at a place. Inside is behind a door: at home asleep, at the inn, at work indoors.
+    /// Garden: works their <see cref="FolkGarden"/> (picks the day's bed into a basket, sows it again once the pick is sold,
+    /// else hoes between the young plants); Sell: takes the basket to market and lays the pick out on the stall. Appended
+    /// only: the days in the scene keep these by number.</summary>
+    public enum TownActivity { Inside, Stand, Tend, Hammer, Dig, Chop, Sweep, SitBench, SitGround, Chat, Play, Patrol, Fish, Read, Garden, Sell }
     /// <summary>Which days a part of a townsfolk's day happens on: every day, or only on (or off) market days.</summary>
     public enum TownDays { Every, MarketDay, NotMarketDay }
 
@@ -67,8 +70,19 @@ namespace CozyQuest
         List<int>[] around;
         float[] cost; int[] from; bool[] done;
 
-        void OnEnable() => Active = this;
-        void OnDisable() { if (Active == this) Active = null; }
+        [Tooltip("The vale's own life, the one the dog, the cat and the creatures ask about the ground. A hamlet of the wide "
+            + "lands has a life of its own for its people, not this.")] public bool primary = true;
+        /// <summary>Every life there is: the vale's and the hamlets'.</summary>
+        public static readonly List<TownLife> All = new List<TownLife>();
+        void OnEnable() { All.Add(this); if (primary) Active = this; }
+        void OnDisable() { All.Remove(this); if (Active == this) Active = null; }
+        /// <summary>The life whose ground a point is on (a hamlet's or the vale's), or null.</summary>
+        public static TownLife At(Vector3 p)
+        {
+            foreach (TownLife life in All)
+                if (life && life.Cell(p) >= 0 && (life.walkWithin.width <= 0f || life.walkWithin.Contains(new Vector2(p.x, p.z)))) return life;
+            return null;
+        }
 
         void Links()
         {

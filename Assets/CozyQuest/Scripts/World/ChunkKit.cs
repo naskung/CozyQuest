@@ -31,5 +31,8 @@ namespace CozyQuest
         [Tooltip("The grass carpet and wildflowers, vertex-coloured, taking the season.")] public Material grass;
         [Tooltip("Trees, stumps and bushes. Thins out between the camera and the wanderer, so the woods never hide them.")] public Material flora;
         [Tooltip("Rocks.")] public Material stone;
+        [Tooltip("The wide lands' rivers, lakes and pools (the vale's river water).")] public Material water;
+        [Tooltip("Which family each tree is (0 broadleaf, 1 fir, 2 autumn-coloured, 3 bare and dark), for the kinds of land "
+            + "(ChunkLayout.TreeFamily); empty: the first five broadleaves, the rest firs.")] public int[] treeFamily = Array.Empty<int>();
     }
 }

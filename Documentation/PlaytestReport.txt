@@ -631,3 +631,5 @@ PASS: Health, food, water and rest come back as they were saved (81/57/43/66)
 PASS: A version 2 save, with no world changes in it, reads
 PASS: …and loads: the village as it was saved, the world grown fresh round it with nothing changed, and the wanderer's bars full
 RESULT: PASS
+
+2026-10-08 — Vale gardens (Claude Code): Library/CozyQuestGardenCheck.request, 7 checks, RESULT: PASS (three gardens with keepers, baskets and counters; every bed growing, a day apart; a slept-past morning as if lived; the next day another bed; a morning lived at 8x: Wren 5/5, Fern 8/8, Otto 4/4 picked, carried, laid on the stall and sown again by the keepers themselves, never off the people's ground; the hoe refused in the gardens).

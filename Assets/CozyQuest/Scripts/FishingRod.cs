@@ -78,6 +78,8 @@ namespace CozyQuest
                 at = transform.position + facing * d;
                 FishingWater water = FishingWater.Under(at);
                 if (water && water.Edge(at) > .45f) { at.y = water.transform.position.y + water.surface; return true; }
+                // The wide lands' rivers, lakes and pools.
+                if (WideLands.Fishable(at, out float surface)) { at.y = surface; return true; }
             }
             at = Vector3.zero;
             return false;

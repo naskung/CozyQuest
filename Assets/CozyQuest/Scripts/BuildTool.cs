@@ -204,7 +204,7 @@ namespace CozyQuest
                 }
                 Vector3Int front = World.CellOf(feet + facing * 1.4f);
                 Target = World.Top(front.x, front.z); Aimed = true;
-                if (Target.y > 0) Removable = Target + Vector3Int.down;
+                if (Target.y > BuildWorld.GroundCell(Target.x, Target.z)) Removable = Target + Vector3Int.down;
             }
             if (!Aimed) return;
             // The town kit's pieces, and plans made of them, go on its three-metre lattice.
@@ -246,7 +246,13 @@ namespace CozyQuest
                     Removable = built.cell;
                     Target = World.CellOf(hit.point + hit.normal * .5f);
                 }
-                else Target = World.CellOf(hit.point + Vector3.up * .05f);
+                else
+                {
+                    Vector3Int cell = World.CellOf(hit.point + Vector3.up * .05f);
+                    // On the wide lands' ground the cell stands on it as the ground's own cell (a hill's height).
+                    if (World.field && World.field.IsGround(hit.collider)) cell.y = BuildWorld.GroundCell(cell.x, cell.z);
+                    Target = cell;
+                }
                 Aimed = true;
                 return true;
             }

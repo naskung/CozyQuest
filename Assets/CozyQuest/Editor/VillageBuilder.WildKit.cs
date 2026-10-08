@@ -230,14 +230,19 @@ namespace CozyQuest.Editor
             wild.SetFloat("_Glow", .35f); wild.SetFloat("_Seasonal", .5f); wild.SetFloat("_LeafShadow", .6f); wild.SetFloat("_SeeThrough", 1f); wild.SetFloat("_Wind", 1f);
             EditorUtility.SetDirty(wild);
             Color bark = Color.white;
-            // Eight trees as before: five broadleaves in the vale's greens (one turning gold) and three firs.
-            var trees = new (string model, float height, bool fir, string tone)[]
+            // Eight trees as before: five broadleaves in the vale's greens (one turning gold) and three firs; then the wide
+            // lands' own (2026-10-05): the maple woods' orange, gold and rust broadleaves, the marsh's dull olive ones and a
+            // stunted fir. Each tree's family is what the kinds of land choose from (ChunkLayout.TreeFamily).
+            var trees = new (string model, float height, bool fir, string tone, int family)[]
             {
-                ("CommonTree_1", 6.4f, false, "fresh"), ("CommonTree_2", 6.8f, false, "deep"), ("CommonTree_3", 7.4f, false, "lime"), ("CommonTree_4", 7.2f, false, "fresh"),
-                ("CommonTree_5", 6.2f, false, "gold"), ("Pine_1", 7.4f, true, "deep"), ("Pine_2", 7.8f, true, "blue"), ("Pine_4", 8.6f, true, "deep"),
+                ("CommonTree_1", 6.4f, false, "fresh", 0), ("CommonTree_2", 6.8f, false, "deep", 0), ("CommonTree_3", 7.4f, false, "lime", 0), ("CommonTree_4", 7.2f, false, "fresh", 0),
+                ("CommonTree_5", 6.2f, false, "gold", 0), ("Pine_1", 7.4f, true, "deep", 1), ("Pine_2", 7.8f, true, "blue", 1), ("Pine_4", 8.6f, true, "deep", 1),
+                ("CommonTree_1", 6.6f, false, "orange", 2), ("CommonTree_3", 7.2f, false, "gold", 2), ("CommonTree_2", 7.0f, false, "rust", 2), ("CommonTree_5", 6.4f, false, "orange", 2),
+                ("CommonTree_4", 5.6f, false, "olive", 3), ("CommonTree_2", 5.2f, false, "olive", 3), ("Pine_2", 5.4f, true, "deep", 3),
             };
             int n = trees.Length;
-            kit.trees = new Mesh[n]; kit.farTrees = new Mesh[n]; kit.treeHeights = new float[n];
+            kit.trees = new Mesh[n]; kit.farTrees = new Mesh[n]; kit.treeHeights = new float[n]; kit.treeFamily = new int[n];
+            for (int i = 0; i < n; i++) kit.treeFamily[i] = trees[i].family;
             for (int i = 0; i < n; i++)
             {
                 var t = trees[i];
@@ -291,10 +296,11 @@ namespace CozyQuest.Editor
                 Object.DestroyImmediate(leaves);
             }
             kit.flora = wild; kit.stone = wild;
+            kit.water = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/Vale river water (Uber).mat");
             EditorUtility.SetDirty(kit);
             int points = 0;
             foreach (Mesh m in kit.trees) points += m.vertexCount;
-            return "Wild kit: the streamed woods' " + n + " trees (5 broadleaves, 3 firs), stump, " + kit.bushes.Length + " bushes, 3 rocks, mushrooms and fern from the Stylized Nature MegaKit in one texture array of "
+            return "Wild kit: the streamed woods' " + n + " trees (5 broadleaves, 3 firs, 4 autumn, 3 marsh), stump, " + kit.bushes.Length + " bushes, 3 rocks, mushrooms and fern from the Stylized Nature MegaKit in one texture array of "
                 + layers.depth + " slices (" + points + " points across the trees); far trees " + kit.farTrees[0].vertexCount + "–" + kit.farTrees[n - 1].vertexCount + " points";
         }
     }

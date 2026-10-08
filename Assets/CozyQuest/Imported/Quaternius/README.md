@@ -97,3 +97,22 @@ Medieval Weapons by @Quaternius.
 
 The models carry plain colours in their materials; the builder bakes those into the craft material's vertex colours, as
 it does the KayKit weapons.
+
+## Ultimate Monsters — CC0
+
+`UltimateMonsters/` holds Quaternius's **Ultimate Monsters** pack (50 animated monsters, "Atlas" version of Oct 2022):
+https://quaternius.com/packs/ultimatemonsters.html, downloaded 2026-10-05 from the page's own public Google Drive folder
+(https://drive.google.com/drive/folders/18m4KpzpEzhC9wl7jzr6dUc0N8Jozr79C). Licence: **CC0 1.0 Universal**, stated on
+the pack's page ("License: CC0") and in its `License.txt`, kept here (its header names the author's Ultimate Platformer
+Pack, a copy-paste slip of the author's; the licence is CC0 all the same). Credit (optional): Ultimate Monsters by Quaternius.
+
+| Folder | What |
+|---|---|
+| `Big/` | 16 FBX: Alien, Birb, BlueDemon, Bunny, Cactoro, Demon, Dino, Fish, Frog, Monkroose, MushroomKing, Ninja, Orc, Orc_Skull, Tribal, Yeti (Idle, Walk, Run, Punch, HitReact, Death, …) |
+| `Blob/` | 17 FBX: Alien, Birb, Cactoro, Cat, Chicken, Dog, Fish, GreenBlob, GreenSpikyBlob, Mushnub, Mushnub_Evolved, Ninja, Orc, Pigeon, PinkBlob, Wizard, Yeti (Idle, Walk, Bite_Front, HitRecieve, Death, …) |
+| `Flying/` | 17 FBX: Alpaking (+ Evolved), Armabee (+ Evolved), Demon, Dragon (+ Evolved), Ghost, Ghost_Skull, Glub (+ Evolved), Goleling (+ Evolved), Hywirl, Pigeon, Squidle, Tribal (Flying_Idle, Fast_Flying, Headbutt, HitReact, Death, …) |
+| `Atlas_Monsters.png` | the pack's one colour atlas, which every model is painted from |
+| `Preview.jpg`, `License.txt` | the pack's preview and licence |
+
+They are the wide lands' 150 kinds of creature (`Scripts/MonsterKinds.cs`: each body in three forms, recoloured from the
+atlas; built by `Editor/VillageBuilder.WideLandsMonsters.cs`). The pack's Blend, OBJ and glTF copies were not imported.

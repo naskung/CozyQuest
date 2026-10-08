@@ -75,7 +75,9 @@ namespace CozyQuest
             ShowCoins();
             if (!player) return;
             // Where the wanderer is, and the places the explore quest wants seen.
-            string nearby = Lang.T(InTown(player.position) ?? "place.green");
+            // Out in the wide lands: the hamlet, the abandoned house, the falls, the lake, or the kind of land.
+            string land = EnvironmentRules.OnOwnGround(player.position.x, player.position.z) ? null : WideLands.PlaceKey(player.position);
+            string nearby = Lang.T(InTown(player.position) ?? land ?? "place.green");
             for (int i = 0; i < landmarks.Length; i++)
                 if (landmarks[i] && Vector3.Distance(player.position, landmarks[i].position) < 3.8f) { visited[i] = true; nearby = Lang.T(names[i]); }
             if (location) Lang.Show(location, nearby);

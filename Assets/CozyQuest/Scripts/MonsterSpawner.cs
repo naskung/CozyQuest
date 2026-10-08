@@ -33,7 +33,8 @@ namespace CozyQuest
         {
             var q = new Vector2(p.x, p.z);
             foreach (Vector2[] quad in safe) if (Inside(q, quad)) return true;
-            return false;
+            // The wide lands' hamlets are as safe as the village.
+            return WideLands.Has(p.x, p.z, LandFlag.Settle);
         }
         static bool Inside(Vector2 p, Vector2[] poly)
         {

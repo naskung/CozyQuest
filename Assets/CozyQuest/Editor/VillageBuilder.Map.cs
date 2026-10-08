@@ -114,6 +114,7 @@ namespace CozyQuest.Editor
 
             map.mini = mini; map.miniImage = miniView; map.miniArrow = miniArrow.rectTransform; map.miniHome = miniHome.rectTransform;
             map.panel = panel; map.fullImage = fullView; map.fullArrow = fullArrow.rectTransform; map.fullHome = fullHome.rectTransform;
+            LandsMapParts(map);
             map.pins = pins; map.places = places.ToArray(); map.placeKeys = keys.ToArray();
             EditorUtility.SetDirty(map);
             // A click on the minimap opens the map; it must not also build.

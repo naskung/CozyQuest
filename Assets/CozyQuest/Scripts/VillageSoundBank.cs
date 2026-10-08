@@ -62,7 +62,7 @@ namespace CozyQuest
         public Sound woodpecker = new Sound(), duck = new Sound(), squirrel = new Sound(), cicada = new Sound(), cricket = new Sound(), bee = new Sound();
         [Tooltip("A fish jumping in the pond.")] public Sound fish = new Sound();
         [Header("Loops (a station at work, a fountain, bees…)")]
-        public AudioClip fireLoop, sizzleLoop, boilLoop, sawLoop, chiselLoop, anvilLoop, loomLoop, spinningLoop, millLoop, churnLoop, chopLoop, beesLoop, fountainLoop, musicBoxLoop, clockLoop, swingLoop;
+        public AudioClip fireLoop, sizzleLoop, boilLoop, sawLoop, chiselLoop, anvilLoop, loomLoop, spinningLoop, millLoop, churnLoop, chopLoop, beesLoop, fountainLoop, musicBoxLoop, clockLoop, swingLoop, waterfallLoop;
         [Header("Ambience")]
         public AudioClip meadow;
         [Range(0f, 1f)] public float meadowVolume = .45f;
@@ -96,7 +96,7 @@ namespace CozyQuest
             LoopSound.Fire => fireLoop, LoopSound.Sizzle => sizzleLoop, LoopSound.Boil => boilLoop, LoopSound.Saw => sawLoop, LoopSound.Chisel => chiselLoop,
             LoopSound.Anvil => anvilLoop, LoopSound.Loom => loomLoop, LoopSound.Spinning => spinningLoop, LoopSound.Mill => millLoop, LoopSound.Churn => churnLoop,
             LoopSound.Chop => chopLoop, LoopSound.Bees => beesLoop, LoopSound.Fountain => fountainLoop, LoopSound.MusicBox => musicBoxLoop,
-            LoopSound.Clock => clockLoop, LoopSound.Swing => swingLoop, _ => null,
+            LoopSound.Clock => clockLoop, LoopSound.Swing => swingLoop, LoopSound.Waterfall => waterfallLoop, _ => null,
         };
     }
 }

@@ -45,6 +45,10 @@ namespace CozyQuest.Editor
             if(File.Exists("Library/CozyQuestSolidCheck.request")) {File.Delete("Library/CozyQuestSolidCheck.request");SessionState.SetBool("CozyQuest.CheckSolid",true);Run();return;}
             // The vale's market and the woods' creatures alone: shops, buying and selling, a weapon's swing (about half a minute).
             if(File.Exists("Library/CozyQuestMarketCheck.request")) {File.Delete("Library/CozyQuestMarketCheck.request");SessionState.SetBool("CozyQuest.CheckMarket",true);Run();return;}
+            // The vale's gardens and their keepers alone: picking, the market, sowing (about a minute).
+            if(File.Exists("Library/CozyQuestGardenCheck.request")) {File.Delete("Library/CozyQuestGardenCheck.request");SessionState.SetBool("CozyQuest.CheckGardens",true);Run();return;}
+            // The wide lands alone: the shovel and stumps, homestead claims (about a minute).
+            if(File.Exists("Library/CozyQuestLandsCheck.request")) {File.Delete("Library/CozyQuestLandsCheck.request");SessionState.SetBool("CozyQuest.CheckLands",true);Run();return;}
             if(!File.Exists("Library/CozyQuestCheck.request")) return;
             // Let a pending rebuild bake into the scene first, or the checks run against the old one.
             foreach(string pending in new[]{"Build","Cottage","Garden","Tools","Inventory","Art","Hud","Look","Audio","Wanderer"})
@@ -745,11 +749,25 @@ namespace CozyQuest.Editor
                 while(town.MoveNext()) yield return town.Current;
                 yield break;
             }
+            if(SessionState.GetBool("CozyQuest.CheckGardens",false))
+            {
+                SessionState.SetBool("CozyQuest.CheckGardens",false);
+                IEnumerator gardens=GardenChecks(player,player.GetComponent<PlayerToolbelt>());
+                while(gardens.MoveNext()) yield return gardens.Current;
+                yield break;
+            }
             if(SessionState.GetBool("CozyQuest.CheckMarket",false))
             {
                 SessionState.SetBool("CozyQuest.CheckMarket",false);
                 IEnumerator market=MarketChecks(player,player.GetComponent<PlayerToolbelt>());
                 while(market.MoveNext()) yield return market.Current;
+                yield break;
+            }
+            if(SessionState.GetBool("CozyQuest.CheckLands",false))
+            {
+                SessionState.SetBool("CozyQuest.CheckLands",false);
+                IEnumerator lands=LandsChecks(player,player.GetComponent<PlayerToolbelt>());
+                while(lands.MoveNext()) yield return lands.Current;
                 yield break;
             }
             if(SessionState.GetBool("CozyQuest.CheckSolid",false))

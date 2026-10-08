@@ -20,13 +20,17 @@ namespace CozyQuest
         public IReadOnlyList<BreakableRock> Rocks => rocks;
         public IReadOnlyList<BerryBush> BerryBushes => berries;
         WorldStreamer streamer;
-        MeshFilter ground, grass, flora;
+        MeshFilter ground, grass, flora, water;
+        MeshCollider deep;
+        Mesh waterMesh, deepMesh;
+        readonly List<DrinkingWater> drinks = new List<DrinkingWater>();
         MeshRenderer floraRenderer;
         Mesh groundMesh, grassMesh, floraMesh, leafPart, stonePart;
         // Rocks drawn on their own while struck, and which rocks the flora mesh last drew.
         readonly HashSet<BreakableRock> lifted = new HashSet<BreakableRock>();
         readonly List<bool> drawn = new List<bool>();
         Transform floor;
+        MeshCollider floorMesh;
         readonly List<BoxCollider> floors = new List<BoxCollider>();
         readonly List<ChunkTree> trees = new List<ChunkTree>();
         readonly List<BreakableRock> rocks = new List<BreakableRock>();
@@ -47,6 +51,12 @@ namespace CozyQuest
             grass = Part("Grass", kit.grass, ShadowCastingMode.Off, out grassMesh);
             flora = Part("Flora", kit.flora, ShadowCastingMode.On, out floraMesh);
             floraRenderer = flora.GetComponent<MeshRenderer>();
+            water = Part("Water", kit.water, ShadowCastingMode.Off, out waterMesh);
+            water.GetComponent<MeshRenderer>().receiveShadows = true;
+            var walls = new GameObject("Deep water", typeof(MeshCollider));
+            walls.transform.SetParent(transform, false);
+            deep = walls.GetComponent<MeshCollider>();
+            deepMesh = new Mesh { name = "Deep water walls", indexFormat = IndexFormat.UInt32 };
             leafPart = new Mesh { name = "Flora leaves", indexFormat = IndexFormat.UInt32 };
             stonePart = new Mesh { name = "Flora stones", indexFormat = IndexFormat.UInt32 };
             floor = new GameObject("Floor").transform; floor.SetParent(transform, false);
@@ -82,10 +92,12 @@ namespace CozyQuest
                 ChunkLayout.Plant plant = layout.trees[i];
                 string id = WorldGrid.ResourceId(coord, "tree", plant.cell);
                 int felled = streamer.ChangedOn(id);
-                if (felled >= 0 && today >= felled + ChunkTree.RegrowDays) { streamer.Forget(id); felled = -1; }
+                // Dug out inside a homestead's claim, it never grows back; dug out elsewhere, nothing stands there till its day.
+                bool gone = streamer.ClearedForGood(id);
+                if (!gone && felled >= 0 && today >= felled + ChunkTree.RegrowDays) { streamer.Forget(id); felled = -1; }
                 ChunkTree tree = streamer.TakeTree();
-                tree.Plant(this, i, id, plant.at, plant.yaw, plant.scale, streamer.TreeHeight(plant.variant) * plant.scale, felled >= 0,
-                    plant.variant < kit.trees.Length ? kit.trees[plant.variant] : null, kit.stump);
+                tree.Plant(this, i, id, plant.at, plant.yaw, plant.scale, streamer.TreeHeight(plant.variant) * plant.scale, felled >= 0 || gone,
+                    plant.variant < kit.trees.Length ? kit.trees[plant.variant] : null, kit.stump, gone || felled >= 0 && streamer.IsDugOut(id));
                 trees.Add(tree);
             }
             for (int i = 0; i < layout.rocks.Count; i++)
@@ -114,6 +126,9 @@ namespace CozyQuest
             // Bushes, fallen logs and stumps stand in the way; mushrooms and ferns are walked through like the grass.
             foreach (ChunkLayout.Plant plant in layout.bushes)
                 if (plant.variant < kit.bushes.Length) Solid(plant, kit.bushes[plant.variant]);
+            foreach (ChunkLayout.Plant plant in layout.boulders)
+                if (kit.rocks.Length > 0) Solid(plant, kit.rocks[Mathf.Clamp(plant.variant, 0, kit.rocks.Length - 1)]);
+            BuildWater();
             if (kit.details != null)
                 foreach (ChunkLayout.Plant plant in layout.details)
                     if (plant.variant < kit.details.Length && ChunkKit.SolidDetail(plant.variant)) Solid(plant, kit.details[plant.variant]);
@@ -126,6 +141,8 @@ namespace CozyQuest
             foreach (BreakableRock rock in rocks) { rock.Struck -= Lift; streamer.GiveBack(rock); }
             foreach (BerryBush bush in berries) streamer.GiveBack(bush);
             foreach (CapsuleCollider solid in undergrowth) streamer.GiveBack(solid);
+            foreach (DrinkingWater drink in drinks) streamer.GiveBack(drink);
+            drinks.Clear();
             trees.Clear(); rocks.Clear(); berries.Clear(); undergrowth.Clear(); lifted.Clear();
             Layout = null;
             gameObject.SetActive(false);
@@ -135,6 +152,126 @@ namespace CozyQuest
         {
             CapsuleCollider solid = look ? streamer.TakeSolid(plant, look) : null;
             if (solid) undergrowth.Add(solid);
+        }
+
+        // ---- The wide lands' water over this chunk: a surface over every wet cell, each cell's corners at its own level
+        // (shared with its neighbours, but for a fall's step), drawn in the river's water; walls nobody walks through round
+        // the deep water (the shallows are waded); places to drink along the shore.
+        static readonly List<Vector3> waterPoints = new List<Vector3>(), wallPoints = new List<Vector3>();
+        static readonly List<int> waterCorners = new List<int>(), wallCorners = new List<int>();
+        /// <summary>How deep water must be before nobody walks into it.</summary>
+        public const float Wading = 1f;
+        void BuildWater()
+        {
+            waterPoints.Clear(); waterCorners.Clear(); wallPoints.Clear(); wallCorners.Clear();
+            waterMesh.Clear(); deepMesh.Clear();
+            if (WideLands.Loaded && streamer.kit.water)
+            {
+                Rect area = WorldGrid.Bounds(Coord);
+                float step = WideLands.CellStep;
+                falls.Clear();
+                if (WideLands.Places != null)
+                    foreach (WideLandsPlaces.Fall f in WideLands.Places.falls)
+                        if (f.x > area.xMin - 12f && f.x < area.xMax + 12f && f.z > area.yMin - 12f && f.z < area.yMax + 12f) falls.Add(f);
+                Vector2Int from = WideLands.CellOf(area.xMin + step * .5f, area.yMin + step * .5f), to = WideLands.CellOf(area.xMax - step * .5f, area.yMax - step * .5f);
+                Vector3 origin = transform.position;
+                int drinkCount = 0;
+                for (int k = from.y; k <= to.y; k++)
+                    for (int i = from.x; i <= to.x; i++)
+                    {
+                        Vector2 c = WideLands.CellCentre(i, k);
+                        bool wet = WideLands.WaterCell(i, k, out float level);
+                        if (!wet)
+                        {
+                            if (!NextToWater(i, k, out float by)) continue;
+                            float y = WideLands.Height(c.x, c.y);
+                            // A dry cell on the shore next to water: now and then a place to drink.
+                            if ((i + 2 * k) % 5 == 0 && drinkCount < 14 && !WideLands.Has(c.x, c.y, LandFlag.Path) && y < by + 1.2f)
+                            { drinks.Add(streamer.TakeDrink(new Vector3(c.x, y + .3f, c.y))); drinkCount++; }
+                            // Its neighbour's water reaches over it too (the ground hides what is under it), so the water meets
+                            // the bank where they cross, not in the cells' steps.
+                            if (y > by + 1.5f) continue;
+                            level = by;
+                        }
+                        float half = step * .5f;
+                        quad.Clear();
+                        for (int q = 0; q < 4; q++)
+                        {
+                            int dx = q == 1 || q == 2 ? 1 : 0, dz = q >= 2 ? 1 : 0;
+                            quad.Add(new Vector3(c.x - half + dx * step, Corner(i, k, dx, dz, level), c.y - half + dz * step));
+                        }
+                        // By a waterfall the water above ends on the lip's line and the water below starts under the curtain,
+                        // cut straight across rather than in the cells' steps.
+                        foreach (WideLandsPlaces.Fall f in falls)
+                        {
+                            var dir = new Vector2(f.dirx, f.dirz); Vector2 at = new Vector2(f.x, f.z);
+                            if (Vector2.Distance(at, c) > f.width + 4f) continue;
+                            if (level > f.top - .4f) Clip(quad, dir, Vector2.Dot(at, dir) - .55f);
+                            else if (level < f.bottom + .4f) Clip(quad, -dir, -Vector2.Dot(at, dir) - .1f);
+                        }
+                        if (quad.Count < 3) continue;
+                        int start = waterPoints.Count;
+                        foreach (Vector3 q in quad) waterPoints.Add(q - origin);
+                        for (int t = 1; t + 1 < quad.Count; t++) { waterCorners.Add(start); waterCorners.Add(start + t + 1); waterCorners.Add(start + t); }
+                        // Deep: walls on its sides toward anything shallower.
+                        // (None under a bridge, where the deck is walked over.)
+                        if (!wet || level - WideLands.Height(c.x, c.y) < Wading || WideLands.Has(c.x, c.y, LandFlag.Bridge)) continue;
+                        for (int side = 0; side < 4; side++)
+                        {
+                            int ni = i + (side == 0 ? 1 : side == 1 ? -1 : 0), nk = k + (side == 2 ? 1 : side == 3 ? -1 : 0);
+                            Vector2 nc = WideLands.CellCentre(ni, nk);
+                            if (WideLands.WaterCell(ni, nk, out float nl) && nl - WideLands.Height(nc.x, nc.y) >= Wading && !WideLands.Has(nc.x, nc.y, LandFlag.Bridge)) continue;
+                            Vector2 mid = (c + nc) * .5f, along = side < 2 ? Vector2.up : Vector2.right;
+                            Vector2 a = mid - along * half, b = mid + along * half;
+                            int w = wallPoints.Count;
+                            wallPoints.Add(new Vector3(a.x, level - 2.5f, a.y) - origin); wallPoints.Add(new Vector3(b.x, level - 2.5f, b.y) - origin);
+                            wallPoints.Add(new Vector3(b.x, level + 2.5f, b.y) - origin); wallPoints.Add(new Vector3(a.x, level + 2.5f, a.y) - origin);
+                            wallCorners.AddRange(new[]{ w, w + 1, w + 2, w, w + 2, w + 3, w, w + 2, w + 1, w, w + 3, w + 2 });
+                        }
+                    }
+                if (waterPoints.Count > 0)
+                {
+                    waterMesh.SetVertices(waterPoints); waterMesh.SetTriangles(waterCorners, 0);
+                    normalsScratch.Clear(); for (int n = 0; n < waterPoints.Count; n++) normalsScratch.Add(Vector3.up);
+                    waterMesh.SetNormals(normalsScratch); waterMesh.RecalculateBounds();
+                }
+                if (wallPoints.Count > 0) { deepMesh.SetVertices(wallPoints); deepMesh.SetTriangles(wallCorners, 0); deepMesh.RecalculateBounds(); }
+            }
+            water.gameObject.SetActive(waterMesh.vertexCount > 0);
+            deep.sharedMesh = null;
+            deep.enabled = deepMesh.vertexCount > 0;
+            if (deep.enabled) deep.sharedMesh = deepMesh;
+        }
+        static readonly List<Vector3> quad = new List<Vector3>(8), clipped = new List<Vector3>(8);
+        static readonly List<WideLandsPlaces.Fall> falls = new List<WideLandsPlaces.Fall>();
+        /// <summary>Keeps what of a flat polygon lies where dot(p, n) is at most <paramref name="limit"/> (x, z).</summary>
+        static void Clip(List<Vector3> poly, Vector2 n, float limit)
+        {
+            clipped.Clear();
+            for (int i = 0; i < poly.Count; i++)
+            {
+                Vector3 a = poly[i], b = poly[(i + 1) % poly.Count];
+                float da = a.x * n.x + a.z * n.y - limit, db = b.x * n.x + b.z * n.y - limit;
+                if (da <= 0f) clipped.Add(a);
+                if ((da < 0f) != (db < 0f) && Mathf.Abs(da - db) > 1e-6f) clipped.Add(Vector3.Lerp(a, b, da / (da - db)));
+            }
+            poly.Clear(); poly.AddRange(clipped);
+        }
+        // A corner of a wet cell: the level of the wet cells round it that are at about its own level (not over a fall).
+        static float Corner(int i, int k, int dx, int dz, float level)
+        {
+            float sum = 0f; int n = 0;
+            for (int a = -1 + dx; a <= dx; a++) for (int b = -1 + dz; b <= dz; b++)
+                if (WideLands.WaterCell(i + a, k + b, out float l) && Mathf.Abs(l - level) < .6f) { sum += l; n++; }
+            return n > 0 ? sum / n : level;
+        }
+        // The lowest water in the cells round a dry one (beside a fall, the pool below, never a sheet hanging over it).
+        static bool NextToWater(int i, int k, out float level)
+        {
+            level = float.MaxValue;
+            for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++)
+                if (WideLands.WaterCell(i + a, k + b, out float l) && l < level) level = l;
+            return level < float.MaxValue;
         }
 
         /// <summary>Whether the streamed ground is drawn at this point: where the streamed chunks lay the ground (not where
@@ -163,8 +300,18 @@ namespace CozyQuest
             }
             groundMesh.Clear();
             groundMesh.SetVertices(points); groundMesh.SetColors(tints); groundMesh.SetTriangles(corners, 0);
-            groundMesh.RecalculateNormals(); groundMesh.RecalculateBounds();
+            // On the wide lands' hills the normals come from the map itself, so they match across a chunk's border.
+            if (WideLands.Loaded)
+            {
+                normalsScratch.Clear();
+                Vector3 origin = transform.position;
+                foreach (Vector3 p in points) normalsScratch.Add(WideLands.Inside(p.x + origin.x, p.z + origin.z) ? WideLands.Normal(p.x + origin.x, p.z + origin.z) : Vector3.up);
+                groundMesh.SetNormals(normalsScratch);
+            }
+            else groundMesh.RecalculateNormals();
+            groundMesh.RecalculateBounds();
         }
+        static readonly List<Vector3> normalsScratch = new List<Vector3>();
         static readonly Color Deep = ArtPalette.GrassDeep, Light = ArtPalette.GrassLight, Sun = ArtPalette.GrassSun, Moss = ArtPalette.GrassMoss,
             Hill = ArtPalette.GrassHill, Clover = ArtPalette.GrassClover, Ochre = ArtPalette.GrassDry, Earth = ArtPalette.EarthWorn;
         /// <summary>The ground's colour, in linear space: the meadow's greens with broad patches of clover and sun-dried
@@ -173,6 +320,49 @@ namespace CozyQuest
         /// land. The village meadow is painted from this same function (VillageBuilder.MeadowTone) and none of that reaches
         /// it, so there is never a seam at its edge.</summary>
         public static Color Tone(float x, float z)
+        {
+            Color meadow = MeadowTone(x, z);
+            if (!WideLands.Loaded || !WideLands.Inside(x, z)) return meadow.linear;
+            // The wide lands' meadows a little deeper and greener than the vale's sunlit lawns, so they read as wild grass.
+            meadow = Color.Lerp(meadow, ArtPalette.GrassDeep, .22f);
+            // The wide lands: each kind of land its own floor, blended over the cells; rock where it is steep, snow on the
+            // high flats, worn earth on the paths, pale shingle along the water, the beds under it.
+            WideLands.Blend(x, z, toneKinds, toneWeights);
+            Color c = Color.clear;
+            for (int k = 0; k < 4; k++) c += LandTone(toneKinds[k], meadow, x, z) * toneWeights[k];
+            float h = WideLands.Height(x, z), slope = WideLands.Slope(x, z);
+            float grain = Mathf.PerlinNoise(x * .37f + 41f, z * .37f + 77f);
+            c = Color.Lerp(c, Color.Lerp(ArtPalette.LandRock, ArtPalette.LandRockDark, grain * .7f), Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.55f, .95f, slope)));
+            c = Color.Lerp(c, ArtPalette.LandSnow, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(33f, 39f, h + grain * 2f)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.6f, 1f, slope))));
+            c = Color.Lerp(c, ArtPalette.LandShore, WideLands.FlagShare(x, z, LandFlag.Shore) * .22f);
+            if (WideLands.Water(x, z, out float level) && h < level - .05f) c = Color.Lerp(c, ArtPalette.LandRiverBed, Mathf.Clamp01((level - h) * 2.5f));
+            float path = WideLands.FlagShare(x, z, LandFlag.Path);
+            c = Color.Lerp(c, Color.Lerp(ArtPalette.EarthWorn, ArtPalette.EarthPath, grain), path * .85f);
+            c.a = 1f;
+            return c.linear;
+        }
+        static readonly Biome[] toneKinds = new Biome[4];
+        static readonly float[] toneWeights = new float[4];
+        /// <summary>A kind of land's floor at a point, from the meadow's own tone there.</summary>
+        static Color LandTone(Biome biome, Color meadow, float x, float z)
+        {
+            float patch = Mathf.PerlinNoise(x * .05f + 13f, z * .05f + 71f);
+            return biome switch
+            {
+                Biome.Forest => Color.Lerp(meadow, ArtPalette.GrassMoss, .45f + patch * .15f),
+                Biome.Pine => Color.Lerp(Color.Lerp(meadow, ArtPalette.LandPineFloor, .6f), ArtPalette.EarthDamp, patch * .2f),
+                Biome.Autumn => Color.Lerp(Color.Lerp(meadow, ArtPalette.GrassDry, .25f), ArtPalette.LandLeafLitter, .25f + patch * .25f),
+                Biome.Hills => Color.Lerp(meadow, ArtPalette.GrassHill, .3f + patch * .2f),
+                Biome.Lakeshore => Color.Lerp(meadow, ArtPalette.LandLakeshore, .25f),
+                Biome.Marsh => Color.Lerp(Color.Lerp(meadow, ArtPalette.LandMarsh, .6f), ArtPalette.EarthDamp, patch * .25f),
+                Biome.Steppe => Color.Lerp(Color.Lerp(meadow, ArtPalette.LandSteppe, .5f), ArtPalette.LandSteppeDust, patch * .3f),
+                Biome.Rock => Color.Lerp(Color.Lerp(meadow, ArtPalette.LandRock, .55f), ArtPalette.StoneMoss, patch * .15f),
+                Biome.Snow => Color.Lerp(ArtPalette.LandSnow, ArtPalette.StonePale, patch * .2f),
+                _ => meadow,
+            };
+        }
+        /// <summary>The meadow's own tone (gamma), as the village and the land round it have it.</summary>
+        static Color MeadowTone(float x, float z)
         {
             float cloud = Mathf.PerlinNoise(x * .13f + 28f, z * .13f + 39f), small = Mathf.PerlinNoise(x * .69f + 10f, z * .69f + 18f);
             Color color = Color.Lerp(Color.Lerp(Deep, Light, Mathf.SmoothStep(0f, 1f, cloud)), Sun, small * .2f);
@@ -196,12 +386,23 @@ namespace CozyQuest
             }
             float outside = ChunkLayout.Outside(x, z);
             if (outside > 0f) color = Color.Lerp(color, Hill, Mathf.Clamp01(outside / 50f) * .6f);
-            return color.linear;
+            return color;
         }
         // The solid ground: a box a metre deep under the chunk where the streamed ground lies, cut round wherever the scene
         // brings ground of its own (the village meadow…).
         void BuildFloor()
         {
+            // The wide lands' ground is hilly: it is stood on as it is drawn (the ground mesh, holes and all).
+            if (WideLands.Loaded)
+            {
+                foreach (BoxCollider box in floors) box.enabled = false;
+                if (!floorMesh) floorMesh = floor.gameObject.AddComponent<MeshCollider>();
+                floorMesh.enabled = groundMesh.vertexCount > 0 && groundMesh.GetIndexCount(0) > 0;
+                floorMesh.sharedMesh = null;
+                if (floorMesh.enabled) floorMesh.sharedMesh = groundMesh;
+                return;
+            }
+            if (floorMesh) floorMesh.enabled = false;
             var boxes = new List<Rect>();
             Rect chunk = WorldGrid.Bounds(Coord);
             if (EnvironmentRules.HasStreamed && chunk.Overlaps(EnvironmentRules.Streamed))
@@ -262,8 +463,18 @@ namespace CozyQuest
             // Grass the sickle cut or a block covered stays gone, and none grows through paths, buildings, fields, water,
             // hand-made places or ground the scene brings itself.
             MeadowFarming field = streamer.field;
-            bool shaped = EnvironmentRules.AnyIn(WorldGrid.Bounds(Coord));
-            if (shaped || (field && field.AnyCut(Bounds())))
+            bool shaped = EnvironmentRules.AnyIn(WorldGrid.Bounds(Coord)), lands = WideLands.Loaded;
+            if (lands)
+            {
+                // The tiles' blades stand on the hills, each where it grows (the flowers and tufts were placed on them already).
+                grassMesh.GetVertices(points);
+                Vector3 origin = transform.position;
+                int tileVerts = 0;
+                foreach (Vector4 g in Layout.grass) { int v = (int)g.z; if (v >= 0 && v < kit.grassTiles.Length && kit.grassTiles[v]) tileVerts += kit.grassTiles[v].vertexCount; }
+                for (int i = 0; i < tileVerts && i < points.Count; i++) { Vector3 p = points[i] + origin; points[i] += Vector3.up * ChunkLayout.Height(p.x, p.z); }
+                grassMesh.SetVertices(points);
+            }
+            if (shaped || lands || (field && field.AnyCut(Bounds())))
             {
                 grassMesh.GetVertices(points);
                 grassMesh.GetTriangles(corners, 0);
@@ -275,13 +486,26 @@ namespace CozyQuest
                     for (int k = 0; k < 3 && !gone; k++)
                     {
                         Vector3 p = points[corners[i + k]] + origin;
-                        gone = (field && field.IsCut(p)) || (k == 0 && shaped && (EnvironmentRules.Blocked(p, .15f) || EnvironmentRules.OnOwnGround(p.x, p.z)));
+                        gone = (field && field.IsCut(p)) || (k == 0 && shaped && (EnvironmentRules.Blocked(p, .15f) || EnvironmentRules.OnOwnGround(p.x, p.z)))
+                            || (k == 0 && lands && Bare(p));
                     }
                     if (!gone) { kept.Add(corners[i]); kept.Add(corners[i + 1]); kept.Add(corners[i + 2]); }
                 }
                 grassMesh.SetTriangles(kept, 0);
             }
             grassMesh.RecalculateBounds();
+        }
+        /// <summary>Where no grass grows in the wide lands: on paths and bridges, in water, on rock, snow and the steepest ground,
+        /// and thin on the dry steppe.</summary>
+        static bool Bare(Vector3 p)
+        {
+            if (!WideLands.Inside(p.x, p.z)) return false;
+            LandFlag f = WideLands.FlagsAt(p.x, p.z);
+            if ((f & (LandFlag.Path | LandFlag.Water | LandFlag.Bridge)) != 0) return true;
+            Biome b = WideLands.BiomeAt(p.x, p.z);
+            if (b is Biome.Rock or Biome.Snow) return true;
+            if (b == Biome.Steppe && Mathf.PerlinNoise(p.x * .3f + 9f, p.z * .3f + 4f) < .35f) return true;
+            return WideLands.Slope(p.x, p.z) > .8f;
         }
         Matrix4x4 Placed(ChunkLayout.Plant plant) =>
             Matrix4x4.TRS(plant.at - transform.position, Quaternion.Euler(0f, plant.yaw, 0f), Vector3.one * plant.scale);
@@ -301,7 +525,7 @@ namespace CozyQuest
             for (int i = 0; i < trees.Count && i < Layout.trees.Count; i++)
             {
                 ChunkTree tree = trees[i]; ChunkLayout.Plant plant = Layout.trees[i];
-                if (tree.IsStump) { if (kit.stump) parts.Add(new CombineInstance { mesh = kit.stump, transform = Placed(plant) }); }
+                if (tree.IsStump) { if (kit.stump && !tree.DugOut) parts.Add(new CombineInstance { mesh = kit.stump, transform = Placed(plant) }); }
                 else if (!tree.Lifted && plant.variant < kit.trees.Length) parts.Add(new CombineInstance { mesh = kit.trees[plant.variant], transform = Placed(plant) });
             }
             foreach (ChunkLayout.Plant plant in Layout.wildwood)
@@ -332,6 +556,8 @@ namespace CozyQuest
             }
             foreach (ChunkLayout.Plant plant in Layout.pebbles)
                 if (plant.variant < kit.pebbles.Length && kit.pebbles[plant.variant]) parts.Add(new CombineInstance { mesh = kit.pebbles[plant.variant], transform = Placed(plant) });
+            foreach (ChunkLayout.Plant plant in Layout.boulders)
+                if (kit.rocks.Length > 0) parts.Add(new CombineInstance { mesh = kit.rocks[Mathf.Clamp(plant.variant, 0, kit.rocks.Length - 1)], transform = Placed(plant) });
             stonePart.Clear();
             if (parts.Count > 0) stonePart.CombineMeshes(parts.ToArray(), true, true);
             parts.Clear();
@@ -363,6 +589,12 @@ namespace CozyQuest
             streamer.Record(tree.Id, WorldStreamer.Today);
             RebuildFlora();
         }
+        /// <summary>A stump was dug out: it is gone from the flora mesh, and the chunk remembers it (for good, inside a claim).</summary>
+        internal void DugOut(ChunkTree tree, bool forGood)
+        {
+            if (forGood) streamer.ClearForGood(tree.Id); else streamer.MarkDugOut(tree.Id);
+            RebuildFlora();
+        }
         /// <summary>A berry bush was picked: it shows bare, and the chunk remembers the day.</summary>
         internal void Picked(BerryBush bush)
         {
@@ -377,7 +609,7 @@ namespace CozyQuest
             foreach (BerryBush bush in berries) if (bush.Regrow(today)) streamer.Forget(bush.Id);
             foreach (ChunkTree tree in trees)
             {
-                if (!tree.IsStump || tree.Felling) continue;
+                if (!tree.IsStump || tree.Felling || streamer.ClearedForGood(tree.Id)) continue;
                 int felled = streamer.ChangedOn(tree.Id);
                 if (felled >= 0 && today < felled + ChunkTree.RegrowDays) continue;
                 streamer.Forget(tree.Id); tree.Regrow(); any = true;

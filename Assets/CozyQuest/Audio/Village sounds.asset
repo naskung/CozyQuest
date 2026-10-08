@@ -635,6 +635,7 @@ MonoBehaviour:
   musicBoxLoop: {fileID: 8300000, guid: 532da76b4448f44dfb0b1e6eddd68668, type: 3}
   clockLoop: {fileID: 8300000, guid: 3b0be4230eba840dea579d13947d4be4, type: 3}
   swingLoop: {fileID: 8300000, guid: d116c33eb5dbb4002ad78f864692d311, type: 3}
+  waterfallLoop: {fileID: 8300000, guid: 8e8fa49156d334131a55e6334b2ce759, type: 3}
   meadow: {fileID: 8300000, guid: 2e0868702840a495e9b518ed3109e780, type: 3}
   meadowVolume: 0.45
   breeze: {fileID: 8300000, guid: 686992b6d0bed474982e223eb084aaa7, type: 3}

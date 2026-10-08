@@ -84,10 +84,9 @@ namespace CozyQuest.Editor
             }
             // The craftsmen behind the stalls by their workshops' doors (BuildValeMarket), facing out over them.
             foreach (var (shop, at, yaw) in valeStallKeepers) Spot("keep " + shop, Ground(new Vector2(at.x, at.z)), yaw);
-            // The terrace field and the garden, inside their fences; the greenhouse's door.
-            Vector2 F(Rect r, float u, float v) => new Vector2(Mathf.Lerp(r.xMin, r.xMax, u), Mathf.Lerp(r.yMin, r.yMax, v));
-            Spot("field a", Ground(F(ValeFieldsNE, .3f, .4f)), 90f); Spot("field b", Ground(F(ValeFieldsNE, .65f, .65f)), 270f);
-            Spot("garden a", Ground(F(ValeGardenSE, .35f, .4f)), 0f); Spot("garden b", Ground(F(ValeGardenSE, .65f, .7f)), 180f);
+            // The terrace field, the garden and the far bank's beds, inside their gates, in the furrows (VillageBuilder.ValeGardens.cs),
+            // and before the fruit stall; the greenhouse's door.
+            ValeGardenSpots(life, (name, at, yaw) => Spot(name, at, yaw));
             Spot("greenhouse", Ground(valeGlassAt + new Vector2(0f, -2.4f)), 0f);
             // The woodpile by the west house, and somewhere to stand to chop at it.
             // (and the inn's, the cook's).
@@ -196,6 +195,7 @@ namespace CozyQuest.Editor
             life.spots = spots.ToArray();
             UnityEditor.EditorUtility.SetDirty(life);
             int people = BuildTownsfolk(life, group, ValeFolkCast);
+            string keepers = ValeGardenKeepers(life, group);
             // Every place walked to from every other place and from the square, as they will walk it (drawn: from the square).
             var routes = new List<List<Vector3>>(); var cut = new List<string>();
             var froms = new List<(string name, Vector3 at)> { ("the square", Ground(new Vector2(0f, -3.6f))) };
@@ -215,7 +215,7 @@ namespace CozyQuest.Editor
             ValeFolkMap(life, routes, spots, Rect.MinMaxRect(-35f, -24f, -2f, 6f), 20, "Library/CozyQuestValeFolkWest.png");
             ValeFolkMap(life, routes, spots, Rect.MinMaxRect(-8f, -8f, 8f, 8f), 30, "Library/CozyQuestValeFolkSquare.png");
             ValePlanMap(life, routes, spots, Rect.MinMaxRect(-60f, -60f, 80f, 60f), 5, "Library/CozyQuestValePlan.png");
-            return "Folk: " + people + " townsfolk living their days, " + spots.Count + " places; " + ground + "; "
+            return "Folk: " + people + " townsfolk living their days, " + spots.Count + " places; " + keepers + "; " + ground + "; "
                 +  (cut.Count == 0 ? "every place walked to from every other and from the square (longest " + longest.ToString("0") + " m)" : "NO WAY: " + string.Join(", ", cut));
         }
         /// <summary>The vale's ground as the people know it (TownLife.walk): a half-metre grid over the whole vale, each cell
@@ -510,12 +510,17 @@ namespace CozyQuest.Editor
                 new Folk { id = "lina", job = "fruitseller", home = "east", tunic = "C9573E", trim = "F0D9A8", hair = "8E3F24",
                     day = new[]{ S(6.9f, P("yard:east"), A.Stand), S(7.5f, P("stall fruit"), A.Tend), S(12f, P("bench gr1b"), A.SitBench, .7f, P("door:east"), A.Inside),
                         S(13f, P("stall fruit"), A.Tend), S(17.2f, P("ring 1"), A.Chat, .8f, P("bench gr1b"), A.SitBench), S(19.6f, P("door:east"), A.Inside) } },
+                // The three who keep the gardens (VillageBuilder.ValeGardens.cs): the day's bed picked into a basket first thing,
+                // taken to a stall and laid out on its counter, sown again once it is sold; hoeing between the young plants after.
                 new Folk { id = "otto", job = "farmer", home = "east", tunic = "6E8B3D", trim = "C9A15A", hair = "5A3A26", hold = "1H_Axe", holdFrom = "Barbarian",
-                    day = new[]{ S(6.1f, P("yard:east"), A.Stand), S(6.6f, P("field a"), A.Dig), S(9.5f, P("field b"), A.Dig), S(11.8f, P("door:east"), A.Inside),
-                        S(13f, P("booth grocer"), A.Tend), S(15.5f, P("field a"), A.Dig), S(17.6f, P("ring 2"), A.Chat, .7f, P("bench gr3b"), A.SitBench), S(20f, P("door:east"), A.Inside) } },
+                    day = new[]{ S(5.9f, P("yard:east"), A.Stand), S(6.2f, P("field a"), A.Garden), S(8f, P("booth grocer"), A.Sell), S(9.6f, P("field a"), A.Garden),
+                        S(11.9f, P("door:east"), A.Inside), S(13f, P("booth grocer"), A.Tend), S(15.5f, P("field b"), A.Garden), S(17.6f, P("ring 2"), A.Chat, .7f, P("bench gr3b"), A.SitBench),
+                        S(20f, P("door:east"), A.Inside) } },
                 new Folk { id = "fern", job = "gardener", home = "west", tunic = "4E883A", trim = "EFE0BF", hair = "E3BE6E",
-                    day = new[]{ S(6.7f, P("yard:west"), A.Stand), S(7.3f, P("garden a"), A.Dig), S(10.3f, P("greenhouse"), A.Tend), S(12f, P("bench homea"), A.SitBench, .6f, P("door:west"), A.Inside),
-                        S(13.2f, P("garden b"), A.Dig), S(15.8f, P("greenhouse"), A.Tend), S(17.4f, P("ring 3"), A.Chat), S(19.8f, P("door:west"), A.Inside) } },
+                    // Off to the garden at first light (the walk from the west house is the longest of the three).
+                    day = new[]{ S(5.6f, P("garden a"), A.Garden), S(8.3f, P("deliver fruit"), A.Sell), S(9.4f, P("garden a"), A.Garden),
+                        S(11.4f, P("greenhouse"), A.Tend), S(12.2f, P("bench homea"), A.SitBench, .6f, P("door:west"), A.Inside),
+                        S(13.4f, P("garden b"), A.Garden), S(15.8f, P("greenhouse"), A.Tend), S(17.4f, P("ring 3"), A.Chat), S(19.8f, P("door:west"), A.Inside) } },
                 new Folk { id = "cedric", job = "carpenter", home = "mill", tunic = "9C7A52", trim = "4B3932", hair = "5A3A26", head = "Knight_Head", hold = "1H_Axe", holdFrom = "Barbarian",
                     day = new[]{ S(6.4f, P("yard:mill"), A.Stand), S(7.1f, P("woodpile"), A.Chop), S(9f, P("keep carpenter"), A.Tend), S(12f, P("door:carpentry"), A.Inside), S(13f, P("keep carpenter"), A.Tend),
                         S(16.7f, P("bench homea"), A.SitBench, .6f, P("ring 4"), A.Chat), S(19f, P("door:mill"), A.Inside) } },
@@ -576,10 +581,12 @@ namespace CozyQuest.Editor
                     day = new[]{ S(6.5f, P("yard:bowyer_cabin"), A.Stand), S(7.2f, P("keep bowyer"), A.Tend), S(10f, P("range"), A.Tend), S(10.8f, P("keep bowyer"), A.Tend),
                         S(12f, P("door:inn"), A.Inside), S(13f, P("keep bowyer"), A.Tend), S(16f, P("range"), A.Tend), S(17.4f, P("green ring 5"), A.Chat, .7f, P("bench gr3a"), A.SitBench),
                         S(19.5f, P("door:bowyer_cabin"), A.Inside) } },
-                // The seed seller at the market's seed stall (the wanderer's seeds are bought there), up from the green's quarter.
-                new Folk { id = "wren", job = "farmer", home = "lane_house", tunic = "A0703F", trim = "5E7F6A", hair = "E3BE6E", head = "Rogue_Head_Hooded",
-                    day = new[]{ S(6.8f, P("yard:lane_house"), A.Stand), S(7.4f, P("stall"), A.Tend), S(12f, P("bench homeb"), A.SitBench, .6f, P("door:lane_house"), A.Inside),
-                        S(13f, P("stall"), A.Tend), S(17.2f, P("ring 4"), A.Chat, .6f, P("green ring 2"), A.Chat), S(19.6f, P("door:lane_house"), A.Inside) } },
+                // The seed seller at the market's seed stall (the wanderer's seeds are bought there), who grows herbs and salads in
+                // the far bank's beds: picked at dawn, laid out on his stall, the beds sown again after dinner. He lives in the west
+                // house, a step from the footbridge (2026-10-08; he lived in the lane house, across the whole village from his beds).
+                new Folk { id = "wren", job = "farmer", home = "west", tunic = "A0703F", trim = "5E7F6A", hair = "E3BE6E", head = "Rogue_Head_Hooded",
+                    day = new[]{ S(5.8f, P("yard:west"), A.Stand), S(6.1f, P("beds a"), A.Garden), S(7.6f, P("stall"), A.Sell), S(12f, P("bench homeb"), A.SitBench, .6f, P("door:west"), A.Inside),
+                        S(12.8f, P("beds a"), A.Garden), S(14.2f, P("stall"), A.Tend), S(17.2f, P("ring 4"), A.Chat, .6f, P("green ring 2"), A.Chat), S(19.6f, P("door:west"), A.Inside) } },
                 // The night watch: round the green, the inn, the square, the stone bridge, the market and the shop with his lantern.
                 new Folk { id = "quill", job = "watchman", home = "lane_house", tunic = "34383D", trim = "8A8F96", hair = "5A3A26", hat = "Knight_Helmet", lantern = true,
                     rounds = new[]{ "green ring 1", "yard:inn", "ring 2", "stroll 1", "stroll 3", "yard:store" },

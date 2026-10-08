@@ -57,6 +57,10 @@ namespace CozyQuest
         void OnEnable() { Active = this; root = transform; }
         void OnDisable() { if (Active == this) Active = null; }
 
+        /// <summary>The cell of the ground in a column: the wide lands' hills (their height, to the nearest metre, a little sunk
+        /// rather than floating), 0 on the vale's own level ground and wherever they are not.</summary>
+        public static int GroundCell(int x, int z) =>
+            WideLands.Loaded && WideLands.Inside(x + .5f, z + .5f) && !EnvironmentRules.OnOwnGround(x + .5f, z + .5f) ? Mathf.RoundToInt(WideLands.Height(x + .5f, z + .5f) - .15f) : 0;
         public Vector3Int CellOf(Vector3 world) => new Vector3Int(Mathf.FloorToInt(world.x), Mathf.FloorToInt(world.y - ground + .02f), Mathf.FloorToInt(world.z));
         public Vector3 Base(Vector3Int cell) => new Vector3(cell.x + .5f, ground + cell.y, cell.z + .5f);
         public Vector3 Centre(Vector3Int cell) => Base(cell) + Vector3.up * .5f;
@@ -73,8 +77,8 @@ namespace CozyQuest
         /// <summary>The highest free cell of a column, for building up where you stand facing.</summary>
         public Vector3Int Top(int x, int z)
         {
-            int level = 0;
-            while (level <= MaxLevel && cells.ContainsKey(new Vector3Int(x, level, z))) level++;
+            int ground = GroundCell(x, z), level = ground;
+            while (level <= ground + MaxLevel && cells.ContainsKey(new Vector3Int(x, level, z))) level++;
             return new Vector3Int(x, level, z);
         }
 
@@ -86,12 +90,13 @@ namespace CozyQuest
             foreach (Vector3Int off in block.Cells(turn & 3))
             {
                 var at = cell + off;
-                if (at.y < 0 || at.y > MaxLevel) return Lang.T("build.too_high");
+                int ground = GroundCell(at.x, at.z);
+                if (at.y < ground - 1 || at.y > ground + MaxLevel) return Lang.T("build.too_high");
                 if (cells.ContainsKey(at)) return Lang.T("build.taken");
                 string reason = Ground(at, by);
                 if (reason != null) return reason;
             }
-            if (needsSupport && cell.y > 0 && !Supported(cell, block, turn & 3)) return Lang.T("build.unsupported");
+            if (needsSupport && cell.y > GroundCell(cell.x, cell.z) && !Supported(cell, block, turn & 3)) return Lang.T("build.unsupported");
             return null;
         }
         // Something under it, or beside it, holds it up. A town kit piece is held up by what stands under or beside any
@@ -110,8 +115,12 @@ namespace CozyQuest
             return false;
         }
         /// <summary>The town kit's lattice square a cell falls in: its middle cell, at the foot of its storey.</summary>
-        public static Vector3Int Snap(Vector3Int cell) =>
-            new Vector3Int(FloorTo(cell.x) + 1, FloorTo(cell.y), FloorTo(cell.z) + 1);
+        public static Vector3Int Snap(Vector3Int cell)
+        {
+            // Its storeys counted from the ground under the square's middle (level ground: from 0, as always).
+            int x = FloorTo(cell.x) + 1, z = FloorTo(cell.z) + 1, ground = GroundCell(x, z);
+            return new Vector3Int(x, ground + FloorTo(cell.y - ground), z);
+        }
         static int FloorTo(int v) => Mathf.FloorToInt(v / (float)Lattice) * Lattice;
         // The ground and whatever stands in the cell: paths, buildings, plots, the pond, trees, the wanderer.
         string Ground(Vector3Int cell, VillagePlayer by)
@@ -120,7 +129,7 @@ namespace CozyQuest
             var box = new Bounds(centre, new Vector3(.9f, .9f, .9f));
             if (field)
             {
-                if (cell.y == 0 && field.meadow && !OnGround(centre)) return Lang.T("build.off_meadow");
+                if (cell.y == GroundCell(cell.x, cell.z) && field.meadow && !OnGround(centre)) return Lang.T("build.off_meadow");
                 foreach (FarmPlot plot in field.plots)
                     if (plot && plot.gameObject.activeSelf && Mathf.Abs(plot.transform.position.x - centre.x) < .5f + MeadowFarming.TileSize * .5f
                         && Mathf.Abs(plot.transform.position.z - centre.z) < .5f + MeadowFarming.TileSize * .5f && cell.y < 2) return Lang.T("build.on_plot");
@@ -172,7 +181,7 @@ namespace CozyQuest
             foreach (Vector3Int off in block.Cells(turn & 3))
             {
                 cells[home + off] = placed;
-                if (home.y + off.y == 0) ClearGround(home + off);
+                if (home.y + off.y == GroundCell(home.x + off.x, home.z + off.z)) ClearGround(home + off);
             }
             MakeSolid(key, home, block, turn & 3);
             Dirty(key);
@@ -210,6 +219,8 @@ namespace CozyQuest
         }
 
         public bool IsHome(Vector3Int cell) => hasHome && homeCell == cell;
+        /// <summary>Where every homestead flag built stands (its foot), each claiming the land round it (HomesteadClaim).</summary>
+        public IEnumerable<Vector3> Flags { get { foreach (var pair in origins) if (pair.Value.block == "homestead_flag") yield return Base(pair.Key); } }
 
         /// <summary>The clear square directly south of the claimed flag, a little above the meadow.</summary>
         public Vector3 HomeSpawn => Base(homeCell) + new Vector3(0f, .12f, -1.1f);
@@ -232,7 +243,7 @@ namespace CozyQuest
         static bool Near(Vector3 plant, Vector3 cell) => Mathf.Abs(plant.x - cell.x) < .9f && Mathf.Abs(plant.z - cell.z) < .9f;
         bool Covers(Vector3 plant)
         {
-            foreach (var pair in cells) if (pair.Key.y == 0 && Near(plant, Base(pair.Key))) return true;
+            foreach (var pair in cells) if (pair.Key.y == GroundCell(pair.Key.x, pair.Key.z) && Near(plant, Base(pair.Key))) return true;
             return false;
         }
         static Vector3Int PatchOf(Vector3Int cell) => new Vector3Int(Mathf.FloorToInt(cell.x / (float)Chunk), cell.y, Mathf.FloorToInt(cell.z / (float)Chunk));

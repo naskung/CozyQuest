@@ -5,6 +5,8 @@ namespace CozyQuest
     // Three chops fell a tree. The crown and the trunk above the cut topple away from the woodcutter,
     // gather speed and land with a bounce and a burst of leaves; a moment later the fallen tree breaks up into two or
     // three logs lying along where its trunk fell (one wood each, gathered by walking over them), and the stump remains.
+    // The shovel digs the stump out (two strikes, a log); the tree still grows back on its day, but never when it stood
+    // inside a homestead's claim (HomesteadClaim): then it is cleared for good.
     public sealed class ChoppableTree : MonoBehaviour, IChoppable
     {
         public Transform crown;
@@ -21,6 +23,11 @@ namespace CozyQuest
         public const float StumpHeight = .36f;
         public bool IsStump => hits <= 0;
         public int Hits => hits;
+        /// <summary>Its stump has been dug out: nothing shows or stands there till it grows back.</summary>
+        public bool DugOut { get; private set; }
+        /// <summary>Dug out inside a homestead's claim: it never grows back.</summary>
+        public bool Cleared { get; private set; }
+        int stumpLeft = ChunkTree.StumpDigs;
         public bool Felling => fallClock >= 0f;
         public float FallAngle { get; private set; }
         public float Feedback { get; private set; }
@@ -85,7 +92,7 @@ namespace CozyQuest
         void Update()
         {
             Feedback = Mathf.MoveTowards(Feedback, 0f, Time.deltaTime * 3f);
-            if (IsStump && !Felling && felledOn >= 0 && VillageClock.Active && VillageClock.Active.DayNumber >= felledOn + regrowDays) Regrow();
+            if (IsStump && !Felling && !Cleared && felledOn >= 0 && VillageClock.Active && VillageClock.Active.DayNumber >= felledOn + regrowDays) Regrow();
             if (!IsStump) transform.localScale = restScale + Vector3.one * (Mathf.Sin(Feedback * 18f) * Feedback * .035f);
             if (Felling) Fall(Time.deltaTime);
         }
@@ -107,11 +114,13 @@ namespace CozyQuest
             if (!crown) Split(foot);
             return Lang.F("tree.felled", pieces);
         }
-        /// <summary>Leaves this tree as a stump at once, with no fall: for loading a save.</summary>
-        public void MakeStump(int day = -1)
+        /// <summary>Leaves this tree as a stump at once, with no fall: for loading a save. <paramref name="dug"/> 1: its stump
+        /// dug out too; 2: dug out inside a homestead's claim, gone for good.</summary>
+        public void MakeStump(int day = -1, int dug = 0)
         {
             if (restScale == Vector3.zero) restScale = transform.localScale;
             if (day >= 0) felledOn = day;
+            if (dug > 0) { Cleared = dug == 2; DigOut(); }
             if (IsStump) return;
             Vector3 foot = transform.position - Vector3.up * restScale.y;
             hits = 0; fallClock = -1f;
@@ -121,9 +130,45 @@ namespace CozyQuest
             if (crown) crown.gameObject.SetActive(false);
             if (felledTrunk) felledTrunk.SetActive(false);
         }
+        /// <summary>One strike of the shovel at the stump: two take it out, roots and all, with a log for the wood in it.</summary>
+        public string DigStump(PlayerBag bag, bool forGood, out bool done)
+        {
+            done = false;
+            if (!IsStump || Felling) return Lang.T("stump.fell_first");
+            if (DugOut) return Lang.T("stump.none");
+            Vector3 foot = transform.position - Vector3.up * transform.localScale.y;
+            Wildlife.Alert(foot, 8f, WildlifeStimulus.ToolImpact);
+            Feedback = 1f;
+            if (--stumpLeft > 0) return Lang.F("stump.dig", stumpLeft);
+            done = true; Cleared = forGood;
+            DigOut();
+            // The log tossed out of the hole away from the digger, so it lies there to be gathered.
+            Vector3 away = bag ? Vector3.ProjectOnPlane(foot - bag.transform.position, Vector3.up) : transform.right;
+            away = away.sqrMagnitude > .01f ? away.normalized : Vector3.forward;
+            if (GroundItems.Active) GroundItems.Active.Scatter(Items.Wood, "log", foot + Vector3.up * .5f, foot + away * 1.1f, Random.Range(0f, 360f));
+            else bag?.Add(Items.Wood, 1);
+            return Lang.T(forGood ? "stump.out_claimed" : "stump.out");
+        }
+        // The stump goes: nothing drawn, nothing to bump into, till the tree grows back.
+        void DigOut()
+        {
+            if (hits > 0) { hits = 0; Skirts(false); }
+            DugOut = true;
+            foreach (Renderer r in GetComponents<Renderer>()) r.enabled = false;
+            foreach (Collider c in GetComponents<Collider>()) c.enabled = false;
+            if (crown && !Felling) crown.gameObject.SetActive(false);
+        }
         /// <summary>The stump has grown back into a whole tree.</summary>
         public void Regrow()
         {
+            if (Cleared) return;
+            if (DugOut)
+            {
+                DugOut = false;
+                foreach (Renderer r in GetComponents<Renderer>()) r.enabled = true;
+                foreach (Collider c in GetComponents<Collider>()) c.enabled = true;
+            }
+            stumpLeft = ChunkTree.StumpDigs;
             hits = 3; felledOn = -1; fallClock = -1f; FallAngle = 0f;
             transform.localScale = restScale; transform.position = restPosition;
             if (felledTrunk) felledTrunk.SetActive(false);

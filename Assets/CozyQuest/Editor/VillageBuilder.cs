@@ -75,6 +75,7 @@ namespace CozyQuest.Editor
             else if (Requested("Library/CozyQuestLife.request")) VillageLifeMenu();
             else if (Requested("Library/CozyQuestWays.request")) WaysProbe();
             else if (Requested("Library/CozyQuestVale.request")) ValeVillageMenu();
+            else if (Requested("Library/CozyQuestGardens.request")) ValeGardensMenu();
             else if (Requested("Library/CozyQuestValeShots.request")) VillageShots.Vale();
             else if (Requested("Library/CozyQuestRoofTest.request")) VillageShots.RoofTest();
             else if (Requested("Library/CozyQuestValeAudit.request")) ValeAudit();

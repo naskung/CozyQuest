@@ -11,7 +11,7 @@ namespace CozyQuest
     /// <summary>What a piece does for things round it.</summary>
     public enum Area { None, Guard, Pollinate, Shade, Kitchen, Stoke, Saver, Hives, Herd, FeedsFires, FeedsAnimals, Sprinkle, Birds, Insects, Stock }
     /// <summary>The sound a working station or a running feature makes, looped while you are near.</summary>
-    public enum LoopSound { None, Fire, Sizzle, Boil, Saw, Chisel, Anvil, Loom, Spinning, Mill, Churn, Chop, Bees, Fountain, MusicBox, Clock, Swing }
+    public enum LoopSound { None, Fire, Sizzle, Boil, Saw, Chisel, Anvil, Loom, Spinning, Mill, Churn, Chop, Bees, Fountain, MusicBox, Clock, Swing, Waterfall }
     /// <summary>The animals an animal home keeps.</summary>
     public enum Herd { None, Hens, Sheep, Goats, Rabbits }
     /// <summary>What a planter grows: anything, flowers and herbs, climbers, or small leafy things and herbs.</summary>

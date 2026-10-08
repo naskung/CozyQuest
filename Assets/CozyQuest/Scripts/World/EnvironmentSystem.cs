@@ -29,6 +29,11 @@ namespace CozyQuest
         [Tooltip("The streamed ground's extent, world metres (x, z).")] public Rect streamedArea = Rect.MinMaxRect(-288f, -288f, 224f, 224f);
         [Tooltip("The layers a raycast looks for ground on, where something grows on a terrain or marked ground.")]
         public LayerMask groundLayers = ~0;
+        [Header("The wide lands")]
+        [Tooltip("The baked map (World/Wide lands.bytes, made by Documentation/Tools/make_wide_lands.py): the streamed ground's "
+            + "height every metre, and its kinds of land, water and paths. None: the streamed ground is flat.")]
+        public TextAsset lands;
+        [Tooltip("Its places (World/Wide lands.json): hamlets, ruins, falls, rivers, lakes, paths and bridges.")] public TextAsset landsPlaces;
         [Header("Found by the last scan")]
         [Tooltip("The whole map, world metres.")] public Rect worldBounds;
         public Vector2Int chunkMin, chunkMax;
@@ -63,6 +68,7 @@ namespace CozyQuest
         public void Scan()
         {
             chunkSize = Mathf.Max(16, Mathf.RoundToInt(chunkSize / 8f) * 8);
+            WideLands.Load(lands); WideLands.LoadPlaces(landsPlaces);
             sources.Clear();
             var holes = new List<Rect>();
             var terrainList = new List<Terrain>();

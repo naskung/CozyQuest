@@ -21,6 +21,13 @@ MonoBehaviour:
   - {fileID: 4300000, guid: de74eede8dbe74c6e98cd03c75d9cc90, type: 2}
   - {fileID: 4300000, guid: 7c83bb2b2779f41029f0e8404978fc72, type: 2}
   - {fileID: 4300000, guid: 29b5d127daa4f46bc859f2d9b2247f19, type: 2}
+  - {fileID: 4300000, guid: 0902cf5473dcc4f37843363d8b554a9c, type: 2}
+  - {fileID: 4300000, guid: c3aa27949440f479d9e6462e22353c07, type: 2}
+  - {fileID: 4300000, guid: b3a25a836317a4a4e815af4bbcae005e, type: 2}
+  - {fileID: 4300000, guid: 26d481b568eec4a3e8f87880287a15b8, type: 2}
+  - {fileID: 4300000, guid: 39df16dddfbc84f0ebe128f19e3863c4, type: 2}
+  - {fileID: 4300000, guid: b40558e88741749e2b01b31894762a2f, type: 2}
+  - {fileID: 4300000, guid: 9fdd4e4e6618f43fd8240b749b2af774, type: 2}
   treeHeights:
   - 6.3999996
   - 6.7999997
@@ -30,6 +37,13 @@ MonoBehaviour:
   - 7.3999996
   - 7.8
   - 8.600001
+  - 6.6
+  - 7.2
+  - 7
+  - 6.3999996
+  - 5.6
+  - 5.2
+  - 5.3999996
   stump: {fileID: 4300000, guid: 22192c64ca5ad43a48814a4acee1765a, type: 2}
   farTrees:
   - {fileID: 4300000, guid: 7efe2b1c3a51044cfaf05c1c9d150811, type: 2}
@@ -40,6 +54,13 @@ MonoBehaviour:
   - {fileID: 4300000, guid: c77a88922ca2b4b7e8e57f2d328ae883, type: 2}
   - {fileID: 4300000, guid: f4a5f701b69654241b349c1e5af8ef94, type: 2}
   - {fileID: 4300000, guid: 19ebbcac039ec4aeab774b5a9d9bc682, type: 2}
+  - {fileID: 4300000, guid: 436a6f1630bf84c0db70d499ccd2918c, type: 2}
+  - {fileID: 4300000, guid: 6fba557f6226d4100abf2d784548837a, type: 2}
+  - {fileID: 4300000, guid: e80c3cf2b7e4f4e55943849c06af6215, type: 2}
+  - {fileID: 4300000, guid: 3535b2c95054946d1871f1218a53f987, type: 2}
+  - {fileID: 4300000, guid: d488368ef19314c92b99bf2dd7889018, type: 2}
+  - {fileID: 4300000, guid: 47201a0f2ce8f47359fd6018f68bfff5, type: 2}
+  - {fileID: 4300000, guid: d797fdd000c2e4008aa11a5cff44c55d, type: 2}
   bushes:
   - {fileID: 4300000, guid: c9f0352f12ce24cdc8b7ef17a36baeec, type: 2}
   - {fileID: 4300000, guid: 6aadc785f61014917921b7527f95495a, type: 2}
@@ -98,3 +119,5 @@ MonoBehaviour:
   grass: {fileID: 2100000, guid: 231a8ac5fb1d84d0087c85aa459539d3, type: 2}
   flora: {fileID: 2100000, guid: da984052df1eb43edbeb0c07aaa4059a, type: 2}
   stone: {fileID: 2100000, guid: da984052df1eb43edbeb0c07aaa4059a, type: 2}
+  water: {fileID: 2100000, guid: 7bcc98ba72c50453c84794f621d11b4b, type: 2}
+  treeFamily: 000000000000000000000000000000000000000001000000010000000100000002000000020000000200000002000000030000000300000003000000

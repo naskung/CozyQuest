@@ -27,6 +27,14 @@ namespace CozyQuest
         public Transform[] places = new Transform[0];
         [Tooltip("The language key of each place's name.")] public string[] placeKeys = new string[0];
         [Tooltip("Left out of the map, like the sunbeams.")] public Renderer[] hideFromMap = new Renderer[0];
+        [Header("The wide lands")]
+        [Tooltip("The whole lands painted (Documentation/Tools/make_wide_lands.py): a click on the open map shows it, and another the land round the wanderer again.")]
+        public Texture2D landsMap;
+        [Tooltip("The line under the map saying a click changes it.")] public Text landsHint;
+        /// <summary>Whether the open map shows the whole lands rather than the land round the wanderer.</summary>
+        public bool WholeLands { get; private set; }
+        readonly List<RectTransform> landPins = new List<RectTransform>();
+        readonly List<(Vector3 at, string key)> landPlaces = new List<(Vector3, string)>();
         /// <summary>Half the width of the ground the map covers (the chunks loaded round the wanderer), and of what the
         /// minimap shows, in metres.</summary>
         public const float Half = 96f, MiniHalf = 13f;
@@ -104,6 +112,38 @@ namespace CozyQuest
             if (open || wasOpen) player?.SetInputLocked(open);
             Cursor.visible = open; Cursor.lockState = CursorLockMode.None;
             if (open) { nextDraw = 0f; Name(); Place(); }
+            if (!open && WholeLands) ShowLands(false);
+        }
+        bool CanShowLands => landsMap && WideLands.Loaded;
+        /// <summary>The whole lands on the open map (true), or the land round the wanderer (false).</summary>
+        public void ShowLands(bool whole)
+        {
+            WholeLands = whole && CanShowLands;
+            if (fullImage) { fullImage.texture = WholeLands ? landsMap : view; fullImage.uvRect = new Rect(0f, 0f, 1f, 1f); }
+            if (WholeLands && landPlaces.Count == 0 && WideLands.Places != null)
+            {
+                WideLandsPlaces p = WideLands.Places;
+                landPlaces.Add((new Vector3(10f, 0f, 12f), "place.willowmere"));
+                foreach (WideLandsPlaces.Hamlet h in p.hamlets) landPlaces.Add((new Vector3(h.x, 0f, h.z), "place." + h.id));
+                foreach (WideLandsPlaces.Lake l in p.lakes) if (l.id == "mere" || l.id == "tarn") landPlaces.Add((new Vector3(l.x, 0f, l.z), "place." + l.id));
+                foreach (WideLandsPlaces.Fall f in p.falls) landPlaces.Add((new Vector3(f.x, 0f, f.z), "place.falls"));
+            }
+            for (int i = 0; i < pins.Length; i++) if (pins[i] && WholeLands) pins[i].gameObject.SetActive(false);
+            foreach (RectTransform m in marks) if (m && WholeLands) m.gameObject.SetActive(false);
+            for (int i = 0; i < Mathf.Max(landPins.Count, WholeLands ? landPlaces.Count : 0); i++)
+            {
+                if (i >= landPins.Count)
+                {
+                    if (pins.Length == 0 || !pins[0]) break;
+                    RectTransform copy = Instantiate(pins[0], pins[0].parent);
+                    copy.name = "Land pin " + (i + 1);
+                    landPins.Add(copy);
+                }
+                landPins[i].gameObject.SetActive(WholeLands && i < landPlaces.Count);
+                if (WholeLands && i < landPlaces.Count) Lang.Show(landPins[i].Find("Label")?.GetComponent<Text>(), Lang.T(landPlaces[i].key));
+            }
+            if (landsHint) { landsHint.gameObject.SetActive(CanShowLands); Lang.Show(landsHint, Lang.T(WholeLands ? "map.hint_near" : "map.hint_lands")); }
+            if (IsOpen) Place();
         }
         void Name()
         {
@@ -113,6 +153,8 @@ namespace CozyQuest
 
         // Where a point of the world falls on the map, 0 to 1 each way.
         Vector2 Uv(Vector3 world) => new Vector2((world.x - drawnCentre.x + Half) / (2f * Half), (world.z - drawnCentre.z + Half) / (2f * Half));
+        // …on the whole lands' map.
+        static Vector2 LandsUv(Vector3 world) => new Vector2((world.x - WideLands.OriginX) / WideLands.Span, (world.z - WideLands.OriginZ) / WideLands.Span);
         static bool OnMap(Vector2 uv) => uv.x > .02f && uv.x < .98f && uv.y > .02f && uv.y < .98f;
         float Facing => player ? (player.model ? player.model.eulerAngles.y : player.transform.eulerAngles.y) : 0f;
         bool HomeAt(out Vector3 home)
@@ -147,6 +189,9 @@ namespace CozyQuest
             if (IsOpen) Place();
             if (MiniShown && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && player && !player.InputLocked
                 && RectTransformUtility.RectangleContainsScreenPoint(mini, Mouse.current.position.ReadValue(), null)) SetOpen(true);
+            // A click on the open map turns it between the land round the wanderer and the whole lands.
+            else if (IsOpen && fullImage && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && CanShowLands
+                && RectTransformUtility.RectangleContainsScreenPoint(fullImage.rectTransform, Mouse.current.position.ReadValue(), null)) ShowLands(!WholeLands);
         }
         void Side(bool left)
         {
@@ -180,6 +225,19 @@ namespace CozyQuest
         {
             if (!fullImage) return;
             Vector2 size = fullImage.rectTransform.rect.size;
+            if (WholeLands)
+            {
+                Vector2 OnLands(Vector3 world) => Vector2.Scale(LandsUv(world) - new Vector2(.5f, .5f), size);
+                if (fullArrow && player) { fullArrow.anchoredPosition = OnLands(player.transform.position); fullArrow.localEulerAngles = new Vector3(0f, 0f, -Facing); }
+                if (fullHome)
+                {
+                    bool home = HomeAt(out Vector3 at);
+                    if (fullHome.gameObject.activeSelf != home) fullHome.gameObject.SetActive(home);
+                    if (home) fullHome.anchoredPosition = OnLands(at);
+                }
+                for (int i = 0; i < landPins.Count && i < landPlaces.Count; i++) landPins[i].anchoredPosition = OnLands(landPlaces[i].at);
+                return;
+            }
             Vector2 Local(Vector3 world) => Vector2.Scale(Uv(world) - new Vector2(.5f, .5f), size);
             if (fullArrow && player) { fullArrow.anchoredPosition = Local(player.transform.position); fullArrow.localEulerAngles = new Vector3(0f, 0f, -Facing); }
             if (fullHome)

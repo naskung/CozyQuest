@@ -18,7 +18,9 @@ namespace CozyQuest.Editor
         static readonly string[] KitBroadleaves = { "CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4", "CommonTree_5" };
         static readonly string[] KitFirs = { "Pine_1", "Pine_2", "Pine_3", "Pine_4", "Pine_5" };
         // The leaves' tones and how often each comes: deep and fresh greens, a yellow-green, a few turning gold and orange.
-        static readonly (string name, string hex, int weight)[] KitLeafTones = { ("deep", "4F7D2F", 5), ("fresh", "6F9F36", 6), ("lime", "9DB847", 4), ("gold", "E0AE3C", 2), ("orange", "DC7432", 2) };
+        static readonly (string name, string hex, int weight)[] KitLeafTones = { ("deep", "4F7D2F", 5), ("fresh", "6F9F36", 6), ("lime", "9DB847", 4), ("gold", "E0AE3C", 2), ("orange", "DC7432", 2),
+            // The wide lands' own (never picked at random in the vale): the maple woods' rust, the marsh's dull olive.
+            ("rust", "B8502E", 0), ("olive", "6E7A3A", 0) };
         static readonly (string name, string hex, int weight)[] KitNeedleTones = { ("deep", "3C6A3A", 1), ("blue", "426E58", 1) };
         static readonly (string name, string hex, int weight)[] KitBushTones = { ("deep", "4A7A30", 3), ("fresh", "6A9C38", 4), ("lime", "93B444", 2) };
         /// <summary>The materials of textured kit clusters laid by ValeProps (by the name it is given as a material).</summary>

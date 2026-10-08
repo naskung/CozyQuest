@@ -55,6 +55,8 @@ way (script: licence link on the page must be `creativecommons.org/publicdomain/
 fountain, the bees and the music box are seamless loops (`Loop …`); the night's crickets are a stereo bed
 (`Ambience night`); the rest are single takes, levelled to the library above. The music box plays Brahms's Waltz
 op. 39 no. 3 (Brahms died in 1897: the tune is in the public domain, and the recording is CC0).
+The waterfall (added 2026-10-06, for the falls out on the wide lands) is 24 s of its recording cut into a seamless
+loop with a 2 s crossfade, mono, peak −3 dB; its page was checked to be CC0 the same way.
 
 | Used for | Source recording | Recordist | Freesound id |
 |---|---|---|---|
@@ -104,6 +106,7 @@ op. 39 no. 3 (Brahms died in 1897: the tune is in the public domain, and the rec
 | Loop sizzle | [BACON FRYING SIZZLE POP.wav by applauseav](https://freesound.org/people/applauseav/sounds/239639/) | applauseav | 239639 |
 | Loop spinning | [Spinning wheel for wool by Vrymaa](https://freesound.org/people/Vrymaa/sounds/785157/) | Vrymaa | 785157 |
 | Loop swing | [Squeaky swing by holstebroe](https://freesound.org/people/holstebroe/sounds/747524/) | holstebroe | 747524 |
+| Loop waterfall | [Waterfall Loop by kwahmah_02](https://freesound.org/people/kwahmah_02/sounds/274259/) | kwahmah_02 | 274259 |
 | Mail | [Mailbox Metal Flap.wav by RutgerMuller](https://freesound.org/people/RutgerMuller/sounds/50736/) | RutgerMuller | 50736 |
 | Mail | [Residential mailbox lid by SoundsLikeYukon](https://freesound.org/people/SoundsLikeYukon/sounds/824996/) | SoundsLikeYukon | 824996 |
 | Map | [Unfold a map by Breviceps](https://freesound.org/people/Breviceps/sounds/447931/) | Breviceps | 447931 |

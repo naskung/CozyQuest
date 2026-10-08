@@ -84,7 +84,7 @@ namespace CozyQuest.Editor
             return streamer ? streamer.kit : null;
         }
         static ChunkLayout Grow(ChunkKit kit, Vector2Int chunk) => ChunkLayout.Grow(chunk, kit.trees.Length, kit.bushes.Length, kit.rocks.Length, kit.flowers.Length,
-            kit.grassTiles.Length, kit.tufts.Length, kit.pebbles.Length, Mathf.Min(kit.berryBushes.Length, Berries.All.Length), kit.details != null ? kit.details.Length : 0);
+            kit.grassTiles.Length, kit.tufts.Length, kit.pebbles.Length, Mathf.Min(kit.berryBushes.Length, Berries.All.Length), kit.details != null ? kit.details.Length : 0, kit.treeFamily);
 
         /// <summary>Every chunk of the map previewed (again, when <paramref name="fresh"/>, from nothing).</summary>
         public static void Generate(EnvironmentSystem env, bool fresh)

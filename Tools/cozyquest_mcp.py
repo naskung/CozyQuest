@@ -59,9 +59,10 @@ TOOLS = [
     tool("get_inventory", "The bag (each item's key, name, count, price and what eating it gives), the quick slots and the "
          "tools stowed in the backpack.", cmd="inventory", read_only=True),
     tool("look_around", "Things near the wanderer, nearest first: trees, rocks, berry bushes, things on the ground, water, "
-         "plots, furniture and anything usable, each with an id, position, distance, direction and what {Use} would do.",
+         "plots, furniture, anything usable and monsters (their kind, level and health), each with an id, position, distance, "
+         "direction and what {Use} would do.",
          {"radius": {"type": "number", "description": "Metres (default 12, at most 40)."},
-          "kind": {"type": "string", "enum": ["tree", "rock", "berry_bush", "ground_item", "water", "well", "plot", "furniture", "usable"],
+          "kind": {"type": "string", "enum": ["tree", "rock", "berry_bush", "ground_item", "water", "well", "plot", "furniture", "usable", "monster"],
                    "description": "Only this kind."},
           "limit": {"type": "integer", "description": "At most this many (default 30)."}}, cmd="nearby", read_only=True),
     tool("get_messages", "What the game has told the wanderer (the line above the hotbar), oldest first.",
@@ -99,6 +100,9 @@ TOOLS = [
          cmd="set_vitals"),
     tool("debug_teleport", "For testing: puts the wanderer at a point (x, z) or next to a thing (id) at once.",
          dict(POINT, y={"type": "number"}), cmd="teleport"),
+    tool("debug_spawn_monster", "For testing: brings one of the wide lands' 150 kinds of monster in a few metres in front of "
+         "the wanderer: a kind's id ('big_orc.plain', 'fly_ghost.shadow'), a body's ('blob_green'), or none for any.",
+         {"kind": {"type": "string"}, "distance": {"type": "number", "description": "Metres in front (default 5)."}}, cmd="spawn_monster"),
     tool("camera", "The high isometric camera: its zoom (half the view's height in metres; the mouse wheel's range, wider with "
          "the hammer in hand) and angle. Give zoom to set it at once, e.g. 24 for a wide screenshot, 13 for play's usual view.",
          {"zoom": {"type": "number"}}, cmd="camera"),

@@ -5,11 +5,13 @@ namespace CozyQuest
     /// <summary>A tree grown by a streamed chunk. Standing, it is drawn as part of its chunk's one flora mesh and is only
     /// this collider; the first blow of the axe lifts it out into a model of its own, so it can shake under the blows
     /// and topple the way a village tree does, breaking up into two or three logs where it lands. Felled, it leaves a
-    /// stump in the flora mesh and its chunk remembers the day, until it has grown back.</summary>
+    /// stump in the flora mesh and its chunk remembers the day, until it has grown back. The shovel digs the stump out
+    /// (two strikes, a log): then nothing stands there until the tree grows back, or ever again when it stood inside a
+    /// homestead's claim (<see cref="HomesteadClaim"/>; its chunk remembers that for good).</summary>
     public sealed class ChunkTree : MonoBehaviour, IChoppable
     {
         public int hits = 3, logs = 2;
-        public const int RegrowDays = 3, Blows = 3;
+        public const int RegrowDays = 3, Blows = 3, StumpDigs = 2;
         public const float FallTime = 1.2f, LandAngle = 80f;
         public string Id { get; private set; }
         public WorldChunk Chunk { get; private set; }
@@ -17,6 +19,8 @@ namespace CozyQuest
         public int Index { get; private set; }
         public bool IsStump => hits <= 0;
         public int Hits => hits;
+        public bool DugOut { get; private set; }
+        int stumpLeft = StumpDigs;
         /// <summary>Drawn on its own (being chopped, or falling) rather than in the chunk's flora mesh.</summary>
         public bool Lifted { get; private set; }
         public bool Felling => fallClock >= 0f;
@@ -42,13 +46,14 @@ namespace CozyQuest
             if (!trunk) trunk = gameObject.AddComponent<CapsuleCollider>();
         }
         /// <summary>Stands this pooled collider where a chunk's tree grows.</summary>
-        public void Plant(WorldChunk chunk, int index, string id, Vector3 at, float yaw, float size, float tall, bool stump, Mesh look = null, Mesh stumpLook = null)
+        public void Plant(WorldChunk chunk, int index, string id, Vector3 at, float yaw, float size, float tall, bool stump, Mesh look = null, Mesh stumpLook = null, bool dug = false)
         {
             Chunk = chunk; Index = index; Id = id; this.look = look; this.stumpLook = stumpLook;
             foot = at; scale = size; height = tall;
             standing = Quaternion.Euler(0f, yaw, 0f);
             transform.SetPositionAndRotation(at, standing);
-            hits = stump ? 0 : Blows;
+            hits = stump || dug ? 0 : Blows;
+            DugOut = dug; stumpLeft = StumpDigs;
             Drop();
             Shape();
         }
@@ -63,6 +68,8 @@ namespace CozyQuest
         // as big as it is drawn.
         void Shape()
         {
+            // Dug out, nothing stands there to bump into or to strike.
+            trunk.enabled = !DugOut;
             trunk.direction = 1;
             if (IsStump) { if (!Solidity.Fit(trunk, stumpLook, scale, .3f * scale)) { trunk.radius = .3f * scale; trunk.height = .6f * scale; trunk.center = new Vector3(0f, .2f, 0f); } return; }
             float top = Mathf.Max(2.4f, height * .6f);
@@ -87,7 +94,26 @@ namespace CozyQuest
             return Lang.F("tree.felled", pieces);
         }
         /// <summary>Grown back: whole again, drawn in the flora mesh.</summary>
-        public void Regrow() { hits = Blows; Drop(); Shape(); }
+        public void Regrow() { hits = Blows; DugOut = false; stumpLeft = StumpDigs; Drop(); Shape(); }
+
+        /// <summary>One strike of the shovel at the stump: two take it out, roots and all, with a log for the wood in it.</summary>
+        public string DigStump(PlayerBag bag, bool forGood, out bool done)
+        {
+            done = false;
+            if (!IsStump || Felling) return Lang.T("stump.fell_first");
+            if (DugOut) return Lang.T("stump.none");
+            Wildlife.Alert(foot, 8f, WildlifeStimulus.ToolImpact);
+            if (--stumpLeft > 0) return Lang.F("stump.dig", stumpLeft);
+            done = true; DugOut = true;
+            Shape();
+            // The log tossed out of the hole away from the digger, so it lies there to be gathered.
+            Vector3 away = bag ? Vector3.ProjectOnPlane(foot - bag.transform.position, Vector3.up) : transform.right;
+            away = away.sqrMagnitude > .01f ? away.normalized : Vector3.forward;
+            if (GroundItems.Active) GroundItems.Active.Scatter(Items.Wood, "log", foot + Vector3.up * .5f, foot + away * 1.1f, Random.Range(0f, 360f));
+            else bag?.Add(Items.Wood, 1);
+            if (Chunk) Chunk.DugOut(this, forGood);
+            return Lang.T(forGood ? "stump.out_claimed" : "stump.out");
+        }
 
         // Takes the tree out of the flora mesh into a model of its own.
         void Lift()

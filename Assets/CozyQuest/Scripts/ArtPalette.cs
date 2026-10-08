@@ -19,6 +19,10 @@ namespace CozyQuest
         // ---- Earth: trodden paths, damp and wet banks, tilled soil.
         public static readonly Color EarthPath = H(0x8E805F), EarthWorn = H(0xA38E66), EarthDamp = H(0x6A5A3A), EarthWet = H(0x4E3E28),
             Soil = H(0x5B4130), SoilDark = H(0x54361F);
+        // ---- The wide lands' ground (2026-10-05): each kind of land's own floor, blended one into the next.
+        public static readonly Color LandPineFloor = H(0x55724A), LandLeafLitter = H(0xB4894A), LandMarsh = H(0x667040), LandSteppe = H(0xB8B07C),
+            LandSteppeDust = H(0xC8BD98), LandShore = H(0xB8AE84), LandLakeshore = H(0x96B85C), LandRock = H(0x8B8A85), LandRockDark = H(0x6A6966),
+            LandSnow = H(0xEDF0F2), LandRiverBed = H(0x7D7056);
         // ---- Stone: warm and cool greys, never a flat grey, with moss where the rain sits.
         public static readonly Color StoneWarm = H(0xB3A48A), StoneCool = H(0x9A968C), StonePale = H(0xC2BAA8), StoneDark = H(0x6F6B64),
             StoneMoss = H(0x6A8A3A), Mortar = H(0xCFC5B0);

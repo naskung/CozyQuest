@@ -88,7 +88,9 @@ namespace CozyQuest.Editor
         static int BuildTownsfolk(TownLife life, Transform town, System.Func<System.Func<string, int>, List<Folk>> cast = null)
         {
             Transform group = Node("Townsfolk", Vector3.zero, town);
-            AnimatorController controller = TownsfolkController();
+            // The hamlets' folk share the vale's controller: making it afresh would leave everyone built before without one.
+            AnimatorController shared = life.primary ? null : AssetDatabase.LoadAssetAtPath<AnimatorController>(CharactersFolder + "/Townsfolk.controller");
+            AnimatorController controller = shared ? shared : TownsfolkController();
             Directory.CreateDirectory(CharactersFolder + "/Textures");
             var index = new Dictionary<string, int>();
             for (int i = 0; i < life.spots.Length; i++) index[life.spots[i].name] = i;
@@ -145,7 +147,7 @@ namespace CozyQuest.Editor
                     carry = 2;
                 }
                 var folk = root.AddComponent<Townsfolk>();
-                folk.id = f.id; folk.job = f.job; folk.animator = model.GetComponent<Animator>(); folk.child = f.child;
+                folk.id = f.id; folk.job = f.job; folk.animator = model.GetComponent<Animator>(); folk.child = f.child; folk.life = life;
                 folk.height = f.child ? 1.25f : 1.75f; folk.pace = f.child ? 1.5f : f.job == "elder" ? .95f : 1.25f; folk.carryLayer = carry;
                 folk.day = f.day;
                 folk.rounds = f.rounds != null ? System.Array.ConvertAll(f.rounds, Spot) : new int[0];

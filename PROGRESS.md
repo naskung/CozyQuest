@@ -2,8 +2,8 @@
 
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
-- Last updated: 2026-10-04
-- Last updated by: Claude Code (developer's free shopping; an attack faces the mouse, by {Tool} as by a click)
+- Last updated: 2026-10-08
+- Last updated by: Claude Code (the vale's gardens grow; their keepers pick, carry to market, sell and sow again)
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M3 — Economy and player-settled homesteads** (implemented and validated 2026-09-25)
@@ -53,6 +53,132 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## The vale's gardens grow, and their keepers pick, sell and sow — 2026-10-08
+
+Manas (Thai, with a picture of the south-east garden: furrowed soil in a fence, nothing in it): "add vegetables or
+something — why is it just dug and bare? And have the NPCs pick them, take them to sell themselves and sow again, a
+cycle, so it looks natural."
+
+- [x] **Three gardens growing** (`Scripts/Town/FolkGarden.cs`, `Editor/VillageBuilder.ValeGardens.cs`): Fern's kitchen
+      garden (the pictured one: 6 beds of 8 tiles on the dug ridges), Otto's terrace field (its soil ridged afresh north-south,
+      6 beds of 4: grains, corn, sunflowers, potatoes, pumpkins…) and Wren's far-bank beds (3 beds of 5: herbs and salads).
+      The plants are the crop catalogue's own (the meadow plots' meshes: stages from sprout to ripe, the produce swelling),
+      each sowing a crop of the season it is sown in; one bed is picked and sown again each day, so the beds stand at
+      every stage. Drawn with `Graphics.RenderMesh` (no renderers, nothing to bump into). The three are kept from the hoe and
+      the hammer (`protectedGround`, `keepClear`): they are the villagers'.
+- [x] **The cycle, done by the keepers** (`Townsfolk`: `garden`, `basket`; new `TownActivity.Garden` and `Sell`, appended):
+      first thing they walk the furrows picking the day's ripe bed plant by plant into a woven basket hung from the left hand
+      (what is in it shows over the rim), carry it to a stall — Fern to Lina's fruit stall, Otto to the grocer's booth, Wren
+      to his own seed stall — where the pick is laid on the counter (found by dropping rays on the stall) and sells down
+      through the day; then back to sow the bed (a sprout per tile), and hoe between the young plants after. Each plant is
+      worked from the furrow beside it, walked to straight (`TownLife.Straight`), the nearest reachable first; they finish
+      what they are doing before the day goes on (`Townsfolk.Unfinished`). Everything follows the clock: what is not done by
+      its hour is done then (sleeping, loading), so nothing is saved and a day replays the same. New lines in all seven
+      languages (`town.say.picking`, `.sowing`, `.selling`, with the crop's name).
+- [x] **The far bank's beds could not be entered**: their gate opened onto the river's wall. It faces the greenhouse now
+      (`ValeFenceGates`); the gardens pass rebuilt that fence and laid the people's ground again (`BakeValeWalk`). Wren lives
+      in the west house now (the lane house was across the whole village from his beds). Fern goes to her garden at first light.
+- [x] Built by `CozyQuest → Vale gardens` / `Library/CozyQuestGardens.request`, which changes only the gardens, the beds'
+      fence and the three keepers, re-lays the ground and walks every way (`Library/CozyQuestGardens.txt`: all 85 places
+      walked to from every other; every plant's furrow reached from its gate: 72, 44 and 30 places). The vale build calls
+      the same steps (`BuildValeDressing` → `BuildValeGardens`, `BuildValeFolk` → `ValeGardenSpots`, `ValeGardenKeepers`).
+- [x] **Checked in play**: `Library/CozyQuestGardenCheck.request` (`Editor/VillagePlayCheck.Gardens.cs`), 7 checks,
+      **RESULT: PASS**: three gardens with keepers, baskets and counters; at noon every bed growing its own crop, a day apart
+      (15 stages); a slept-past morning comes out as if lived; the next day another bed; a morning lived at eight times the
+      speed: Wren, Fern and Otto each pick their whole bed (5, 8, 4) themselves, carry it all in the basket, lay it on the
+      stall (8:51, 9:08, 9:13), sow the whole bed again themselves, never off the people's ground (but the metre onto and
+      off a bench, as everyone); the hoe refused in all three.
+
+Known limits, for whoever picks this up:
+- The full suite's town checks (`VillagePlayCheck.Town.cs`) still look for the old Willowmere town (path nodes, its
+  buildings) and Otto digging at nine; they were stale before this (the vale replaced the town) and now Otto works with
+  `Garden`. Update them to the vale when the full suite is next run.
+- What is on the counters is for show: the shops' stock (`Shops`) is unchanged.
+
+## The wide lands: a 1000 m map, 150 monsters, the shovel digs stumps — 2026-10-05/06
+
+Manas (Thai): "make the map bigger, about 1000; add about 150 more kinds of monster, from free assets that may be
+redistributed; the map should have small villages, abandoned houses, waterfalls, mountains, different kinds of land, natural;
+and the shovel digs out tree stumps: dug out inside a house-building area, the tree never grows back." Asked and answered:
+150 kinds = the 53 free bodies (Quaternius **Ultimate Monsters**, 50, CC0, plus the slime, skeleton and bat) each in about
+three forms (colour/element, size, strength, loot, haunt, hours); the "house-building area" = **the homestead flag claims
+40 × 40 m round it**; the hamlets' folk **live their days and walk about** like the vale's (a walk grid and routes each).
+
+What was done:
+- [x] **Shovel and stumps**: the shovel digs out a stump in front (two strikes, a log tossed away from the digger); outside a
+      claim the tree still grows back on its day; inside a homestead flag's 40 × 40 m (`Scripts/HomesteadClaim.cs`,
+      `BuildWorld.Flags`) it never does. Village trees (`ChoppableTree.DugOut/Cleared`, saved in `stumpDug`: 1 dug, 2 for
+      good) and wild ones (`ChunkTree.DugOut`, `WorldStreamer.IsDugOut/ClearedForGood`, saved in `worldDug`/`worldCleared`)
+      alike. The claim's border is drawn on the ground while the shovel or hammer is in hand (`Homestead claim border.mat`,
+      installed by `CozyQuest → Wide lands → Install homestead claims` / `Library/CozyQuestClaims.request` and by the vale
+      build). Words in all seven languages. **Checked in play**: `Library/CozyQuestLandsCheck.request`
+      (`Editor/VillagePlayCheck.Lands.cs`), 50 checks, **RESULT: PASS** (felling, two strikes, the log, nothing to bump
+      into, regrowth on its day in the open, nothing a month on inside a claim, saves, a chunk grown again).
+- [x] **The world plan** (done, being tuned): `Documentation/Tools/make_wide_lands.py` (numpy + Pillow) bakes
+      `World/Wide lands.bytes` (heights 1 m; biome, water level, flags 2 m) and `World/Wide lands.json` (5 hamlets, 12 ruins,
+      5 waterfalls, 2 rivers, lakes, 9 paths, 4 bridges); `Library/CozyQuestWideLands.png` is its shaded map. Runtime reader
+      `Scripts/World/WideLands.cs` (loaded by `EnvironmentSystem.lands` on every scan). Chunks: height and normals from the
+      map, a mesh collider for ground, tone by biome (`ArtPalette.Land*`), rock on steep ground, snow up high, worn paths;
+      trees by biome families (`ChunkKit.treeFamily`: broadleaf, fir, autumn, marsh; 15 kit trees), boulders on rocky and
+      steep ground, nothing on paths, water, bridges, hamlets' and ruins' ground; grass on the hills; water per chunk (the
+      vale's Uber water), walls round deep water (> 1 m; waded shallower), drinking spots on the shore; fishing and filling
+      the can at wild water. Farming measures the ground (flat squares only, `till.slope`); the hammer's lattice starts at
+      the ground's own height (`BuildWorld.GroundCell`). Installed by `CozyQuest → Wide lands → Install the wide lands`
+      (`Library/CozyQuestLands.request`): streamed area −500…500, 5 × 5 chunks loaded, a ring of 9 × 9 afar, the kit's
+      trees, the falls (curtain, spray, boulders) and footbridges. Checked in play by teleporting about (river, falls,
+      steppe, marsh). `LayoutVersion` 3 with the lands (old saves' world changes are let go).
+- [x] **Water out in the world**: rivers, lakes, marsh pools and dew ponds drawn per chunk (`WorldChunk.BuildWater`; the
+      water meets the banks smoothly: dry cells beside water carry it too, and it is cut straight along each fall's line);
+      deep water walled (wading up to 1 m), drinking spots along the shores (`water.wild`), fishing (`WideLands.Fishable`) and
+      the can filled at it. Five waterfalls (`VillageBuilder.WideLandsWater.cs`: a curtain of the vale's falls water each
+      side, spray, boulders at the lip and foot) — the tarn's 8 m fall, a 6 m cascade and a 3 m fall on Fallwater, Brightbrook
+      over the maple woods' rock step, one off a steppe mesa — and four footbridges where paths cross the rivers. Each fall is
+      heard from where its water lands, up to 36 m off (`Scripts/World/FallSound.cs` asks `FurnitureAudio` for the new
+      `LoopSound.Waterfall`; "Waterfall Loop" by kwahmah_02, Freesound 274259, CC0, checked on its page, cut to a 24 s
+      seamless loop, credited in `Imported/Freesound/README.md`).
+- [x] **Hamlets and ruins** (`VillageBuilder.WideLandsHamlets.cs`, `.WideLandsFolk.cs`, `.WideLandsRuins.cs`): five hamlets —
+      Reedwater (fishers, a jetty on the mere, tackle shop), Thistledown (farmers, fenced fields, grocer), Stonecrop (miners,
+      an adit, anvil, smith), Ashgrove (woodcutters, chopping blocks, carpenter), Dunmere (traders on the steppe, two stalls,
+      a night watch) — each four kit houses walked into (`BuildKitHouse`, lifted out of the vale's builder; `ValeHouse.furnish`
+      rooms), a green with a roofed well (drink, fill the can), cobbled lanes to every door and the road (`LandsPaving`),
+      flowers, bushes, trees, a shop counter, and four people (17 new names, jobs miner and woodcutter, seven languages) living
+      their days on the hamlet's own `TownLife` (`primary` false; `Townsfolk.life`), every place reached from every other.
+      They share the vale's `Characters/Townsfolk.controller` (the first hamlets build made it afresh for every hamlet, which
+      left the vale's folk without a controller, stiff and flooding the log with "Animator is not playing an
+      AnimatorController"; fixed, and the lands install gives anyone left without one the controller there is now).
+      Twelve abandoned houses: roofless, doorless, weathered materials, broken wall stubs on the camera's side, fallen
+      timbers, rubble and weeds. Both put away while the wanderer is far (`FarPlace`). The HUD names the place out there
+      (hamlet, abandoned house, waterfall, the mere, the tarn, or the kind of land: `WideLands.PlaceKey`, `land.*`).
+- [x] **150 monsters**: Quaternius **Ultimate Monsters** (CC0, 50 animated bodies, `Imported/Quaternius/UltimateMonsters`,
+      credited in its README) in `Scripts/MonsterKinds.cs`: each body in three forms (plain, moss, frost, ember, shadow,
+      stone, dusk, golden: a colour over the atlas, a size, more levels), by lands, hours (day/night/any), level, loot (existing
+      goods) and coins; names `monster.{body}` round `monster.form.{form}` in seven languages. `Scripts/WildMonsters.cs`
+      brings the land's own kinds in 28–50 m from the wanderer out on the lands (more by night and further from the vale,
+      the abandoned houses haunted by night), never into hamlets, water or up cliffs (`Monster.WildOpen`), and lets them go
+      when far. The big ones run when they chase (`Chasing`). Built by `VillageBuilder.WideLandsMonsters.cs`;
+      `Library/CozyQuestWildLineup.request` photographs every body. The game bridge lists monsters in `look_around` and
+      can bring one in (`debug_spawn_monster`); met kinds are saved (`monstersSeen`).
+- [x] **The map (M) of the whole lands**: a click on the map window shows the whole 1000 m (`Textures/UI/Wide lands map.png`,
+      a picture of the lands' map) with the hamlets and the mere named and an arrow where the wanderer stands, and another
+      click the land round them again (`WorldMap.WholeLands`, `map.hint_lands`/`map.hint_near`). Docs:
+      `Documentation/WORLD_STREAMING.md` ("The wide lands"), `AGENTS.md` (map rows and the requests).
+- [x] **Checked in play**: `Library/CozyQuestLandsCheck.request`, **81 checks, RESULT: PASS** (2026-10-06): stumps and claims
+      as above; the map 1000 m, heights −2.4…54.9 m, 11 kinds of land, the places, every fall drawn and heard (8 m off);
+      a hamlet there as the wanderer comes, named on the card, its people on their own ground, all 42 townsfolk with their
+      animations, Hollis walking from field to field; a ruin put away far off; the mere's water, walls round its deep water,
+      fishing, drinking, wading 17 m out until it is 0.94 m deep; the 50 bodies each brought in standing their height in
+      their look, animated; a green blob fought down with a sword for coins; the forest's own creatures coming about the
+      wanderer; the whole-lands map on a click. Looked at in play: the river and falls, steppe, marsh, Reedwater, Stonecrop,
+      an abandoned house in the pines.
+
+Known limits, for whoever picks this up:
+- Old saves: `LayoutVersion` 3 lets go of the streamed world's saved changes (felled wild trees, mined rocks); the vale,
+  the bag, buildings and the farm are kept. Things built out past the vale before the lands may sit oddly on the new ground.
+- The 150 kinds are 50 bodies × 3 forms (a colour over the atlas, size, strength), not 150 separate models; the slime,
+  skeleton and bat of the woods round the vale are as before.
+- At Fallwater's upper fall a thin sawtooth of ground shows between the upper water and the curtain's top (cosmetic).
+- The vale's `Townsfolk.controller` is shared; a hamlets rebuild must never make it afresh (see above).
 
 ## Developer's free shopping (take out before release) — 2026-10-04
 
@@ -2620,6 +2746,8 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-10-08 | Claude Code | The vale's gardens grow (`FolkGarden`): Fern's kitchen garden, Otto's terrace field and Wren's far-bank beds grow the catalogue's crops at every stage; each morning the keeper picks a bed into a basket, lays it on a stall's counter and sows it again (`TownActivity.Garden`, `Sell`); the far-bank beds' gate moved off the river's wall; `CozyQuestGardens.request`, `CozyQuestGardenCheck.request` (7 checks, PASS) |
+| 2026-10-05/06 | Claude Code | The wide lands: a 1000 × 1000 m world baked offline (`make_wide_lands.py` → `World/Wide lands.bytes/.json`) with mountains, a mere and a tarn, two rivers, five waterfalls (heard, CC0 Freesound loop), four footbridges, eleven kinds of land; five hamlets with four houses and four townsfolk each living their days, twelve abandoned houses; 150 monster kinds (Quaternius Ultimate Monsters, CC0, 50 bodies × 3 forms) brought in by land, hour and danger; the shovel digs out stumps, never regrowing inside a homestead flag's 40 × 40 m claim; the map shows the whole lands on a click. Fixed: hamlet builds no longer remake the shared `Townsfolk.controller` (the vale's folk had lost it). Lands check 81 checks PASS. |
 | 2026-10-04 | Claude Code | Developer's free shopping (`DevMode.cs`): shops and the seed stall cost nothing and shops serve at any hour, off during the play checks; to be switched off before release. |
 | 2026-10-04 | Claude Code | An attack faces the mouse by {Tool} (F) too, not only by a click; after a move the wanderer keeps that way (no swing back to a pick-up's); no aim when the mouse is off the screen. Market check gains a facing line; market check 101 checks PASS. |
 | 2026-10-02 | Claude Code | Each trade at its own workshop (new tailor's, apothecary, carpentry, bowyer's cabin with an archery range; the smith at the smithy), everything sold usable or a crafting ingredient (checked), tools at the smith, weapons and arrows craftable; ten weapons (Quaternius Modular Weapons Pack, CC0, for the war hammer, spear and bow) with left-click combos of 22 distinct moves, arrows, bolts, magic and a thrown axe. Market check PASS. |

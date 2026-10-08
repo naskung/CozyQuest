@@ -179,7 +179,8 @@ namespace CozyQuest.Editor
                 EditorUtility.SetDirty(m);
             }
             Paint(craft, .55f, .7f, "Painted wood", "Painted stone", "Painted soft");
-            Paint(AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/Meadow weave.mat"), .35f, .22f, "Painted soft", "Painted soft", "Painted soft");
+            // (Stone in its grey: the wide lands' rock faces and scree read as rock, not sand.)
+            Paint(AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/Meadow weave.mat"), .4f, .22f, "Painted soft", "Painted stone", "Painted soft");
             // The characters and animals (Storybook textured): a soft painted mottle in their own frame and a warmer rim, so
             // they read as painted and stand off the ground as figures in a picture book do.
             int folk = 0;
@@ -272,6 +273,7 @@ namespace CozyQuest.Editor
                 report.AppendLine(BuildValeFolk(parent.Find(ValeGroup), player));
                 report.AppendLine(BuildValeMonsters(parent.Find(ValeGroup)));
                 report.AppendLine(InstallCombat(player));
+                report.AppendLine(InstallClaims());
                 report.AppendLine(ValeAnimals(player));
             }
             catch (System.Exception e) { Fail(e.ToString()); return; }

@@ -127,6 +127,7 @@ namespace CozyQuest.Editor
             bank.chiselLoop = Loop("Loop chisel"); bank.anvilLoop = Loop("Loop anvil"); bank.loomLoop = Loop("Loop loom"); bank.spinningLoop = Loop("Loop spinning");
             bank.millLoop = Loop("Loop mill"); bank.churnLoop = Loop("Loop churn"); bank.chopLoop = Loop("Loop chop"); bank.beesLoop = Loop("Loop bees");
             bank.fountainLoop = Loop("Loop fountain"); bank.musicBoxLoop = Loop("Loop music box"); bank.clockLoop = Loop("Loop clock"); bank.swingLoop = Loop("Loop swing");
+            bank.waterfallLoop = Loop("Loop waterfall");
             bank.night = Loop("Ambience night", true); bank.nightVolume = .4f;
             var equip = new List<AudioClip>();
             foreach (string name in new[]{ "beltHandle1", "beltHandle2" })

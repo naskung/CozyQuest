@@ -26,8 +26,17 @@ namespace CozyQuest
             && Vector3.ProjectOnPlane(player.transform.position - well.position, Vector3.up).magnitude < WellReach;
         /// <summary>Whether a collider is ground that can be farmed: the village meadow, or a streamed chunk's floor.</summary>
         public bool IsGround(Collider collider) => collider && (collider == meadow || GroundTile.Is(collider));
-        /// <summary>The height of the ground, the meadow's and every chunk's alike.</summary>
+        /// <summary>The height of the meadow's ground (the vale's level ground).</summary>
         public float GroundLevel => meadow ? meadow.bounds.max.y : 0f;
+        /// <summary>The height of farmable ground under a point (the meadow, or a chunk's ground on the wide lands' hills),
+        /// looked for from a few metres above it; false where there is none.</summary>
+        public bool GroundAt(Vector3 at, out float y)
+        {
+            y = GroundLevel;
+            foreach (RaycastHit hit in Physics.RaycastAll(new Vector3(at.x, at.y + 4f, at.z), Vector3.down, 9f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                if (IsGround(hit.collider) && (y == GroundLevel || hit.point.y > y)) { y = hit.point.y; return true; }
+            return false;
+        }
         /// <summary>The meadow is grass everywhere until the sickle cuts it. Cut ground is kept as small cells, so
         /// a square cut on the grid is exactly the square the hoe then tills.</summary>
         const float Fine = .3f;
@@ -47,12 +56,13 @@ namespace CozyQuest
         {
             reason = Lang.T("till.find");
             if (!meadow || Vector3.ProjectOnPlane(at - player.transform.position, Vector3.up).magnitude > reach) return false;
-            if (Mathf.Abs(at.y - GroundLevel) > .12f) return false;
-            // Check the whole footprint, including support at every corner, not just its centre.
+            if (!GroundAt(at, out float ground) || Mathf.Abs(at.y - ground) > .12f) return false;
+            // Check the whole footprint, including support at every corner, not just its centre, and that it is about level
+            // (on the wide lands' hills a plot goes only where the ground is flat enough for its square of soil).
             float half = TileSize * .5f + .08f;
             foreach (var offset in new[]{Vector3.zero, new Vector3(-half,0,-half), new Vector3(half,0,-half), new Vector3(-half,0,half), new Vector3(half,0,half)})
                 if (!Physics.Raycast(at + offset + Vector3.up * 2f, Vector3.down, out var hit, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
-                    || !IsGround(hit.collider) || hit.normal.y < .95f) return false;
+                    || !IsGround(hit.collider) || hit.normal.y < .95f || Mathf.Abs(hit.point.y - at.y) > .16f) { reason = Lang.T("till.slope"); return false; }
             var footprint = new Bounds(at + Vector3.up * .5f, new Vector3(half * 2f, 1f, half * 2f));
             foreach (var area in protectedGround)
                 if (area.Intersects(footprint)) { reason = Lang.T("ground.keep_clear"); return false; }

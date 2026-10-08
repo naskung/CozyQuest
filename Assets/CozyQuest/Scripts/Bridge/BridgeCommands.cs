@@ -56,6 +56,7 @@ namespace CozyQuest
                 case "teleport": work = Teleport(a, reply); break;
                 case "camera": reply(CameraView(a)); break;
                 case "render": reply(Render(a)); break;
+                case "spawn_monster": reply(SpawnMonster(a)); break;
                 default: throw new BridgeError("There is no command \"" + cmd + "\".");
             }
             if (work != null) while (work.MoveNext()) yield return work.Current;
@@ -188,6 +189,22 @@ namespace CozyQuest
                 things[c.GetInstanceID()] = c;
                 found.Add((d, about));
             }
+            // The creatures (they have no colliders): the vale's and the wide lands'.
+            if (string.IsNullOrEmpty(only) || only == "monster")
+                foreach (Monster m in Monster.All)
+                {
+                    if (!m || !m.Alive) continue;
+                    float d = Flat(m.transform.position - at).magnitude;
+                    if (d > radius) continue;
+                    var about = new Dictionary<string, object>
+                    {
+                        ["id"] = m.GetInstanceID(), ["kind"] = "monster", ["name"] = m.Name, ["monster"] = m.Kind != null ? m.Kind.id : m.kind,
+                        ["level"] = m.Kind != null ? m.Kind.level : 1, ["health"] = R(m.Health), ["max_health"] = R(m.maxHealth), ["chasing"] = m.Chasing,
+                        ["flies"] = m.flies, ["position"] = m.transform.position, ["distance"] = R(d), ["direction"] = Compass(at, m.transform.position),
+                    };
+                    things[m.GetInstanceID()] = m;
+                    found.Add((d, about));
+                }
             found.Sort((x, y) => x.d.CompareTo(y.d));
             var list = new List<object>();
             for (int i = 0; i < found.Count && i < limit; i++) list.Add(found[i].entry);
@@ -225,6 +242,25 @@ namespace CozyQuest
             if (hit.GetComponentInParent(typeof(IInteractable)) is Component other) { kind = "usable"; about["type"] = other.GetType().Name; return other; }
             kind = null;
             return null;
+        }
+        /// <summary>For testing: brings one of the wide lands' creatures in a few metres in front of the wanderer (a kind's id
+        /// such as "big_orc.plain", or a body's, or none for one fitting the land there).</summary>
+        static object SpawnMonster(Dictionary<string, object> a)
+        {
+            VillagePlayer p = Need();
+            WildMonsters wild = WildMonsters.Active;
+            if (!wild) throw new BridgeError("The wide lands' creatures are not in the scene.");
+            string id = S(a, "kind");
+            MonsterKind kind = string.IsNullOrEmpty(id) ? MonsterKinds.All[UnityEngine.Random.Range(0, MonsterKinds.All.Length)] : MonsterKinds.Find(id);
+            if (kind == null && !string.IsNullOrEmpty(id)) foreach (MonsterKind k in MonsterKinds.All) if (k.body.id == id) { kind = k; break; }
+            if (kind == null) throw new BridgeError("There is no creature called \"" + id + "\".");
+            Vector3 facing = p.model ? Vector3.ProjectOnPlane(p.model.forward, Vector3.up).normalized : Vector3.forward;
+            Vector3 at = p.transform.position + facing * F(a, "distance", 5f);
+            if (Solidity.Floor(at + Vector3.up * 4f, 1f, 9f, 6f, out float y)) at.y = y;
+            Monster m = wild.Bring(kind, at);
+            if (!m) throw new BridgeError("That creature could not be brought in.");
+            things[m.GetInstanceID()] = m;
+            return O("id", m.GetInstanceID(), "monster", kind.id, "name", m.Name, "level", kind.level, "health", R(m.maxHealth), "position", m.transform.position);
         }
         static object Messages(Dictionary<string, object> a)
         {
@@ -288,9 +324,12 @@ namespace CozyQuest
             VillagePlayer p = Need();
             Vector3 to = Target(a, out Component thing);
             if (thing) to += Flat(p.transform.position - to).normalized * 1.2f;
+            // The ground there is loaded first (the wide lands' hills stand high), then found from above them.
+            WorldStreamer.Active?.Prepare(to);
+            Physics.SyncTransforms();
             float y = 0f;
-            foreach (RaycastHit hit in Physics.RaycastAll(new Vector3(to.x, 30f, to.z), Vector3.down, 60f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                if (!hit.collider.GetComponentInParent<VillagePlayer>()) y = Mathf.Max(y, hit.point.y);
+            foreach (RaycastHit hit in Physics.RaycastAll(new Vector3(to.x, 200f, to.z), Vector3.down, 400f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                if (!hit.collider.GetComponentInParent<VillagePlayer>() && !hit.collider.isTrigger && (hit.collider is not MeshCollider mc || mc.sharedMesh == null || mc.sharedMesh.name != "Deep water walls")) y = Mathf.Max(y, hit.point.y);
             p.TeleportTo(new Vector3(to.x, Has(a, "y") ? F(a, "y", 0f) : y + .06f, to.z));
             for (int i = 0; i < 10; i++) yield return null;
             reply(State());

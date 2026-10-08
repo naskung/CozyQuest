@@ -456,11 +456,10 @@ namespace CozyQuest.Editor
             keep.Add(new Bounds(Flat3(glassAt, 1f), new Vector3(7f, 4f, 5.5f)));
             props.Furnishing("Far bank", "potting_table", glassAt + new Vector2(3.2f, -1.4f), 180f);
             props.Furnishing("Far bank", "rain_barrel", glassAt + new Vector2(-3f, -1.2f), 180f);
-            // ---- The fields on the terrace: sown rows in a fence.
-            float fieldsY = ValeLevelAt(ValeFieldsNE.center.x, ValeFieldsNE.center.y);
-            var fields = NoShadow(MeshObject("Terrace field", SaveMesh("Vale terrace field", Field(new Rect(ValeFieldsNE.x, ValeFieldsNE.y, ValeFieldsNE.width, ValeFieldsNE.height), 9711)), new Vector3(0f, fieldsY, 0f), Vector3.one, CraftMat, group));
-            _ = fields;
+            // ---- The field on the terrace: ridged soil in a fence. What grows in the three (the garden, the beds, the field) is
+            // their keepers' (VillageBuilder.ValeGardens.cs).
             ValeFenceRect(ValeFieldsNE, fences, gates[2].gate);
+            string gardens = BuildValeGardens(group, keep);
             // ---- The watermill's wheel in the upland stream, turning.
             // In the stream beside the mill's east wall, its plane along the water, the paddles dipping into it, on an axle from
             // the wall.
@@ -478,7 +477,7 @@ namespace CozyQuest.Editor
             props.Finish();
             keep.AddRange(props.footprints);
             return "Dressing: the seed stall with its order board, the props kit's stall cart, " + props.count + " props (the props kit's barrels, crates and benches, the rest from the furniture catalogue), the Medieval kit's wooden fences round the garden, beds and fields, "
-                + "the greenhouse, the mill wheel turning, bunting; placing: " + (valeMoved.Count == 0 ? "everything where planned" : string.Join("; ", valeMoved));
+                + "the greenhouse, the mill wheel turning, bunting; " + gardens + "; placing: " + (valeMoved.Count == 0 ? "everything where planned" : string.Join("; ", valeMoved));
         }
         /// <summary>Angles (radians) round the square, at this distance from the well, where nothing else stands: well clear of
         /// the lanes leaving it (clear metres from their edge), and at least `apart` degrees from each other.</summary>
@@ -497,15 +496,15 @@ namespace CozyQuest.Editor
             return spots;
         }
         /// <summary>The fenced garden, beds and field, each with its gateway (a 1.6 m gap in the fence) and the way in through
-        /// it: the garden's where the lane from the market arrives, the beds' toward the river, the field's facing the steps
-        /// up from the lane.</summary>
+        /// it: the garden's where the lane from the market arrives, the beds' toward the greenhouse (2026-10-08: it faced the
+        /// river, whose wall stands right outside it, so no one could get in), the field's facing the steps up from the lane.</summary>
         static (Rect rect, Vector2 gate, Vector2 inward)[] ValeFenceGates()
         {
             Vector2 laneEnd = ValeLanes[3].line[ValeLanes[3].line.Count - 1];
             return new[]
             {
                 (ValeGardenSE, new Vector2(ValeGardenSE.xMin, Mathf.Clamp(laneEnd.y, ValeGardenSE.yMin + 1f, ValeGardenSE.yMax - 1f)), Vector2.right),
-                (ValeBedsSW, new Vector2(ValeBedsSW.xMax, ValeBedsSW.center.y), Vector2.left),
+                (ValeBedsSW, new Vector2(ValeBedsSW.center.x, ValeBedsSW.yMax), Vector2.down),
                 (ValeFieldsNE, new Vector2(ValeFieldsNE.center.x, ValeFieldsNE.yMin), Vector2.up),
             };
         }

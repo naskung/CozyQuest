@@ -27,14 +27,25 @@ namespace CozyQuest
         public Animator animator;
         [Tooltip("Its health bar over its head (a back and a fill), shown once it is hurt.")] public Transform bar, barFill;
         public static readonly List<Monster> All = new List<Monster>();
-        public static readonly int MovingId = Animator.StringToHash("Moving"), AttackId = Animator.StringToHash("Attack"), DeadId = Animator.StringToHash("Dead"), HitId = Animator.StringToHash("Hit");
+        public static readonly int MovingId = Animator.StringToHash("Moving"), AttackId = Animator.StringToHash("Attack"), DeadId = Animator.StringToHash("Dead"), HitId = Animator.StringToHash("Hit"),
+            ChasingId = Animator.StringToHash("Chasing");
+        /// <summary>The wide lands' kind it is (MonsterKinds: a body in a form), or none for the vale's own slimes, skeletons and bats.</summary>
+        public MonsterKind Kind { get; private set; }
+        bool canRun;
 
         public float Health { get; private set; }
         public bool Alive => Health > 0f && gameObject.activeInHierarchy;
         public bool Chasing { get; private set; }
         public Vector3 Home { get; set; }
         public float DiedAt { get; private set; } = -999f;
-        public string Name => Lang.T("monster." + kind, kind);
+        public string Name => Kind != null ? Kind.Name : Lang.T("monster." + kind, kind);
+        /// <summary>Takes on a wild kind's strength, pace, reach, coins and leavings (WildMonsters, before it brings it in).</summary>
+        public void Become(MonsterKind k)
+        {
+            Kind = k; kind = k.body.id;
+            maxHealth = k.health; damage = k.damage; walk = k.walk; run = k.run; sight = k.sight; reach = k.reach;
+            coins = k.coins; loot = k.loot; lootChance = k.lootChance;
+        }
         /// <summary>Its middle, what a shot is aimed at (a bat's is where it flies).</summary>
         public Vector3 Centre => transform.position + Vector3.up * (flies ? .25f : tall * .5f);
         VillagePlayer target; PlayerVitals vitals;
@@ -57,6 +68,8 @@ namespace CozyQuest
             if (Health <= 0f && DiedAt < 0f) Revive(transform.position);
             target = FindAnyObjectByType<VillagePlayer>();
             vitals = target ? target.GetComponent<PlayerVitals>() : null;
+            if (animator && animator.runtimeAnimatorController)
+                foreach (AnimatorControllerParameter p in animator.parameters) if (p.nameHash == ChasingId) canRun = true;
         }
 
         void Update()
@@ -130,9 +143,17 @@ namespace CozyQuest
             if (flies) { bob += dt; at.y += hover + Mathf.Sin(bob * 2.2f) * .18f; }
             transform.position = at;
             if (animator) animator.SetBool(MovingId, flies || speed > .1f);
+            if (animator && canRun) animator.SetBool(ChasingId, Chasing && speed > walk * 1.2f);
             ShowBar();
         }
-        static bool Open(Vector3 p) => !MonsterSpawner.Safe(p) && (!TownLife.Active || TownLife.Active.Walkable(p));
+        static bool Open(Vector3 p) => !MonsterSpawner.Safe(p) && (!TownLife.Active || TownLife.Active.Walkable(p)) && WildOpen(p);
+        /// <summary>Out in the wide lands: never into water deeper than a paw, nor up a cliff.</summary>
+        public static bool WildOpen(Vector3 p)
+        {
+            if (!WideLands.Loaded || !WideLands.Inside(p.x, p.z) || EnvironmentRules.OnOwnGround(p.x, p.z)) return true;
+            if (WideLands.Water(p.x, p.z, out float level) && level > WideLands.Height(p.x, p.z) + .15f) return false;
+            return WideLands.Slope(p.x, p.z) < .85f;
+        }
         bool Way(Vector3 a, Vector3 b) => TownLife.Active ? TownLife.Active.Straight(a, b, false, radius * .6f, 1f) : Solidity.Clear(a, b, radius * .6f, 1f);
         static float Flat(Vector3 v) => Mathf.Sqrt(v.x * v.x + v.z * v.z);
 
