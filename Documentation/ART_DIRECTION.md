@@ -32,7 +32,7 @@ work (see "What this style never touches" below).
 
 ### The rules
 
-| Rule | How it is built (`Editor/VillageBuilder.CozyCrafted.cs`, `Editor/Sculpt.cs`) |
+| Rule | How it is built (`Editor/Builder/Look/VillageBuilder.CozyCrafted.cs`, `Editor/Common/Sculpt.cs`) |
 |---|---|
 | Chunky but soft low-poly silhouettes | Few, thick parts; faces shaded softly across turns of up to 50° and crisp beyond (`Sculpt.crease`). |
 | 6–10 sided rounded forms | Turned, tubed and blobbed parts are clamped to 6–10 sides (`Sculpt.maxSides`). |
@@ -141,7 +141,7 @@ buildings**, **recoloured to the village's palette**. This changes the 2026-09-2
 models: the buildings, and what the hammer builds, are now Kenney's (CC0); the rest of the environment is still Cozy
 Crafted (and since 2026-09-30 the map's nature is Kenney's too: "Kenney nature over the whole map").
 
-How it is made (`Editor/VillageBuilder.KenneyKit.cs`, import rules `Editor/KenneyImport.cs`):
+How it is made (`Editor/Builder/Building/VillageBuilder.KenneyKit.cs`, import rules `Editor/Import/KenneyImport.cs`):
 
 - **Scale.** Kenney's unit is a storey. Every model is taken three times as big: a storey is 3 m and a door about 2.2 m,
   the project's own scale (doors 2.1 m, walls 3 m). The street lantern is drawn at .72 of that.
@@ -180,10 +180,10 @@ building; warm afternoon light, soft shadows, occlusion, a warm grade and a litt
 out over the wanderer; every tree and rock a resource; grass, bushes and trees swaying; the start a real part of the village.
 The character, tools, animation, inventory, farming and gameplay are untouched.
 
-How it is made (`Editor/VillageBuilder.Isometric.cs`, request `Library/CozyQuestIso.request`, menu **CozyQuest → Isometric
+How it is made (`Editor/Builder/Look/VillageBuilder.Isometric.cs`, request `Library/CozyQuestIso.request`, menu **CozyQuest → Isometric
 village look**; shots `Library/CozyQuestShots/iso-*.png`):
 
-- **Camera** (`Scripts/VillageCamera.cs`): orthographic, 52° down, the same bearing as before (so the keys walk the same
+- **Camera** (`Scripts/Core/VillageCamera.cs`): orthographic, 52° down, the same bearing as before (so the keys walk the same
   way), 45 m back along its view (only to keep the near plane clear of roofs), half the view's height 13 m in play. The mouse
   wheel zooms 6.5–24 m (a trackpad in finer steps; never while a window is open or the pointer is over the interface); with
   the hammer in hand the view draws back to 17 m and may go out to 34 m, and returns when it is put away. Near plane 1 m,
@@ -243,7 +243,7 @@ nature: **the map's trees, bushes, rocks, tall grass, wildflowers and woodland f
 kit), the homestead, props, paths, water, the grass carpet, the berry bushes and the build kit's own landscape pieces are
 as they were.
 
-How it is made (`Editor/VillageBuilder.KenneyNature.cs`; request `Library/CozyQuestNature.request` or the menu
+How it is made (`Editor/Builder/World/VillageBuilder.KenneyNature.cs`; request `Library/CozyQuestNature.request` or the menu
 **CozyQuest → Kenney nature (whole map)**):
 
 - **Colour.** Every face is recoloured into our palette by what it is made of: a Nature Kit face by its material's name
@@ -286,10 +286,10 @@ How it is made (`Editor/VillageBuilder.KenneyNature.cs`; request `Library/CozyQu
 
 ## The hammer's first build kit (2026-09-27; retired 2026-09-29, kept for older saves)
 
-Code: `Editor/VillageBuilder.BuildKit.cs` (materials, costs, laying pieces), `Editor/VillageBuilder.BuildDesigns.cs` (the
-first 54 designs), `Editor/VillageBuilder.BuildDesignsHouse.cs` (the list of the newer ones; floors, walls, windows and
-doors), `Editor/VillageBuilder.BuildDesignsRoofs.cs` (roofs, frame, stairs, fences, lights and more) and
-`Editor/VillageBuilder.BuildLandscape.cs` (the landscape tab). Every block is one metre on the grid, its origin at the
+Code: `Editor/Builder/Building/VillageBuilder.BuildKit.cs` (materials, costs, laying pieces), `Editor/Builder/Building/VillageBuilder.BuildDesigns.cs` (the
+first 54 designs), `Editor/Builder/Building/VillageBuilder.BuildDesignsHouse.cs` (the list of the newer ones; floors, walls, windows and
+doors), `Editor/Builder/Building/VillageBuilder.BuildDesignsRoofs.cs` (roofs, frame, stairs, fences, lights and more) and
+`Editor/Builder/Building/VillageBuilder.BuildLandscape.cs` (the landscape tab). Every block is one metre on the grid, its origin at the
 middle of its cell's floor, facing +z; a door's or a gate's leaf is drawn in its hinge's space (x 0 to 0.8). All of it is
 modelled with `Sculpt` under `Crafted(seed)`: no imported meshes, no textures, nothing from KayKit.
 
@@ -360,7 +360,7 @@ them as numbers.
 Manas (Thai): make where the wanderer stands a big village, with townsfolk in different places living a natural day.
 Chosen: grow Willowmere south, keeping the starter village as it is.
 
-**Layout** (world metres, x east, z north; the one place it is laid out is the top of `Editor/VillageBuilder.Town.cs`):
+**Layout** (world metres, x east, z north; the one place it is laid out is the top of `Editor/Builder/Town/VillageBuilder.Town.cs`):
 the main street leaves the village's south lane at z −19 and runs to a **paved square** (x −11…11, z −60…−44) with a
 **fountain** in its middle (0, −52), then on south past the town hall to the farm; a west and an east road leave the
 square's sides; a farm track runs east to two **fields**; a path loops through the **park** in the south-west. The town
@@ -485,7 +485,7 @@ interesting to explore. It is not pixel art and it is not a realistic simulation
 - **Proportions (2026-09-26):** about five heads tall, 1.77 m to the crown: hips hinge at 0.88 m, knees at 0.47 m,
   shoulders at 1.33 m (0.215 m out), the chin at 1.425 m. Manas asked for a character "like other games" instead of the
   old chunky one (big round head, barrel torso, short legs), and chose the in-house, better-proportioned route over an
-  imported model. The constants are at the top of `Editor/VillageBuilder.Wanderer.cs`; the rig's matching ones are
+  imported model. The constants are at the top of `Editor/Builder/Player/VillageBuilder.Wanderer.cs`; the rig's matching ones are
   `VillageWalkAnimation.HipHeight`, `WaistHeight` and `NeckHeight`.
 - **Skinned clothes:** the shirt (body, both sleeves and the neck) and the trousers (seat, belt and both legs) are one
   `SkinnedMeshRenderer` each, on the `Tunic` and `Hips` parts, weighted to the parts the rig moves (`BodyBones`: Tunic,
@@ -540,7 +540,7 @@ where they are: no teleport, no second copy of the room, no separate interior sc
 ## Highland — 2026-09-26
 
 Manas (in Thai) asked for a sense of depth and height, with ground on several levels that can be walked up and down.
-The village used to be one flat plane. Now the land steps up round its back (`Editor/VillageBuilder.Highland.cs`):
+The village used to be one flat plane. Now the land steps up round its back (`Editor/Builder/Homestead/VillageBuilder.Highland.cs`):
 
 - **The north rise**: a grassy plateau 3 m up along the whole north edge. The mine is cut into its cliff (its rocky
   hill now stands as a crag against the face), and the spring rises on top, runs a few metres in a stony runnel and
@@ -562,7 +562,7 @@ The village used to be one flat plane. Now the land steps up round its back (`Ed
 
 ## The palette — `ArtPalette` (2026-09-26)
 
-Every colour the world is painted with lives in **`Assets/CozyQuest/Scripts/ArtPalette.cs`** (sRGB; runtime code, so the
+Every colour the world is painted with lives in **`Assets/CozyQuest/Scripts/Core/ArtPalette.cs`** (sRGB; runtime code, so the
 streamed ground and the editor builders share it). Change a family there and the meadow, the chunks, the props and the
 URP materials move together. The furniture's `FP` palette points at it for every shared family (same values, so no
 piece needed re-baking); what is left in `FP` are the furniture's own paints, cloths, glass and produce.
@@ -613,7 +613,7 @@ This pass moved Willowmere from flat daylight toward the target image.
 - **Material language for new props:** `CozyQuest/Storybook lit`. Colour is in the vertex colours and
   vertex alpha is gloss, so one prop is one mesh and one draw call. `Storybook craft` is for wood,
   metal, soil and produce; `Storybook foliage` wraps the light further and glows when backlit.
-  Model new props with `Editor/Sculpt.cs` (lathe, tube, block, blob, leaf) rather than primitives.
+  Model new props with `Editor/Common/Sculpt.cs` (lathe, tube, block, blob, leaf) rather than primitives.
 - **Crops:** golden turnip, garden cabbage and purple beet are modelled: a lathe-turned root or a
   wrapped head, and lobed, cupped, veined leaves. Each has three leaf silhouettes, sprout, young and
   ripe, swapped by `FarmPlot.stages`, and the edible part only swells in near the end.
@@ -622,7 +622,7 @@ This pass moved Willowmere from flat daylight toward the target image.
   from its own weapons: a few chunky bevelled parts, shaded softly over turns of up to about 50° and crisp beyond, each
   part one colour from the pack's gradient atlas, light at its top and darker below, and no fine detail (no stitching,
   rivets or weave). Every tool handle is the axe's own handle (`KitHandle`); heads are built with `KitMesh`
-  (`Editor/KitMesh.cs`). The 200 furnishings and 69 goods go through the shared furniture helpers, which chamfer boxes
+  (`Editor/Common/KitMesh.cs`). The 200 furnishings and 69 goods go through the shared furniture helpers, which chamfer boxes
   (`Sculpt.Chamfer`), keep turned parts to eight sides, grade each part (`Sculpt.Grade`) and crease-shade
   (`Sculpt.crease`); since the Cozy Crafted brief their woods, metals and stones are the village's own `ArtPalette`
   colours (`FP`), not KayKit's. A new tool should follow the tool rules; a new furnishing the Cozy Crafted rules above. Each tool piece is kept in the unit box of its own bounds (`ToolPiece`), so the anti-clipping check
@@ -693,7 +693,7 @@ kept for its history.
 The village is now a **starter homestead** vertical slice. It is original: the layout grew out of Willowmere's own map
 (the cottage, garden, well, pond and mine did not move), and every model is generated by the builders.
 
-**The plan** is one table at the top of `Editor/VillageBuilder.Homestead.cs` (x east, z north, metres): `PathPlan`
+**The plan** is one table at the top of `Editor/Builder/Homestead/VillageBuilder.Homestead.cs` (x east, z north, metres): `PathPlan`
 (each path a spine and a half width), `BrookPlan` (the spring at 16.4, 20.2 down to the pond's north bank), the
 footbridge (11.8, 6.05 → 15.8, 6.2), `WorkshopAt` (−8, 15.1, 4.8 × 3.4 m) with its grounds, and `HomesteadYard`
 (x −4.3…1.6, z 12.8…18.8). Scatter (`MeadowClear`), trees, flowers, rocks, farming (`protectedGround`), the hammer

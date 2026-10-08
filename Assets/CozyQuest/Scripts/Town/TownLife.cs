@@ -112,7 +112,7 @@ namespace CozyQuest
         /// with <paramref name="into"/> what it steps into at the end (a bench, a counter).</summary>
         public bool Straight(Vector3 a, Vector3 b, bool into = false, float radius = .25f, float tall = Solidity.Head)
         {
-            float length = Flat(a, b);
+            float length = Flat.Distance(a, b);
             int n = Mathf.Max(1, Mathf.CeilToInt(length / .25f));
             float step = length / n;
             // What they stand in at the start (a bench got up from, a bank's edge) is left behind for up to a metre, and with
@@ -153,7 +153,7 @@ namespace CozyQuest
             if (nearest < 0 || Straight(at, nodes[nearest])) return nearest;
             var order = new List<int>(nodes.Length);
             for (int i = 0; i < nodes.Length; i++) order.Add(i);
-            order.Sort((a, b) => Flat(at, nodes[a]).CompareTo(Flat(at, nodes[b])));
+            order.Sort((a, b) => Flat.Distance(at, nodes[a]).CompareTo(Flat.Distance(at, nodes[b])));
             for (int i = 1; i < Mathf.Min(12, order.Count); i++) if (Straight(at, nodes[order[i]])) return order[i];
             return nearest;
         }
@@ -174,7 +174,7 @@ namespace CozyQuest
             if (walk != null && walk.Length > 0) return GridRoute(start, goal, into);
             Links();
             int a = NearestClear(start), b = goal.node;
-            if (Flat(start, goal.at) < 2.5f && Straight(start, goal.at, true)) { into.Add(goal.at); return Flat(start, goal.at); }
+            if (Flat.Distance(start, goal.at) < 2.5f && Straight(start, goal.at, true)) { into.Add(goal.at); return Flat.Distance(start, goal.at); }
             if (a < 0 || b < 0 || b >= nodes.Length) return -1f;
             for (int i = 0; i < nodes.Length; i++) { cost[i] = float.MaxValue; from[i] = -1; done[i] = false; }
             cost[a] = 0f;
@@ -189,7 +189,7 @@ namespace CozyQuest
                 done[next] = true;
                 foreach (int n in around[next])
                 {
-                    float c = cost[next] + Flat(nodes[next], nodes[n]);
+                    float c = cost[next] + Flat.Distance(nodes[next], nodes[n]);
                     if (c < cost[n]) { cost[n] = c; from[n] = next; heap.Add((c, n)); Up(heap.Count - 1); }
                 }
             }
@@ -208,11 +208,10 @@ namespace CozyQuest
                 at = path[far]; into.Add(at); i0 = far + 1;
             }
             into.Add(goal.at);
-            float length = Flat(start, into[0]);
-            for (int i = 1; i < into.Count; i++) length += Flat(into[i - 1], into[i]);
+            float length = Flat.Distance(start, into[0]);
+            for (int i = 1; i < into.Count; i++) length += Flat.Distance(into[i - 1], into[i]);
             return length;
         }
-        static float Flat(Vector3 a, Vector3 b) { float dx = a.x - b.x, dz = a.z - b.z; return Mathf.Sqrt(dx * dx + dz * dz); }
         // ---- The way over the ground's cells: A* from the free cell where they stand to the free cell at the place (the one
         // nearest its front: a bench is come to from in front), eight ways round, never cutting a corner, never into a cell no
         // one may stand in, never a rise of more than a stair's between cells; then straightened (the farthest of the next
@@ -232,7 +231,7 @@ namespace CozyQuest
         public bool Reachable(Vector3 from, Vector3 to) => walk == null || walk.Length == 0 || Search(from, to, to, out _);
         float GridRoute(Vector3 start, TownSpot goal, List<Vector3> into)
         {
-            if (Flat(start, goal.at) < 2.5f && Straight(start, goal.at, true)) { into.Add(goal.at); return Flat(start, goal.at); }
+            if (Flat.Distance(start, goal.at) < 2.5f && Straight(start, goal.at, true)) { into.Add(goal.at); return Flat.Distance(start, goal.at); }
             Vector3 front = goal.at + Quaternion.Euler(0f, goal.yaw, 0f) * Vector3.forward * .6f;
             if (!Search(start, goal.at, front, out int found)) return -1f;
             var cells = new List<Vector3>();
@@ -247,8 +246,8 @@ namespace CozyQuest
                 at = cells[far]; into.Add(at); i0 = far + 1;
             }
             into.Add(goal.at);
-            float length = Flat(start, into[0]);
-            for (int i = 1; i < into.Count; i++) length += Flat(into[i - 1], into[i]);
+            float length = Flat.Distance(start, into[0]);
+            for (int i = 1; i < into.Count; i++) length += Flat.Distance(into[i - 1], into[i]);
             return length;
         }
         /// <summary>A* from the free cells within a step and a half of where they stand that they step to straight (the one
@@ -272,16 +271,16 @@ namespace CozyQuest
             foreach (int n in Around(gc, 3))
             {
                 Vector3 c = CellCentre(n);
-                if (Flat(c, goalAt) > Reach || !Straight(c, goalAt, true)) continue;
-                goalMark[n] = stamp; goalExtra[n] = Flat(c, front) * 2f; goals++;
+                if (Flat.Distance(c, goalAt) > Reach || !Straight(c, goalAt, true)) continue;
+                goalMark[n] = stamp; goalExtra[n] = Flat.Distance(c, front) * 2f; goals++;
             }
             if (goals == 0) return false;
-            float H(int n) => Mathf.Max(0f, Flat(CellCentre(n), goalAt) - Reach) + (goalMark[n] == stamp ? goalExtra[n] : 0f);
+            float H(int n) => Mathf.Max(0f, Flat.Distance(CellCentre(n), goalAt) - Reach) + (goalMark[n] == stamp ? goalExtra[n] : 0f);
             foreach (int n in Around(sc, 3))
             {
                 Vector3 c = CellCentre(n);
-                if (Flat(c, start) > Reach || n != sc && !Straight(start, c)) continue;
-                gScore[n] = Flat(start, c); parent[n] = -1; seen[n] = stamp;
+                if (Flat.Distance(c, start) > Reach || n != sc && !Straight(start, c)) continue;
+                gScore[n] = Flat.Distance(start, c); parent[n] = -1; seen[n] = stamp;
                 heap.Add((gScore[n] + H(n), n)); Up(heap.Count - 1);
             }
             while (heap.Count > 0)

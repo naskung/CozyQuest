@@ -76,7 +76,7 @@ namespace CozyQuest
             Seasons now = VillageClock.Flag(SeasonOf(sownOn));
             int fits = 0;
             foreach (string id in crops) { CropType c = catalog.Has(id) ? catalog.Find(id) : null; if (c != null && (c.seasons & now) != 0) fits++; }
-            int pick = Mod(Townsfolk.Hash(name) + bed * 7919 + cycle * 104729, Mathf.Max(1, fits));
+            int pick = Mod(StableHash.Of(name) + bed * 7919 + cycle * 104729, Mathf.Max(1, fits));
             foreach (string id in crops)
             {
                 CropType c = catalog.Has(id) ? catalog.Find(id) : null;
@@ -215,9 +215,9 @@ namespace CozyQuest
             float size = Mathf.Lerp(.4f, 1f, Mathf.SmoothStep(0f, 1f, growth)) * plantScale;
             Bed b = beds[bed];
             Vector3 along = b.to - b.from; along.y = 0f;
-            float yaw = along.sqrMagnitude > 1e-4f ? Mathf.Atan2(along.x, along.z) * Mathf.Rad2Deg - 90f : 0f;
+            float yaw = along.sqrMagnitude > 1e-4f ? Flat.Yaw(along) - 90f : 0f;
             // Each tile turned a little its own way (a quarter turn at most, so it keeps to its ridge).
-            float turn = (Mod(Townsfolk.Hash(name) + bed * 31 + tile * 17, 4) - 1.5f) * 6f;
+            float turn = (Mod(StableHash.Of(name) + bed * 31 + tile * 17, 4) - 1.5f) * 6f;
             Matrix4x4 place = Matrix4x4.TRS(TileAt(bed, tile), Quaternion.Euler(0f, yaw + turn, 0f), new Vector3(size, size, size * across));
             if (stage) Graphics.RenderMesh(leafDraw, stage, 0, place);
             float swell = Mathf.InverseLerp(.62f, 1f, growth);

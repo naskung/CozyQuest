@@ -3,7 +3,7 @@
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
 - Last updated: 2026-10-08
-- Last updated by: Claude Code (the vale's gardens grow; their keepers pick, carry to market, sell and sow again)
+- Last updated by: Claude Code (the gardens grow; then the code tidied into feature folders with shared helpers and a code guide)
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M3 — Economy and player-settled homesteads** (implemented and validated 2026-09-25)
@@ -53,6 +53,41 @@
 - `Documentation/ECONOMY_AND_SETTLEMENTS.md` — M3 loop, settlement rules, save fields, and planned follow-up work.
 - `Documentation/WORLD_STREAMING.md` — the streamed world: chunk grid and ids, loading, what is saved, how to change it.
 - `AGENTS.md` — mandatory handoff procedure for any AI or developer.
+
+## The code tidied: shared helpers, feature folders, a code guide — 2026-10-08
+
+Manas (Thai): "whatever can be a shared function should be, so the same thing is called from one place; make shared
+components too, and note them down. I have never written C# and don't know what the folder structure should be — is it
+like Flutter? I want it neat and easy to come in and edit."
+
+- [x] **`Documentation/CODE_GUIDE.md`**: Unity explained for a Flutter developer (components, the scene, ScriptableObjects,
+      the Editor folder, `.meta` files), every folder and what goes in it, where new code goes, the shared helpers and
+      components, the tools, and the copies still to fold in. AGENTS.md points to it and asks every agent to reuse shared
+      helpers and list new ones there.
+- [x] **Feature folders**: `Scripts/` (110 files were flat) is now `Common`, `Core`, `Language`, `Audio`, `Player`, `Items`,
+      `Shops`, `Farming`, `Building`, `Furniture`, `Fishing`, `Combat`, `Nature`, `Town`, `World`, `UI` (with `UI/Hud`) and
+      `Bridge`; `Editor/` (103 flat) is `Builder/` (by area: `Vale`, `Town`, `World`, `Homestead`, `Building`, `Furniture`,
+      `Items`, `Characters`, `Player`, `Look`), `Checks/`, `Reviews/`, `Import/`, `Inspectors/`, `Common/`. Moved with git,
+      each file with its `.meta` (the scene keeps every link); docs' paths rewritten from git's rename list.
+- [x] **Shared helpers instead of copies**: `Scripts/Common/Flat.cs` (ground distance, length, height dropped, yaw, yaw to)
+      replaces 14 private `Flat` copies (AmbientCreature, FurnitureWorld, WildMonsters, Wildlife, Monster, TownLife,
+      WideLands, SaveGame, BridgeCommands, the town builder, five in the play checks) and 32 hand-written yaw sums;
+      `Common/StableHash.cs` replaces three copies of the same FNV hash (townsfolk, crops, town lots; the same numbers);
+      `Editor/Common/EditorCommon.cs` (`OpenVillageScene`, `Requested`, `Result`) replaces 24 copies of the open-the-scene
+      lines. The builder's flat-polygon drawer is `FlatShape` now (it hid the helper), the audit's position text `PlaceText`.
+- [x] **Shared component** `Common/HangFromHand.cs`: something carried hanging from a hand, upright under the hand bone (the
+      keepers' baskets use it; the watchman's lantern could).
+- [x] **Tools kept, not rewritten each time**: `Tools/unity_request.sh` (runs a request when the machine is idle, after Unity
+      has recompiled, waits for the answer) and `Tools/film_game.py` (records the running game into a captioned WebP).
+- [x] **Checked after the move** (Unity re-imported every file by its `.meta`: no compile errors, no missing scripts): the
+      gardens pass PASS (all 85 places walked to from every other); `CozyQuestGardenCheck` 7 PASS, `CozyQuestMarketCheck`
+      103 PASS, `CozyQuestLandsCheck` 81 PASS; the bridge's `walk_to` (its ground sums now `Flat.Point`) arrives as before.
+      `CozyQuestSurvivalCheck` stops at its 31st check and `CozyQuestStarterCheck` at its 2nd, both on the start map the vale
+      replaced on 10-01 (the brook, spring and pond to drink at: all 26 drinking places are `water.brook` now; the
+      "Starter homestead" group): the commit before the move (a9e5266) has the same scene, so they failed before it too.
+      They need rewriting for the vale, like the town checks.
+- [ ] Still copies (CODE_GUIDE.md, "Still to fold in"): ~80 hand-written `.result` writes, the builders' `Ground`/`Facing`
+      lambdas, two position-noise hashes, the lantern on the hand bone. Fold each in with its own check run.
 
 ## The vale's gardens grow, and their keepers pick, sell and sow — 2026-10-08
 
@@ -2757,6 +2792,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-10-08 | Claude Code | Code tidied: `Scripts/` and `Editor/` in feature folders, shared helpers (`Flat`, `StableHash`, `EditorCommon`) instead of 14 + 3 + 24 copies, the `HangFromHand` component, `Documentation/CODE_GUIDE.md` (Unity for a Flutter developer, folders, shared helpers), `Tools/unity_request.sh`, `Tools/film_game.py` |
 | 2026-10-08 | Claude Code | The vale's gardens grow (`FolkGarden`): Fern's kitchen garden, Otto's terrace field and Wren's far-bank beds grow the catalogue's crops at every stage; each morning the keeper picks a bed into a basket, lays it on a stall's counter and sows it again (`TownActivity.Garden`, `Sell`); the far-bank beds' gate moved off the river's wall; `CozyQuestGardens.request`, `CozyQuestGardenCheck.request` (7 checks, PASS) |
 | 2026-10-05/06 | Claude Code | The wide lands: a 1000 × 1000 m world baked offline (`make_wide_lands.py` → `World/Wide lands.bytes/.json`) with mountains, a mere and a tarn, two rivers, five waterfalls (heard, CC0 Freesound loop), four footbridges, eleven kinds of land; five hamlets with four houses and four townsfolk each living their days, twelve abandoned houses; 150 monster kinds (Quaternius Ultimate Monsters, CC0, 50 bodies × 3 forms) brought in by land, hour and danger; the shovel digs out stumps, never regrowing inside a homestead flag's 40 × 40 m claim; the map shows the whole lands on a click. Fixed: hamlet builds no longer remake the shared `Townsfolk.controller` (the vale's folk had lost it). Lands check 81 checks PASS. |
 | 2026-10-04 | Claude Code | Developer's free shopping (`DevMode.cs`): shops and the seed stall cost nothing and shops serve at any hour, off during the play checks; to be switched off before release. |

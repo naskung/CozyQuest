@@ -15,9 +15,13 @@ If you skip step 2, the next agent starts blind.
 CozyQuest ("Willowmere") is a cozy exploration/farming game in Unity 6000.4.10f1 with URP and the new Input System.
 
 - `Assets/Scenes/SampleScene.unity` — the whole playable scene. Ready to Play, no generator step needed.
-- `Assets/CozyQuest/Scripts/` — runtime: player motor, camera, HUD, procedural animation, footstep audio.
-- `Assets/CozyQuest/Editor/` — `VillageBuilder*.cs` (scene generator, split by area), `Sculpt.cs` (vertex-coloured
-  modelling kit for props, crops and tools), `VillageShots.cs` (art review renders), `VillagePlayCheck.cs` (automated play test).
+- `Documentation/CODE_GUIDE.md` — **how the code is laid out**: the folders, where new code goes, and the shared helpers
+  and components to reuse (`Flat`, `StableHash`, `HangFromHand`, `EditorCommon`…). Read it before adding code.
+- `Assets/CozyQuest/Scripts/` — runtime, one folder per feature (`Common`, `Core`, `Player`, `Farming`, `Town`, `World`,
+  `UI`…; CODE_GUIDE.md lists them). A file's folder changes nothing in the code; move a file with its `.meta`.
+- `Assets/CozyQuest/Editor/` — `Builder/` (`VillageBuilder*.cs`, the scene generator, split by area into folders),
+  `Checks/` (`VillagePlayCheck*.cs`), `Reviews/`, `Import/`, `Common/` (`EditorCommon`, `Sculpt.cs`, the vertex-coloured
+  modelling kit for props, crops and tools); `VillageShots.cs` (art review renders) is in `Reviews/`.
 - `Assets/CozyQuest/Materials/`, `Meshes/` — original local art.
 - `START_HERE.md` — how a human plays and edits the village.
 - `Documentation/PlaytestReport.txt` — the last validation result.
@@ -26,12 +30,13 @@ CozyQuest ("Willowmere") is a cozy exploration/farming game in Unity 6000.4.10f1
 ## What the game has (a map for agents)
 
 What exists today, where it lives, and how it is made. `PROGRESS.md` has the history and the latest check count;
-this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/`, builders in `Assets/CozyQuest/Editor/`.
+this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/<Feature>/`, builders in `Assets/CozyQuest/Editor/Builder/`
+(`Documentation/CODE_GUIDE.md` has the folders).
 
 | System | Runtime scripts | Data / assets | Built by (Editor) |
 |---|---|---|---|
 | The wanderer: walking, running, jumping, the rig, picking up, wardrobe (about five heads tall; the shirt and trousers are skinned to the rig's parts) | `VillagePlayer`, `VillageWalkAnimation`, `PlayerInteractor`, `Wardrobe`, `CharacterWindow` | `Wardrobe/` catalogue | `VillageBuilder.Wanderer.cs` (proportions and `BodyBones` at the top) |
-| Camera (the high isometric view: orthographic, 52° down, soft follow, mouse-wheel zoom, drawn back with the hammer; roofs, walls, props and trees over the wanderer thin out, `Shaders/CozyWorld.hlsl`) and HUD: down the left the wanderer's card (face, place, date, time, four bars, coins), the good turns and the quest card (fold, close; J opens the quest page); what is picked up in fading lines above the minimap; a small red line by the wanderer when something cannot be done; the tool's name over the hotbar for a moment; the hotbar and prompts. Sized by the interface size (Settings → Display) and stacked to fit any screen | `VillageCamera`, `VillageHud`, `VitalsCard`, `Hud/HudLayout`, `Hud/QuestTracker`, `Hud/QuestWindow`, `Hud/Quests`, `Hud/PickupFeed`, `Hud/RefusalText`, `UiFonts`, `LocalizedText` | `Textures/UI/` | `VillageBuilder.cs` (`BuildHudLayout`), `VillageBuilder.Ui.cs`, `VillageBuilder.Survival.cs` (`BuildStatusCard`), `VillageBuilder.Hud.cs` (`BuildHudExtras`) |
+| Camera (the high isometric view: orthographic, 52° down, soft follow, mouse-wheel zoom, drawn back with the hammer; roofs, walls, props and trees over the wanderer thin out, `Shaders/CozyWorld.hlsl`) and HUD: down the left the wanderer's card (face, place, date, time, four bars, coins), the good turns and the quest card (fold, close; J opens the quest page); what is picked up in fading lines above the minimap; a small red line by the wanderer when something cannot be done; the tool's name over the hotbar for a moment; the hotbar and prompts. Sized by the interface size (Settings → Display) and stacked to fit any screen | `VillageCamera`, `VillageHud`, `VitalsCard`, `UI/Hud/HudLayout`, `UI/Hud/QuestTracker`, `UI/Hud/QuestWindow`, `UI/Hud/Quests`, `UI/Hud/PickupFeed`, `UI/Hud/RefusalText`, `UiFonts`, `LocalizedText` | `Textures/UI/` | `VillageBuilder.cs` (`BuildHudLayout`), `VillageBuilder.Ui.cs`, `VillageBuilder.Survival.cs` (`BuildStatusCard`), `VillageBuilder.Hud.cs` (`BuildHudExtras`) |
 | Life: health, food, water and rest (0–100 bars running down in village time, faster running, water in summer, food in winter; slowly asleep, when rest fills), a face for each `Mood`, starving, thirst and exhaustion wearing health away, hard landings and thorns hurting, fainting home to the next morning, slower steps when low; drinking at the well, the brook, the spring and the pond | `PlayerVitals` (`Nutrition`, `Mood`, `Steady` for the checks), `VitalsCard`, `DrinkingWater`, `VillageWell`, `CottageBed` (sleep rates, `PassOut`) | what each thing gives: `Goods` (`food`, `water`, `health`, `rest`), crops raw by `Goods.Raw`; faces and bar pictures `Textures/UI/Face *.png`, `Icon *.png`, `Bar *.png` | `VillageBuilder.Survival.cs` (`InstallSurvival`, `FacePixel`, `BuildDrinkingWater`) |
 | Wild berry bushes: 10 kinds out in the streamed world, each fruiting in its own seasons, picked with {Use} (thorny ones scratch bare hands), bare until they fruit again | `Berries` (`BerryKind`), `World/BerryBush`, `ChunkLayout.berries` (grown from a seed of their own, after everything else), `WorldChunk` | `World/Chunk kit.asset` (`berryBushes`, `berryBare`); the berries are goods | `VillageBuilder.Survival.cs` (`BerryLooks`, `BerryBushMesh`, `DrawBerries`), baked by `BuildChunkKit` |
 | Windows: bag (BAG / CRAFT tabs), Settings (controls, sound, language, saves, display), How to play, seed stall, map | `InventoryWindow`, `CraftPanel`, `SettingsWindow`, `InfoWindow`, `SeedWindow`, `WorldMap` | | `VillageBuilder.Menus.cs`, `.Building.cs` (craft tab), `.Map.cs` |
@@ -57,7 +62,7 @@ this is the map. Runtime scripts are in `Assets/CozyQuest/Scripts/`, builders in
 | Seven languages | `Lang`, `ArabicText`, `LocalizedText`, `UiFonts` | `Resources/Languages/*.txt`, `Imported/Fonts/` | `Documentation/Tools/make_fonts.py` |
 | Sound: every action, station, animal and bird; a night bed of crickets; loops for working stations | `VillageSounds` (`Play`, `PlayAt`), `VillageSoundBank` (`Sfx`, `Loop`), `VillageFootstepAudio`, `FurnitureAudio`, `Wildlife.AnimalCall` | `Imported/Freesound/` (`manifest.json`, README credits), `Imported/Kenney/` (its own `manifest.json`) | `VillageBuilder.Audio.cs` |
 | Art: the shared palette and the starter homestead (paths, brook and spring, footbridge, workshop, yard, four kinds of tree, props in the furniture kit's hand) | `ArtPalette` (every colour), `WorldChunk.Tone` (the ground's colour, meadow and chunks alike); `Shaders/BrookWater.shader` | `Materials/Brook water.mat`, `Meshes/` (path pieces, brook, bridge, workshop, crowns, trunks…) | `VillageBuilder.Homestead.cs` (the plan, paths, clearing, pipeline), `.Brook.cs`, `.Workshop.cs`, `.Props.cs` — see `Documentation/ART_DIRECTION.md` "Starter homestead" |
-| Imported CC0 characters: the wanderer shown as a KayKit adventurer (the hand-built rig still runs unseen underneath; the wardrobe dresses it through `WardrobeItem.puppetParts` / `puppetCells`), three villagers from one model, a few Quaternius animals and a slime | `AnimatedWanderer` (drives the puppet's Animator, holds tools in its hand, reaches its arms to the holsters and to things picked up, gestures at what is used), `VillageNpc` (villagers, with a carry layer for the arm that holds something), `AmbientCreature`; the tools, furnishings, goods and small things are drawn in the KayKit look (the pack's own axe; every tool handle is the axe's, heads built with `Editor/KitMesh.cs` in `VillageBuilder.KitTools.cs`; furnishings and goods through the shared furniture helpers with `Sculpt.Chamfer`, `Sculpt.Grade` and `Sculpt.crease`; `CozyQuest → Tools: render the lineup` for a side-by-side); `Shaders/StorybookTextured.shader` | `Imported/KayKit/`, `Imported/Quaternius/` (licences beside them), `Characters/` (controllers, materials, recoloured atlases) | `VillageBuilder.Characters.cs` (`InstallCharacters`), `CharacterImport.cs` (import rules) — see `Documentation/FREE_CHARACTER_ASSETS.md` |
+| Imported CC0 characters: the wanderer shown as a KayKit adventurer (the hand-built rig still runs unseen underneath; the wardrobe dresses it through `WardrobeItem.puppetParts` / `puppetCells`), three villagers from one model, a few Quaternius animals and a slime | `AnimatedWanderer` (drives the puppet's Animator, holds tools in its hand, reaches its arms to the holsters and to things picked up, gestures at what is used), `VillageNpc` (villagers, with a carry layer for the arm that holds something), `AmbientCreature`; the tools, furnishings, goods and small things are drawn in the KayKit look (the pack's own axe; every tool handle is the axe's, heads built with `Editor/Common/KitMesh.cs` in `VillageBuilder.KitTools.cs`; furnishings and goods through the shared furniture helpers with `Sculpt.Chamfer`, `Sculpt.Grade` and `Sculpt.crease`; `CozyQuest → Tools: render the lineup` for a side-by-side); `Shaders/StorybookTextured.shader` | `Imported/KayKit/`, `Imported/Quaternius/` (licences beside them), `Characters/` (controllers, materials, recoloured atlases) | `VillageBuilder.Characters.cs` (`InstallCharacters`), `CharacterImport.cs` (import rules) — see `Documentation/FREE_CHARACTER_ASSETS.md` |
 | The highland: a 3 m plateau in the north (the mine's cliff, the spring's fall) and a 1.5 m bench in the west, stone steps up both | `RaisedGround` (marks its colliders; `Wildlife.SurfaceAt` finds it from above) | `Meshes/North rise *`, `West bench *`, `Highland steps *` | `VillageBuilder.Highland.cs` (`Rises`, `HighlandSteps`; built by `BuildHomestead`) — see `Documentation/ART_DIRECTION.md` "Highland" |
 | Willowmere town, south of the village: 25 buildings of the town kit round a paved square with a fountain, streets, a park and a farm, and 25 townsfolk living their days by the clock (asleep at night but the watch, at work, walking the paths, out in the square of an evening; {Use} talks to them in a bubble); the town's places on the map and the HUD | `Town/TownLife` (places, path graph, `Route`, market day), `Town/Townsfolk` (the day's plan, walking, poses, talking), `Town/TownModels` (a building put together from its blocks when it loads), `Town/TownBubble`; its `EnvironmentArea`s (the whole-map environment keeps the wild off its streets, buildings and fields, grows few trees in it, grass and flowers along its edges) | `Characters/Townsfolk.controller`, `Characters/Materials/Townsfolk *.mat`; names and lines `npc.*`, `job.*`, `town.*` in the language files | `VillageBuilder.Town.cs` (plan, buildings, square, fountain, fields, props, places, paths), `.Townsfolk.cs` (the people and their days, the bubble, map pins); `CozyQuest → Build the town` |
 | The vale's gardens (2026-10-08): Fern's kitchen garden, Otto's terrace field and Wren's far-bank beds grow the crop catalogue's crops, every bed at its own stage; each morning the keeper picks the day's bed into a basket, takes it to a stall (the pick lies on the counter and sells down through the day) and sows the bed again; all by the village clock, nothing saved; kept from the hoe and the hammer | `Town/FolkGarden` (beds, the day's schedule, drawing the crops and the counter's heap), `Town/Townsfolk` (`garden`, `basket`; `TownActivity.Garden`, `Sell`; `Unfinished`: work is finished before the day goes on) | crops from `Crops/Crop catalogue.asset`; `Meshes/Vale harvest basket.asset`; lines `town.say.picking`, `.sowing`, `.selling` | `VillageBuilder.ValeGardens.cs` (`ValeGardenPlans`: rects, rows, crops, stalls; `CozyQuest → Vale gardens`, `Library/CozyQuestGardens.request`, changes only the gardens, their fence and keepers, then lays the people's ground again and walks every way); the vale build calls the same steps |
@@ -185,6 +190,11 @@ objects, no colliders), a few of each group round the wanderer, and each moves o
 
 - Namespace `CozyQuest` for runtime, `CozyQuest.Editor` for editor code. Classes are `sealed` unless there is a reason not to be.
 - The existing code is compact: short members, expression bodies, few comments. Match it.
+- **Shared before copied** (Manas, 2026-10-08: "whatever can be a shared function should be, so the same thing is called
+  from one place; note them down"): before writing a small helper, look in `Scripts/Common/` and `Editor/Common/`
+  (`Flat` for ground distances and facing, `StableHash`, `Solidity`, `EditorCommon`…); when two scripts need the same
+  thing, move it there and call it from both. Reusable behaviour is a component (`HangFromHand`, `HingedDoor`,
+  `FolkGarden`). List every new shared helper or component in `Documentation/CODE_GUIDE.md`.
 - Art is generated locally today: meshes and materials are built by `VillageBuilder`. Sound is recorded: CC0 takes
   from Freesound and Kenney, cut and levelled offline, credited in `Imported/*/README.md`.
   On 2026-09-24 Manas also approved **legally licensed external models** (CC0, or a purchased licence such as Synty).
@@ -193,7 +203,7 @@ objects, no colliders), a few of each group round the wanderer, and each moves o
   colour in the vertices, one mesh and one draw call per prop. Never draw a visible prop with `Box`/`Sphere`/`Cylinder`
   (the play check fails any bare primitive outside the cottage's walls); `Kit(sculpt, frame, seed, () => ...)` lets any
   prop use the furniture's vocabulary (`FPlank`, `FLamp`, `FCask`, `FStones`…).
-- Colours come from `ArtPalette` (`Scripts/ArtPalette.cs`), not from new hex strings. Homestead features (paths, the
+- Colours come from `ArtPalette` (`Scripts/Core/ArtPalette.cs`), not from new hex strings. Homestead features (paths, the
   brook, the workshop, the yard) are laid out in the plan at the top of `VillageBuilder.Homestead.cs`.
 - Nothing is generated at game start. The scene is real, editable objects.
 - **Nothing is walked through.** Whatever the village and the town draw between the knee (0.35 m) and the head (1.6 m)
@@ -281,7 +291,10 @@ non-serialized state; `VillageSounds` rebuilds its voices after that, but other 
 request waits until Unity is the front window. Do not keep pulling focus if Manas is using the machine.
 
 Before bringing Unity forward, compile outside it: `python3 Documentation/Tools/compile_outside_unity.py` (Unity's own
-Roslyn, about six seconds, both assemblies, new files included).
+Roslyn, about six seconds, both assemblies, new files included). Then `Tools/unity_request.sh <Name.request> <result file>`
+runs a request for you: it waits until no one has touched the machine for a minute, lets Unity recompile first (a request
+left before that runs the old code), and waits for the answer (`... Library/CozyQuestValidation.txt 900 "^RESULT"` for a
+play check). To show a behaviour in motion, `python3 Tools/film_game.py` records the running game into a captioned WebP.
 
 ## Playing the game through MCP
 
@@ -312,7 +325,7 @@ done: it rises in small red letters over the wanderer (`RefusalText`); a failed 
 `Message`. Use **`belt.Notify(text)`** for news worth a moment (a bite, a warning of hunger, an order done, what a
 furnishing did — `FurnitureInstance.Say` notifies): it shows in the fading lines above the minimap (`PickupFeed`), which
 also shows everything that comes into the bag (`PlayerBag.Added`, not while a save loads: `PlayerBag.Quiet`) and coins
-earned (`PlayerWallet.Earned`). Leave everything else as `Say`. New quests are gathered in `Hud/Quests.cs`.
+earned (`PlayerWallet.Earned`). Leave everything else as `Say`. New quests are gathered in `UI/Hud/Quests.cs`.
 
 ## Keys and windows
 

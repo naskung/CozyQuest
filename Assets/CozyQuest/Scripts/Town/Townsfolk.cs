@@ -25,9 +25,7 @@ namespace CozyQuest
         [Tooltip("Whose places and ground they live by: a hamlet's own; none: the vale's (TownLife.Active).")] public TownLife life;
         [Header("A garden of their own")]
         [Tooltip("The garden or field they keep: picked, taken to market and sown again in their day's Garden and Sell.")] public FolkGarden garden;
-        [Tooltip("The basket the pick is carried in, hung from a hand while they pick and take it to market.")] public Transform basket;
-        [Tooltip("The hand it hangs from.")] public Transform basketHand;
-        [Tooltip("How far below the hand the basket's foot hangs.")] public float basketDrop = .34f;
+        [Tooltip("The basket the pick is carried in (it hangs from a hand: HangFromHand), shown while they pick and take it to market.")] public Transform basket;
         TownLife Life => life ? life : TownLife.Active;
 
         public static readonly int SpeedId = Animator.StringToHash("Speed"), PoseId = Animator.StringToHash("Pose"),
@@ -62,6 +60,7 @@ namespace CozyQuest
         int workBed = -1, workTile = -1, workKind, basketLoad;
         const int Hoe = 0, PickIt = 1, SowIt = 2;
         bool working, sold, sowing;
+        HangFromHand hanging;
         float workUntil, workYaw, sellAt, roamPace = 2.4f;
 
         public string Name => Lang.T("npc." + id);
@@ -113,7 +112,7 @@ namespace CozyQuest
         void Plan(int dayNumber, Season season)
         {
             planDay = dayNumber; plan.Clear();
-            var rng = new System.Random(unchecked(Hash(id) * 31 + dayNumber * 7919));
+            var rng = new System.Random(unchecked(StableHash.Of(id) * 31 + dayNumber * 7919));
             bool market = TownLife.IsMarketDay(dayNumber);
             foreach (TownStop stop in day)
             {
@@ -150,7 +149,7 @@ namespace CozyQuest
             Vector3 at = s.at; float yaw = s.yaw;
             if (p.act == TownActivity.Patrol && rounds.Length > 0)
             {
-                patrolAt = Mathf.Abs(Hash(id) + planDay) % rounds.Length;
+                patrolAt = Mathf.Abs(StableHash.Of(id) + planDay) % rounds.Length;
                 TownSpot round = SpotAt(rounds[patrolAt]); at = round.at; yaw = round.yaw;
             }
             transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
@@ -425,8 +424,8 @@ namespace CozyQuest
                 : atAct == TownActivity.Garden && !garden.Delivered && (basketLoad > 0 || garden.Next(false, transform.position) >= 0));
             if (basket.gameObject.activeSelf != carry) basket.gameObject.SetActive(carry);
             if (!carry) return;
-            Vector3 hand = basketHand ? basketHand.position : transform.position + transform.right * -.3f + Vector3.up * .9f;
-            basket.SetPositionAndRotation(hand + Vector3.down * basketDrop, Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
+            if (!hanging) hanging = basket.GetComponent<HangFromHand>();
+            if (hanging) hanging.Place();
             CropType crop = basketLoad > 0 ? garden.Picking : null;
             if (!FolkGarden.One(crop)) return;
             RenderParams how = garden.FoodDraw;
@@ -460,7 +459,7 @@ namespace CozyQuest
             }
             if (!partner) { Turn(SpotAt(atSpot).yaw); return; }
             Vector3 to = partner.transform.position - transform.position;
-            Turn(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
+            Turn(Flat.Yaw(to));
             if (chatAfter == 0f) chatAfter = Time.time + Random.Range(3f, 12f);
             VillagePlayer player = Life ? Life.player : null;
             if (Time.time < chatAfter || TownBubble.Busy || !player) return;
@@ -529,7 +528,7 @@ namespace CozyQuest
                 case TownActivity.Sweep: case TownActivity.Fish: case TownActivity.Read:
                     return Lang.T(atAct == TownActivity.Tend && TownLife.MarketDay ? "town.say.market" : "town.say.job." + job);
                 case TownActivity.SitBench: case TownActivity.SitGround: return Lang.T("town.say.rest");
-                case TownActivity.Chat: return Lang.T("town.say.chat" + (1 + Mathf.Abs(Hash(id) + planDay) % 3));
+                case TownActivity.Chat: return Lang.T("town.say.chat" + (1 + Mathf.Abs(StableHash.Of(id) + planDay) % 3));
                 case TownActivity.Play: return Lang.T("town.say.play");
                 case TownActivity.Patrol: return Lang.T(hour >= 20f || hour < 6f ? "town.say.watch" : "town.say.patrol");
                 case TownActivity.Garden:
@@ -562,15 +561,5 @@ namespace CozyQuest
             }
         }
 
-        /// <summary>A stable number from a name (the same on every machine and every run).</summary>
-        public static int Hash(string text)
-        {
-            unchecked
-            {
-                int h = (int)2166136261;
-                if (text != null) foreach (char c in text) h = (h ^ c) * 16777619;
-                return h & 0x7FFFFFFF;
-            }
-        }
     }
 }

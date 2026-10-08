@@ -13932,6 +13932,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 40945696}
   m_CullTransparentMesh: 1
+--- !u!1 &41266846
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 41266847}
+  m_Layer: 0
+  m_Name: Garden pick
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &41266847
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 41266846}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.040217552, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 214194163}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &41867050
 GameObject:
   m_ObjectHideFlags: 0
@@ -27653,8 +27684,6 @@ MonoBehaviour:
   life: {fileID: 1149998851}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &74070492
 GameObject:
   m_ObjectHideFlags: 0
@@ -31403,8 +31432,6 @@ MonoBehaviour:
   life: {fileID: 0}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &83327326
 GameObject:
   m_ObjectHideFlags: 0
@@ -34225,72 +34252,6 @@ Transform:
   - {fileID: 176116328}
   m_Father: {fileID: 213327229}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &95055986
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 95055987}
-  - component: {fileID: 95055989}
-  - component: {fileID: 95055988}
-  m_Layer: 0
-  m_Name: Fence
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &95055987
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 95055986}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -14.5, y: 0.4190545, z: -31.375}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1556523373}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &95055988
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 95055986}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a2e6f0037d2d94f63975bc1aa9fe8cd2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.SolidBody
---- !u!65 &95055989
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 95055986}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.16, y: 0.838109, z: 2.25}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &95216955
 GameObject:
   m_ObjectHideFlags: 0
@@ -35737,98 +35698,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 101499960}
   m_Mesh: {fileID: 4300000, guid: 7d4c2396c86eb48c19da1519d598e49d, type: 2}
---- !u!1 &101703069
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 101703071}
-  - component: {fileID: 101703070}
-  m_Layer: 0
-  m_Name: Far bank beds
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &101703070
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 101703069}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 160fc692feac24d59837ff71b49cc64f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.FolkGarden
-  catalog: {fileID: 11400000, guid: 7b57c8896bce34b3487dce0ff4ff6fc8, type: 2}
-  leaves: {fileID: 2100000, guid: 9470a596c08574501b6f3f480bf6c331, type: 2}
-  produce: {fileID: 2100000, guid: 87b200b0df53a403f9c292589431002a, type: 2}
-  crops:
-  - basil
-  - parsley
-  - chives
-  - dill
-  - coriander
-  - mint
-  - sage
-  - thyme
-  - lavender
-  - lettuce
-  - redlettuce
-  - arugula
-  - spinach
-  - kale
-  - leek
-  - garlic
-  - strawberry
-  beds:
-  - from: {x: -19.75, y: 0, z: -31.5}
-    to: {x: -15.75, y: 0, z: -31.5}
-    tiles: 4
-    offset: 0
-    sides: 3
-  - from: {x: -19.75, y: 0, z: -30.5}
-    to: {x: -15.75, y: 0, z: -30.5}
-    tiles: 4
-    offset: 1
-    sides: 3
-  - from: {x: -19.75, y: 0, z: -29.5}
-    to: {x: -15.75, y: 0, z: -29.5}
-    tiles: 4
-    offset: 2
-    sides: 3
-  across: 0.78
-  plantScale: 1.1904762
-  reach: 0.5
-  keeper: wren
-  pickedBy: 8.6
-  deliveredBy: 13
-  sownBy: 15.2
-  soldBy: 18
-  market: {fileID: 1069000530}
-  heap: 8
-  heapArea: {x: 0.55, y: 0.22}
---- !u!4 &101703071
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 101703069}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -17.75, y: 0, z: -30.25}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1259531042}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &102116848
 GameObject:
   m_ObjectHideFlags: 0
@@ -40726,96 +40595,6 @@ Transform:
   - {fileID: 1062060913}
   m_Father: {fileID: 1832021035}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &121212675
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 121212676}
-  - component: {fileID: 121212678}
-  - component: {fileID: 121212677}
-  m_Layer: 0
-  m_Name: Wooden fence
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &121212676
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 121212675}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1556523373}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &121212677
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 121212675}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 39494db75f67f44f7bf490639cc4757a, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &121212678
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 121212675}
-  m_Mesh: {fileID: 4300000, guid: 314e688fb160b4167a5766b8e5cc123a, type: 2}
 --- !u!1 &122051874
 GameObject:
   m_ObjectHideFlags: 0
@@ -45132,6 +44911,72 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 145647761}
   m_CullTransparentMesh: 1
+--- !u!1 &146492450
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 146492451}
+  - component: {fileID: 146492453}
+  - component: {fileID: 146492452}
+  m_Layer: 0
+  m_Name: Fence
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &146492451
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 146492450}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: -17.75, y: 0.4190545, z: -32.5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1556523373}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &146492452
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 146492450}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2e6f0037d2d94f63975bc1aa9fe8cd2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.SolidBody
+--- !u!65 &146492453
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 146492450}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 0.838109, z: 2.1666667}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &146847215
 GameObject:
   m_ObjectHideFlags: 0
@@ -46750,8 +46595,6 @@ MonoBehaviour:
   life: {fileID: 0}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &154738456
 GameObject:
   m_ObjectHideFlags: 0
@@ -58560,6 +58403,7 @@ GameObject:
   - component: {fileID: 192607170}
   - component: {fileID: 192607172}
   - component: {fileID: 192607171}
+  - component: {fileID: 192607173}
   m_Layer: 0
   m_Name: Held basket
   m_TagString: Untagged
@@ -58639,6 +58483,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 192607169}
   m_Mesh: {fileID: 4300000, guid: 6e5ee571ec728459b9fbb15d4cb2b9e1, type: 2}
+--- !u!114 &192607173
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 192607169}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48866f55cda244569baa79e82bb665bb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.HangFromHand
+  hand: {fileID: 8166099602031452795}
+  carrier: {fileID: 2052563169}
+  drop: 0.3
 --- !u!1 &192819661
 GameObject:
   m_ObjectHideFlags: 0
@@ -59993,6 +59852,40 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 196700094}
   m_Mesh: {fileID: 4300000, guid: 5cc69a742764b4ed1bf586cab508c880, type: 2}
+--- !u!1 &196832982
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 196832983}
+  m_Layer: 0
+  m_Name: Gardens
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &196832983
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 196832982}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 460925526}
+  - {fileID: 1967103762}
+  - {fileID: 478192312}
+  m_Father: {fileID: 847288493}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &197390255
 GameObject:
   m_ObjectHideFlags: 0
@@ -69403,7 +69296,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 704337159}
+  - {fileID: 41266847}
   m_Father: {fileID: 847288493}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!23 &214194164
@@ -70641,8 +70534,6 @@ MonoBehaviour:
   life: {fileID: 190411613}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &220393673
 GameObject:
   m_ObjectHideFlags: 0
@@ -80782,8 +80673,6 @@ MonoBehaviour:
   life: {fileID: 184842630}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &258229134
 GameObject:
   m_ObjectHideFlags: 0
@@ -89203,6 +89092,37 @@ Transform:
   - {fileID: 949910017}
   m_Father: {fileID: 2111890702}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &294471510
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 294471511}
+  m_Layer: 0
+  m_Name: Garden pick
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &294471511
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 294471510}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -1, z: -0, w: 0.00036770105}
+  m_LocalPosition: {x: -0.0014778674, y: 0.98500013, z: -0.6592412}
+  m_LocalScale: {x: 0.9999999, y: 1, z: 0.9999999}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2087726227}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &294515401
 GameObject:
   m_ObjectHideFlags: 0
@@ -95992,6 +95912,72 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 302642177}
   m_Mesh: {fileID: 4300000, guid: 14dae16fc24fc4b98b619d0a3335affe, type: 2}
+--- !u!1 &302721788
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 302721789}
+  - component: {fileID: 302721791}
+  - component: {fileID: 302721790}
+  m_Layer: 0
+  m_Name: Fence
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &302721789
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 302721788}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
+  m_LocalPosition: {x: -21, y: 0.4190545, z: -31.375}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1556523373}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &302721790
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 302721788}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2e6f0037d2d94f63975bc1aa9fe8cd2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.SolidBody
+--- !u!65 &302721791
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 302721788}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 0.838109, z: 2.25}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &302750348
 GameObject:
   m_ObjectHideFlags: 0
@@ -111553,8 +111539,6 @@ MonoBehaviour:
   life: {fileID: 184842630}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &369773669
 GameObject:
   m_ObjectHideFlags: 0
@@ -112277,8 +112261,6 @@ MonoBehaviour:
   life: {fileID: 1149998851}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &375534536
 GameObject:
   m_ObjectHideFlags: 0
@@ -119002,8 +118984,6 @@ MonoBehaviour:
   life: {fileID: 0}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &408515687
 GameObject:
   m_ObjectHideFlags: 0
@@ -122575,8 +122555,6 @@ MonoBehaviour:
   life: {fileID: 115798395}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &425942916
 GameObject:
   m_ObjectHideFlags: 0
@@ -135941,8 +135919,6 @@ MonoBehaviour:
   life: {fileID: 0}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &445734473
 GameObject:
   m_ObjectHideFlags: 0
@@ -136696,8 +136672,6 @@ MonoBehaviour:
   life: {fileID: 184842630}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &448715576
 GameObject:
   m_ObjectHideFlags: 0
@@ -137858,96 +137832,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 454304814}
   m_Mesh: {fileID: 4300000, guid: b6b6b0ee296484ba08931d8b2685dca1, type: 2}
---- !u!1 &454394126
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 454394127}
-  - component: {fileID: 454394129}
-  - component: {fileID: 454394128}
-  m_Layer: 0
-  m_Name: Wooden fence
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &454394127
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 454394126}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1556523373}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &454394128
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 454394126}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 39494db75f67f44f7bf490639cc4757a, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &454394129
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 454394126}
-  m_Mesh: {fileID: 4300000, guid: 8f713ffcbefe443ecbe780ecefd0c5c5, type: 2}
 --- !u!1 &454517668
 GameObject:
   m_ObjectHideFlags: 0
@@ -138785,8 +138669,6 @@ MonoBehaviour:
   life: {fileID: 115798395}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &458463454
 GameObject:
   m_ObjectHideFlags: 0
@@ -139442,6 +139324,120 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 460878068}
   m_CullTransparentMesh: 1
+--- !u!1 &460925525
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 460925526}
+  - component: {fileID: 460925527}
+  m_Layer: 0
+  m_Name: Kitchen garden
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &460925526
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 460925525}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 21.5, y: -0.07, z: -0.5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 196832983}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &460925527
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 460925525}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 160fc692feac24d59837ff71b49cc64f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.FolkGarden
+  catalog: {fileID: 11400000, guid: 7b57c8896bce34b3487dce0ff4ff6fc8, type: 2}
+  leaves: {fileID: 2100000, guid: 9470a596c08574501b6f3f480bf6c331, type: 2}
+  produce: {fileID: 2100000, guid: 87b200b0df53a403f9c292589431002a, type: 2}
+  crops:
+  - carrot
+  - lettuce
+  - cabbage
+  - tomato
+  - onion
+  - beet
+  - radish
+  - strawberry
+  - peas
+  - pumpkin
+  - kale
+  - leek
+  - spinach
+  - chard
+  - redcabbage
+  - cauliflower
+  - bellpepper
+  - zucchini
+  - parsnip
+  - garlic
+  - savoy
+  - turnip
+  - broccoli
+  - potato
+  beds:
+  - from: {x: 18, y: 0, z: -3}
+    to: {x: 25, y: 0, z: -3}
+    tiles: 6
+    offset: 0
+    sides: 3
+  - from: {x: 18, y: 0, z: -2}
+    to: {x: 25, y: 0, z: -2}
+    tiles: 6
+    offset: 1
+    sides: 3
+  - from: {x: 18, y: 0, z: -1}
+    to: {x: 25, y: 0, z: -1}
+    tiles: 6
+    offset: 2
+    sides: 3
+  - from: {x: 18, y: 0, z: 0}
+    to: {x: 25, y: 0, z: 0}
+    tiles: 6
+    offset: 3
+    sides: 1
+  - from: {x: 18, y: 0, z: 1}
+    to: {x: 25, y: 0, z: 1}
+    tiles: 6
+    offset: 4
+    sides: 2
+  - from: {x: 18, y: 0, z: 2}
+    to: {x: 25, y: 0, z: 2}
+    tiles: 6
+    offset: 5
+    sides: 1
+  across: 0.78
+  plantScale: 1.25
+  reach: 0.5
+  keeper: fern
+  pickedBy: 9.3
+  deliveredBy: 10.4
+  sownBy: 12.4
+  soldBy: 18
+  market: {fileID: 41266847}
+  heap: 7
+  heapArea: {x: 0.57384545, y: 0.29415998}
 --- !u!1 &461207186
 GameObject:
   m_ObjectHideFlags: 0
@@ -147057,6 +147053,98 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6000001, y: 0.6, z: 1.2437621}
   m_Center: {x: 0, y: -0.3, z: 0}
+--- !u!1 &478192310
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 478192312}
+  - component: {fileID: 478192311}
+  m_Layer: 0
+  m_Name: Far bank beds
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &478192311
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 478192310}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 160fc692feac24d59837ff71b49cc64f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.FolkGarden
+  catalog: {fileID: 11400000, guid: 7b57c8896bce34b3487dce0ff4ff6fc8, type: 2}
+  leaves: {fileID: 2100000, guid: 9470a596c08574501b6f3f480bf6c331, type: 2}
+  produce: {fileID: 2100000, guid: 87b200b0df53a403f9c292589431002a, type: 2}
+  crops:
+  - basil
+  - parsley
+  - chives
+  - dill
+  - coriander
+  - mint
+  - sage
+  - thyme
+  - lavender
+  - lettuce
+  - redlettuce
+  - arugula
+  - spinach
+  - kale
+  - leek
+  - garlic
+  - strawberry
+  beds:
+  - from: {x: -19.75, y: 0, z: -31.5}
+    to: {x: -15.75, y: 0, z: -31.5}
+    tiles: 4
+    offset: 0
+    sides: 3
+  - from: {x: -19.75, y: 0, z: -30.5}
+    to: {x: -15.75, y: 0, z: -30.5}
+    tiles: 4
+    offset: 1
+    sides: 3
+  - from: {x: -19.75, y: 0, z: -29.5}
+    to: {x: -15.75, y: 0, z: -29.5}
+    tiles: 4
+    offset: 2
+    sides: 3
+  across: 0.78
+  plantScale: 1.1904762
+  reach: 0.5
+  keeper: wren
+  pickedBy: 8.6
+  deliveredBy: 13
+  sownBy: 15.2
+  soldBy: 18
+  market: {fileID: 294471511}
+  heap: 8
+  heapArea: {x: 0.55, y: 0.22}
+--- !u!4 &478192312
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 478192310}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -17.75, y: 0, z: -30.25}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 196832983}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &479175489
 GameObject:
   m_ObjectHideFlags: 0
@@ -154643,6 +154731,96 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &503650047
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 503650048}
+  - component: {fileID: 503650050}
+  - component: {fileID: 503650049}
+  m_Layer: 0
+  m_Name: Wooden fence
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &503650048
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 503650047}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1556523373}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &503650049
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 503650047}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 39494db75f67f44f7bf490639cc4757a, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &503650050
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 503650047}
+  m_Mesh: {fileID: 4300000, guid: 3e551e9b92c9645f8833e6f7a11c3e0f, type: 2}
 --- !u!1 &503721698
 GameObject:
   m_ObjectHideFlags: 0
@@ -190778,72 +190956,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.3, y: 7, z: 1.3034198}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &590442215
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 590442216}
-  - component: {fileID: 590442218}
-  - component: {fileID: 590442217}
-  m_Layer: 0
-  m_Name: Fence
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &590442216
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 590442215}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -19.775, y: 0.4190545, z: -28}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1556523373}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &590442217
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 590442215}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a2e6f0037d2d94f63975bc1aa9fe8cd2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.SolidBody
---- !u!65 &590442218
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 590442215}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.16, y: 0.838109, z: 2.4500008}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &590557999
 GameObject:
   m_ObjectHideFlags: 0
@@ -220774,8 +220886,6 @@ MonoBehaviour:
   life: {fileID: 0}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &656278549
 GameObject:
   m_ObjectHideFlags: 0
@@ -221917,8 +222027,6 @@ MonoBehaviour:
   life: {fileID: 0}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &661331251
 GameObject:
   m_ObjectHideFlags: 0
@@ -239038,37 +239146,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 704020890}
   m_CullTransparentMesh: 1
---- !u!1 &704337158
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 704337159}
-  m_Layer: 0
-  m_Name: Garden pick
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &704337159
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 704337158}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.040217552, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 214194163}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &704698316
 GameObject:
   m_ObjectHideFlags: 0
@@ -256524,8 +256601,6 @@ MonoBehaviour:
   life: {fileID: 0}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &759794394
 GameObject:
   m_ObjectHideFlags: 0
@@ -261473,8 +261548,6 @@ MonoBehaviour:
   life: {fileID: 1240391331}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &776099352
 GameObject:
   m_ObjectHideFlags: 0
@@ -261586,72 +261659,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 776099352}
   m_CullTransparentMesh: 1
---- !u!1 &776238623
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 776238624}
-  - component: {fileID: 776238626}
-  - component: {fileID: 776238625}
-  m_Layer: 0
-  m_Name: Fence
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &776238624
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 776238623}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: -17.75, y: 0.4190545, z: -32.5}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1556523373}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &776238625
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 776238623}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a2e6f0037d2d94f63975bc1aa9fe8cd2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.SolidBody
---- !u!65 &776238626
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 776238623}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.16, y: 0.838109, z: 2.1666667}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &776521112
 GameObject:
   m_ObjectHideFlags: 0
@@ -267708,8 +267715,6 @@ MonoBehaviour:
   life: {fileID: 0}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &806179669
 GameObject:
   m_ObjectHideFlags: 0
@@ -268062,8 +268067,6 @@ MonoBehaviour:
   life: {fileID: 0}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &807713783
 GameObject:
   m_ObjectHideFlags: 0
@@ -282806,7 +282809,7 @@ Transform:
   - {fileID: 1097772285}
   - {fileID: 1174285753}
   - {fileID: 630822503}
-  - {fileID: 1259531042}
+  - {fileID: 196832983}
   m_Father: {fileID: 1507427416}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &847691410
@@ -294512,72 +294515,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 874238644}
   m_CullTransparentMesh: 1
---- !u!1 &874648011
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 874648012}
-  - component: {fileID: 874648014}
-  - component: {fileID: 874648013}
-  m_Layer: 0
-  m_Name: Fence
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &874648012
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 874648011}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
-  m_LocalPosition: {x: -21, y: 0.4190545, z: -31.375}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1556523373}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &874648013
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 874648011}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a2e6f0037d2d94f63975bc1aa9fe8cd2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.SolidBody
---- !u!65 &874648014
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 874648011}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.16, y: 0.838109, z: 2.25}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &874764151
 GameObject:
   m_ObjectHideFlags: 0
@@ -307513,108 +307450,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 896717593}
   m_Mesh: {fileID: -868978089948261633, guid: eec1c337dd8b44be59f3c1592ddf04b9, type: 3}
---- !u!1 &898293816
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 898293817}
-  - component: {fileID: 898293818}
-  m_Layer: 0
-  m_Name: Terrace field
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &898293817
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 898293816}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.5, y: 1.6, z: 23.25}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1259531042}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &898293818
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 898293816}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 160fc692feac24d59837ff71b49cc64f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.FolkGarden
-  catalog: {fileID: 11400000, guid: 7b57c8896bce34b3487dce0ff4ff6fc8, type: 2}
-  leaves: {fileID: 2100000, guid: 9470a596c08574501b6f3f480bf6c331, type: 2}
-  produce: {fileID: 2100000, guid: 87b200b0df53a403f9c292589431002a, type: 2}
-  crops:
-  - wheat
-  - barley
-  - oats
-  - rye
-  - corn
-  - sunflower
-  - potato
-  - pumpkin
-  - cabbage
-  - turnip
-  - brussels
-  - swede
-  beds:
-  - from: {x: 2, y: 1.8000001, z: 21.75}
-    to: {x: 2, y: 1.8000001, z: 24.75}
-    tiles: 3
-    offset: 0
-    sides: 3
-  - from: {x: 3, y: 1.8000001, z: 21.75}
-    to: {x: 3, y: 1.8000001, z: 24.75}
-    tiles: 3
-    offset: 1
-    sides: 3
-  - from: {x: 4, y: 1.8000001, z: 21.75}
-    to: {x: 4, y: 1.8000001, z: 24.75}
-    tiles: 3
-    offset: 2
-    sides: 3
-  - from: {x: 5, y: 1.8000001, z: 21.75}
-    to: {x: 5, y: 1.8000001, z: 24.75}
-    tiles: 3
-    offset: 3
-    sides: 3
-  - from: {x: 6, y: 1.8000001, z: 21.75}
-    to: {x: 6, y: 1.8000001, z: 24.75}
-    tiles: 3
-    offset: 4
-    sides: 3
-  - from: {x: 7, y: 1.8000001, z: 21.75}
-    to: {x: 7, y: 1.8000001, z: 24.75}
-    tiles: 3
-    offset: 5
-    sides: 2
-  across: 0.78
-  plantScale: 1.3392857
-  reach: 0.5
-  keeper: otto
-  pickedBy: 9
-  deliveredBy: 10.6
-  sownBy: 12.9
-  soldBy: 18
-  market: {fileID: 1408180610}
-  heap: 7
-  heapArea: {x: 0.57384545, y: 0.29415998}
 --- !u!1 &898555129
 GameObject:
   m_ObjectHideFlags: 0
@@ -322398,8 +322233,6 @@ MonoBehaviour:
   life: {fileID: 0}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &945683306
 GameObject:
   m_ObjectHideFlags: 0
@@ -333277,6 +333110,72 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 969160484}
   m_Mesh: {fileID: 4300000, guid: f24b5348cb06944d4a0c2078f41bc9f6, type: 2}
+--- !u!1 &969406064
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 969406065}
+  - component: {fileID: 969406067}
+  - component: {fileID: 969406066}
+  m_Layer: 0
+  m_Name: Fence
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &969406065
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 969406064}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.7071068, z: -0, w: 0.7071068}
+  m_LocalPosition: {x: -19.775, y: 0.4190545, z: -28}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1556523373}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &969406066
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 969406064}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2e6f0037d2d94f63975bc1aa9fe8cd2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.SolidBody
+--- !u!65 &969406067
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 969406064}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 0.838109, z: 2.4500008}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &969550648
 GameObject:
   m_ObjectHideFlags: 0
@@ -345860,8 +345759,6 @@ MonoBehaviour:
   life: {fileID: 0}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &1014826203
 GameObject:
   m_ObjectHideFlags: 0
@@ -347922,6 +347819,72 @@ Transform:
   - {fileID: 1278464583}
   m_Father: {fileID: 453065609}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1025861501
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1025861502}
+  - component: {fileID: 1025861504}
+  - component: {fileID: 1025861503}
+  m_Layer: 0
+  m_Name: Fence
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1025861502
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1025861501}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
+  m_LocalPosition: {x: -21, y: 0.4190545, z: -29.125}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1556523373}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1025861503
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1025861501}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2e6f0037d2d94f63975bc1aa9fe8cd2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.SolidBody
+--- !u!65 &1025861504
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1025861501}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 0.838109, z: 2.25}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1026093471
 GameObject:
   m_ObjectHideFlags: 0
@@ -348247,6 +348210,72 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1026871102}
   m_CullTransparentMesh: 1
+--- !u!1 &1027102534
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1027102535}
+  - component: {fileID: 1027102537}
+  - component: {fileID: 1027102536}
+  m_Layer: 0
+  m_Name: Fence
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1027102535
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1027102534}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -14.5, y: 0.4190545, z: -31.375}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1556523373}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1027102536
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1027102534}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2e6f0037d2d94f63975bc1aa9fe8cd2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.SolidBody
+--- !u!65 &1027102537
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1027102534}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 0.838109, z: 2.25}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1027117026
 GameObject:
   m_ObjectHideFlags: 0
@@ -354098,8 +354127,6 @@ MonoBehaviour:
   life: {fileID: 1149998851}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &1049460643
 GameObject:
   m_ObjectHideFlags: 0
@@ -355369,6 +355396,7 @@ GameObject:
   - component: {fileID: 1055880124}
   - component: {fileID: 1055880126}
   - component: {fileID: 1055880125}
+  - component: {fileID: 1055880127}
   m_Layer: 0
   m_Name: Held basket
   m_TagString: Untagged
@@ -355448,6 +355476,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1055880123}
   m_Mesh: {fileID: 4300000, guid: 6e5ee571ec728459b9fbb15d4cb2b9e1, type: 2}
+--- !u!114 &1055880127
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1055880123}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48866f55cda244569baa79e82bb665bb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.HangFromHand
+  hand: {fileID: 111334402729254864}
+  carrier: {fileID: 1091037452}
+  drop: 0.3
 --- !u!1 &1056180957
 GameObject:
   m_ObjectHideFlags: 0
@@ -364139,37 +364182,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 4.25, y: 3.57, z: 0.24}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &1069000529
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1069000530}
-  m_Layer: 0
-  m_Name: Garden pick
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1069000530
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1069000529}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -1, z: -0, w: 0.00036770105}
-  m_LocalPosition: {x: -0.0014778674, y: 0.98500013, z: -0.6592412}
-  m_LocalScale: {x: 0.9999999, y: 1, z: 0.9999999}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2087726227}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1069165319
 GameObject:
   m_ObjectHideFlags: 0
@@ -365889,6 +365901,7 @@ GameObject:
   - component: {fileID: 1075492359}
   - component: {fileID: 1075492361}
   - component: {fileID: 1075492360}
+  - component: {fileID: 1075492362}
   m_Layer: 0
   m_Name: Held basket
   m_TagString: Untagged
@@ -365968,6 +365981,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1075492358}
   m_Mesh: {fileID: 4300000, guid: 6e5ee571ec728459b9fbb15d4cb2b9e1, type: 2}
+--- !u!114 &1075492362
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1075492358}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48866f55cda244569baa79e82bb665bb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.HangFromHand
+  hand: {fileID: 4247909579471805388}
+  carrier: {fileID: 1475109226}
+  drop: 0.3
 --- !u!1 &1076311318
 GameObject:
   m_ObjectHideFlags: 0
@@ -369650,6 +369678,96 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.2, y: 1.2, z: 1.2}
   m_Center: {x: 0, y: 0.6, z: 0}
+--- !u!1 &1089637173
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1089637174}
+  - component: {fileID: 1089637176}
+  - component: {fileID: 1089637175}
+  m_Layer: 0
+  m_Name: Wooden fence
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1089637174
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1089637173}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1556523373}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1089637175
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1089637173}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 39494db75f67f44f7bf490639cc4757a, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1089637176
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1089637173}
+  m_Mesh: {fileID: 4300000, guid: 98fef8b7ea41a40d3aeaf44e6f4db9a7, type: 2}
 --- !u!1 &1090186063
 GameObject:
   m_ObjectHideFlags: 0
@@ -369879,10 +369997,8 @@ MonoBehaviour:
   carryLayer: 0
   height: 1.75
   life: {fileID: 0}
-  garden: {fileID: 1365285252}
+  garden: {fileID: 460925527}
   basket: {fileID: 1055880124}
-  basketHand: {fileID: 111334402729254864}
-  basketDrop: 0.3
 --- !u!1 &1091860185
 GameObject:
   m_ObjectHideFlags: 0
@@ -388251,8 +388367,6 @@ MonoBehaviour:
   life: {fileID: 0}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &1158923917
 GameObject:
   m_ObjectHideFlags: 0
@@ -401265,8 +401379,6 @@ MonoBehaviour:
   life: {fileID: 1240391331}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &1189788675
 GameObject:
   m_ObjectHideFlags: 0
@@ -401616,72 +401728,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1191177038}
   m_Mesh: {fileID: 4300000, guid: 3766823f3b20746309ddb2022f1ff47a, type: 2}
---- !u!1 &1191325996
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1191325997}
-  - component: {fileID: 1191325999}
-  - component: {fileID: 1191325998}
-  m_Layer: 0
-  m_Name: Fence
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1191325997
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1191325996}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
-  m_LocalPosition: {x: -21, y: 0.4190545, z: -29.125}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1556523373}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1191325998
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1191325996}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a2e6f0037d2d94f63975bc1aa9fe8cd2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.SolidBody
---- !u!65 &1191325999
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1191325996}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.16, y: 0.838109, z: 2.25}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1191513063
 GameObject:
   m_ObjectHideFlags: 0
@@ -404654,8 +404700,6 @@ MonoBehaviour:
   life: {fileID: 0}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &1204708002
 GameObject:
   m_ObjectHideFlags: 0
@@ -405385,7 +405429,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1408180610}
+  - {fileID: 1622501091}
   m_Father: {fileID: 1841213262}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!23 &1207038937
@@ -406274,8 +406318,6 @@ MonoBehaviour:
   life: {fileID: 190411613}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &1209524121
 GameObject:
   m_ObjectHideFlags: 0
@@ -410161,8 +410203,6 @@ MonoBehaviour:
   life: {fileID: 115798395}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &1226189069
 GameObject:
   m_ObjectHideFlags: 0
@@ -415854,6 +415894,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1246289833}
   m_Mesh: {fileID: 4300000, guid: 1e8ff2ca1394a4628b9c96b277e91302, type: 2}
+--- !u!1 &1246800231
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1246800232}
+  - component: {fileID: 1246800234}
+  - component: {fileID: 1246800233}
+  m_Layer: 0
+  m_Name: Wooden fence
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1246800232
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1246800231}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1556523373}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1246800233
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1246800231}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 39494db75f67f44f7bf490639cc4757a, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1246800234
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1246800231}
+  m_Mesh: {fileID: 4300000, guid: dc9fba466c13149d3a606bd25184af73, type: 2}
 --- !u!1 &1247129141
 GameObject:
   m_ObjectHideFlags: 0
@@ -417843,40 +417973,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.4, y: 0.4, z: 1.1480936}
   m_Center: {x: 0, y: -0.2, z: 0}
---- !u!1 &1259531041
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1259531042}
-  m_Layer: 0
-  m_Name: Gardens
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1259531042
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1259531041}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1365285251}
-  - {fileID: 898293817}
-  - {fileID: 101703071}
-  m_Father: {fileID: 847288493}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1260224077
 GameObject:
   m_ObjectHideFlags: 0
@@ -426849,6 +426945,72 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1277330648}
   m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1277338155
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1277338156}
+  - component: {fileID: 1277338158}
+  - component: {fileID: 1277338157}
+  m_Layer: 0
+  m_Name: Fence
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1277338156
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1277338155}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -14.5, y: 0.4190545, z: -29.125}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1556523373}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1277338157
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1277338155}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2e6f0037d2d94f63975bc1aa9fe8cd2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.SolidBody
+--- !u!65 &1277338158
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1277338155}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 0.838109, z: 2.25}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1278288788
 GameObject:
   m_ObjectHideFlags: 0
@@ -427343,8 +427505,6 @@ MonoBehaviour:
   life: {fileID: 0}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &1280282499
 GameObject:
   m_ObjectHideFlags: 0
@@ -451879,72 +452039,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1318227018}
   m_Mesh: {fileID: 4300000, guid: e53f338017b844a7ba66efaf6a4f5cae, type: 2}
---- !u!1 &1319157554
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1319157555}
-  - component: {fileID: 1319157557}
-  - component: {fileID: 1319157556}
-  m_Layer: 0
-  m_Name: Fence
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1319157555
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1319157554}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -14.5, y: 0.4190545, z: -29.125}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1556523373}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1319157556
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1319157554}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a2e6f0037d2d94f63975bc1aa9fe8cd2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.SolidBody
---- !u!65 &1319157557
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1319157554}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.16, y: 0.838109, z: 2.25}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1319866305
 GameObject:
   m_ObjectHideFlags: 0
@@ -472461,186 +472555,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1364819912}
   m_Mesh: {fileID: 8189578384764009687, guid: 6c936045a06244e70a56c9d7ac80f79e, type: 2}
---- !u!1 &1365285250
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1365285251}
-  - component: {fileID: 1365285252}
-  m_Layer: 0
-  m_Name: Kitchen garden
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1365285251
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1365285250}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 21.5, y: -0.07, z: -0.5}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1259531042}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1365285252
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1365285250}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 160fc692feac24d59837ff71b49cc64f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.FolkGarden
-  catalog: {fileID: 11400000, guid: 7b57c8896bce34b3487dce0ff4ff6fc8, type: 2}
-  leaves: {fileID: 2100000, guid: 9470a596c08574501b6f3f480bf6c331, type: 2}
-  produce: {fileID: 2100000, guid: 87b200b0df53a403f9c292589431002a, type: 2}
-  crops:
-  - carrot
-  - lettuce
-  - cabbage
-  - tomato
-  - onion
-  - beet
-  - radish
-  - strawberry
-  - peas
-  - pumpkin
-  - kale
-  - leek
-  - spinach
-  - chard
-  - redcabbage
-  - cauliflower
-  - bellpepper
-  - zucchini
-  - parsnip
-  - garlic
-  - savoy
-  - turnip
-  - broccoli
-  - potato
-  beds:
-  - from: {x: 18, y: 0, z: -3}
-    to: {x: 25, y: 0, z: -3}
-    tiles: 6
-    offset: 0
-    sides: 3
-  - from: {x: 18, y: 0, z: -2}
-    to: {x: 25, y: 0, z: -2}
-    tiles: 6
-    offset: 1
-    sides: 3
-  - from: {x: 18, y: 0, z: -1}
-    to: {x: 25, y: 0, z: -1}
-    tiles: 6
-    offset: 2
-    sides: 3
-  - from: {x: 18, y: 0, z: 0}
-    to: {x: 25, y: 0, z: 0}
-    tiles: 6
-    offset: 3
-    sides: 1
-  - from: {x: 18, y: 0, z: 1}
-    to: {x: 25, y: 0, z: 1}
-    tiles: 6
-    offset: 4
-    sides: 2
-  - from: {x: 18, y: 0, z: 2}
-    to: {x: 25, y: 0, z: 2}
-    tiles: 6
-    offset: 5
-    sides: 1
-  across: 0.78
-  plantScale: 1.25
-  reach: 0.5
-  keeper: fern
-  pickedBy: 9.3
-  deliveredBy: 10.4
-  sownBy: 12.4
-  soldBy: 18
-  market: {fileID: 704337159}
-  heap: 7
-  heapArea: {x: 0.57384545, y: 0.29415998}
---- !u!1 &1365525913
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1365525914}
-  - component: {fileID: 1365525916}
-  - component: {fileID: 1365525915}
-  m_Layer: 0
-  m_Name: Fence
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1365525914
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1365525913}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -15.725, y: 0.4190545, z: -28}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1556523373}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1365525915
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1365525913}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a2e6f0037d2d94f63975bc1aa9fe8cd2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.SolidBody
---- !u!65 &1365525916
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1365525913}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.16, y: 0.838109, z: 2.4500008}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1365999875
 GameObject:
   m_ObjectHideFlags: 0
@@ -474174,6 +474088,72 @@ MonoBehaviour:
   reach: 90
   parts:
   - {fileID: 1750020509}
+--- !u!1 &1372688329
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1372688330}
+  - component: {fileID: 1372688332}
+  - component: {fileID: 1372688331}
+  m_Layer: 0
+  m_Name: Fence
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1372688330
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1372688329}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: -15.583333, y: 0.4190545, z: -32.5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1556523373}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1372688331
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1372688329}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2e6f0037d2d94f63975bc1aa9fe8cd2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.SolidBody
+--- !u!65 &1372688332
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1372688329}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 0.838109, z: 2.1666667}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1372840267
 GameObject:
   m_ObjectHideFlags: 0
@@ -483497,37 +483477,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.2, y: 2, z: 10.4}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &1408180609
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1408180610}
-  m_Layer: 0
-  m_Name: Garden pick
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1408180610
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1408180609}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.040217552, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1207038936}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1408400795
 GameObject:
   m_ObjectHideFlags: 0
@@ -484797,8 +484746,6 @@ MonoBehaviour:
   life: {fileID: 1149998851}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &1416380539
 GameObject:
   m_ObjectHideFlags: 0
@@ -488319,8 +488266,6 @@ MonoBehaviour:
   life: {fileID: 184842630}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &1430142716
 GameObject:
   m_ObjectHideFlags: 0
@@ -508124,10 +508069,8 @@ MonoBehaviour:
   carryLayer: 0
   height: 1.75
   life: {fileID: 0}
-  garden: {fileID: 101703070}
+  garden: {fileID: 478192311}
   basket: {fileID: 1075492359}
-  basketHand: {fileID: 4247909579471805388}
-  basketDrop: 0.3
 --- !u!1 &1475115287
 GameObject:
   m_ObjectHideFlags: 0
@@ -534888,20 +534831,20 @@ Transform:
   - {fileID: 266296264}
   - {fileID: 544727633}
   - {fileID: 1404285862}
-  - {fileID: 2025568838}
-  - {fileID: 776238624}
-  - {fileID: 1708530873}
-  - {fileID: 1989256660}
-  - {fileID: 95055987}
-  - {fileID: 1319157555}
-  - {fileID: 1716429643}
-  - {fileID: 1365525914}
-  - {fileID: 121212676}
-  - {fileID: 590442216}
-  - {fileID: 454394127}
-  - {fileID: 1191325997}
-  - {fileID: 874648012}
-  - {fileID: 1633368300}
+  - {fileID: 2009507861}
+  - {fileID: 146492451}
+  - {fileID: 1372688330}
+  - {fileID: 503650048}
+  - {fileID: 1027102535}
+  - {fileID: 1277338156}
+  - {fileID: 1246800232}
+  - {fileID: 1691936967}
+  - {fileID: 1917871999}
+  - {fileID: 969406065}
+  - {fileID: 1840800722}
+  - {fileID: 1025861502}
+  - {fileID: 302721789}
+  - {fileID: 1089637174}
   m_Father: {fileID: 847288493}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1556798078
@@ -538165,8 +538108,6 @@ MonoBehaviour:
   life: {fileID: 0}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &1567547279
 GameObject:
   m_ObjectHideFlags: 0
@@ -548354,8 +548295,6 @@ MonoBehaviour:
   life: {fileID: 0}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &1586089367
 GameObject:
   m_ObjectHideFlags: 0
@@ -555550,8 +555489,6 @@ MonoBehaviour:
   life: {fileID: 1240391331}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &1616957652
 GameObject:
   m_ObjectHideFlags: 0
@@ -557857,6 +557794,37 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 6, y: 3.4199998, z: 0.24}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &1622501090
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1622501091}
+  m_Layer: 0
+  m_Name: Garden pick
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1622501091
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1622501090}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.040217552, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1207038936}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1622660664
 GameObject:
   m_ObjectHideFlags: 0
@@ -559870,96 +559838,6 @@ MonoBehaviour:
   phase: 10.323893
   flutter: 1.15
   wag: 0.5
---- !u!1 &1633368299
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1633368300}
-  - component: {fileID: 1633368302}
-  - component: {fileID: 1633368301}
-  m_Layer: 0
-  m_Name: Wooden fence
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1633368300
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1633368299}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1556523373}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &1633368301
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1633368299}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 39494db75f67f44f7bf490639cc4757a, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &1633368302
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1633368299}
-  m_Mesh: {fileID: 4300000, guid: 98fef8b7ea41a40d3aeaf44e6f4db9a7, type: 2}
 --- !u!1 &1633910535
 GameObject:
   m_ObjectHideFlags: 0
@@ -560634,8 +560512,6 @@ MonoBehaviour:
   life: {fileID: 190411613}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &1636612613
 GameObject:
   m_ObjectHideFlags: 0
@@ -577240,6 +577116,72 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1691919299}
   m_Mesh: {fileID: 4300000, guid: 337ba78851e1c408dbaa28d2fa1f5ee6, type: 2}
+--- !u!1 &1691936966
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1691936967}
+  - component: {fileID: 1691936969}
+  - component: {fileID: 1691936968}
+  m_Layer: 0
+  m_Name: Fence
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1691936967
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1691936966}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.7071068, z: -0, w: 0.7071068}
+  m_LocalPosition: {x: -15.725, y: 0.4190545, z: -28}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1556523373}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1691936968
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1691936966}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2e6f0037d2d94f63975bc1aa9fe8cd2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.SolidBody
+--- !u!65 &1691936969
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1691936966}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 0.838109, z: 2.4500008}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1694129087
 GameObject:
   m_ObjectHideFlags: 0
@@ -580025,72 +579967,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1708156967}
   m_Mesh: {fileID: 7788010638385703537, guid: 6c936045a06244e70a56c9d7ac80f79e, type: 2}
---- !u!1 &1708530872
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1708530873}
-  - component: {fileID: 1708530875}
-  - component: {fileID: 1708530874}
-  m_Layer: 0
-  m_Name: Fence
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1708530873
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1708530872}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: -15.583333, y: 0.4190545, z: -32.5}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1556523373}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1708530874
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1708530872}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a2e6f0037d2d94f63975bc1aa9fe8cd2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.SolidBody
---- !u!65 &1708530875
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1708530872}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.16, y: 0.838109, z: 2.1666667}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1708572205
 GameObject:
   m_ObjectHideFlags: 0
@@ -582006,96 +581882,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1716042380}
   m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1 &1716429642
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1716429643}
-  - component: {fileID: 1716429645}
-  - component: {fileID: 1716429644}
-  m_Layer: 0
-  m_Name: Wooden fence
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1716429643
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1716429642}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1556523373}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &1716429644
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1716429642}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 39494db75f67f44f7bf490639cc4757a, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &1716429645
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1716429642}
-  m_Mesh: {fileID: 4300000, guid: dc9fba466c13149d3a606bd25184af73, type: 2}
 --- !u!1 &1717602471
 GameObject:
   m_ObjectHideFlags: 0
@@ -594455,8 +594241,6 @@ MonoBehaviour:
   life: {fileID: 0}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &1765686439
 GameObject:
   m_ObjectHideFlags: 0
@@ -613309,8 +613093,6 @@ MonoBehaviour:
   life: {fileID: 0}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &1812685782
 GameObject:
   m_ObjectHideFlags: 0
@@ -624484,6 +624266,96 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1840737428}
   m_CullTransparentMesh: 1
+--- !u!1 &1840800721
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1840800722}
+  - component: {fileID: 1840800724}
+  - component: {fileID: 1840800723}
+  m_Layer: 0
+  m_Name: Wooden fence
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1840800722
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1840800721}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1556523373}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1840800723
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1840800721}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 39494db75f67f44f7bf490639cc4757a, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1840800724
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1840800721}
+  m_Mesh: {fileID: 4300000, guid: 8f713ffcbefe443ecbe780ecefd0c5c5, type: 2}
 --- !u!1 &1841213261
 GameObject:
   m_ObjectHideFlags: 0
@@ -668716,6 +668588,96 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1917810648}
   m_CullTransparentMesh: 1
+--- !u!1 &1917871998
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1917871999}
+  - component: {fileID: 1917872001}
+  - component: {fileID: 1917872000}
+  m_Layer: 0
+  m_Name: Wooden fence
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1917871999
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1917871998}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1556523373}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1917872000
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1917871998}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 39494db75f67f44f7bf490639cc4757a, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1917872001
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1917871998}
+  m_Mesh: {fileID: 4300000, guid: 314e688fb160b4167a5766b8e5cc123a, type: 2}
 --- !u!1 &1918043632
 GameObject:
   m_ObjectHideFlags: 0
@@ -689756,6 +689718,108 @@ MonoBehaviour:
   phase: 8.244573
   flutter: 1.15
   wag: 0.5
+--- !u!1 &1967103761
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1967103762}
+  - component: {fileID: 1967103763}
+  m_Layer: 0
+  m_Name: Terrace field
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1967103762
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1967103761}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 4.5, y: 1.6, z: 23.25}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 196832983}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1967103763
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1967103761}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 160fc692feac24d59837ff71b49cc64f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.FolkGarden
+  catalog: {fileID: 11400000, guid: 7b57c8896bce34b3487dce0ff4ff6fc8, type: 2}
+  leaves: {fileID: 2100000, guid: 9470a596c08574501b6f3f480bf6c331, type: 2}
+  produce: {fileID: 2100000, guid: 87b200b0df53a403f9c292589431002a, type: 2}
+  crops:
+  - wheat
+  - barley
+  - oats
+  - rye
+  - corn
+  - sunflower
+  - potato
+  - pumpkin
+  - cabbage
+  - turnip
+  - brussels
+  - swede
+  beds:
+  - from: {x: 2, y: 1.8000001, z: 21.75}
+    to: {x: 2, y: 1.8000001, z: 24.75}
+    tiles: 3
+    offset: 0
+    sides: 3
+  - from: {x: 3, y: 1.8000001, z: 21.75}
+    to: {x: 3, y: 1.8000001, z: 24.75}
+    tiles: 3
+    offset: 1
+    sides: 3
+  - from: {x: 4, y: 1.8000001, z: 21.75}
+    to: {x: 4, y: 1.8000001, z: 24.75}
+    tiles: 3
+    offset: 2
+    sides: 3
+  - from: {x: 5, y: 1.8000001, z: 21.75}
+    to: {x: 5, y: 1.8000001, z: 24.75}
+    tiles: 3
+    offset: 3
+    sides: 3
+  - from: {x: 6, y: 1.8000001, z: 21.75}
+    to: {x: 6, y: 1.8000001, z: 24.75}
+    tiles: 3
+    offset: 4
+    sides: 3
+  - from: {x: 7, y: 1.8000001, z: 21.75}
+    to: {x: 7, y: 1.8000001, z: 24.75}
+    tiles: 3
+    offset: 5
+    sides: 2
+  across: 0.78
+  plantScale: 1.3392857
+  reach: 0.5
+  keeper: otto
+  pickedBy: 9
+  deliveredBy: 10.6
+  sownBy: 12.9
+  soldBy: 18
+  market: {fileID: 1622501091}
+  heap: 7
+  heapArea: {x: 0.57384545, y: 0.29415998}
 --- !u!1 &1968856631
 GameObject:
   m_ObjectHideFlags: 0
@@ -691384,8 +691448,6 @@ MonoBehaviour:
   life: {fileID: 1240391331}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &1975311530
 GameObject:
   m_ObjectHideFlags: 0
@@ -703697,8 +703759,6 @@ MonoBehaviour:
   life: {fileID: 115798395}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &1982370239
 GameObject:
   m_ObjectHideFlags: 0
@@ -705257,96 +705317,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1988801153}
   m_Mesh: {fileID: 0}
---- !u!1 &1989256659
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1989256660}
-  - component: {fileID: 1989256662}
-  - component: {fileID: 1989256661}
-  m_Layer: 0
-  m_Name: Wooden fence
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1989256660
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1989256659}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1556523373}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &1989256661
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1989256659}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 39494db75f67f44f7bf490639cc4757a, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &1989256662
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1989256659}
-  m_Mesh: {fileID: 4300000, guid: 3e551e9b92c9645f8833e6f7a11c3e0f, type: 2}
 --- !u!1 &1989493278
 GameObject:
   m_ObjectHideFlags: 0
@@ -708240,8 +708210,6 @@ MonoBehaviour:
   life: {fileID: 190411613}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &2002010707
 GameObject:
   m_ObjectHideFlags: 0
@@ -709432,6 +709400,72 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2008630910}
   m_Mesh: {fileID: 4300000, guid: 2a8d5b08d03a04df4952322876ff70bd, type: 2}
+--- !u!1 &2009507860
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2009507861}
+  - component: {fileID: 2009507863}
+  - component: {fileID: 2009507862}
+  m_Layer: 0
+  m_Name: Fence
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2009507861
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2009507860}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: -19.916666, y: 0.4190545, z: -32.5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1556523373}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2009507862
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2009507860}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2e6f0037d2d94f63975bc1aa9fe8cd2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.SolidBody
+--- !u!65 &2009507863
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2009507860}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16, y: 0.838109, z: 2.1666667}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &2009602346
 GameObject:
   m_ObjectHideFlags: 0
@@ -713625,72 +713659,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2024499096}
   m_CullTransparentMesh: 1
---- !u!1 &2025568837
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2025568838}
-  - component: {fileID: 2025568840}
-  - component: {fileID: 2025568839}
-  m_Layer: 0
-  m_Name: Fence
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &2025568838
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2025568837}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: -19.916666, y: 0.4190545, z: -32.5}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1556523373}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2025568839
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2025568837}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a2e6f0037d2d94f63975bc1aa9fe8cd2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.SolidBody
---- !u!65 &2025568840
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2025568837}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.16, y: 0.838109, z: 2.1666667}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &2026029136
 GameObject:
   m_ObjectHideFlags: 0
@@ -721944,10 +721912,8 @@ MonoBehaviour:
   carryLayer: 1
   height: 1.75
   life: {fileID: 0}
-  garden: {fileID: 898293818}
+  garden: {fileID: 1967103763}
   basket: {fileID: 192607170}
-  basketHand: {fileID: 8166099602031452795}
-  basketDrop: 0.3
 --- !u!1 &2052657408
 GameObject:
   m_ObjectHideFlags: 0
@@ -726259,8 +726225,6 @@ MonoBehaviour:
   life: {fileID: 0}
   garden: {fileID: 0}
   basket: {fileID: 0}
-  basketHand: {fileID: 0}
-  basketDrop: 0.34
 --- !u!1 &2071938823
 GameObject:
   m_ObjectHideFlags: 0
@@ -730186,7 +730150,7 @@ Transform:
   - {fileID: 1702402187}
   - {fileID: 64194348}
   - {fileID: 1140387768}
-  - {fileID: 1069000530}
+  - {fileID: 294471511}
   m_Father: {fileID: 1636612614}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &2087726228

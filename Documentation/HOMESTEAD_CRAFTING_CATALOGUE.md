@@ -1,7 +1,7 @@
 # Homestead Crafting Catalogue
 
 **Status (2026-09-26): all 200 furnishings work.** Each has its own model and picture, and each does something:
-its line in `Assets/CozyQuest/Scripts/FurnitureUses.cs` says what, and its description (on the CRAFT card and at the
+its line in `Assets/CozyQuest/Scripts/Furniture/FurnitureUses.cs` says what, and its description (on the CRAFT card and at the
 top of its window) is made from that line by `FurnitureText`, so the words never disagree with the piece. The
 catalogue itself (definitions, categories, tiers, footprints and costs) is `Furnishings.cs`; station recipes are
 `Workshop.cs`; the things they make are `Goods.cs`. The full list of what each piece does is at the end of this file.

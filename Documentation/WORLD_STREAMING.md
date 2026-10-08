@@ -47,7 +47,7 @@ All of these are in `WorldGrid` (`Scripts/World/WorldGrid.cs`).
 | File | What it does |
 |---|---|
 | `Scripts/World/WorldGrid.cs` | Chunk maths, ids, seeds; the grid's range, chunk size and edges as the scan set them. |
-| `Scripts/World/EnvironmentSystem.cs` | Scans the scene for the map (terrains, `EnvironmentGround` meshes, the streamed area), covers it with chunks, loads the areas for the rules, draws the debug gizmos. Its Inspector (`Editor/EnvironmentSystemEditor.cs`): Scan Whole Map, Generate Whole Map, Refresh World Bounds, Regenerate Selected Chunk, Regenerate Whole Map, Clear Generated Environment, and a report. |
+| `Scripts/World/EnvironmentSystem.cs` | Scans the scene for the map (terrains, `EnvironmentGround` meshes, the streamed area), covers it with chunks, loads the areas for the rules, draws the debug gizmos. Its Inspector (`Editor/Inspectors/EnvironmentSystemEditor.cs`): Scan Whole Map, Generate Whole Map, Refresh World Bounds, Regenerate Selected Chunk, Regenerate Whole Map, Clear Generated Environment, and a report. |
 | `Scripts/World/EnvironmentArea.cs`, `EnvironmentGround.cs` | Marks: a kind of area (settlement, hand-made, path, building, farm, water, clear) as boxes or its colliders' bounds; ground the scene brings itself. |
 | `Scripts/World/EnvironmentRules.cs` | What the scan found, for the growing: areas in a lookup grid, distances to edges and settlements, the ground's height (streamed, terrain, or a raycast onto marked ground). |
 | `Scripts/World/ChunkLayout.cs` | What grows in a chunk, from its seed alone. It covers trees (with ids), bushes, rocks, flowers, tall grass tufts, pebbles, grass tiles, the woodland floor (`details`: logs, stumps, mushrooms, ferns; since 2026-09-30, from a seed of its own), and the "wildwood" past the world's edge. It also holds `Wood(x, z)` (how wooded the land is) and `Height(x, z)` (flat inside, hills outside). |
@@ -57,9 +57,9 @@ All of these are in `WorldGrid` (`Scripts/World/WorldGrid.cs`).
 | `Scripts/World/IChoppable.cs` | What the axe needs: `ChoppableTree` (village) and `ChunkTree` (wild) both implement it. |
 | `Scripts/World/ChunkResource.cs` | Marks a chunk rock (a pooled `BreakableRock`) and carries its id. |
 | `Scripts/World/GroundTile.cs` | Marks a chunk's floor collider as farmable ground. |
-| `Scripts/World/ChunkKit.cs` | The baked meshes and materials chunks are made from. Since 2026-09-30 its trees, stump, bushes, flowers, tufts, pebbles, rocks and woodland floor are Kenney's (CC0), recoloured (`Editor/VillageBuilder.KenneyNature.cs`, meshes `Meshes/Kenney *`); its grass tiles and berry bushes are ours. The same number of each kind as before, so layouts did not move. |
+| `Scripts/World/ChunkKit.cs` | The baked meshes and materials chunks are made from. Since 2026-09-30 its trees, stump, bushes, flowers, tufts, pebbles, rocks and woodland floor are Kenney's (CC0), recoloured (`Editor/Builder/World/VillageBuilder.KenneyNature.cs`, meshes `Meshes/Kenney *`); its grass tiles and berry bushes are ours. The same number of each kind as before, so layouts did not move. |
 | `Shaders/WildFoliage.shader` | The storybook lit look plus a dithered see-through gap between camera and player, in the colour and both depth passes. It is used by the wild trees only. |
-| `Editor/VillageBuilder.World.cs` | `InstallWorld`: bakes the kit (`World/Chunk kit.asset`, meshes in `Meshes/Wild *`). It removes the old meadow walls and the painted "Outer meadow / woodland", installs the `Streamed world` node with the streamer and `InstallEnvironment`: the `EnvironmentSystem`, the village meadow marked ground of its own and hand-made, and what the village has past its meadow marked hand-made ("Environment areas"). `CozyQuest → Install whole-map environment` (`Library/CozyQuestEnvironmentInstall.request`) does that and the town's areas on the scene as it is. |
+| `Editor/Builder/World/VillageBuilder.World.cs` | `InstallWorld`: bakes the kit (`World/Chunk kit.asset`, meshes in `Meshes/Wild *`). It removes the old meadow walls and the painted "Outer meadow / woodland", installs the `Streamed world` node with the streamer and `InstallEnvironment`: the `EnvironmentSystem`, the village meadow marked ground of its own and hand-made, and what the village has past its meadow marked hand-made ("Environment areas"). `CozyQuest → Install whole-map environment` (`Library/CozyQuestEnvironmentInstall.request`) does that and the town's areas on the scene as it is. |
 
 `InstallWorld` is the last install step on every rebuild path: `Build`, the wanderer rebuild, and the golden-hour pass.
 
@@ -253,9 +253,9 @@ of land, natural, and 150 more kinds of monster. **The streamed area is now x, z
   abandoned houses (`.WideLandsRuins.cs`), the creatures (`.WideLandsMonsters.cs`) and the map's whole-lands view. Hamlets and
   ruins are put away while the wanderer is over 110 m off (`FarPlace`). It also sets the streamer to 5 × 5 chunks loaded, a
   ring of 9 × 9 afar (not the whole map), and rebuilds the wild kit's trees.
-- **Monsters** (`Scripts/MonsterKinds.cs`, `Scripts/WildMonsters.cs`): 50 Ultimate Monsters bodies × 3 forms = 150 kinds,
+- **Monsters** (`Scripts/Combat/MonsterKinds.cs`, `Scripts/Combat/WildMonsters.cs`): 50 Ultimate Monsters bodies × 3 forms = 150 kinds,
   brought in round the wanderer by land, hour and danger (`MonsterKinds.Danger`: rises with distance from the vale and on the
   heights); never in hamlets (`MonsterSpawner.Safe` reads `LandFlag.Settle`), water or cliffs (`Monster.WildOpen`). Append
   kinds; never reorder (`monstersSeen` in saves keeps ids).
-- **Checks**: `Library/CozyQuestLandsCheck.request` (`Editor/VillagePlayCheck.Lands.cs`). `Library/CozyQuestWildLineup.request`
+- **Checks**: `Library/CozyQuestLandsCheck.request` (`Editor/Checks/VillagePlayCheck.Lands.cs`). `Library/CozyQuestWildLineup.request`
   photographs every body. The game bridge's `look_around` lists monsters; `debug_spawn_monster` brings one in.

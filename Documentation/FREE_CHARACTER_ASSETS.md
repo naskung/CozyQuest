@@ -65,7 +65,7 @@ Where the files are, with their licences and our notes: `Assets/CozyQuest/Import
     - **every handle is the axe's own handle** (its curved shaft, flared pommel, blue-grey wrapped grip and the band under
       the head), cut at the band (or at the grip for a short tool) and carried on as a wooden shaft of the same thickness
       to the length each tool needs, turned so its bow leans the way the tool leads (`KitHandle`);
-    - **every head is built with `KitMesh`** (`Editor/KitMesh.cs`: bevelled slabs and boxes, low-sided turned and tube
+    - **every head is built with `KitMesh`** (`Editor/Common/KitMesh.cs`: bevelled slabs and boxes, low-sided turned and tube
       shapes, crease shading, paint straight from the Barbarian's atlas swatches — steel 11, wood 13, grip 18, gold 17,
       bright steel 10, cream 25): a broad hoe blade tipped down like a 7, a thick curved pick, a pointed spade, a thick
       crescent sickle on a gold collar, a block hammer with a bright face, a gold-hooped net, a lantern with gold posts, a
@@ -123,7 +123,7 @@ Where the files are, with their licences and our notes: `Assets/CozyQuest/Import
 
   They are painted with the same storybook light, their normals smoothed on import to soften them. The village's own
   100 kinds of wildlife (`Wildlife`) are separate and unchanged.
-- **Import rules** (`Editor/CharacterImport.cs`): generic rigs, materials left to the builder, the 75 clips taken from
+- **Import rules** (`Editor/Import/CharacterImport.cs`): generic rigs, materials left to the builder, the 75 clips taken from
   `Rogue.fbx` only, cycles set to loop, Quaternius normals smoothed.
 
 ## How to use it

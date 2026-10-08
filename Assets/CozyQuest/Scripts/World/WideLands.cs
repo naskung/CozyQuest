@@ -78,15 +78,14 @@ namespace CozyQuest
             if (!Loaded || !Inside(p.x, p.z)) return null;
             if (Places != null)
             {
-                foreach (WideLandsPlaces.Hamlet h in Places.hamlets) if (Flat(p, h.x, h.z) < h.r + 12f) return "place." + h.id;
-                foreach (WideLandsPlaces.Ruin r in Places.ruins) if (Flat(p, r.x, r.z) < 12f) return "place.ruin";
-                foreach (WideLandsPlaces.Fall f in Places.falls) if (Flat(p, f.x, f.z) < 14f) return "place.falls";
+                foreach (WideLandsPlaces.Hamlet h in Places.hamlets) if (Flat.Distance(p, h.x, h.z) < h.r + 12f) return "place." + h.id;
+                foreach (WideLandsPlaces.Ruin r in Places.ruins) if (Flat.Distance(p, r.x, r.z) < 12f) return "place.ruin";
+                foreach (WideLandsPlaces.Fall f in Places.falls) if (Flat.Distance(p, f.x, f.z) < 14f) return "place.falls";
                 foreach (WideLandsPlaces.Lake l in Places.lakes)
-                    if ((l.id == "mere" || l.id == "tarn") && Flat(p, l.x, l.z) < l.r + 14f) return "place." + l.id;
+                    if ((l.id == "mere" || l.id == "tarn") && Flat.Distance(p, l.x, l.z) < l.r + 14f) return "place." + l.id;
             }
             return "land." + BiomeAt(p.x, p.z).ToString().ToLowerInvariant();
         }
-        static float Flat(Vector3 p, float x, float z) { float dx = p.x - x, dz = p.z - z; return Mathf.Sqrt(dx * dx + dz * dz); }
 
         /// <summary>Whether a point is on the map.</summary>
         public static bool Inside(float x, float z) => Loaded && x >= OriginX && z >= OriginZ && x <= OriginX + Span && z <= OriginZ + Span;

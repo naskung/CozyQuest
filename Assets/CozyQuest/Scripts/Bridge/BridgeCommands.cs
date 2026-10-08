@@ -76,7 +76,6 @@ namespace CozyQuest
             return d;
         }
         static float R(float v, int places = 1) => (float)Math.Round(v, places);
-        static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
         /// <summary>Where a command is aimed: {"id": …} from nearby, or {"x": …, "z": …}.</summary>
         static Vector3 Target(Dictionary<string, object> a, out Component thing)
         {
@@ -96,10 +95,10 @@ namespace CozyQuest
         }
         static string Compass(Vector3 from, Vector3 to)
         {
-            Vector3 d = Flat(to - from);
+            Vector3 d = Flat.Point(to - from);
             if (d.sqrMagnitude < .01f) return "here";
             string[] names = { "north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west" };
-            float angle = Mathf.Repeat(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg + 22.5f, 360f);
+            float angle = Mathf.Repeat(Flat.Yaw(d) + 22.5f, 360f);
             return names[(int)(angle / 45f) % 8];
         }
 
@@ -182,7 +181,7 @@ namespace CozyQuest
                 if (!c || !seen.Add(c) || c.GetComponentInParent<VillagePlayer>()) continue;
                 if (!string.IsNullOrEmpty(only) && kind != only) continue;
                 Vector3 where = c.transform.position;
-                float d = Flat(where - at).magnitude;
+                float d = Flat.Point(where - at).magnitude;
                 about["id"] = c.GetInstanceID(); about["kind"] = kind; about["position"] = where;
                 about["distance"] = R(d); about["direction"] = Compass(at, where);
                 if (c is IInteractable use && use.CanInteract(p)) about["can_use"] = VillageKeys.Say(use.Prompt);
@@ -194,7 +193,7 @@ namespace CozyQuest
                 foreach (Monster m in Monster.All)
                 {
                     if (!m || !m.Alive) continue;
-                    float d = Flat(m.transform.position - at).magnitude;
+                    float d = Flat.Point(m.transform.position - at).magnitude;
                     if (d > radius) continue;
                     var about = new Dictionary<string, object>
                     {
@@ -289,7 +288,7 @@ namespace CozyQuest
                 while (true)
                 {
                     if (thing) target = thing.transform.position;
-                    Vector3 to = Flat(target - p.transform.position);
+                    Vector3 to = Flat.Point(target - p.transform.position);
                     if (to.magnitude <= within) { arrived = true; break; }
                     if (Time.time - started > timeout) break;
                     Vector3 way = to.normalized;
@@ -297,7 +296,7 @@ namespace CozyQuest
                     if (dodge > 0f) { way = Quaternion.Euler(0f, 80f * side, 0f) * way; dodge -= Time.deltaTime; }
                     p.Autopilot = way; p.AutopilotRun = run;
                     yield return null;
-                    float moved = Flat(p.transform.position - last).magnitude;
+                    float moved = Flat.Point(p.transform.position - last).magnitude;
                     last = p.transform.position;
                     if (p.InputLocked || p.PickingUp) continue;
                     still = moved < .6f * Time.deltaTime ? still + Time.deltaTime : 0f;
@@ -311,19 +310,19 @@ namespace CozyQuest
             finally { p.Autopilot = null; p.AutopilotRun = false; }
             for (int i = 0; i < 12; i++) yield return null;
             Vector3 end = p.transform.position;
-            reply(O("arrived", arrived, "stuck", stuck, "position", end, "distance_left", R(Flat(target - end).magnitude),
-                "walked", R(Flat(end - start).magnitude), "seconds", R(Time.time - started), "can_use", p.Interactor && p.Interactor.Current != null ? VillageKeys.Say(p.Interactor.Current.Prompt) : null));
+            reply(O("arrived", arrived, "stuck", stuck, "position", end, "distance_left", R(Flat.Point(target - end).magnitude),
+                "walked", R(Flat.Point(end - start).magnitude), "seconds", R(Time.time - started), "can_use", p.Interactor && p.Interactor.Current != null ? VillageKeys.Say(p.Interactor.Current.Prompt) : null));
         }
         static void Face(VillagePlayer p, Vector3 target)
         {
-            Vector3 to = Flat(target - p.transform.position);
+            Vector3 to = Flat.Point(target - p.transform.position);
             if (to.sqrMagnitude > .0001f && p.model) p.model.rotation = Quaternion.LookRotation(to.normalized);
         }
         static IEnumerator Teleport(Dictionary<string, object> a, Action<object> reply)
         {
             VillagePlayer p = Need();
             Vector3 to = Target(a, out Component thing);
-            if (thing) to += Flat(p.transform.position - to).normalized * 1.2f;
+            if (thing) to += Flat.Point(p.transform.position - to).normalized * 1.2f;
             // The ground there is loaded first (the wide lands' hills stand high), then found from above them.
             WorldStreamer.Active?.Prepare(to);
             Physics.SyncTransforms();
@@ -403,7 +402,7 @@ namespace CozyQuest
                 use = thing as IInteractable ?? thing.GetComponentInParent(typeof(IInteractable)) as IInteractable;
                 if (use == null) throw new BridgeError(thing.GetType().Name + " cannot be used with {Use}; try use_tool.");
                 Collider nearest = thing.GetComponentInChildren<Collider>();
-                float d = nearest ? Vector3.Distance(nearest.ClosestPoint(p.transform.position + Vector3.up), p.transform.position + Vector3.up) : Flat(thing.transform.position - p.transform.position).magnitude;
+                float d = nearest ? Vector3.Distance(nearest.ClosestPoint(p.transform.position + Vector3.up), p.transform.position + Vector3.up) : Flat.Point(thing.transform.position - p.transform.position).magnitude;
                 if (d > 2.6f) throw new BridgeError("That is " + d.ToString("0.0") + " m away: walk_to it first.");
                 Face(p, thing.transform.position);
                 what = thing.GetType().Name;
@@ -488,7 +487,7 @@ namespace CozyQuest
             Vector3 look = -view.offset;
             return O("orthographic", lens.orthographic, "zoom", R(view.Wanted, 2), "closest", R(view.closest, 2),
                 "farthest", R(view.Building ? view.buildingFarthest : view.farthest, 2), "building", view.Building,
-                "pitch", R(Vector3.Angle(look, Vector3.ProjectOnPlane(look, Vector3.up))), "bearing", R(Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg));
+                "pitch", R(Vector3.Angle(look, Vector3.ProjectOnPlane(look, Vector3.up))), "bearing", R(Flat.Yaw(look)));
         }
 
         /// <summary>For finding what makes a look: the fog on or off ("fog"), a post effect of the global volumes on or off by

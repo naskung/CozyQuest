@@ -66,6 +66,6 @@ Expand **Willowmere Village** in the Hierarchy to move or recolor the objects no
 
 **The world past the village** is not in the scene: **Willowmere Village → Streamed world** grows it round the player while playing, from `Assets/CozyQuest/World/Chunk kit.asset` (trees, bushes, flowers, rocks, grass tiles). Every rebuild command above re-bakes that kit. How it works, and how to change it, is in `Documentation/WORLD_STREAMING.md`.
 
-**CozyQuest → Build starter homestead** runs the golden-hour pass with the starter homestead (paths, brook and bridge, workshop, yard, trees, the village's crafted props). Where things go is the plan at the top of `Assets/CozyQuest/Editor/VillageBuilder.Homestead.cs`; colours come from `Assets/CozyQuest/Scripts/ArtPalette.cs`. **CozyQuest → Audit placeholder primitives** lists anything still drawn with a plain box, sphere or cylinder.
+**CozyQuest → Build starter homestead** runs the golden-hour pass with the starter homestead (paths, brook and bridge, workshop, yard, trees, the village's crafted props). Where things go is the plan at the top of `Assets/CozyQuest/Editor/Builder/Homestead/VillageBuilder.Homestead.cs`; colours come from `Assets/CozyQuest/Scripts/Core/ArtPalette.cs`. **CozyQuest → Audit placeholder primitives** lists anything still drawn with a plain box, sphere or cylinder.
 
 **CozyQuest → Build starter village** recreates the generated village and overwrites edits inside that hierarchy. It also resets its camera and lighting. Use this only when you intentionally want the original generated layout again.
