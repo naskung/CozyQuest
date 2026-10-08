@@ -428,7 +428,7 @@ namespace CozyQuest
             Vector3 hand = basketHand ? basketHand.position : transform.position + transform.right * -.3f + Vector3.up * .9f;
             basket.SetPositionAndRotation(hand + Vector3.down * basketDrop, Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
             CropType crop = basketLoad > 0 ? garden.Picking : null;
-            if (crop == null || !crop.single) return;
+            if (!FolkGarden.One(crop)) return;
             RenderParams how = garden.FoodDraw;
             int shown = Mathf.Clamp((basketLoad + 1) / 2, 1, 5);
             for (int i = 0; i < shown; i++)

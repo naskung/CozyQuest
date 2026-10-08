@@ -633,3 +633,4 @@ PASS: …and loads: the village as it was saved, the world grown fresh round it 
 RESULT: PASS
 
 2026-10-08 — Vale gardens (Claude Code): Library/CozyQuestGardenCheck.request, 7 checks, RESULT: PASS (three gardens with keepers, baskets and counters; every bed growing, a day apart; a slept-past morning as if lived; the next day another bed; a morning lived at 8x: Wren 5/5, Fern 8/8, Otto 4/4 picked, carried, laid on the stall and sown again by the keepers themselves, never off the people's ground; the hoe refused in the gardens).
+2026-10-08 — Vale gardens, after bigger plants, crates at the kit stalls and seedlings (Claude Code): CozyQuestGardenCheck, 7 checks, RESULT: PASS (Wren 4/4, Fern 6/6, Otto 3/3 picked, carried, laid out at 8:48, 8:58, 9:07 and sown again by the keepers themselves; never off the people's ground). Gardens pass: all 85 places walked to from every other.

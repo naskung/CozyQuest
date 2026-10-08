@@ -39,8 +39,9 @@ namespace CozyQuest
         [Tooltip("The bed is all sown again by then.")] public float sownBy = 11.5f;
         [Tooltip("The market's heap is sold by then.")] public float soldBy = 18f;
         [Header("The market")]
-        [Tooltip("Where the pick lies for sale: a stall's counter top, +z its front.")] public Transform market;
-        [Tooltip("How many of the pick lie on the counter, at most.")] public int heap = 8;
+        [Tooltip("Where the pick lies for sale: a stall's counter top or the crate beside it, +z its front.")] public Transform market;
+        [Tooltip("How many of the pick lie there, at most.")] public int heap = 8;
+        [Tooltip("The room they are laid out in (across, deep), metres: heaped in layers when it is full.")] public Vector2 heapArea = new Vector2(.6f, .3f);
 
         /// <summary>Every bed is picked once in this many days: as many as there are beds.</summary>
         public int Cycle => Mathf.Max(1, beds.Length);
@@ -207,7 +208,9 @@ namespace CozyQuest
         void DrawTile(CropType crop, float growth, int bed, int tile)
         {
             if (crop == null || crop.stages == null || crop.stages.Length == 0) return;
-            Mesh stage = crop.stages[FarmPlot.StageFor(growth, crop.stages.Length)];
+            // A seedling from the moment it is sown (the catalogue's first stage is a few leaves too small to be seen from the
+            // high view: a sown bed read as bare).
+            Mesh stage = crop.stages[Mathf.Max(FarmPlot.StageFor(growth, crop.stages.Length), Mathf.Min(1, crop.stages.Length - 1))];
             // Sprouts already a row of green, the ripe plants full-sized.
             float size = Mathf.Lerp(.4f, 1f, Mathf.SmoothStep(0f, 1f, growth)) * plantScale;
             Bed b = beds[bed];
@@ -236,19 +239,26 @@ namespace CozyQuest
         {
             int count = OnCounter;
             CropType crop = count > 0 ? Picking : null;
-            if (crop == null || !crop.single) return;
+            if (crop == null || !One(crop)) return;
+            // Side by side over the room there is, the front row first, then a layer on top; each turned its own way, big enough
+            // to be told from the high view (a handful of the first-modelled crops bigger still: it is several).
+            float size = crop.single ? .2f : .3f, pitch = size * .85f;
+            int cols = Mathf.Max(1, Mathf.FloorToInt(heapArea.x / pitch)), rows = Mathf.Max(1, Mathf.FloorToInt(heapArea.y / pitch)), per = cols * rows;
             for (int i = 0; i < count; i++)
             {
-                // Two rows on the counter, the front row first, each turned its own way.
-                int row = i / 4, col = i % 4;
-                Vector3 at = new Vector3((col - 1.5f) * .17f + (row % 2) * .06f, 0f, (.5f - row) * .16f);
-                Draw(crop, market.localToWorldMatrix, at, i * 73f + 20f, .17f, foodDraw);
+                int layer = i / per, k = i % per, col = k % cols, row = k / cols;
+                Vector3 at = new Vector3((col - (cols - 1) * .5f) * heapArea.x / cols + layer * .05f, layer * size * .45f, ((rows - 1) * .5f - row) * heapArea.y / rows + layer * .03f);
+                Draw(crop, market.localToWorldMatrix, at, i * 73f + 20f, size, foodDraw);
             }
         }
+        /// <summary>One of a crop as it is picked: its own model, or for the three first modelled (turnip, beet, cabbage), which
+        /// have none, its plot's handful.</summary>
+        public static Mesh One(CropType crop) => crop == null ? null : crop.single ? crop.single : crop.produce;
         /// <summary>Draws one of a crop, its longest side this long, standing on a point in a frame.</summary>
         public static void Draw(CropType crop, Matrix4x4 frame, Vector3 at, float yaw, float longest, RenderParams how)
         {
-            Mesh one = crop.single;
+            Mesh one = One(crop);
+            if (!one) return;
             Bounds size = one.bounds;
             float s = longest / Mathf.Max(.01f, Mathf.Max(size.size.x, Mathf.Max(size.size.y, size.size.z)));
             Matrix4x4 m = frame * Matrix4x4.TRS(at + Vector3.up * size.extents.y * s, Quaternion.Euler(0f, yaw, 0f), Vector3.one * s) * Matrix4x4.Translate(-size.center);

@@ -61,17 +61,20 @@ something — why is it just dug and bare? And have the NPCs pick them, take the
 cycle, so it looks natural."
 
 - [x] **Three gardens growing** (`Scripts/Town/FolkGarden.cs`, `Editor/VillageBuilder.ValeGardens.cs`): Fern's kitchen
-      garden (the pictured one: 6 beds of 8 tiles on the dug ridges), Otto's terrace field (its soil ridged afresh north-south,
-      6 beds of 4: grains, corn, sunflowers, potatoes, pumpkins…) and Wren's far-bank beds (3 beds of 5: herbs and salads).
-      The plants are the crop catalogue's own (the meadow plots' meshes: stages from sprout to ripe, the produce swelling),
-      each sowing a crop of the season it is sown in; one bed is picked and sown again each day, so the beds stand at
-      every stage. Drawn with `Graphics.RenderMesh` (no renderers, nothing to bump into). The three are kept from the hoe and
+      garden (the pictured one: 6 beds of 6 tiles on the dug ridges), Otto's terrace field (its soil ridged afresh north-south,
+      6 beds of 3: grains, corn, sunflowers, potatoes, pumpkins…) and Wren's far-bank beds (3 beds of 4: herbs and salads).
+      The plants are the crop catalogue's own (the meadow plots' meshes: stages, the produce swelling), drawn bigger than
+      on a plot (`plantScale` 1.2–1.34, the tiles spaced so the plants stay even: at the plots' size the beds still read as
+      bare from the high view) and a seedling from the moment they are sown; each sowing a crop of the season it is sown
+      in, ripe three fifths of the way round; one bed is picked and sown again each day, so the beds stand at every stage. Drawn with `Graphics.RenderMesh` (no renderers, nothing to bump into). The three are kept from the hoe and
       the hammer (`protectedGround`, `keepClear`): they are the villagers'.
 - [x] **The cycle, done by the keepers** (`Townsfolk`: `garden`, `basket`; new `TownActivity.Garden` and `Sell`, appended):
       first thing they walk the furrows picking the day's ripe bed plant by plant into a woven basket hung from the left hand
       (what is in it shows over the rim), carry it to a stall — Fern to Lina's fruit stall, Otto to the grocer's booth, Wren
-      to his own seed stall — where the pick is laid on the counter (found by dropping rays on the stall) and sells down
-      through the day; then back to sow the bed (a sprout per tile), and hoe between the young plants after. Each plant is
+      to his own seed stall — where the pick is laid out and sells down through the day: in the produce crate beside a kit
+      stall on the camera's side (made the kit's empty crate, the same size; the kit stalls' counters are under their
+      sloping boards, out of the high view), on the seed stall's counter (found by dropping rays on it, surface by
+      surface). The turnip, beet and cabbage, modelled first, have no single model: their plot's handful stands in; then back to sow the bed (a sprout per tile), and hoe between the young plants after. Each plant is
       worked from the furrow beside it, walked to straight (`TownLife.Straight`), the nearest reachable first; they finish
       what they are doing before the day goes on (`Townsfolk.Unfinished`). Everything follows the clock: what is not done by
       its hour is done then (sleeping, loading), so nothing is saved and a day replays the same. New lines in all seven
@@ -84,11 +87,19 @@ cycle, so it looks natural."
       walked to from every other; every plant's furrow reached from its gate: 72, 44 and 30 places). The vale build calls
       the same steps (`BuildValeDressing` → `BuildValeGardens`, `BuildValeFolk` → `ValeGardenSpots`, `ValeGardenKeepers`).
 - [x] **Checked in play**: `Library/CozyQuestGardenCheck.request` (`Editor/VillagePlayCheck.Gardens.cs`), 7 checks,
-      **RESULT: PASS**: three gardens with keepers, baskets and counters; at noon every bed growing its own crop, a day apart
+      **RESULT: PASS**: three gardens with keepers, baskets and stalls; at noon every bed growing its own crop, a day apart
       (15 stages); a slept-past morning comes out as if lived; the next day another bed; a morning lived at eight times the
-      speed: Wren, Fern and Otto each pick their whole bed (5, 8, 4) themselves, carry it all in the basket, lay it on the
-      stall (8:51, 9:08, 9:13), sow the whole bed again themselves, never off the people's ground (but the metre onto and
+      speed: Wren, Fern and Otto each pick their whole bed (4, 6, 3) themselves, carry it all in the basket, lay it out at
+      the stall (8:48, 8:58, 9:07), sow the whole bed again themselves, never off the people's ground (but the metre onto and
       off a bench, as everyone); the hoe refused in all three.
+- [x] **Filmed in play** for Manas ("show me the planting and the picking"): `Library/CozyQuestGardenCycle.webp` (and a
+      smaller `.gif`, stills in `-moments.jpg`): Fern picking the onion bed into her basket, walking it to Lina's stall,
+      sowing the bed again, seedlings coming up tile by tile; Thai captions. Recorded through the game bridge (frames from
+      its `screenshot`, the clock moved on ten minutes at a time between scenes so no one is snapped). And the growing
+      (Manas: "don't forget the vegetables must grow, as was done before"): `Library/CozyQuestGardenGrowth.webp` / `.jpg`, one
+      bed photographed at 13:00 day after day — sown seedlings, young plants, the heads forming, ripe cabbages on days 5–6,
+      picked on the morning of day 7 and sown again that afternoon. The growing is the farm plots' own: their stages
+      (sprout → young → flowering → ripe) and the produce swelling from 62 % grown.
 
 Known limits, for whoever picks this up:
 - The full suite's town checks (`VillagePlayCheck.Town.cs`) still look for the old Willowmere town (path nodes, its

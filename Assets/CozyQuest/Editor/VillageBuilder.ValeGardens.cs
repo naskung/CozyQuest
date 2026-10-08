@@ -221,17 +221,52 @@ namespace CozyQuest.Editor
                     if (beds[b].sides == 0) notes.Add(garden.name + " bed " + b + ": NO WAY to stand beside it");
                 }
                 garden.beds = beds;
-                // The counter its pick lies on.
+                // Where its pick lies for sale: in the produce crate beside a kit stall, on the camera's side (the kit stall's
+                // counter is under its sloping board, out of the high view); on the counter of the seed stall, which faces it.
                 Transform stall = FindDeep(parent, plan.stall);
                 int seller = life.Spot(plan.seller);
                 string how = "";
-                garden.market = stall && seller >= 0 ? ValeCounter(stall, life.spots[seller].at, out how) : null;
+                if (stall) foreach (Transform t in stall.parent.GetComponentsInChildren<Transform>(true)) if (t && t.name == "Garden pick") Object.DestroyImmediate(t.gameObject);
+                if (!stall || seller < 0) garden.market = null;
+                else if (stall.name.StartsWith("Village market stall")) { garden.market = ValeCounter(stall, life.spots[seller].at, out how); garden.heapArea = new Vector2(.55f, .22f); garden.heap = 8; }
+                else { garden.market = ValeStallCrate(stall, out how, out Vector2 room); garden.heapArea = room; garden.heap = 7; }
                 if (!garden.market) notes.Add(garden.name + ": no counter at " + plan.stall);
                 else notes.Add(garden.name + " → " + plan.stall + " (" + how + "), picked by " + garden.pickedBy.ToString("0.0") + ", sold by "
                     + garden.deliveredBy.ToString("0.0") + ", sown by " + garden.sownBy.ToString("0.0"));
                 EditorUtility.SetDirty(garden); EditorUtility.SetDirty(keeper);
             }
             return "Keepers: " + string.Join("; ", notes);
+        }
+        /// <summary>The produce crate beside a kit stall on the camera's side (it stands to the south-east), made the kit's
+        /// empty crate (the same size, so nothing about what stands where changes) with a place inside its floor for the pick.</summary>
+        static Transform ValeStallCrate(Transform stall, out string how, out Vector2 room)
+        {
+            how = "no crate beside it"; room = new Vector2(.5f, .25f);
+            Vector3 cameraSide = new Vector3(1f, 0f, -1f).normalized;
+            Transform crate = null; float best = float.MinValue;
+            foreach (Transform t in stall.parent)
+            {
+                if (!t.name.StartsWith("FarmCrate_") || (t.position - stall.position).sqrMagnitude > 2.4f * 2.4f) continue;
+                float toward = Vector3.Dot(t.position - stall.position, cameraSide);
+                if (toward > best) { best = toward; crate = t; }
+            }
+            if (!crate) return null;
+            Mesh empty = KitPropMesh("FarmCrate_Empty", out string[] materials);
+            crate.GetComponent<MeshFilter>().sharedMesh = empty;
+            crate.GetComponent<MeshRenderer>().sharedMaterials = System.Array.ConvertAll(materials, KitPropMaterial);
+            crate.name = "FarmCrate_Empty (the garden's pick)";
+            // Its floor: a ray dropped into it on its own mesh.
+            var probe = crate.gameObject.AddComponent<MeshCollider>(); probe.sharedMesh = empty;
+            Physics.SyncTransforms();
+            float floor = .04f;
+            if (probe.Raycast(new Ray(crate.position + Vector3.up * 2f, Vector3.down), out RaycastHit hit, 3f)) floor = hit.point.y - crate.position.y;
+            Object.DestroyImmediate(probe);
+            var anchor = new GameObject("Garden pick").transform;
+            anchor.SetParent(crate, false);
+            anchor.localPosition = new Vector3(empty.bounds.center.x, floor + .005f, empty.bounds.center.z);
+            room = new Vector2(Mathf.Max(.2f, empty.bounds.size.x - .14f), Mathf.Max(.15f, empty.bounds.size.z - .12f));
+            how = "in the crate beside it, its floor " + floor.ToString("0.00") + " m up, " + room.x.ToString("0.00") + " x " + room.y.ToString("0.00") + " m";
+            return anchor;
         }
         static Transform FindDeep(Transform root, string name)
         {
