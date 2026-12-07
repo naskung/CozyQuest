@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "cozyquest": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["Tools/cozyquest_mcp.py"],
+      "env": { "COZYQUEST_PORT": "47777" }
+    }
+  }
+}

@@ -1,0 +1,256 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: abb87d2a5352145f2adc3cdfeb13ddb0, type: 3}
+  m_Name: Item icons
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.ItemIcons
+  names:
+  - Hoe
+  - Axe
+  - Seeds
+  - Sickle
+  - WateringCan
+  - FertiliserGrowth
+  - FertiliserQuality
+  - Turnip
+  - Cabbage
+  - Beet
+  - Wood
+  - Fibre
+  - Hammer
+  - FishingRod
+  - Stone
+  - Pickaxe
+  - Shovel
+  - BugNet
+  - Lantern
+  - FertiliserRich
+  - Item
+  - goods.plank
+  - goods.seasoned_plank
+  - goods.cut_stone
+  - goods.tile
+  - goods.rope
+  - goods.thread
+  - goods.yarn
+  - goods.cloth
+  - goods.dye
+  - goods.dyed_cloth
+  - goods.clay
+  - goods.sand
+  - goods.brick
+  - goods.clay_pot
+  - goods.charcoal
+  - goods.ore
+  - goods.iron
+  - goods.nails
+  - goods.glass
+  - goods.jar
+  - goods.leather
+  - goods.strap
+  - goods.felt
+  - goods.wool
+  - goods.wax
+  - goods.candle
+  - goods.lamp_oil
+  - goods.feather
+  - goods.bowl
+  - goods.carving
+  - goods.pressed_flowers
+  - goods.produce_crate
+  - goods.egg
+  - goods.honeycomb
+  - goods.honey
+  - goods.mushroom
+  - goods.apple
+  - goods.flour
+  - goods.butter
+  - goods.milk
+  - goods.bread
+  - goods.cheese
+  - goods.jam
+  - goods.pickles
+  - goods.preserves
+  - goods.sauerkraut
+  - goods.kimchi
+  - goods.dried_herbs
+  - goods.dried_fruit
+  - goods.dried_mushrooms
+  - goods.smoked_fish
+  - goods.grilled_fish
+  - goods.baked_potato
+  - goods.popcorn
+  - goods.roast_vegetables
+  - goods.soup
+  - goods.stew
+  - goods.pie
+  - goods.salad
+  - goods.sushi
+  - goods.sandwich
+  - goods.omelette
+  - goods.pancakes
+  - goods.porridge
+  - goods.fish_pie
+  - goods.skewers
+  - goods.feast
+  - goods.tea
+  - goods.tonic
+  - goods.wild_strawberry
+  - goods.bilberry
+  - goods.blackberry
+  - goods.gooseberry
+  - goods.redcurrant
+  - goods.sea_buckthorn
+  - goods.elderberry
+  - goods.lingonberry
+  - goods.cloudberry
+  - goods.rosehip
+  - goods.potion_small
+  - goods.potion_big
+  - goods.slime_gel
+  - goods.bone
+  - goods.bat_wing
+  - goods.arrow
+  - goods.bolt
+  - weapon.twin_daggers
+  - weapon.sword
+  - Weapon
+  - weapon.hand_axe
+  - weapon.great_sword
+  - weapon.war_axe
+  - weapon.war_hammer
+  - weapon.spear
+  - weapon.bow
+  - weapon.crossbow
+  - weapon.staff
+  sprites:
+  - {fileID: 21300000, guid: c667b3c1737d14bbda83fbb2f6c766bb, type: 3}
+  - {fileID: 21300000, guid: b391d6c4a502b4824b4bcbbbc115f057, type: 3}
+  - {fileID: 21300000, guid: f02a46e98fc8141f3b6295ef79dc1d21, type: 3}
+  - {fileID: 21300000, guid: 2df7b4d5836a44f99a7bc2d72b95c13d, type: 3}
+  - {fileID: 21300000, guid: abe47cd3d7d6444479ff70163ec5e1f5, type: 3}
+  - {fileID: 21300000, guid: d652dd1cd20a04726873409916e6b9fc, type: 3}
+  - {fileID: 21300000, guid: 7773a3764875e4a07bad54997451b628, type: 3}
+  - {fileID: 21300000, guid: 554263d08b9494695b7f2eca82175d69, type: 3}
+  - {fileID: 21300000, guid: 8b80e511b1db4479cbefa9277c96dec1, type: 3}
+  - {fileID: 21300000, guid: dd351d3ec969347978c911f156f9b810, type: 3}
+  - {fileID: 21300000, guid: 4aaf333965bec412580527e6f01bc160, type: 3}
+  - {fileID: 21300000, guid: 75ebac654772f41edb3c793dd9a67f3e, type: 3}
+  - {fileID: 21300000, guid: 56dd69d6d189c49549de376598336a11, type: 3}
+  - {fileID: 21300000, guid: 9e83a733e8724460a8d82ed7ef244c71, type: 3}
+  - {fileID: 21300000, guid: ba732cea97d164fc9a95d91aab6f6f97, type: 3}
+  - {fileID: 21300000, guid: 10f4c9dad72264272a060e5c50f47a4f, type: 3}
+  - {fileID: 21300000, guid: 4c95b5056243f492cbab0a03c78324e2, type: 3}
+  - {fileID: 21300000, guid: ffd464598558346fba7f27975914c412, type: 3}
+  - {fileID: 21300000, guid: 7e191a25b8e4946868debe4b877890a3, type: 3}
+  - {fileID: 21300000, guid: 0c896161bd080417ea33816e8c8dfe4e, type: 3}
+  - {fileID: 21300000, guid: d4dbeb47977a94cd9be02edc5914ffac, type: 3}
+  - {fileID: 21300000, guid: d246f8d238b474b3ab1d025bbb6112de, type: 3}
+  - {fileID: 21300000, guid: 6ec58418d43b84d3dafce6553f6b45a8, type: 3}
+  - {fileID: 21300000, guid: e815612acfed64a65b24a8da213aba18, type: 3}
+  - {fileID: 21300000, guid: 64bfc5ec52caf4225962078a864c7014, type: 3}
+  - {fileID: 21300000, guid: 4176caed15c3b43c9bd97713fa8c4cd3, type: 3}
+  - {fileID: 21300000, guid: a5ea19480b3bd4f9b9fb36708a99adad, type: 3}
+  - {fileID: 21300000, guid: 02d9a114c1dd84064b1bf23b2225c96e, type: 3}
+  - {fileID: 21300000, guid: 7def49c53022249d69340be362d3501c, type: 3}
+  - {fileID: 21300000, guid: 3e9f7f657c01f4622ae43fb40f63f569, type: 3}
+  - {fileID: 21300000, guid: e5dc91b14d5314c37b7681d7e7742f97, type: 3}
+  - {fileID: 21300000, guid: 5e23347295f6b4b14ae7a7f55f7f9c20, type: 3}
+  - {fileID: 21300000, guid: 98a226c5b91604a01ac64b9b7adf2daa, type: 3}
+  - {fileID: 21300000, guid: 6624ce2c1d27b4f85acd220e3d195ab0, type: 3}
+  - {fileID: 21300000, guid: f18bdcdfc4d2f4bb9bf38cea3abfca2f, type: 3}
+  - {fileID: 21300000, guid: bd7560ec9d2a144888598ef485ece5c7, type: 3}
+  - {fileID: 21300000, guid: 40b481ae7ae494c0796c7e8a5d042dba, type: 3}
+  - {fileID: 21300000, guid: 89e32c5b1668545e48214f4216caff2e, type: 3}
+  - {fileID: 21300000, guid: 9a00416f62ba84a1da875e3d99a31681, type: 3}
+  - {fileID: 21300000, guid: cdd2f6523f75a4132a8c0c3984c1a6c0, type: 3}
+  - {fileID: 21300000, guid: 03bada8fe9ee04ba3b80379300872dec, type: 3}
+  - {fileID: 21300000, guid: 7917dff8f106a4e10b3f38d705050666, type: 3}
+  - {fileID: 21300000, guid: b474df0cfe3f3449f9f29dffa2f0995c, type: 3}
+  - {fileID: 21300000, guid: 5abed2c0fc4234f77b468073cf21add5, type: 3}
+  - {fileID: 21300000, guid: 26dfb217d7db5418eb3c5a99d6eac3b2, type: 3}
+  - {fileID: 21300000, guid: 18311ff1a58824232959db7263df157b, type: 3}
+  - {fileID: 21300000, guid: 3592bafb6b7ae4c03ab648b6876aaa27, type: 3}
+  - {fileID: 21300000, guid: 2c38e316c3cda436e9b94015557d021d, type: 3}
+  - {fileID: 21300000, guid: 236a532bd76dc4248acdcf43b38ffe2d, type: 3}
+  - {fileID: 21300000, guid: 43f86b02ecc39457f97d70173ca52189, type: 3}
+  - {fileID: 21300000, guid: ef2ee34aa4217492e85a513b82799afe, type: 3}
+  - {fileID: 21300000, guid: df69510da2932433bb644c43c6d24301, type: 3}
+  - {fileID: 21300000, guid: de97f5a36fab548b6928b581c0eaac8c, type: 3}
+  - {fileID: 21300000, guid: ffabd0fb74d354f4fb69ffcccfcc02b7, type: 3}
+  - {fileID: 21300000, guid: 225fd80b3613b4bdeb2e5209a033c0f5, type: 3}
+  - {fileID: 21300000, guid: de9b6fe35571849b49a21283f86515d2, type: 3}
+  - {fileID: 21300000, guid: df329fceefc4b44149af9056f83a742b, type: 3}
+  - {fileID: 21300000, guid: 5ff95a3ff88654610ab3fa1041a54bd0, type: 3}
+  - {fileID: 21300000, guid: 85efafd1f11e04f2aaab98ddfd5ad944, type: 3}
+  - {fileID: 21300000, guid: d496d81a73bb24ce684dbfb4fc92a575, type: 3}
+  - {fileID: 21300000, guid: cf52c40e8bff14803855afdf7ef8f641, type: 3}
+  - {fileID: 21300000, guid: d829a03ba3645496dafd164133ceba50, type: 3}
+  - {fileID: 21300000, guid: 2bbbc0b7ea00e4ddd84abe99475a86f0, type: 3}
+  - {fileID: 21300000, guid: 0c7370252db7641f4969cb83bdb49a39, type: 3}
+  - {fileID: 21300000, guid: 3d379d1707b4e48a58f117a0bc472b01, type: 3}
+  - {fileID: 21300000, guid: 87791366201b14fce8452e00db870eac, type: 3}
+  - {fileID: 21300000, guid: d462129745f11424889c87ff6190369a, type: 3}
+  - {fileID: 21300000, guid: 33f43e47d78db4f0db5a08e18aa84017, type: 3}
+  - {fileID: 21300000, guid: f43d821c5a30a4efb8ce424991e3c56f, type: 3}
+  - {fileID: 21300000, guid: 4053b1c09ac5e4ed7b054db744bf4740, type: 3}
+  - {fileID: 21300000, guid: f8860fc85c2f24d39bde53d3b557f6c2, type: 3}
+  - {fileID: 21300000, guid: eae084ebb4e3d4fd9a497efdf94a76b8, type: 3}
+  - {fileID: 21300000, guid: ba694cfd0295e483ea36a3c59ab655da, type: 3}
+  - {fileID: 21300000, guid: 26a4ad0a838454ae880fe95662ade43e, type: 3}
+  - {fileID: 21300000, guid: a86d77a94e92e4115b1f3c641465823f, type: 3}
+  - {fileID: 21300000, guid: 9933d99c17afa4b6d995ccdab828fde9, type: 3}
+  - {fileID: 21300000, guid: 40326c23f44144c299e01f78ebf5a258, type: 3}
+  - {fileID: 21300000, guid: a7fe677ae48cb46f78965811cac88714, type: 3}
+  - {fileID: 21300000, guid: fd49f343a67134119973788976840045, type: 3}
+  - {fileID: 21300000, guid: bd6bb03e711db417c9d5ce51c5a751d7, type: 3}
+  - {fileID: 21300000, guid: 93a7392e447d4493fb24d6bab465c5b8, type: 3}
+  - {fileID: 21300000, guid: 5673c5ef4c03448c282c033bb96a1f02, type: 3}
+  - {fileID: 21300000, guid: d623d733b75b9434498200f33c2175a0, type: 3}
+  - {fileID: 21300000, guid: 9d4f1c664bb8e425fab34797d49d2154, type: 3}
+  - {fileID: 21300000, guid: 4df7dcee74f594e05884e415cd206d78, type: 3}
+  - {fileID: 21300000, guid: 07f2ab8671264404ebe9bbdf194c29b2, type: 3}
+  - {fileID: 21300000, guid: ad080d99a67304b838afda52c741dfb7, type: 3}
+  - {fileID: 21300000, guid: d910bd56ef5584161a0fab4172a058cb, type: 3}
+  - {fileID: 21300000, guid: 71a7ad679e40e4ff6a2b2a1e53907f8b, type: 3}
+  - {fileID: 21300000, guid: 0681f5c261f054c7d8a2e700b2ca17b2, type: 3}
+  - {fileID: 21300000, guid: e2a97c171c0e74947802d7b20710a76d, type: 3}
+  - {fileID: 21300000, guid: 9c995e2dcb5ae4a04a987f049150be3b, type: 3}
+  - {fileID: 21300000, guid: 5d2441f3c620f49c1861efb19c84ea63, type: 3}
+  - {fileID: 21300000, guid: bc522fc34278043c895635c1b840118b, type: 3}
+  - {fileID: 21300000, guid: 27de544368dca45f9a6ae9292f1be968, type: 3}
+  - {fileID: 21300000, guid: 53915770c44264796a3859ac46d4e48c, type: 3}
+  - {fileID: 21300000, guid: bc8439caba03547bea7c8575d82698b5, type: 3}
+  - {fileID: 21300000, guid: 5a5bff9db3a114a5a97beec85f28036b, type: 3}
+  - {fileID: 21300000, guid: aa0895c10e0e342a59d55099d69736b4, type: 3}
+  - {fileID: 21300000, guid: 71a9ac9d9d9b1404d873e69a35bdfe0f, type: 3}
+  - {fileID: 21300000, guid: 7025939b134d643ac91e32979bd48298, type: 3}
+  - {fileID: 21300000, guid: f1ccc44a8c6244cf2a3f57cd2a05d057, type: 3}
+  - {fileID: 21300000, guid: 413570e0cdacc4982bb1f371b0f48fd9, type: 3}
+  - {fileID: 21300000, guid: 6ad014cd851dd459dae1e94c763e3fb6, type: 3}
+  - {fileID: 21300000, guid: 9624e17bfb4e44695900cd2a985c0b41, type: 3}
+  - {fileID: 21300000, guid: f0886a2387420414bb6376ead6a12bee, type: 3}
+  - {fileID: 21300000, guid: fa772c30fc85b41e4bcdc32a47bc420d, type: 3}
+  - {fileID: 21300000, guid: ee87127d75ebc4bdf909b51135dee36e, type: 3}
+  - {fileID: 21300000, guid: 263758690a569411cab667f453f2a302, type: 3}
+  - {fileID: 21300000, guid: 263758690a569411cab667f453f2a302, type: 3}
+  - {fileID: 21300000, guid: 3adaf226474094160b7228ab61fee0b9, type: 3}
+  - {fileID: 21300000, guid: f5f5c11e32a5b41be86dd7657ec52e19, type: 3}
+  - {fileID: 21300000, guid: 003f2ddbabbed484a9179b9dd4d365f8, type: 3}
+  - {fileID: 21300000, guid: 0d203c4508194450a9e7fc27e0a6a740, type: 3}
+  - {fileID: 21300000, guid: 8810db32d1bcb4dd48c6377ad86ab5f3, type: 3}
+  - {fileID: 21300000, guid: a509bdafb68b242d98f34a68610a40ba, type: 3}
+  - {fileID: 21300000, guid: 1f2584312bf2c48fbacaa9ee75520abb, type: 3}
+  - {fileID: 21300000, guid: 3f206d3fd11ec4cdb82e4c24e67f31d7, type: 3}
+  crops: {fileID: 11400000, guid: 7b57c8896bce34b3487dce0ff4ff6fc8, type: 2}
+  fish: {fileID: 11400000, guid: 5eb357763f5d145ac924a1243059bb2a, type: 2}
+  creatures: {fileID: 11400000, guid: 3a69975b7be5446ceb16cb940a89c60b, type: 2}
+  furniture: {fileID: 11400000, guid: 6c936045a06244e70a56c9d7ac80f79e, type: 2}

@@ -1,0 +1,675 @@
+{
+ "sets": [
+  {
+   "name": "Step grass",
+   "files": [
+    "Step grass 01.ogg",
+    "Step grass 02.ogg",
+    "Step grass 03.ogg",
+    "Step grass 04.ogg",
+    "Step grass 05.ogg",
+    "Step grass 06.ogg"
+   ]
+  },
+  {
+   "name": "Step stone",
+   "files": [
+    "Step stone 01.ogg",
+    "Step stone 02.ogg",
+    "Step stone 03.ogg",
+    "Step stone 04.ogg",
+    "Step stone 05.ogg",
+    "Step stone 06.ogg",
+    "Step stone 07.ogg",
+    "Step stone 08.ogg",
+    "Step stone 09.ogg",
+    "Step stone 10.ogg"
+   ]
+  },
+  {
+   "name": "Step masonry",
+   "files": [
+    "Step masonry 01.ogg",
+    "Step masonry 02.ogg",
+    "Step masonry 03.ogg",
+    "Step masonry 04.ogg",
+    "Step masonry 05.ogg",
+    "Step masonry 06.ogg",
+    "Step masonry 07.ogg"
+   ]
+  },
+  {
+   "name": "Step wood",
+   "files": [
+    "Step wood 01.ogg",
+    "Step wood 02.ogg",
+    "Step wood 03.ogg",
+    "Step wood 04.ogg",
+    "Step wood 05.ogg",
+    "Step wood 06.ogg",
+    "Step wood 07.ogg",
+    "Step wood 08.ogg"
+   ]
+  },
+  {
+   "name": "Step soil",
+   "files": [
+    "Step soil 01.ogg",
+    "Step soil 02.ogg",
+    "Step soil 03.ogg",
+    "Step soil 04.ogg",
+    "Step soil 05.ogg"
+   ]
+  },
+  {
+   "name": "Step gravel",
+   "files": [
+    "Step gravel 01.ogg",
+    "Step gravel 02.ogg",
+    "Step gravel 03.ogg"
+   ]
+  },
+  {
+   "name": "Axe hit",
+   "files": [
+    "Axe hit 01.ogg",
+    "Axe hit 02.ogg",
+    "Axe hit 03.ogg",
+    "Axe hit 04.ogg",
+    "Axe hit 05.ogg",
+    "Axe hit 06.ogg",
+    "Axe hit 07.ogg",
+    "Axe hit 08.ogg",
+    "Axe hit 09.ogg",
+    "Axe hit 10.ogg"
+   ]
+  },
+  {
+   "name": "Soil hit",
+   "files": [
+    "Soil hit 01.ogg",
+    "Soil hit 02.ogg",
+    "Soil hit 03.ogg",
+    "Soil hit 04.ogg",
+    "Soil hit 05.ogg",
+    "Soil hit 06.ogg"
+   ]
+  },
+  {
+   "name": "Tree fall",
+   "files": [
+    "Tree fall 01.ogg",
+    "Tree fall 02.ogg",
+    "Tree fall 03.ogg"
+   ]
+  },
+  {
+   "name": "Trunk creak",
+   "files": [
+    "Trunk creak 01.ogg",
+    "Trunk creak 02.ogg"
+   ]
+  },
+  {
+   "name": "Swing",
+   "files": [
+    "Swing 01.ogg",
+    "Swing 02.ogg"
+   ]
+  },
+  {
+   "name": "Harvest",
+   "files": [
+    "Harvest 01.ogg"
+   ]
+  },
+  {
+   "name": "Leaves",
+   "files": [
+    "Leaves 01.ogg"
+   ]
+  },
+  {
+   "name": "Sow",
+   "files": [
+    "Sow 01.ogg",
+    "Sow 02.ogg",
+    "Sow 03.ogg",
+    "Sow 04.ogg",
+    "Sow 05.ogg",
+    "Sow 06.ogg"
+   ]
+  },
+  {
+   "name": "Logs",
+   "files": [
+    "Logs 01.ogg",
+    "Logs 02.ogg",
+    "Logs 03.ogg"
+   ]
+  },
+  {
+   "name": "Bag open",
+   "files": [
+    "Bag open 01.ogg"
+   ]
+  },
+  {
+   "name": "Bag rustle",
+   "files": [
+    "Bag rustle 01.ogg",
+    "Bag rustle 02.ogg",
+    "Bag rustle 03.ogg"
+   ]
+  },
+  {
+   "name": "Door open",
+   "files": [
+    "Door open 01.ogg"
+   ]
+  },
+  {
+   "name": "Door close",
+   "files": [
+    "Door close 01.ogg"
+   ]
+  },
+  {
+   "name": "Land",
+   "files": [
+    "Land 01.ogg"
+   ]
+  },
+  {
+   "name": "Pour",
+   "files": [
+    "Pour 01.ogg",
+    "Pour 02.ogg",
+    "Pour 03.ogg",
+    "Pour 04.ogg"
+   ]
+  },
+  {
+   "name": "Fill",
+   "files": [
+    "Fill 01.ogg",
+    "Fill 02.ogg",
+    "Fill 03.ogg"
+   ]
+  },
+  {
+   "name": "Ambience meadow",
+   "files": [
+    "Ambience meadow 01.ogg"
+   ]
+  },
+  {
+   "name": "Ambience breeze",
+   "files": [
+    "Ambience breeze 01.ogg"
+   ]
+  },
+  {
+   "name": "Wildlife songbird",
+   "files": [
+    "Wildlife songbird 01.ogg",
+    "Wildlife songbird 02.ogg",
+    "Wildlife songbird 03.ogg",
+    "Wildlife songbird 04.ogg",
+    "Wildlife songbird 05.ogg",
+    "Wildlife songbird 06.ogg",
+    "Wildlife songbird 07.ogg",
+    "Wildlife songbird 08.ogg",
+    "Wildlife songbird 09.ogg",
+    "Wildlife songbird 10.ogg",
+    "Wildlife songbird 11.ogg",
+    "Wildlife songbird 12.ogg"
+   ]
+  },
+  {
+   "name": "Wildlife frog",
+   "files": [
+    "Wildlife frog 01.ogg",
+    "Wildlife frog 02.ogg",
+    "Wildlife frog 03.ogg",
+    "Wildlife frog 04.ogg",
+    "Wildlife frog 05.ogg",
+    "Wildlife frog 06.ogg"
+   ]
+  },
+  {
+   "name": "Wildlife fox",
+   "files": [
+    "Wildlife fox 01.ogg",
+    "Wildlife fox 02.ogg",
+    "Wildlife fox 03.ogg"
+   ]
+  },
+  {
+   "name": "Wildlife owl",
+   "files": [
+    "Wildlife owl 01.ogg",
+    "Wildlife owl 02.ogg",
+    "Wildlife owl 03.ogg",
+    "Wildlife owl 04.ogg",
+    "Wildlife owl 05.ogg",
+    "Wildlife owl 06.ogg"
+   ]
+  },
+  {
+   "name": "Wildlife wings",
+   "files": [
+    "Wildlife wings 01.ogg",
+    "Wildlife wings 02.ogg",
+    "Wildlife wings 03.ogg"
+   ]
+  },
+  {
+   "name": "Wildlife crow",
+   "files": [
+    "Wildlife crow 01.ogg",
+    "Wildlife crow 02.ogg",
+    "Wildlife crow 03.ogg",
+    "Wildlife crow 04.ogg",
+    "Wildlife crow 05.ogg"
+   ]
+  },
+  {
+   "name": "Wildlife dove",
+   "files": [
+    "Wildlife dove 01.ogg",
+    "Wildlife dove 02.ogg",
+    "Wildlife dove 03.ogg",
+    "Wildlife dove 04.ogg",
+    "Wildlife dove 05.ogg"
+   ]
+  },
+  {
+   "name": "Wildlife woodpecker",
+   "files": [
+    "Wildlife woodpecker 01.ogg",
+    "Wildlife woodpecker 02.ogg",
+    "Wildlife woodpecker 03.ogg",
+    "Wildlife woodpecker 04.ogg"
+   ]
+  },
+  {
+   "name": "Wildlife duck",
+   "files": [
+    "Wildlife duck 01.ogg",
+    "Wildlife duck 02.ogg"
+   ]
+  },
+  {
+   "name": "Wildlife squirrel",
+   "files": [
+    "Wildlife squirrel 01.ogg",
+    "Wildlife squirrel 02.ogg"
+   ]
+  },
+  {
+   "name": "Wildlife cicada",
+   "files": [
+    "Wildlife cicada 01.ogg",
+    "Wildlife cicada 02.ogg"
+   ]
+  },
+  {
+   "name": "Wildlife cricket",
+   "files": [
+    "Wildlife cricket 01.ogg",
+    "Wildlife cricket 02.ogg",
+    "Wildlife cricket 03.ogg"
+   ]
+  },
+  {
+   "name": "Wildlife bee",
+   "files": [
+    "Wildlife bee 01.ogg",
+    "Wildlife bee 02.ogg",
+    "Wildlife bee 03.ogg"
+   ]
+  },
+  {
+   "name": "Wildlife fish",
+   "files": [
+    "Wildlife fish 01.ogg",
+    "Wildlife fish 02.ogg",
+    "Wildlife fish 03.ogg",
+    "Wildlife fish 04.ogg"
+   ]
+  },
+  {
+   "name": "Hen",
+   "files": [
+    "Hen 01.ogg",
+    "Hen 02.ogg",
+    "Hen 03.ogg",
+    "Hen 04.ogg"
+   ]
+  },
+  {
+   "name": "Rooster",
+   "files": [
+    "Rooster 01.ogg"
+   ]
+  },
+  {
+   "name": "Sheep",
+   "files": [
+    "Sheep 01.ogg",
+    "Sheep 02.ogg",
+    "Sheep 03.ogg"
+   ]
+  },
+  {
+   "name": "Goat",
+   "files": [
+    "Goat 01.ogg",
+    "Goat 02.ogg",
+    "Goat 03.ogg"
+   ]
+  },
+  {
+   "name": "Ambience night",
+   "files": [
+    "Ambience night 01.ogg"
+   ]
+  },
+  {
+   "name": "Loop fire",
+   "files": [
+    "Loop fire 01.ogg"
+   ]
+  },
+  {
+   "name": "Loop sizzle",
+   "files": [
+    "Loop sizzle 01.ogg"
+   ]
+  },
+  {
+   "name": "Loop boil",
+   "files": [
+    "Loop boil 01.ogg"
+   ]
+  },
+  {
+   "name": "Loop saw",
+   "files": [
+    "Loop saw 01.ogg"
+   ]
+  },
+  {
+   "name": "Loop chisel",
+   "files": [
+    "Loop chisel 01.ogg"
+   ]
+  },
+  {
+   "name": "Loop anvil",
+   "files": [
+    "Loop anvil 01.ogg"
+   ]
+  },
+  {
+   "name": "Loop loom",
+   "files": [
+    "Loop loom 01.ogg"
+   ]
+  },
+  {
+   "name": "Loop spinning",
+   "files": [
+    "Loop spinning 01.ogg"
+   ]
+  },
+  {
+   "name": "Loop mill",
+   "files": [
+    "Loop mill 01.ogg"
+   ]
+  },
+  {
+   "name": "Loop churn",
+   "files": [
+    "Loop churn 01.ogg"
+   ]
+  },
+  {
+   "name": "Loop chop",
+   "files": [
+    "Loop chop 01.ogg"
+   ]
+  },
+  {
+   "name": "Loop bees",
+   "files": [
+    "Loop bees 01.ogg"
+   ]
+  },
+  {
+   "name": "Loop fountain",
+   "files": [
+    "Loop fountain 01.ogg"
+   ]
+  },
+  {
+   "name": "Loop music box",
+   "files": [
+    "Loop music box 01.ogg"
+   ]
+  },
+  {
+   "name": "Loop clock",
+   "files": [
+    "Loop clock 01.ogg"
+   ]
+  },
+  {
+   "name": "Loop swing",
+   "files": [
+    "Loop swing 01.ogg"
+   ]
+  },
+  {
+   "name": "Loop waterfall",
+   "files": [
+    "Loop waterfall 01.ogg"
+   ]
+  },
+  {
+   "name": "Ignite",
+   "files": [
+    "Ignite 01.ogg"
+   ]
+  },
+  {
+   "name": "Snuff",
+   "files": [
+    "Snuff 01.ogg",
+    "Snuff 02.ogg"
+   ]
+  },
+  {
+   "name": "Oven door",
+   "files": [
+    "Oven door 01.ogg",
+    "Oven door 02.ogg"
+   ]
+  },
+  {
+   "name": "Anvil",
+   "files": [
+    "Anvil 01.ogg",
+    "Anvil 02.ogg",
+    "Anvil 03.ogg"
+   ]
+  },
+  {
+   "name": "Bath",
+   "files": [
+    "Bath 01.ogg",
+    "Bath 02.ogg"
+   ]
+  },
+  {
+   "name": "Bell",
+   "files": [
+    "Bell 01.ogg"
+   ]
+  },
+  {
+   "name": "Hand bell",
+   "files": [
+    "Hand bell 01.ogg"
+   ]
+  },
+  {
+   "name": "Chime",
+   "files": [
+    "Chime 01.ogg",
+    "Chime 02.ogg",
+    "Chime 03.ogg",
+    "Chime 04.ogg"
+   ]
+  },
+  {
+   "name": "Clock chime",
+   "files": [
+    "Clock chime 01.ogg"
+   ]
+  },
+  {
+   "name": "Mail",
+   "files": [
+    "Mail 01.ogg",
+    "Mail 02.ogg"
+   ]
+  },
+  {
+   "name": "Chest open",
+   "files": [
+    "Chest open 01.ogg",
+    "Chest open 02.ogg"
+   ]
+  },
+  {
+   "name": "Chest close",
+   "files": [
+    "Chest close 01.ogg",
+    "Chest close 02.ogg"
+   ]
+  },
+  {
+   "name": "Drawer",
+   "files": [
+    "Drawer 01.ogg",
+    "Drawer 02.ogg",
+    "Drawer 03.ogg"
+   ]
+  },
+  {
+   "name": "Creak",
+   "files": [
+    "Creak 01.ogg",
+    "Creak 02.ogg"
+   ]
+  },
+  {
+   "name": "Eat",
+   "files": [
+    "Eat 01.ogg",
+    "Eat 02.ogg",
+    "Eat 03.ogg",
+    "Eat 04.ogg"
+   ]
+  },
+  {
+   "name": "Drink",
+   "files": [
+    "Drink 01.ogg"
+   ]
+  },
+  {
+   "name": "Map",
+   "files": [
+    "Map 01.ogg"
+   ]
+  },
+  {
+   "name": "Write",
+   "files": [
+    "Write 01.ogg"
+   ]
+  },
+  {
+   "name": "Cast",
+   "files": [
+    "Cast 01.ogg",
+    "Cast 02.ogg"
+   ]
+  },
+  {
+   "name": "Reel",
+   "files": [
+    "Reel 01.ogg",
+    "Reel 02.ogg"
+   ]
+  },
+  {
+   "name": "Plop",
+   "files": [
+    "Plop 01.ogg",
+    "Plop 02.ogg"
+   ]
+  },
+  {
+   "name": "Splash",
+   "files": [
+    "Splash 01.ogg",
+    "Splash 02.ogg"
+   ]
+  },
+  {
+   "name": "Rock break",
+   "files": [
+    "Rock break 01.ogg",
+    "Rock break 02.ogg"
+   ]
+  },
+  {
+   "name": "Hammer",
+   "files": [
+    "Hammer 01.ogg",
+    "Hammer 02.ogg",
+    "Hammer 03.ogg"
+   ]
+  },
+  {
+   "name": "Coins",
+   "files": [
+    "Coins 01.ogg"
+   ]
+  },
+  {
+   "name": "Ding",
+   "files": [
+    "Ding 01.ogg"
+   ]
+  },
+  {
+   "name": "Lamp",
+   "files": [
+    "Lamp 01.ogg",
+    "Lamp 02.ogg"
+   ]
+  },
+  {
+   "name": "Sparkle",
+   "files": [
+    "Sparkle 01.ogg"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,833 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8df78b9554508402a923171c41373078, type: 3}
+  m_Name: Wardrobe
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.WardrobeCatalog
+  items:
+  - id: straw-hat
+    title: Straw hat
+    garment: 0
+    face: 0
+    icon: {fileID: 21300000, guid: f9763757b3ea747ef87464b62861841e, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 4300000, guid: ce419fbf4440d414f8b6e8a6abb03546, type: 2}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 
+    puppetColours: []
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: knit-cap
+    title: Knitted cap
+    garment: 0
+    face: 0
+    icon: {fileID: 21300000, guid: d6bb0e789db26472da637a3d5bf525c2, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 4300000, guid: f895a135f3a1d4828a19517c50cdc5fa, type: 2}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 
+    puppetColours: []
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: sun-hat
+    title: Sun hat
+    garment: 0
+    face: 0
+    icon: {fileID: 21300000, guid: 5b396752e76004f30b1eb6486cd71dba, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 4300000, guid: 33937d275f3b342fe9ddc5d5ce764059, type: 2}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 
+    puppetColours: []
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: ranger-cap
+    title: Ranger's cap
+    garment: 0
+    face: 0
+    icon: {fileID: 21300000, guid: b5becf6c9877f491393ee68d4ef304eb, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 4300000, guid: 381d28302d0a6400ea34b9d5d37bd74d, type: 2}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 
+    puppetColours: []
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: round-glasses
+    title: Round glasses
+    garment: 1
+    face: 1
+    icon: {fileID: 21300000, guid: 2aa0efcffb8e74481ae49af0b3e84875, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 4300000, guid: 32047a0ace90c43fbb5a6e7bb29872d4, type: 2}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 
+    puppetColours: []
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: goggles
+    title: Brass goggles
+    garment: 1
+    face: 1
+    icon: {fileID: 21300000, guid: 8213ebd0155ed474c8b10fd2d007f126, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 4300000, guid: b75226793088448698d23df0df334d76, type: 2}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 
+    puppetColours: []
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: bandana
+    title: Red bandana
+    garment: 1
+    face: 2
+    icon: {fileID: 21300000, guid: 3177dc6056dfe4cf9b0710351dc3a34a, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 4300000, guid: e888d49f28f6d47c5b5fcaa9a94511ba, type: 2}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 
+    puppetColours: []
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: fox-mask
+    title: Fox mask
+    garment: 1
+    face: 3
+    icon: {fileID: 21300000, guid: 3bdeb6626a32d4936bf948485ec6fc10, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 4300000, guid: 018e2c1adad6c4dbc84184a00f7c7e73, type: 2}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 
+    puppetColours: []
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: work-shirt
+    title: Teal work shirt
+    garment: 2
+    face: 0
+    icon: {fileID: 21300000, guid: 0ea24f307f04e4724b3826206c4b2f69, type: 3}
+    torso: {fileID: 4300000, guid: 94a8a66eeb6f84d599aec9d28bef3c17, type: 2}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 0800000009000000
+    puppetColours:
+    - {r: 0.24705882, g: 0.56078434, b: 0.5411765, a: 0}
+    - {r: 0.18431373, g: 0.4392157, b: 0.42352942, a: 0}
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: flannel
+    title: Red flannel
+    garment: 2
+    face: 0
+    icon: {fileID: 21300000, guid: 7c782851f98584b478d31e319144672b, type: 3}
+    torso: {fileID: 4300000, guid: 36c0ad1fb08c447aabdcfae9c8eed983, type: 2}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 0800000009000000
+    puppetColours:
+    - {r: 0.7254902, g: 0.26666668, b: 0.18431373, a: 0}
+    - {r: 0.47843137, g: 0.16470589, b: 0.12156863, a: 0}
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: linen-tunic
+    title: Linen tunic
+    garment: 2
+    face: 0
+    icon: {fileID: 21300000, guid: 1ac45b479dc4e43a6899493c317ae219, type: 3}
+    torso: {fileID: 4300000, guid: da218db0cde5443bb88670c45fb6b5df, type: 2}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 0800000009000000
+    puppetColours:
+    - {r: 0.91764706, g: 0.8745098, b: 0.7607843, a: 0}
+    - {r: 0.7882353, g: 0.70980394, b: 0.54901963, a: 0}
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: waistcoat
+    title: Green waistcoat
+    garment: 2
+    face: 0
+    icon: {fileID: 21300000, guid: 1306d9648a80141319734cade93d8c19, type: 3}
+    torso: {fileID: 4300000, guid: 5d32707f58f414bb9ae0e825191646e4, type: 2}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 0800000009000000
+    puppetColours:
+    - {r: 0.30980393, g: 0.48235294, b: 0.23529412, a: 0}
+    - {r: 0.9529412, g: 0.9372549, b: 0.8901961, a: 0}
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: brown-trousers
+    title: Brown trousers
+    garment: 3
+    face: 0
+    icon: {fileID: 21300000, guid: 2b196f865be344c5285fa3b2ff6907ff, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 4300000, guid: 3e29e842cdff548d2ab0d931e8e456e6, type: 2}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 0f000000
+    puppetColours:
+    - {r: 0.47843137, g: 0.33333334, b: 0.21176471, a: 0}
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: denim
+    title: Blue work trousers
+    garment: 3
+    face: 0
+    icon: {fileID: 21300000, guid: bee8898c5775a41d780d65a5380d0094, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 4300000, guid: a6678ea0beb96410dad94bfc076feee9, type: 2}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 0f000000
+    puppetColours:
+    - {r: 0.2901961, g: 0.40784314, b: 0.5686275, a: 0}
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: olive
+    title: Patched olive trousers
+    garment: 3
+    face: 0
+    icon: {fileID: 21300000, guid: f36bedf5eb08a4f51b039f151a067c17, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 4300000, guid: b84574b7804a74fcc8d71d5e4fe40f3a, type: 2}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 0f000000
+    puppetColours:
+    - {r: 0.43137255, g: 0.45882353, b: 0.27058825, a: 0}
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: work-boots
+    title: Work boots
+    garment: 4
+    face: 0
+    icon: {fileID: 21300000, guid: f3f880fe66ee740bf91ce18215478fa5, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 4300000, guid: bd6c910e9d2654ef79ab2c2cbab1629c, type: 2}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 13000000
+    puppetColours:
+    - {r: 0.41960785, g: 0.26666668, b: 0.15686275, a: 0}
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: leather-shoes
+    title: Leather shoes
+    garment: 4
+    face: 0
+    icon: {fileID: 21300000, guid: a8f825c77fe834a62a8915f90ba3a974, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 4300000, guid: 8f65bf67c7d504fd1a8abfbf2c84c178, type: 2}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 13000000
+    puppetColours:
+    - {r: 0.2901961, g: 0.18039216, b: 0.13333334, a: 0}
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: clogs
+    title: Wooden clogs
+    garment: 4
+    face: 0
+    icon: {fileID: 21300000, guid: 27dbf83dacf2e4577aebf5593cdda797, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 4300000, guid: 1788addfa738946fa925cc6facf2647e, type: 2}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 13000000
+    puppetColours:
+    - {r: 0.8509804, g: 0.654902, b: 0.39607844, a: 0}
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: rain-boots
+    title: Rain boots
+    garment: 4
+    face: 0
+    icon: {fileID: 21300000, guid: cb9e89f1e21a5476382dab3a8b0daa38, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 4300000, guid: 1ace66fd098c740ecb91a0c68c64bc7f, type: 2}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 13000000
+    puppetColours:
+    - {r: 0.9098039, g: 0.70980394, b: 0.22745098, a: 0}
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: leather-gloves
+    title: Leather gloves
+    garment: 5
+    face: 0
+    icon: {fileID: 21300000, guid: e9595d49f63ce4acd8596c13de730a9b, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 4300000, guid: 45a164ff1e67e4ca2920ad7fed83196c, type: 2}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 15000000
+    puppetColours:
+    - {r: 0.5411765, g: 0.3529412, b: 0.20784314, a: 0}
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: garden-gloves
+    title: Garden gloves
+    garment: 5
+    face: 0
+    icon: {fileID: 21300000, guid: ea5377a14220f4600bc341542ba4b106, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 4300000, guid: 64f232ecc8b0c4f74bf58e8ca05c7dbb, type: 2}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 15000000
+    puppetColours:
+    - {r: 0.42745098, g: 0.64705884, b: 0.3529412, a: 0}
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: mittens
+    title: Knitted mittens
+    garment: 5
+    face: 0
+    icon: {fileID: 21300000, guid: 5e3c4ad7d5dff41929ac5b6bcb07cea1, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 4300000, guid: 2d2df8dacfc334b1383b78e4e2d81e45, type: 2}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 15000000
+    puppetColours:
+    - {r: 0.75686276, g: 0.29411766, b: 0.23529412, a: 0}
+    puppetOnly: 0
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: belt-pouch
+    title: Belt pouch
+    garment: 6
+    face: 0
+    icon: {fileID: 21300000, guid: 88335188db0e340f4b8555494a52d8e5, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 4300000, guid: 5f5f02a4364994cc3857505f89ccf790, type: 2}
+    strap: {fileID: 0}
+    puppetParts: []
+    puppetCells: 
+    puppetColours: []
+    puppetOnly: 0
+    slots: 6
+    capacity: 50
+    depth: 0
+  - id: satchel
+    title: Satchel
+    garment: 6
+    face: 0
+    icon: {fileID: 21300000, guid: b5e7cbe99cad6448299b6ce9882b93c2, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 4300000, guid: 52e70fd94282c49b5b0c503dc2382620, type: 2}
+    strap: {fileID: 4300000, guid: 7bd8445fab9cf4e5eba53661b882fc9c, type: 2}
+    puppetParts: []
+    puppetCells: 
+    puppetColours: []
+    puppetOnly: 0
+    slots: 12
+    capacity: 99
+    depth: 0.12
+  - id: rucksack
+    title: Rucksack
+    garment: 6
+    face: 0
+    icon: {fileID: 21300000, guid: 58c5c6414b4d84ddc8fed9bfd32bcb67, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 4300000, guid: 792ac22ede0974e3abaf37bbd4bb36ba, type: 2}
+    strap: {fileID: 4300000, guid: 6d49375e10d074be1839ec4d0673ad91, type: 2}
+    puppetParts: []
+    puppetCells: 
+    puppetColours: []
+    puppetOnly: 0
+    slots: 18
+    capacity: 150
+    depth: 0.2
+  - id: travel-pack
+    title: Traveller's pack
+    garment: 6
+    face: 0
+    icon: {fileID: 21300000, guid: 4e6e5cd583c4d47949f74b51aa491939, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 4300000, guid: 3881a430cef6043a4b4248cb172e4a92, type: 2}
+    strap: {fileID: 4300000, guid: b187ac193610a45c1a4feb971fce59a4, type: 2}
+    puppetParts: []
+    puppetCells: 
+    puppetColours: []
+    puppetOnly: 0
+    slots: 24
+    capacity: 200
+    depth: 0.25
+  - id: hood
+    title: Green hood
+    garment: 0
+    face: 0
+    icon: {fileID: 21300000, guid: fb146bfa6d9084c82b686469b2e60cf4, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts:
+    - Rogue_Head_Hooded
+    puppetCells: 
+    puppetColours: []
+    puppetOnly: 1
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: wizard-hat
+    title: Wizard's hat
+    garment: 0
+    face: 0
+    icon: {fileID: 21300000, guid: 2485d558c79334ca0b67bb8a385912ac, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts:
+    - Mage_Hat
+    puppetCells: 
+    puppetColours: []
+    puppetOnly: 1
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: horned-helm
+    title: Horned helm
+    garment: 0
+    face: 0
+    icon: {fileID: 21300000, guid: e14c9b67eee9340a3b10040d6b6c919f, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts:
+    - Barbarian_Hat
+    puppetCells: 
+    puppetColours: []
+    puppetOnly: 1
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: knight-helm
+    title: Knight's helm
+    garment: 0
+    face: 0
+    icon: {fileID: 21300000, guid: 6dca376d0b5734814a73610284e9ca3b, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts:
+    - Knight_Helmet
+    puppetCells: 
+    puppetColours: []
+    puppetOnly: 1
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: ranger-cloak
+    title: Ranger's cloak
+    garment: 2
+    face: 0
+    icon: {fileID: 21300000, guid: 766536b4837104b0ba7fe0b604506977, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts:
+    - Rogue_Cape
+    puppetCells: 
+    puppetColours: []
+    puppetOnly: 1
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: knight-mail
+    title: Knight's mail
+    garment: 2
+    face: 0
+    icon: {fileID: 21300000, guid: adea19db9416b44d1b756658d32dc943, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts:
+    - Knight_Body
+    - Knight_ArmLeft
+    - Knight_ArmRight
+    - Knight_Cape
+    puppetCells: 
+    puppetColours: []
+    puppetOnly: 1
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: mage-robe
+    title: Mage's robe
+    garment: 2
+    face: 0
+    icon: {fileID: 21300000, guid: 9ced7ba48f1774bc595f23d5a9832ce8, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts:
+    - Mage_Body
+    - Mage_ArmLeft
+    - Mage_ArmRight
+    - Mage_Cape
+    puppetCells: 
+    puppetColours: []
+    puppetOnly: 1
+    slots: 0
+    capacity: 0
+    depth: 0
+  - id: barbarian-furs
+    title: Barbarian's furs
+    garment: 2
+    face: 0
+    icon: {fileID: 21300000, guid: a1e993fabbeb24f53afd629eeca78208, type: 3}
+    torso: {fileID: 0}
+    sleeve: {fileID: 0}
+    forearm: {fileID: 0}
+    hand: {fileID: 0}
+    hips: {fileID: 0}
+    leg: {fileID: 0}
+    shin: {fileID: 0}
+    shoe: {fileID: 0}
+    head: {fileID: 0}
+    bag: {fileID: 0}
+    strap: {fileID: 0}
+    puppetParts:
+    - Barbarian_Body
+    - Barbarian_ArmLeft
+    - Barbarian_ArmRight
+    - Barbarian_Cape
+    puppetCells: 
+    puppetColours: []
+    puppetOnly: 1
+    slots: 0
+    capacity: 0
+    depth: 0
+  bareHand: {fileID: 4300000, guid: 907a3859e2dd84d0f8661e4469f2d316, type: 2}

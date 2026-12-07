@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b5403437f80d4579990ba97311a02b1, type: 3}
+  m_Name: Weapon looks
+  m_EditorClassIdentifier: Assembly-CSharp::CozyQuest.WeaponLooks
+  ids:
+  - twin_daggers
+  - sword
+  - hand_axe
+  - great_sword
+  - war_axe
+  - war_hammer
+  - spear
+  - bow
+  - crossbow
+  - staff
+  meshes:
+  - {fileID: 4300000, guid: cc8a92b2517b74013b28ebf0956c4f70, type: 2}
+  - {fileID: 4300000, guid: 4bd3a9855f86149f190dcd1660ddf23b, type: 2}
+  - {fileID: 4300000, guid: 0a6e71bc8968c47c688378ad878059bf, type: 2}
+  - {fileID: 4300000, guid: 218a266d41e174349896d474c16300bc, type: 2}
+  - {fileID: 4300000, guid: 77771a72c8fd94bbd95b93d8781d63ef, type: 2}
+  - {fileID: 4300000, guid: bc0d8d5bc07fe4d48acfca6c094a2b73, type: 2}
+  - {fileID: 4300000, guid: 52d715a4eb06a42afb81a0d8ba3a9cce, type: 2}
+  - {fileID: 4300000, guid: dc69db72eb350462f8528eac698bed6f, type: 2}
+  - {fileID: 4300000, guid: 0538752079b15443e90f2b55fba28178, type: 2}
+  - {fileID: 4300000, guid: 1683d7da6520f40a5b5742178728665e, type: 2}
+  icons:
+  - {fileID: 21300000, guid: ee87127d75ebc4bdf909b51135dee36e, type: 3}
+  - {fileID: 21300000, guid: 263758690a569411cab667f453f2a302, type: 3}
+  - {fileID: 21300000, guid: 3adaf226474094160b7228ab61fee0b9, type: 3}
+  - {fileID: 21300000, guid: f5f5c11e32a5b41be86dd7657ec52e19, type: 3}
+  - {fileID: 21300000, guid: 003f2ddbabbed484a9179b9dd4d365f8, type: 3}
+  - {fileID: 21300000, guid: 0d203c4508194450a9e7fc27e0a6a740, type: 3}
+  - {fileID: 21300000, guid: 8810db32d1bcb4dd48c6377ad86ab5f3, type: 3}
+  - {fileID: 21300000, guid: a509bdafb68b242d98f34a68610a40ba, type: 3}
+  - {fileID: 21300000, guid: 1f2584312bf2c48fbacaa9ee75520abb, type: 3}
+  - {fileID: 21300000, guid: 3f206d3fd11ec4cdb82e4c24e67f31d7, type: 3}
