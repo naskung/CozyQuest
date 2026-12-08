@@ -2,8 +2,8 @@
 
 **Read this first. Update it last.** This is the shared state file for every AI agent and for Manas.
 
-- Last updated: 2026-10-08
-- Last updated by: Claude Code (gardens; the code tidied; fighting sounds for every weapon and creature, all CC0)
+- Last updated: 2026-11-20
+- Last updated by: Codex (non-game writing clarification; game implementation unchanged)
 - Active branch: `phase-1` (other branches: `main`, `develop`)
 - Unity: 6000.4.10f1, URP 17.4.0, Input System 1.19.0
 - Current milestone: **M3 — Economy and player-settled homesteads** (implemented and validated 2026-09-25)
@@ -44,6 +44,10 @@
   Latest full Unity play-mode run: **630 checks, RESULT: PASS** (2026-09-30, after the whole-map environment).
   Evidence is in `Documentation/PlaytestReport.txt`. Not yet
   merged to `main`.
+
+## Session handoff — 2026-11-20
+
+- [x] Completed non-game writing assistance and the requested wording clarification. No game source or assets changed; development status and outstanding checks remain as recorded below.
 
 ## Shared documentation
 
@@ -2820,6 +2824,7 @@ Newest first. One line per session. Add an entry whenever you change the project
 
 | Date | By | What changed |
 |---|---|---|
+| 2026-11-20 | Codex | Completed non-game writing assistance and a follow-up wording clarification; updated the required session handoff only. No game source or assets changed, and no Unity checks were needed. |
 | 2026-10-08 | Claude Code | Fighting sounds: 66 CC0 takes (OpenGameArt rubberduck packs, Kenney Impact Sounds, 8 Freesound recordings, each licence read on its page, credited) — each weapon's swing and blow (`WeaponType.swing/hit/pitch`), shots and where they land, creature voices by kind and size (`Monster.Voice`), the wanderer bitten; `Documentation/Tools/cut_sounds.py`; one shared sound loader (`Takes`); market check 104 PASS |
 | 2026-10-08 | Claude Code | Code tidied: `Scripts/` and `Editor/` in feature folders, shared helpers (`Flat`, `StableHash`, `EditorCommon`) instead of 14 + 3 + 24 copies, the `HangFromHand` component, `Documentation/CODE_GUIDE.md` (Unity for a Flutter developer, folders, shared helpers), `Tools/unity_request.sh`, `Tools/film_game.py` |
 | 2026-10-08 | Claude Code | The vale's gardens grow (`FolkGarden`): Fern's kitchen garden, Otto's terrace field and Wren's far-bank beds grow the catalogue's crops at every stage; each morning the keeper picks a bed into a basket, lays it on a stall's counter and sows it again (`TownActivity.Garden`, `Sell`); the far-bank beds' gate moved off the river's wall; `CozyQuestGardens.request`, `CozyQuestGardenCheck.request` (7 checks, PASS) |
